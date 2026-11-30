@@ -39,7 +39,11 @@ const ROBOTO_FONT_FILES = {
 // Registered once per process: pdfmake's virtual file system and fonts are
 // both singletons, and the bundled Roboto vfs data never changes at runtime.
 for (const fileName of Object.values(ROBOTO_FONT_FILES)) {
-  virtualFileSystem.writeFileSync(fileName, vfsFonts[fileName], 'base64');
+  const base64Content = vfsFonts[fileName];
+  if (typeof base64Content !== 'string') {
+    throw new Error(`pdfmake vfs_fonts has no base64 entry for ${fileName}`);
+  }
+  virtualFileSystem.writeFileSync(fileName, base64Content, 'base64');
 }
 
 // Courier is one of PDFKit's built-in standard-14 fonts (referenced by name,
