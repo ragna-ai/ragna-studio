@@ -40,7 +40,7 @@
     "@repo/storage": "workspace:*",
     "@repo/utils": "workspace:*",
     "@repo/workflow": "workspace:*",
-    "hono": "^4.13.19",
+    "hono": "^4.13.23",
     "http-status-codes": "^2.3.0",
     "zod": "catalog:"
   },
@@ -48,7 +48,7 @@
     "@repo/crypto": "workspace:*",
     "@repo/testing": "workspace:*",
     "@repo/ts-config": "workspace:*",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
