@@ -137,7 +137,8 @@ test('moves the document into a folder from the actions menu', async ({
 
   await openActions(page);
   await page.getByRole('menuitem', { name: 'Move to folder' }).click();
-  await page.getByRole('menuitem', { name: folderName }).click();
+  // The keyboard picks the folder: a mouse jump to a submenu that opens on the left closes it.
+  await page.getByRole('menuitem', { name: folderName }).press('Enter');
 
   await expect(
     breadcrumb(page).getByRole('link', { name: folderName }),
