@@ -45,7 +45,7 @@ allowBuilds:
   vue-demi: true
 
 catalog:
-  '@tailwindcss/postcss': ^4.3.0
+  '@tailwindcss/postcss': ^4.3.5
   '@types/node': 26.6.6
   tailwindcss: ^4.3.5
   tsdown: ^0.23.7
@@ -54,8 +54,8 @@ catalog:
   oxfmt: ^0.79.0
   oxlint: ^1.94.0
   ai: ^7.0.183
-  mdream: 2.1.0
-  oauth4webapi: 3.8.8
+  mdream: 2.2.1
+  oauth4webapi: 3.8.9
 
 updateConfig:
   ignoreDependencies:

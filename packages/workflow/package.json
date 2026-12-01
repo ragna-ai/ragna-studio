@@ -19,7 +19,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "cron-parser": "5.10.6",
+    "cron-parser": "5.10.7",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -24,10 +24,10 @@
     "@hono/zod-validator": "^0.9.1",
     "@repo/config": "workspace:*",
     "@repo/logger": "workspace:*",
-    "hono": "^4.13.19",
+    "hono": "^4.13.23",
     "http-status-codes": "^2.3.0",
     "mdream": "catalog:",
-    "puppeteer": "^25.17.0",
+    "puppeteer": "^25.19.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-adblocker": "^2.13.6",
     "puppeteer-extra-plugin-anonymize-ua": "^2.4.6",
@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@repo/ts-config": "workspace:*",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
