@@ -484,11 +484,12 @@ test('US-9 adds a column from the sheet', async ({ page, request }) => {
   await openDataset(page, dataset);
 
   await page.getByRole('button', { name: 'Add column' }).click();
-  await page.getByRole('button', { name: 'Add column' }).last().click();
-  await expect(page.getByText('Name is required')).toBeVisible();
+  const popover = page.getByRole('dialog');
+  await popover.getByRole('button', { name: 'Add column' }).click();
+  await expect(popover.getByText('Name is required')).toBeVisible();
 
-  await page.getByPlaceholder('Column name').fill('Notes');
-  await page.getByRole('button', { name: 'Add column' }).last().click();
+  await popover.getByPlaceholder('Column name').fill('Notes');
+  await popover.getByRole('button', { name: 'Add column' }).click();
 
   await expect(
     page.getByRole('columnheader', { name: /^Notes/ }),
