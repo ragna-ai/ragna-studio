@@ -408,3 +408,169 @@ test('keeps the step panel open while an agent is picked in a list', async ({
 
   await expect(panel).toContainText('Step 1 · Agent');
 });
+
+test('counts the steps and conditions in the canvas chip', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Counted workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await expect(page.getByText('1 step', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add step at the end' }).click();
+  await page.getByRole('option', { name: /Check a condition/ }).click();
+
+  await expect(
+    page.getByText('2 steps · 1 condition', { exact: true }),
+  ).toBeVisible();
+});
+
+test('configures a condition in words', async ({ page, request }) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Condition workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Add step at the end' }).click();
+  await page.getByRole('option', { name: /Check a condition/ }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText('Input: First agent');
+
+  await panel.getByRole('combobox', { name: 'Condition' }).click();
+  await page.getByRole('option', { name: 'contains' }).click();
+
+  await expect(panel.getByLabel('Value')).toBeVisible();
+  await expect(panel.getByTestId('condition-then-yes')).toHaveText(
+    'the run ends',
+  );
+  await expect(panel.getByTestId('condition-then-no')).toHaveText(
+    'the run ends',
+  );
+});
+
+async function seedBranchingWorkflow(
+  request: APIRequestContext,
+  name: string,
+): Promise<string> {
+  const agentId = await seedAgent(request);
+  const agentNode = (id: string, label: string, y: number) => ({
+    id,
+    type: 'agent',
+    position: { x: 0, y },
+    data: { label, config: { agentId, prompt: '{{input}}' } },
+  });
+  const response = await request.post(
+    `${API_URL}/workspace/${readWorkspaceId()}/workflow`,
+    {
+      data: {
+        name,
+        definition: {
+          nodes: [
+            {
+              id: 'trigger-1',
+              type: 'trigger',
+              position: { x: 0, y: 0 },
+              data: { label: 'Start', config: { kind: 'manual' } },
+            },
+            {
+              id: 'condition-1',
+              type: 'condition',
+              position: { x: 0, y: 100 },
+              data: {
+                label: 'Check it',
+                config: { left: '{{input}}', operator: 'isNotEmpty' },
+              },
+            },
+            agentNode('agent-yes', 'Yes step', 200),
+            agentNode('agent-no', 'No step', 200),
+          ],
+          edges: [
+            { id: 'e1', source: 'trigger-1', target: 'condition-1' },
+            {
+              id: 'e2',
+              source: 'condition-1',
+              target: 'agent-yes',
+              sourceHandle: 'true',
+            },
+            {
+              id: 'e3',
+              source: 'condition-1',
+              target: 'agent-no',
+              sourceHandle: 'false',
+            },
+          ],
+        },
+      },
+    },
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+  return createdWorkflowSchema.parse(await response.json()).workflow.id;
+}
+
+test('confirms removing a condition above its open panel', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedBranchingWorkflow(
+    request,
+    uniqueName('Branching workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await page.locator('.vue-flow__node', { hasText: 'Check it' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText('Then');
+  await expect(panel.getByTestId('condition-then-yes')).toHaveText(
+    'continue with Yes step',
+  );
+  await expect(panel.getByTestId('condition-then-no')).toHaveText(
+    'continue with No step',
+  );
+
+  await panel.getByRole('button', { name: 'Remove step' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Remove', exact: true })
+    .click();
+
+  await expect(
+    page.locator('.vue-flow__node', { hasText: 'No step' }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('.vue-flow__node', { hasText: 'Yes step' }),
+  ).toBeVisible();
+});
+
+test('keeps the text of a transform with its input chip after a reload', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Transform workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Add step at the end' }).click();
+  await page.getByRole('option', { name: /Combine results/ }).click();
+  const panel = page.getByRole('dialog');
+  const field = panel.getByRole('textbox', { name: 'Text' });
+  await field.click();
+  await page.keyboard.type('Summary: ');
+
+  await panel.getByRole('button', { name: 'Insert input' }).click();
+
+  await expect(panel.locator('[data-template-input]')).toHaveCount(2);
+  await expect(panel.locator('[data-template-input]').first()).toHaveText(
+    'Input: First agent',
+  );
+  await expect(page.getByText('Saving…')).toBeHidden();
+  await page.reload();
+  await page.locator('.vue-flow__node', { hasText: 'Combine results' }).click();
+  const reopened = page.getByRole('dialog');
+  await expect(reopened.locator('[data-template-input]')).toHaveCount(2);
+  await expect(reopened.getByRole('textbox', { name: 'Text' })).toContainText(
+    'Summary:',
+  );
+});

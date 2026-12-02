@@ -9,4 +9,6 @@ export * from './kit';
 export * from './profiles';
 export * from './rich-text-editor';
 export * from './slash-command';
+export * from './template-editor';
+export * from './template-input';
 export * from './verbatim-markdown';

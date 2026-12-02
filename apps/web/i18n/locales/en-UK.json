@@ -971,12 +971,22 @@
       "instruction": "Instruction"
     },
     "conditionConfig": {
-      "leftLabel": "Left",
-      "operatorLabel": "Operator",
-      "rightLabel": "Right",
-      "note": "The two edges leaving this node are labeled \"true\" and \"false\"; connect each to the branch that should run."
+      "check": "Check",
+      "checkHint": "The result of the step before this one.",
+      "condition": "Condition",
+      "value": "Value",
+      "valuePlaceholder": "e.g. yes",
+      "then": "Then",
+      "yes": "Yes",
+      "no": "No",
+      "continueWith": "continue with {steps}",
+      "runEnds": "the run ends"
     },
     "teamConfig": {
+      "mode": "Mode",
+      "modeDelegate": "Lead delegates",
+      "modeRoundRobin": "Take turns",
+      "soon": "Soon",
       "lead": "Lead",
       "leadIntro": "The lead gets this task and hands parts of it to the members.",
       "members": "Members",
@@ -990,9 +1000,6 @@
     },
     "toolConfig": {
       "selectTool": "Select a tool"
-    },
-    "transformConfig": {
-      "templateLabel": "Template"
     },
     "templateHint": "is this step's input, i.e. the previous step's output (the run input for the first step).",
     "toolCallList": {
@@ -1073,6 +1080,17 @@
         "description": "Click Run to start the first one. Each run shows up here with its result."
       },
       "loadFailed": "The runs couldn't be loaded."
+    },
+    "canvasSummary": {
+      "steps": "{count} step | {count} steps",
+      "conditions": "{count} condition | {count} conditions"
+    },
+    "transform": {
+      "textLabel": "Text",
+      "insertInput": "Insert input",
+      "input": "Input",
+      "inputFrom": "Input: {name}",
+      "hint": "Put earlier results together. The input is the result of the step before this one."
     }
   },
   "imagen": {

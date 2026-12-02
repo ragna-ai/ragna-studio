@@ -20,7 +20,7 @@ The list shows each workflow as **Draft** or **Published**. A workflow with a sc
 
 ## Add steps
 
-The canvas lays the steps out on its own, from top to bottom. Steps cannot be dragged, and connections cannot be drawn by hand. Pan and zoom work as usual. **Fit view** in the controls at the bottom left shows the whole workflow.
+The canvas lays the steps out on its own, from top to bottom. Steps cannot be dragged, and connections cannot be drawn by hand. Pan and zoom work as usual. **Fit view** in the controls at the bottom left shows the whole workflow. A chip at the top left counts the steps and conditions, for example **2 steps · 1 condition**. The trigger is not counted.
 
 Add a step with the **+** button:
 
@@ -33,8 +33,8 @@ The menu offers these steps:
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | **Ask an agent**      | Runs an [agent](/agents) with an instruction. Pick a saved agent. An agent is required.  |
 | **Agent team**        | A lead agent delegates work to specialist agents. See [Team node](/workflows/team-node). |
-| **Check a condition** | Compares two values and sends the flow down a Yes or a No branch.                        |
-| **Combine results**   | Builds new text from a **Template**.                                                     |
+| **Check a condition** | Checks the result of the step before it and sends the flow down a Yes or a No branch.    |
+| **Combine results**   | Puts earlier results together in one text.                                               |
 
 Every workflow starts with its trigger, which is already on the canvas. It starts the workflow manually or on a schedule (see [Triggers and schedules](/workflows/triggers)).
 
@@ -66,25 +66,26 @@ Open the step and click **Remove step** at the bottom of the panel. The trigger 
 
 Each step gets an input. This is the output of the previous step. The first step after the trigger gets the run input (see below). If several connections arrive, their outputs are joined with a blank line.
 
-Write `{{input}}` in a prompt, template or condition field to insert that input. An unknown placeholder becomes empty text.
+Write `{{input}}` in an instruction to insert that input. In the **Text** of a transform, press **Insert input** instead. An unknown placeholder becomes empty text.
 
 - **Agent**: the **Instruction** can use `{{input}}`. The field is a formatted editor, and the text reaches the model exactly as written, so `{{input}}` and tags such as `<rules>` stay unchanged. Press the **Markdown** toggle to edit the stored markdown directly. The text is limited to 30,000 characters, and a counter in the bottom right corner of the field shows the length.
-- **Transform**: the **Template** can use `{{input}}`, for example `Summary:\n{{input}}`.
-- **Condition**: **Left** and **Right** can use `{{input}}`.
+- **Transform**: the **Text** shows the input as a chip named after the step before, such as **Input: First agent**. Type around it, for example `Summary:` followed by the chip. The chip is stored as `{{input}}`.
+- **Condition**: the **Check** always looks at the input. It shows the same chip.
 
 The output of the last step is the output of the run. If the flow ends in several steps, the output lists each one.
 
 ## Branch with a condition
 
-A condition step compares **Left** with **Right** using one operator:
+A condition step looks at the result of the step before it. The panel has these parts:
 
-- equals
-- notEquals
-- contains
-- isEmpty
-- isNotEmpty
+- **Check**: the input, shown as a chip such as **Input: First agent**. It is read-only.
+- **Condition**: how to judge the input. The choices are **is empty**, **is not empty**, **contains**, **equals** and **does not equal**.
+- **Value**: the text to compare with. It appears for **contains**, **equals** and **does not equal**.
+- **Then**: two read-only lines. **Yes** and **No** each say which step the flow continues with, or that the run ends.
 
-The canvas shows two branches side by side: **Yes** on the left and **No** on the right. Add the steps for each branch with the **+** at its end. Only the matching branch runs. The other branch is skipped. A condition does not pass its own `true` or `false` on. The next step receives the content that came into the condition.
+The canvas shows two branches side by side: **Yes** on the left and **No** on the right. Add the steps for each branch with the **+** at its end. Only the matching branch runs. The other branch is skipped. A condition does not pass its own result on. The next step receives the content that came into the condition.
+
+A workflow created earlier can check other text. The panel then shows that text instead of the chip, and keeps it unchanged.
 
 ## Save, publish and run
 
