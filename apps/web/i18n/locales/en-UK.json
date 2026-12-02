@@ -768,7 +768,7 @@
       "timezoneInvalid": "Pick a valid timezone.",
       "nodeInvalid": "This node has invalid settings.",
       "definitionInvalid": "The workflow is invalid.",
-      "nodesNeedAttention": "{count} node needs attention | {count} nodes need attention",
+      "nodesNeedAttention": "Can't publish: {count} step needs attention | Can't publish: {count} steps need attention",
       "graph": {
         "triggerCount": "The workflow needs exactly one trigger.",
         "unknownEdgeNode": "A connection points to a node that no longer exists.",
@@ -810,7 +810,19 @@
       "status": {
         "active": "Active"
       },
-      "runs": "Runs"
+      "runs": "Runs",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "notSaved": "Not saved",
+      "retry": "Retry",
+      "notSavedStepsNeedAttention": "Not saved: {count} step needs attention | Not saved: {count} steps need attention",
+      "leave": {
+        "title": "Leave without saving?",
+        "message": "Your latest changes aren't saved yet.",
+        "stay": "Stay",
+        "leave": "Leave"
+      },
+      "notSavedWorkflowNeedsAttention": "Not saved: the workflow needs attention"
     },
     "run": {
       "title": "View workflow run",
@@ -872,22 +884,15 @@
       "cancelled": "Cancelled",
       "skipped": "Skipped"
     },
-    "recentRuns": {
-      "empty": "No runs yet."
-    },
-    "runsList": {
-      "title": "Runs",
-      "subtitle": "Past executions of this workflow.",
-      "loading": "Loading runs..."
-    },
     "runDialog": {
       "title": "Run workflow",
-      "subtitle": "Optionally provide an input for the trigger node.",
+      "subtitle": "Runs the published version. You can watch each step.",
       "unpublishedChangesPublished": "Running now uses the last published version, not your latest changes.",
       "unpublishedChangesUnpublished": "This workflow has never been published. Publish it to run your changes.",
-      "inputPlaceholder": "Input (optional)",
       "runPublished": "Run published version",
-      "publishAndRun": "Publish & run"
+      "publishAndRun": "Publish and run",
+      "inputLabel": "Input",
+      "inputHint": "Optional. The first step gets this text, for example a customer inquiry."
     },
     "runStepDialog": {
       "previousNode": "Previous node",
@@ -947,7 +952,7 @@
     "transformConfig": {
       "templateLabel": "Template"
     },
-    "templateHint": "is this node's input, i.e. the previous node's output (the run input for the first node).",
+    "templateHint": "is this step's input, i.e. the previous step's output (the run input for the first step).",
     "toolCallList": {
       "memberToolCalls": "Member tool calls"
     },
@@ -987,7 +992,6 @@
       "branchNo": "No"
     },
     "addStep": {
-      "label": "Add step",
       "search": "Search steps",
       "empty": "No steps found",
       "agent": {
@@ -1009,7 +1013,24 @@
       "approval": {
         "title": "Ask for approval",
         "hint": "Soon. A person approves before the flow goes on."
-      }
+      },
+      "after": "Add step after {name}",
+      "atEnd": "Add step at the end",
+      "onYes": "Add step on Yes branch",
+      "onNo": "Add step on No branch"
+    },
+    "runs": {
+      "title": "Runs",
+      "meta": "{name} · {count} run | {name} · {count} runs",
+      "trigger": {
+        "manual": "By hand",
+        "schedule": "On schedule"
+      },
+      "empty": {
+        "title": "No runs yet.",
+        "description": "Click Run to start the first one. Each run shows up here with its result."
+      },
+      "loadFailed": "The runs couldn't be loaded."
     }
   },
   "imagen": {

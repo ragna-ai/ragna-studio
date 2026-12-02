@@ -115,7 +115,9 @@ useHead({
 // Same autosave contract as the description editor: keeps typing feeling
 // instant while the title field never has a separate edit/view toggle.
 const { start: scheduleTitleSave, stop: cancelScheduledTitleSave } =
-  useTimeoutFn(saveTitle, 1000, { immediate: false });
+  useTimeoutFn(saveTitle, 1000, {
+    immediate: false,
+  });
 
 function saveTitle() {
   cancelScheduledTitleSave();

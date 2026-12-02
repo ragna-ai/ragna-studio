@@ -33,7 +33,9 @@ test('posts a comment, then shows it after a reload and marks an edit', async ({
 }) => {
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/task`,
-    { data: { title: `Comments ${crypto.randomUUID().slice(0, 8)}` } },
+    {
+      data: { title: `Comments ${crypto.randomUUID().slice(0, 8)}` },
+    },
   );
   expect(response.ok()).toBe(true);
   const { task } = taskResponseSchema.parse(await response.json());

@@ -13,12 +13,26 @@ interface Props {
 }
 
 // Props
-defineProps<Props>();
+const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
   (e: 'add-step', payload: AddStepPayload): void;
 }>();
+
+// Composables
+const { t } = useI18n();
+
+// Computed
+const addStepLabel = computed(() => {
+  const target = props.data.insertTarget;
+  if (target?.kind !== 'end' || !target.sourceHandle) {
+    return t('workflow.addStep.atEnd');
+  }
+  return target.sourceHandle === 'true'
+    ? t('workflow.addStep.onYes')
+    : t('workflow.addStep.onNo');
+});
 </script>
 
 <template>
@@ -37,6 +51,7 @@ const emit = defineEmits<{
       <WorkflowAddStepButton
         v-if="data.insertTarget"
         :target="data.insertTarget"
+        :label="addStepLabel"
         @add-step="emit('add-step', $event)"
       />
     </div>

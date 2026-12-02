@@ -35,7 +35,9 @@ test('saves an edited title from the top bar save button', async ({
   const newTitle = `After ${crypto.randomUUID().slice(0, 8)}`;
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/task`,
-    { data: { title } },
+    {
+      data: { title },
+    },
   );
   expect(response.ok()).toBe(true);
   const { task } = taskResponseSchema.parse(await response.json());
@@ -64,7 +66,9 @@ test('keeps the last column of the task list visible for a very long title', asy
   const title = `Long ${crypto.randomUUID().slice(0, 8)} ${'verylongtitle'.repeat(18)}`;
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/task`,
-    { data: { title } },
+    {
+      data: { title },
+    },
   );
   expect(response.ok()).toBe(true);
 

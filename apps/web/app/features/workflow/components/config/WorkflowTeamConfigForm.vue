@@ -52,8 +52,8 @@ function removeMember(index: number) {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-6">
-    <section class="flex min-h-0 flex-col gap-4">
+  <div class="flex flex-col gap-6 *:shrink-0">
+    <section class="flex flex-col gap-4 *:shrink-0">
       <div>
         <h3 class="text-sm font-semibold">
           {{ t('workflow.teamConfig.lead') }}
@@ -74,13 +74,13 @@ function removeMember(index: number) {
         />
       </div>
 
-      <div class="flex min-h-80 flex-col">
+      <div class="flex min-h-32 flex-col">
         <MarkdownEditorField
           v-model="node.data.config.prompt"
           aria-labelledby="workflow-prompt-label"
           :invalid="!!findFieldIssue(issues, 'prompt')"
           :max-length="WORKFLOW_PROMPT_MAX_LENGTH"
-          class="min-h-60"
+          class="min-h-32"
         >
           <template #label>
             <Label

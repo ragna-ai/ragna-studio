@@ -85,7 +85,14 @@ interface UpdateWorkflowVariables extends UpdateWorkflowRequest {
   workflowId: string;
 }
 
-export function useUpdateWorkflow() {
+interface UpdateWorkflowOptions {
+  /** Autosave turns this off: a toast on every save would be noise. */
+  showSuccessToast?: boolean;
+}
+
+export function useUpdateWorkflow({
+  showSuccessToast = true,
+}: UpdateWorkflowOptions = {}) {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
   const workspaceId = useActiveWorkspaceId();
@@ -106,7 +113,9 @@ export function useUpdateWorkflow() {
       queryClient.invalidateQueries({
         queryKey: workflowKeys.detail(workspaceId, response.workflow.id),
       });
-      toast.success(t('workflow.toast.saved'));
+      if (showSuccessToast) {
+        toast.success(t('workflow.toast.saved'));
+      }
     },
     onError: () => {
       toast.error(t('workflow.toast.saveFailed'));

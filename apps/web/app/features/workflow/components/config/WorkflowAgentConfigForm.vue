@@ -22,7 +22,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-6">
+  <div class="flex flex-col gap-6 *:shrink-0">
     <div class="space-y-2">
       <Label class="block">{{ t(NODE_TYPE_LABEL_KEYS.agent) }}</Label>
       <WorkflowAgentSelect
@@ -32,13 +32,13 @@ const { t } = useI18n();
       />
     </div>
 
-    <div class="flex min-h-80 flex-col">
+    <div class="flex min-h-32 flex-col">
       <MarkdownEditorField
         v-model="node.data.config.prompt"
         aria-labelledby="workflow-prompt-label"
         :invalid="!!findFieldIssue(issues, 'prompt')"
         :max-length="WORKFLOW_PROMPT_MAX_LENGTH"
-        class="min-h-60"
+        class="min-h-32"
       >
         <template #label>
           <Label id="workflow-prompt-label" class="block">{{

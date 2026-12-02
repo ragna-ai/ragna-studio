@@ -1,54 +1,32 @@
 <script setup lang="ts">
-import { TriangleAlertIcon } from '@lucide/vue';
-import type { WorkflowDefinition } from '@repo/workflow';
-import { isExecutionEquivalent } from '@repo/workflow';
-import {
-  useCreateWorkflowRun,
-  usePublishWorkflow,
-  useUpdateWorkflow,
-} from '~/features/workflow/composables/useWorkflowApi';
+import { useCreateWorkflowRun } from '~/features/workflow/composables/useWorkflowApi';
 import type { Workflow } from '~/features/workflow/types';
 
 // Imports
 
-// Props
-const props = defineProps<{
+interface Props {
   workflow: Workflow;
-  draftDefinition: WorkflowDefinition;
-  canPublish: boolean;
-}>();
+  hasUnpublishedChanges: boolean;
+  /** Saves and publishes the draft. Resolves false when that did not happen. */
+  publishDraft: () => Promise<boolean>;
+}
 
-// Emits
-const emit = defineEmits<{
-  (e: 'publish-blocked'): void;
-}>();
+// Props
+const props = defineProps<Props>();
 
 // Refs
 const open = defineModel<boolean>('open', { default: false });
 const input = ref('');
+const isPublishing = ref(false);
 
 // Composables
-const { mutateAsync: saveWorkflow, isPending: isSaving } = useUpdateWorkflow();
-const { mutateAsync: publishWorkflow, isPending: isPublishing } =
-  usePublishWorkflow();
 const { mutateAsync: createRun, isPending: isCreatingRun } =
   useCreateWorkflowRun(() => props.workflow.id);
 const { t } = useI18n();
 
 // Computed
 const isPublished = computed(() => props.workflow.publishedDefinition !== null);
-// The run always executes the last published definition, so a drift between
-// it and the live canvas means "Run" would silently use stale behavior.
-const hasUnpublishedChanges = computed(
-  () =>
-    !isExecutionEquivalent(
-      props.draftDefinition,
-      props.workflow.publishedDefinition,
-    ),
-);
-const isBusy = computed(
-  () => isSaving.value || isPublishing.value || isCreatingRun.value,
-);
+const isBusy = computed(() => isPublishing.value || isCreatingRun.value);
 
 // Functions
 async function startRun() {
@@ -67,30 +45,24 @@ async function handleRun() {
 }
 
 async function handlePublishAndRun() {
-  if (!props.canPublish) {
-    open.value = false;
-    emit('publish-blocked');
-    return;
-  }
+  isPublishing.value = true;
   try {
-    await saveWorkflow({
-      workflowId: props.workflow.id,
-      name: props.workflow.name,
-      description: props.workflow.description ?? undefined,
-      definition: props.draftDefinition,
-    });
-    await publishWorkflow(props.workflow.id);
-    await startRun();
-  } catch {
-    // Save/publish mutations already surface a toast on failure; a failed
-    // publish stops here so no run is started against a stale definition.
+    const isPublishedNow = await props.publishDraft();
+    if (!isPublishedNow) {
+      // A blocked publish selects the invalid step behind the dialog.
+      open.value = false;
+      return;
+    }
+  } finally {
+    isPublishing.value = false;
   }
+  await handleRun();
 }
 </script>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent>
+    <DialogContent class="gap-4">
       <DialogHeader>
         <DialogTitle>{{ t('workflow.runDialog.title') }}</DialogTitle>
         <DialogDescription>
@@ -98,11 +70,8 @@ async function handlePublishAndRun() {
         </DialogDescription>
       </DialogHeader>
 
-      <Alert
-        v-if="hasUnpublishedChanges"
-        class="border-amber-500/50 text-amber-600"
-      >
-        <TriangleAlertIcon />
+      <Alert v-if="hasUnpublishedChanges" variant="warning">
+        <Icon data-slot="alert-icon" name="hugeicons:alert-02" />
         <AlertTitle>{{ t('workflow.editor.unpublishedChanges') }}</AlertTitle>
         <AlertDescription>
           {{
@@ -113,35 +82,42 @@ async function handlePublishAndRun() {
         </AlertDescription>
       </Alert>
 
-      <Textarea
-        v-model="input"
-        rows="4"
-        :placeholder="t('workflow.runDialog.inputPlaceholder')"
-      />
+      <div class="space-y-2">
+        <Label for="workflow-run-input">{{
+          t('workflow.runDialog.inputLabel')
+        }}</Label>
+        <Textarea id="workflow-run-input" v-model="input" class="h-28" />
+        <p class="text-caption text-muted-foreground">
+          {{ t('workflow.runDialog.inputHint') }}
+        </p>
+      </div>
 
       <DialogFooter>
-        <Button variant="outline" @click="open = false">{{
-          t('common.cancel')
-        }}</Button>
-        <Button
-          v-if="hasUnpublishedChanges && isPublished"
-          variant="outline"
-          :disabled="isBusy"
-          @click="handleRun"
-        >
-          {{ t('workflow.runDialog.runPublished') }}
-        </Button>
-        <Button
-          :disabled="isBusy"
-          :loading="isBusy"
-          @click="hasUnpublishedChanges ? handlePublishAndRun() : handleRun()"
-        >
-          {{
-            hasUnpublishedChanges
-              ? t('workflow.runDialog.publishAndRun')
-              : t('common.run')
-          }}
-        </Button>
+        <template v-if="hasUnpublishedChanges">
+          <Button
+            v-if="isPublished"
+            variant="outline"
+            :disabled="isBusy"
+            @click="handleRun"
+          >
+            {{ t('workflow.runDialog.runPublished') }}
+          </Button>
+          <Button
+            :disabled="isBusy"
+            :loading="isBusy"
+            @click="handlePublishAndRun"
+          >
+            {{ t('workflow.runDialog.publishAndRun') }}
+          </Button>
+        </template>
+        <template v-else>
+          <Button variant="outline" @click="open = false">
+            {{ t('common.cancel') }}
+          </Button>
+          <Button :disabled="isBusy" :loading="isBusy" @click="handleRun">
+            {{ t('common.run') }}
+          </Button>
+        </template>
       </DialogFooter>
     </DialogContent>
   </Dialog>

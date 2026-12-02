@@ -24,7 +24,7 @@ Select the trigger node and choose a **Trigger type**.
 4. For **Custom**, enter a **Cron expression**.
 5. Check the **Timezone**. It defaults to the browser timezone.
 6. Look at **Next runs**. It shows the next three run times.
-7. **Save** and **Publish**.
+7. **Publish**. The draft saves on its own.
 
 A custom cron expression has five fields: minute, hour, day of month, month and day of week. For example, `30 8 * * 1-5` runs at 08:30 on weekdays. Seconds are not supported, so the shortest interval is one minute. The form shows **Invalid cron expression** when the text is not valid.
 
@@ -34,7 +34,7 @@ Only the published version counts. A schedule starts when a workflow is publishe
 
 To change a schedule, edit the trigger and publish again.
 
-Runs started by a schedule are marked **Scheduled** in the run history. Runs started by hand are marked **Manual**. A scheduled run has no input, so `{{input}}` is empty in the first node.
+Runs started by a schedule are shown as **On schedule** in the run history. Runs started by hand are shown as **By hand**. A scheduled run has no input, so `{{input}}` is empty in the first node.
 
 ## Overlap protection
 
