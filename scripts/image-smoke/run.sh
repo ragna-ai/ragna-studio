@@ -20,7 +20,7 @@ APP="$RUN_ID-app"
 
 # Same versions as docker/docker-compose.yml.
 POSTGRES_IMAGE="pgvector/pgvector:0.8.7-pg18-trixie"
-REDIS_IMAGE="redis:8.10.2-alpine3.23"
+REDIS_IMAGE="redis:8.12.0-alpine3.23"
 
 APP_ENV=(
   -e DATABASE_URL="postgres://smoke:smoke@$POSTGRES:5432/smoke"

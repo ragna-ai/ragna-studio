@@ -49,6 +49,15 @@
         '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\nARG \\w+_COMMIT=(?<currentDigest>\\S+)',
       ],
     },
+    {
+      // The image smoke test must use the same Postgres and Redis images as
+      // docker/docker-compose.yml. Both land in the 'docker images' group, so
+      // one PR bumps them together.
+      customType: 'regex',
+      managerFilePatterns: ['/^scripts/image-smoke/run\\.sh$/'],
+      matchStrings: ['\\w+_IMAGE="(?<depName>[^":]+):(?<currentValue>[^"]+)"'],
+      datasourceTemplate: 'docker',
+    },
   ],
   packageRules: [
     {
