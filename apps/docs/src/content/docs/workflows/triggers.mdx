@@ -5,28 +5,30 @@ sidebar:
   order: 1
 ---
 
-Every workflow starts at its trigger node. The trigger decides how runs begin. A run starts by hand or on a schedule.
+Every workflow starts at its trigger. The trigger decides how runs begin. A run starts by hand or on a schedule.
 
-## Trigger types
+## Choose a trigger
 
-Select the trigger node and choose a **Trigger type**.
+A new workflow asks **How should this workflow start?** right after it is created. Picking a row sets the trigger and opens its panel. To change it later, click the trigger on the canvas and click **Change** in its panel.
 
-| Type         | Behavior                                                        |
-| ------------ | --------------------------------------------------------------- |
-| **Manual**   | The workflow runs when a user clicks **Run**. No configuration. |
-| **Schedule** | The workflow runs by itself at the configured times.            |
+| Trigger                 | Behavior                                                        |
+| ----------------------- | --------------------------------------------------------------- |
+| **When you click Run**  | The workflow runs when a user clicks **Run**. No configuration. |
+| **On a schedule**       | The workflow runs by itself at the configured times.            |
+| **When a mail arrives** | Not available yet. The row is marked **Soon**.                  |
 
 ## Set a schedule
 
-1. Select the trigger node and set **Trigger type** to **Schedule**.
-2. Choose a **Frequency**: **Hourly**, **Daily**, **Weekly** or **Custom**.
-3. Set the **Time**. For weekly schedules, also set the **Day of week**.
-4. For **Custom**, enter a **Cron expression**.
-5. Check the **Timezone**. It defaults to the browser timezone.
-6. Look at **Next runs**. It shows the next three run times.
-7. **Publish**. The draft saves on its own.
+1. Click the trigger on the canvas and choose **On a schedule**. A new schedule runs every day at 09:00 in the browser timezone.
+2. Under **Repeats**, choose **Every hour**, **Every day**, **Weekdays (Mon to Fri)**, **Every week** or **Every month**.
+3. Set the **Time**. For weekly schedules, also pick the days under **On**. For monthly schedules, set the **Day of the month** or **Last day**.
+4. Check the **Timezone**. It defaults to the browser timezone.
+5. Look at **Next runs**. It shows the next run times.
+6. **Publish**. The draft saves on its own.
 
-A custom cron expression has five fields: minute, hour, day of month, month and day of week. For example, `30 8 * * 1-5` runs at 08:30 on weekdays. Seconds are not supported, so the shortest interval is one minute. The form shows **Invalid cron expression** when the text is not valid.
+The panel title reads the schedule in words, for example "Every Monday at 09:00".
+
+A schedule set up earlier with a rule these choices cannot show keeps running. The panel marks it **Custom (set up earlier)**. Picking one of the choices replaces it.
 
 ## When a schedule is active
 
@@ -42,7 +44,7 @@ A schedule never stacks runs. If the previous run is still pending or running wh
 
 ## Scheduled runs act as their author
 
-A scheduled workflow runs as its author. If the author can no longer open the workspace, or their account is removed, the schedule pauses. The workflow shows **Schedule paused** in the workflow list, and in the editor's top bar where the status usually sits. The schedule resumes when the author can run it again. Manual runs still work.
+A scheduled workflow runs as its author. If the author can no longer open the workspace, or their account is removed, the schedule pauses. The workflow shows **Schedule paused** in the workflow list, and in the editor's top bar where the status usually sits. The trigger panel explains it too. The schedule resumes when the author can run it again. Manual runs still work.
 
 The list badge explains: "The author can no longer run this workflow." There is no fallback to another user. See [Workspaces](/workspaces) and [Members](/workspaces/members) for how access works.
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanelSheet from '~/components/SidePanelSheet.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { useGetWorkflowRuns } from '~/features/workflow/composables/useWorkflowApi';
 import { formatDurationMs } from '~/features/workflow/lib/format-trace';
@@ -41,9 +41,9 @@ function describeRun(run: WorkflowRunListItem): string {
 </script>
 
 <template>
-  <SidePanelSheet
+  <WorkflowSidePanel
+    :modal="true"
     :open="open"
-    :modal="false"
     :animated="animated"
     :title="t('workflow.runs.title')"
     body-class="gap-0 p-3"
@@ -98,5 +98,5 @@ function describeRun(run: WorkflowRunListItem): string {
         </NuxtLinkLocale>
       </template>
     </template>
-  </SidePanelSheet>
+  </WorkflowSidePanel>
 </template>

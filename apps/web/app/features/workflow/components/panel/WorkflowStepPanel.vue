@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowNode } from '@repo/workflow';
-import SidePanelSheet from '~/components/SidePanelSheet.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowAgentConfigForm from '~/features/workflow/components/config/WorkflowAgentConfigForm.vue';
 import WorkflowConditionConfigForm from '~/features/workflow/components/config/WorkflowConditionConfigForm.vue';
 import WorkflowTeamConfigForm from '~/features/workflow/components/config/WorkflowTeamConfigForm.vue';
@@ -9,6 +9,7 @@ import WorkflowTransformConfigForm from '~/features/workflow/components/config/W
 import WorkflowTriggerConfigForm from '~/features/workflow/components/config/WorkflowTriggerConfigForm.vue';
 import WorkflowStepLastRun from '~/features/workflow/components/panel/WorkflowStepLastRun.vue';
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
+import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import { useLatestRunStep } from '~/features/workflow/composables/useLatestRunStep';
 import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
 import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
@@ -25,6 +26,8 @@ interface Props {
   /** A reference into the editor's own nodes array, so editing its fields updates the canvas live. */
   node: WorkflowNode;
   issues: readonly WorkflowFieldIssue[];
+  /** The workflow's schedule is paused; the trigger form explains it. */
+  schedulePaused: boolean;
   /** Position among the steps, without the trigger. */
   stepNumber: number;
 }
@@ -42,7 +45,7 @@ const emit = defineEmits<{
 const activeTab = ref<StepTab>('setup');
 
 // Composables
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { step: lastRunStep, isLoading: isLoadingLastRun } = useLatestRunStep(
   () => props.workflowId,
   () => props.node.id,
@@ -59,6 +62,12 @@ const meta = computed(() =>
         kind: kindLabel.value,
       }),
 );
+// A trigger is named by what starts it, so its title is read-only.
+const panelTitle = computed(() =>
+  props.node.type === 'trigger'
+    ? describeTrigger(props.node.data.config, t, locale.value)
+    : props.node.data.label,
+);
 const lastRunFailed = computed(() => lastRunStep.value?.status === 'failed');
 
 // Hooks
@@ -72,17 +81,17 @@ watch(
 </script>
 
 <template>
-  <SidePanelSheet
-    :open="open"
+  <WorkflowSidePanel
     :modal="false"
+    :open="open"
     :animated="animated"
-    :title="node.data.label"
+    :title="panelTitle"
     @update:open="(isOpen) => !isOpen && emit('close')"
   >
     <template #header-start>
       <WorkflowStepMark :node="node" />
     </template>
-    <template #title>
+    <template v-if="!isTrigger" #title>
       <Input
         v-model="node.data.label"
         :aria-label="t('workflow.panel.stepName')"
@@ -124,7 +133,11 @@ watch(
       :is-loading="isLoadingLastRun"
     />
     <template v-else>
-      <WorkflowTriggerConfigForm v-if="node.type === 'trigger'" :node="node" />
+      <WorkflowTriggerConfigForm
+        v-if="node.type === 'trigger'"
+        :node="node"
+        :schedule-paused="schedulePaused"
+      />
       <WorkflowAgentConfigForm
         v-else-if="node.type === 'agent'"
         :node="node"
@@ -155,5 +168,5 @@ watch(
         {{ t('workflow.panel.removeStep') }}
       </Button>
     </template>
-  </SidePanelSheet>
+  </WorkflowSidePanel>
 </template>

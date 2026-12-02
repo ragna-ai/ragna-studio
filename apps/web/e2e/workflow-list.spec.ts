@@ -91,3 +91,44 @@ test('deletes a workflow after confirming', async ({ page, request }) => {
 
   await expect(page.getByRole('link', { name })).toHaveCount(0);
 });
+
+test('creates a workflow in a dialog and picks its trigger', async ({
+  page,
+}) => {
+  const name = uniqueName('Created workflow');
+  await page.goto('/workflow');
+
+  await page.getByRole('button', { name: 'New workflow' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New workflow' });
+  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByRole('button', { name: 'Create' }).click();
+
+  await expect(page).toHaveURL(/\/workflow\/[^/?]+\?new=1$/);
+  await expect(page.getByText('How should this workflow start?')).toBeVisible();
+  await page.getByRole('option', { name: /On a schedule/ }).click();
+
+  await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+  await expect(page.getByRole('dialog')).toContainText('Trigger');
+  await expect(page.getByRole('banner')).toContainText(name);
+});
+
+test('requires a name in the new workflow dialog', async ({ page }) => {
+  await page.goto('/workflow');
+  await page.getByRole('button', { name: 'New workflow' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New workflow' });
+
+  await dialog.getByRole('button', { name: 'Create' }).click();
+
+  await expect(dialog.getByText('Name is required.')).toBeVisible();
+});
+
+test('opens the new workflow dialog from the old create URL', async ({
+  page,
+}) => {
+  await page.goto('/workflow/create');
+
+  await expect(
+    page.getByRole('dialog', { name: 'New workflow' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/workflow$/);
+});

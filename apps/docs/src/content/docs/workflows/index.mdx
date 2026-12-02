@@ -11,8 +11,10 @@ A workflow is a chain of steps that RAGNA Studio runs automatically. Each step i
 ## Create a workflow
 
 1. Open **Workflows** in the sidebar.
-2. Click **New workflow**.
-3. Enter a name and create it. The canvas opens.
+2. Click **New workflow**. A dialog opens over the list.
+3. Enter a **Name**. Optionally describe **What should it do?**. The description shows under the name in the list.
+4. Click **Create**. The editor opens and asks **How should this workflow start?**
+5. Pick what starts the workflow. The trigger panel opens on the right. The trigger can be changed later (see [Triggers and schedules](/workflows/triggers)).
 
 The list shows each workflow as **Draft** or **Published**. A workflow with a schedule also shows when it runs (see [Triggers and schedules](/workflows/triggers)).
 
@@ -90,7 +92,7 @@ Edits are saved on their own, a moment after the last change, and when the brows
 
 - **Saving…** while the draft is being saved.
 - **Not saved** with **Retry** when saving failed.
-- **Not saved: 1 step needs attention** when a step has a problem. When the problem is in the workflow as a whole, the note reads **Not saved: the workflow needs attention** and a click explains it. The steps are not saved until the problem is fixed. Click the note to open the first step with a problem.
+- **Not saved** when a step has a problem, or the workflow has one as a whole. The steps are not saved until the problem is fixed. Hover the note to read what needs attention, for example "1 step needs attention". Click it to open the first step with a problem, or to see the message when no step is at fault.
 - **Unpublished changes** when the saved draft differs from the published version.
 - **Saved** when the draft is saved and equals the published version.
 

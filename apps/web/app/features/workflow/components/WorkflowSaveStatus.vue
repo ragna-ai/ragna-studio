@@ -23,26 +23,37 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 // Computed
+const detail = computed(() =>
+  props.stepsNeedingAttention > 0
+    ? t(
+        'workflow.editor.stepsNeedAttention',
+        { count: props.stepsNeedingAttention },
+        props.stepsNeedingAttention,
+      )
+    : t('workflow.editor.workflowNeedsAttention'),
+);
+// The bar shows the short text; the tooltip and the accessible name carry the rest.
 const label = computed(() => {
   switch (props.state) {
     case 'saving':
       return t('workflow.editor.saving');
     case 'failed':
-      return t('workflow.editor.notSaved');
     case 'blocked':
-      return props.stepsNeedingAttention > 0
-        ? t(
-            'workflow.editor.notSavedStepsNeedAttention',
-            { count: props.stepsNeedingAttention },
-            props.stepsNeedingAttention,
-          )
-        : t('workflow.editor.notSavedWorkflowNeedsAttention');
+      return t('workflow.editor.notSaved');
     case 'saved':
       return props.hasUnpublishedChanges
         ? t('workflow.editor.unpublishedChanges')
         : t('workflow.editor.saved');
   }
 });
+const tooltipText = computed(() =>
+  props.state === 'blocked' ? detail.value : label.value,
+);
+const accessibleName = computed(() =>
+  props.state === 'blocked'
+    ? `${t('workflow.editor.notSaved')}: ${detail.value}`
+    : label.value,
+);
 const iconName = computed(() => {
   if (props.state === 'saving') {
     return 'hugeicons:loading-03';
@@ -76,7 +87,7 @@ const textClass = 'truncate max-lg:sr-only';
             size="sm"
             class="h-auto min-w-0 gap-1 px-0 text-caption font-normal hover:bg-transparent"
             :class="toneClass"
-            :aria-label="label"
+            :aria-label="accessibleName"
             @click="emit('show-invalid-step')"
           >
             <Icon :name="iconName" class="size-3.5 shrink-0" />
@@ -87,13 +98,13 @@ const textClass = 'truncate max-lg:sr-only';
             class="flex min-w-0 items-center gap-1 text-caption"
             :class="toneClass"
             :role="state === 'saving' ? 'status' : undefined"
-            :aria-label="label"
+            :aria-label="accessibleName"
           >
             <Icon :name="iconName" class="size-3.5 shrink-0" />
             <span :class="textClass">{{ label }}</span>
           </span>
         </TooltipTrigger>
-        <TooltipContent>{{ label }}</TooltipContent>
+        <TooltipContent>{{ tooltipText }}</TooltipContent>
       </Tooltip>
       <Button
         v-if="state === 'failed'"
