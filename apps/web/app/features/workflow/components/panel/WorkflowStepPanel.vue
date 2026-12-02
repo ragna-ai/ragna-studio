@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import type { WorkflowNode } from '@repo/workflow';
+import SidePanelSheet from '~/components/SidePanelSheet.vue';
+import WorkflowAgentConfigForm from '~/features/workflow/components/config/WorkflowAgentConfigForm.vue';
+import WorkflowConditionConfigForm from '~/features/workflow/components/config/WorkflowConditionConfigForm.vue';
+import WorkflowTeamConfigForm from '~/features/workflow/components/config/WorkflowTeamConfigForm.vue';
+import WorkflowToolConfigForm from '~/features/workflow/components/config/WorkflowToolConfigForm.vue';
+import WorkflowTransformConfigForm from '~/features/workflow/components/config/WorkflowTransformConfigForm.vue';
+import WorkflowTriggerConfigForm from '~/features/workflow/components/config/WorkflowTriggerConfigForm.vue';
+import WorkflowStepLastRun from '~/features/workflow/components/panel/WorkflowStepLastRun.vue';
+import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
+import { useLatestRunStep } from '~/features/workflow/composables/useLatestRunStep';
+import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
+import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
+
+// Imports
+
+type StepTab = 'setup' | 'lastRun';
+
+interface Props {
+  workflowId: string;
+  /** A reference into the editor's own nodes array, so editing its fields updates the canvas live. */
+  node: WorkflowNode;
+  issues: readonly WorkflowFieldIssue[];
+  /** Position among the steps, without the trigger. */
+  stepNumber: number;
+}
+
+// Props
+const props = defineProps<Props>();
+
+// Emits
+const emit = defineEmits<{
+  (e: 'remove'): void;
+  (e: 'close'): void;
+}>();
+
+// Refs
+const activeTab = ref<StepTab>('setup');
+
+// Composables
+const { t } = useI18n();
+const { step: lastRunStep, isLoading: isLoadingLastRun } = useLatestRunStep(
+  () => props.workflowId,
+  () => props.node.id,
+);
+
+// Computed
+const isTrigger = computed(() => props.node.type === 'trigger');
+const kindLabel = computed(() => t(NODE_TYPE_LABEL_KEYS[props.node.type]));
+const meta = computed(() =>
+  isTrigger.value
+    ? kindLabel.value
+    : t('workflow.panel.stepMeta', {
+        n: props.stepNumber,
+        kind: kindLabel.value,
+      }),
+);
+const lastRunFailed = computed(() => lastRunStep.value?.status === 'failed');
+
+// Hooks
+// Another step starts on its Setup tab.
+watch(
+  () => props.node.id,
+  () => {
+    activeTab.value = 'setup';
+  },
+);
+</script>
+
+<template>
+  <SidePanelSheet
+    :open="true"
+    :modal="false"
+    :title="node.data.label"
+    @update:open="(isOpen) => !isOpen && emit('close')"
+  >
+    <template #header-start>
+      <WorkflowStepMark :node="node" />
+    </template>
+    <template #title>
+      <Input
+        v-model="node.data.label"
+        :aria-label="t('workflow.panel.stepName')"
+        class="h-7 border-transparent bg-transparent px-1 text-title-sm font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
+      />
+    </template>
+    <template #meta>{{ meta }}</template>
+
+    <template v-if="!isTrigger" #tabs>
+      <Tabs v-model="activeTab">
+        <TabsList
+          class="h-10 w-full justify-start gap-5 rounded-none border-b bg-transparent px-6 py-0"
+        >
+          <TabsTrigger
+            value="setup"
+            class="relative h-full flex-none rounded-none border-0 px-0 py-0 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none data-[state=active]:after:absolute data-[state=active]:after:inset-x-0 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-foreground dark:data-[state=active]:border-0 dark:data-[state=active]:bg-transparent"
+          >
+            {{ t('workflow.panel.tabSetup') }}
+          </TabsTrigger>
+          <TabsTrigger
+            value="lastRun"
+            class="relative h-full flex-none rounded-none border-0 px-0 py-0 data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none data-[state=active]:after:absolute data-[state=active]:after:inset-x-0 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-foreground dark:data-[state=active]:border-0 dark:data-[state=active]:bg-transparent"
+          >
+            {{ t('workflow.panel.tabLastRun') }}
+            <span
+              v-if="lastRunFailed"
+              class="size-1.5 rounded-full bg-status-danger"
+              role="img"
+              :aria-label="t('workflow.panel.lastRun.failedMarker')"
+            />
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </template>
+
+    <WorkflowStepLastRun
+      v-if="activeTab === 'lastRun' && !isTrigger"
+      :step="lastRunStep"
+      :is-loading="isLoadingLastRun"
+    />
+    <template v-else>
+      <WorkflowTriggerConfigForm v-if="node.type === 'trigger'" :node="node" />
+      <WorkflowAgentConfigForm
+        v-else-if="node.type === 'agent'"
+        :node="node"
+        :issues="issues"
+      />
+      <WorkflowToolConfigForm v-else-if="node.type === 'tool'" :node="node" />
+      <WorkflowConditionConfigForm
+        v-else-if="node.type === 'condition'"
+        :node="node"
+      />
+      <WorkflowTransformConfigForm
+        v-else-if="node.type === 'transform'"
+        :node="node"
+      />
+      <WorkflowTeamConfigForm
+        v-else-if="node.type === 'team'"
+        :node="node"
+        :issues="issues"
+      />
+    </template>
+
+    <template v-if="!isTrigger" #footer>
+      <Button
+        variant="ghost"
+        leading-icon="hugeicons:delete-02"
+        @click="emit('remove')"
+      >
+        {{ t('workflow.panel.removeStep') }}
+      </Button>
+    </template>
+  </SidePanelSheet>
+</template>

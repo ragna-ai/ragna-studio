@@ -1,27 +1,32 @@
 <script setup lang="ts">
 import type {
+  FlowInsertTarget,
+  RemoveStepPlan,
   WorkflowEdge,
   WorkflowNode,
   WorkflowNodeType,
 } from '@repo/workflow';
+import {
+  insertStep,
+  isExecutionEquivalent,
+  layoutFlow,
+  planRemoveStep,
+  removeStep,
+} from '@repo/workflow';
+import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
-import { isExecutionEquivalent } from '@repo/workflow';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
-import WorkflowNodeConfigPanel from '~/features/workflow/components/WorkflowNodeConfigPanel.vue';
-import WorkflowNodePalette from '~/features/workflow/components/WorkflowNodePalette.vue';
-import WorkflowSchedulePausedBadge from '~/features/workflow/components/WorkflowSchedulePausedBadge.vue';
-import WorkflowRecentRuns from '~/features/workflow/components/WorkflowRecentRuns.vue';
+import WorkflowRemoveStepDialog from '~/features/workflow/components/panel/WorkflowRemoveStepDialog.vue';
+import WorkflowSettingsPanel from '~/features/workflow/components/panel/WorkflowSettingsPanel.vue';
+import WorkflowStepPanel from '~/features/workflow/components/panel/WorkflowStepPanel.vue';
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';
 import WorkflowRunsList from '~/features/workflow/components/WorkflowRunsList.vue';
 import {
   usePublishWorkflow,
   useUpdateWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
-import {
-  createWorkflowNode,
-  nextFreePosition,
-} from '~/features/workflow/lib/default-node';
+import { createWorkflowNode } from '~/features/workflow/lib/default-node';
 import { toWorkflowDefinition } from '~/features/workflow/lib/serialize-definition';
 import { getCompleteAgentIds } from '~/features/workflow/lib/agent-slot';
 import {
@@ -36,6 +41,15 @@ import type { Workflow } from '~/features/workflow/types';
 interface Props {
   workflow: Workflow;
 }
+
+interface AddStepEvent {
+  target: FlowInsertTarget;
+  type: WorkflowNodeType;
+}
+
+// Only the order of the steps matters for their numbers, not the sizes.
+const STEP_SIZE = { width: 340, height: 64 };
+const TRIGGER_SIZE = { width: 340, height: 40 };
 
 // Props
 const props = defineProps<Props>();
@@ -56,9 +70,10 @@ const selectedNodeId = ref<string | null>(null);
 const isRunDialogOpen = ref(false);
 const isRunsListOpen = ref(false);
 const isSettingsOpen = ref(false);
+const pendingRemoval = ref<RemoveStepPlan | null>(null);
 
-// The settings aside and the node config panel share the right-hand slot;
-// selecting a node replaces the settings panel.
+// The step panel and the settings panel share one slot; opening one
+// replaces the other.
 watch(selectedNodeId, (nodeId) => {
   if (nodeId) {
     isSettingsOpen.value = false;
@@ -81,6 +96,9 @@ const crumbs = computed<PageCrumb[]>(() => [
 const selectedNode = computed(
   () => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null,
 );
+const isPanelOpen = computed(
+  () => !!selectedNode.value || isSettingsOpen.value,
+);
 // The live canvas, serialized the same way Save/Publish send it, so it can
 // be compared against what was last published.
 const draftDefinition = computed(() =>
@@ -99,30 +117,109 @@ const validation = computed(() =>
   validateDraft(draftDefinition.value, knownAgentIds.value),
 );
 
+const statusTone = computed(() => {
+  if (props.workflow.schedulePaused) {
+    return 'warn';
+  }
+  return props.workflow.publishedDefinition ? 'ok' : 'neutral';
+});
+const statusLabel = computed(() => {
+  if (props.workflow.schedulePaused) {
+    return t('workflow.schedulePaused.badge');
+  }
+  return props.workflow.publishedDefinition
+    ? t('workflow.editor.status.active')
+    : t('workflow.list.status.draft');
+});
+
+// The trigger isn't a numbered step, so the first step after it is 1.
+const selectedStepNumber = computed(() => {
+  const { order } = layoutFlow(draftDefinition.value, (node) =>
+    node.type === 'trigger' ? TRIGGER_SIZE : STEP_SIZE,
+  );
+  const steps = order.filter(
+    (nodeId) =>
+      nodes.value.find((node) => node.id === nodeId)?.type !== 'trigger',
+  );
+  return steps.indexOf(selectedNodeId.value ?? '') + 1;
+});
+
+const pendingBranchStepNames = computed(() =>
+  (pendingRemoval.value?.branchStepIds ?? []).map(
+    (stepId) =>
+      nodes.value.find((node) => node.id === stepId)?.data.label ?? '',
+  ),
+);
+const pendingRemovalName = computed(
+  () =>
+    nodes.value.find((node) => node.id === pendingRemoval.value?.nodeId)?.data
+      .label ?? '',
+);
+const isRemoveDialogOpen = computed({
+  get: () => pendingRemoval.value !== null,
+  set: (isOpen) => {
+    if (!isOpen) {
+      pendingRemoval.value = null;
+    }
+  },
+});
+
 // Functions
-function addNode(type: WorkflowNodeType) {
-  const node = createWorkflowNode(type, nextFreePosition(nodes.value), t);
-  nodes.value.push(node);
+function createEdgeId(): string {
+  return `edge-${nanoid(8)}`;
+}
+
+function addStep({ target, type }: AddStepEvent) {
+  const node = createWorkflowNode(type, { x: 0, y: 0 }, t);
+  const next = insertStep(
+    { nodes: nodes.value, edges: edges.value },
+    target,
+    node,
+    createEdgeId,
+  );
+  nodes.value = next.nodes;
+  edges.value = next.edges;
   selectedNodeId.value = node.id;
 }
 
-function deleteSelectedNode() {
+function requestRemoveSelectedStep() {
   const nodeId = selectedNodeId.value;
   if (!nodeId) {
     return;
   }
-  nodes.value = nodes.value.filter((node) => node.id !== nodeId);
-  edges.value = edges.value.filter(
-    (edge) => edge.source !== nodeId && edge.target !== nodeId,
+  const plan = planRemoveStep(
+    { nodes: nodes.value, edges: edges.value },
+    nodeId,
   );
-  selectedNodeId.value = null;
+  if (plan.branchStepIds.length > 0) {
+    pendingRemoval.value = plan;
+    return;
+  }
+  applyRemoval(plan);
 }
 
-function toggleSettings() {
-  isSettingsOpen.value = !isSettingsOpen.value;
-  if (isSettingsOpen.value) {
-    selectedNodeId.value = null;
+function confirmRemoval() {
+  if (!pendingRemoval.value) {
+    return;
   }
+  applyRemoval(pendingRemoval.value);
+  pendingRemoval.value = null;
+}
+
+function applyRemoval(plan: RemoveStepPlan) {
+  const next = removeStep(
+    { nodes: nodes.value, edges: edges.value },
+    plan,
+    createEdgeId,
+  );
+  nodes.value = next.nodes;
+  edges.value = next.edges;
+  selectedNodeId.value = plan.replacementId;
+}
+
+function openSettings() {
+  selectedNodeId.value = null;
+  isSettingsOpen.value = true;
 }
 
 async function handleSaveSettings(value: {
@@ -189,119 +286,111 @@ async function handlePublish() {
 </script>
 
 <template>
-  <PagePanel :crumbs="crumbs">
-    <div class="flex h-full flex-col">
-      <header class="flex items-center justify-between border-b px-4 py-2">
-        <div class="min-w-0">
-          <InlineNameField
-            v-model:name="name"
-            :label="t('workflow.editor.nameLabel')"
-            @save="handleSaveDetails"
-          />
-          <p class="text-xs text-muted-foreground">
-            {{
-              workflow.publishedDefinition
-                ? t('workflow.list.status.published')
-                : t('workflow.list.status.draft')
-            }}
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <WorkflowSchedulePausedBadge v-if="workflow.schedulePaused" />
-          <Badge
-            v-if="hasUnpublishedChanges"
-            variant="outline"
-            class="border-amber-500 text-amber-600"
+  <PagePanel fill>
+    <template #header>
+      <div class="relative">
+        <NavTopBar>
+          <NavBreadcrumb :crumbs="crumbs" />
+          <div
+            v-if="!isPanelOpen"
+            class="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3"
           >
-            {{ t('workflow.editor.unpublishedChanges') }}
-          </Badge>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            :aria-label="t('workflow.editor.settingsTitle')"
-            leading-icon="hugeicons:settings-01"
-            @click="toggleSettings"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="isSaving"
-            :loading="isSaving"
-            @click="handleSave"
-          >
-            {{ t('common.save') }}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="isPublishing"
-            :loading="isPublishing"
-            @click="handlePublish"
-          >
-            {{ t('common.publish') }}
-          </Button>
-          <Button
-            size="sm"
-            leading-icon="hugeicons:play"
-            @click="isRunDialogOpen = true"
-          >
-            {{ t('common.run') }}
-          </Button>
-        </div>
-      </header>
-
-      <div class="flex min-h-0 flex-1">
-        <div
-          class="flex w-56 shrink-0 flex-col justify-between gap-3 overflow-y-auto border-r p-3"
-        >
-          <WorkflowNodePalette @add-node="addNode" />
-          <div class="flex flex-col gap-3">
-            <Separator />
-            <WorkflowRecentRuns
-              :workflow-id="workflow.id"
-              @show-all-runs="isRunsListOpen = true"
-            />
+            <Status :tone="statusTone" :label="statusLabel" />
+            <span
+              v-if="hasUnpublishedChanges"
+              class="flex items-center gap-1 text-caption text-status-warn-fg"
+            >
+              <Icon name="hugeicons:alert-02" class="size-3.5" />
+              {{ t('workflow.editor.unpublishedChanges') }}
+            </span>
           </div>
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <WorkflowCanvas
-            v-model:nodes="nodes"
-            v-model:edges="edges"
-            :node-issues="validation.nodeIssues"
-            @select-node="selectedNodeId = $event"
-          />
-        </div>
-
-        <SettingsAside
-          v-if="isSettingsOpen"
-          :name="name"
-          :description="description"
-          :title="t('workflow.editor.settingsTitle')"
-          @save="handleSaveSettings"
-          @close="isSettingsOpen = false"
-        />
-        <WorkflowNodeConfigPanel
-          v-else-if="selectedNode"
-          :key="selectedNode.id"
-          :node="selectedNode"
-          :issues="validation.nodeIssues.get(selectedNode.id) ?? []"
-          @delete="deleteSelectedNode"
-          @close="selectedNodeId = null"
-        />
+          <template #right>
+            <Button
+              variant="ghost"
+              leading-icon="hugeicons:clock-01"
+              @click="isRunsListOpen = true"
+            >
+              {{ t('workflow.editor.runs') }}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              :aria-label="t('workflow.editor.settingsTitle')"
+              leading-icon="hugeicons:settings-02"
+              @click="openSettings"
+            />
+            <Button
+              variant="outline"
+              :disabled="isSaving"
+              :loading="isSaving"
+              @click="handleSave"
+            >
+              {{ t('common.save') }}
+            </Button>
+            <Button
+              variant="outline"
+              leading-icon="hugeicons:play"
+              @click="isRunDialogOpen = true"
+            >
+              {{ t('common.run') }}
+            </Button>
+            <Button
+              :disabled="isPublishing"
+              :loading="isPublishing"
+              @click="handlePublish"
+            >
+              {{ t('common.publish') }}
+            </Button>
+          </template>
+        </NavTopBar>
       </div>
+    </template>
 
-      <WorkflowRunDialog
-        v-model:open="isRunDialogOpen"
-        :workflow="workflow"
-        :draft-definition="draftDefinition"
-        :can-publish="validation.canPublish"
-        @publish-blocked="showWhyBlocked"
-      />
-      <WorkflowRunsList
-        v-model:open="isRunsListOpen"
-        :workflow-id="workflow.id"
+    <div class="size-full">
+      <WorkflowCanvas
+        v-model:nodes="nodes"
+        v-model:edges="edges"
+        :node-issues="validation.nodeIssues"
+        :selected-node-id="selectedNodeId"
+        :panel-open="isPanelOpen"
+        @select-node="selectedNodeId = $event"
+        @add-step="addStep"
       />
     </div>
+
+    <WorkflowStepPanel
+      v-if="selectedNode"
+      :workflow-id="workflow.id"
+      :node="selectedNode"
+      :issues="validation.nodeIssues.get(selectedNode.id) ?? []"
+      :step-number="selectedStepNumber"
+      @remove="requestRemoveSelectedStep"
+      @close="selectedNodeId = null"
+    />
+    <WorkflowSettingsPanel
+      v-else-if="isSettingsOpen"
+      :name="name"
+      :description="description"
+      @save="handleSaveSettings"
+      @close="isSettingsOpen = false"
+    />
+
+    <WorkflowRemoveStepDialog
+      v-model:open="isRemoveDialogOpen"
+      :condition-name="pendingRemovalName"
+      :branch-step-names="pendingBranchStepNames"
+      @confirm="confirmRemoval"
+    />
+    <WorkflowRunDialog
+      v-model:open="isRunDialogOpen"
+      :workflow="workflow"
+      :draft-definition="draftDefinition"
+      :can-publish="validation.canPublish"
+      @publish-blocked="showWhyBlocked"
+    />
+    <WorkflowRunsList
+      v-model:open="isRunsListOpen"
+      :workflow-id="workflow.id"
+    />
   </PagePanel>
 </template>

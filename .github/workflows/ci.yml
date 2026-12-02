@@ -111,6 +111,7 @@ jobs:
       - run: pnpm check:agents-md
       - run: pnpm --filter @repo/editor test
       - run: pnpm --filter @repo/mail test
+      - run: pnpm --filter @repo/workflow test
       - run: pnpm lint
       - run: pnpm format:check
       # Comments state the reason themselves instead of pointing into specs/, which

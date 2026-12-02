@@ -807,10 +807,13 @@
     },
     "editor": {
       "title": "Workflow-Editor",
-      "nameLabel": "Workflow-Name",
       "unpublishedChanges": "Unveröffentlichte Änderungen",
       "settingsTitle": "Workflow-Einstellungen",
-      "loadError": "Der Workflow konnte nicht geladen werden."
+      "loadError": "Der Workflow konnte nicht geladen werden.",
+      "status": {
+        "active": "Aktiv"
+      },
+      "runs": "Ausführungen"
     },
     "run": {
       "title": "Workflow ansehen",
@@ -872,18 +875,7 @@
       "cancelled": "Abgebrochen",
       "skipped": "Übersprungen"
     },
-    "palette": {
-      "addNode": "Knoten hinzufügen"
-    },
-    "configPanel": {
-      "deleteNode": "Knoten löschen",
-      "closePanel": "Panel schließen",
-      "labelField": "Bezeichnung"
-    },
     "recentRuns": {
-      "title": "Letzte Ausführungen",
-      "showAll": "Alle anzeigen",
-      "loading": "Wird geladen...",
       "empty": "Noch keine Ausführungen."
     },
     "runsList": {
@@ -912,9 +904,18 @@
       "false": "falsch"
     },
     "node": {
-      "toolCallTooltip": "{count} Werkzeugaufruf(e) in dieser Ausführung",
-      "input": "Eingabe",
-      "output": "Ausgabe"
+      "triggerManual": "Wenn du auf Ausführen klickst",
+      "triggerSchedule": "Nach Zeitplan",
+      "pickAgent": "Agent wählen",
+      "transformSummary": "Ergebnisse kombinieren",
+      "teamSummary": "Agent-Team · {count} Agent | Agent-Team · {count} Agents",
+      "operator": {
+        "equals": "ist gleich",
+        "notEquals": "ist nicht gleich",
+        "contains": "enthält",
+        "isEmpty": "ist leer",
+        "isNotEmpty": "ist nicht leer"
+      }
     },
     "agentPicker": {
       "placeholder": "Agent auswählen",
@@ -923,10 +924,7 @@
       "deleted": "Gelöschter Agent"
     },
     "agentConfig": {
-      "agentConfiguration": "Agentenkonfiguration",
-      "editAgentSettings": "Agenteneinstellungen bearbeiten",
-      "tools": "Werkzeuge",
-      "note": "Der Agent läuft während des Workflows mit diesem Modell und diesen Werkzeugen."
+      "instruction": "Anweisung"
     },
     "conditionConfig": {
       "leftLabel": "Links",
@@ -963,6 +961,58 @@
     "schedulePaused": {
       "badge": "Zeitplan pausiert",
       "reason": "Die Autorin oder der Autor kann diesen Workflow nicht mehr ausführen."
+    },
+    "panel": {
+      "stepMeta": "Schritt {n} · {kind}",
+      "stepName": "Name des Schritts",
+      "tabSetup": "Einrichtung",
+      "tabLastRun": "Letzte Ausführung",
+      "removeStep": "Schritt entfernen",
+      "lastRun": {
+        "loading": "Wird geladen...",
+        "didNotRun": "Dieser Schritt wurde in der letzten Ausführung nicht ausgeführt.",
+        "startedAt": "Gestartet {time}",
+        "output": "Ergebnis",
+        "failedMarker": "In der letzten Ausführung fehlgeschlagen"
+      }
+    },
+    "remove": {
+      "title": "„{name}“ und den Schritt im Nein-Zweig ({names}) entfernen? | „{name}“ und die {count} Schritte im Nein-Zweig ({names}) entfernen?",
+      "description": "Die Schritte im Nein-Zweig werden mit der Bedingung entfernt.",
+      "confirm": "Entfernen"
+    },
+    "canvas": {
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomLevel": "Zoomstufe",
+      "fitView": "Ansicht einpassen",
+      "branchYes": "Ja",
+      "branchNo": "Nein"
+    },
+    "addStep": {
+      "label": "Schritt hinzufügen",
+      "search": "Schritte suchen",
+      "empty": "Keine Schritte gefunden",
+      "agent": {
+        "title": "Agent fragen",
+        "hint": "Ein Agent bearbeitet die Eingabe"
+      },
+      "team": {
+        "title": "Agent-Team",
+        "hint": "Ein Lead-Agent und sein Team arbeiten zusammen"
+      },
+      "condition": {
+        "title": "Bedingung prüfen",
+        "hint": "Weiter auf dem Ja- oder Nein-Pfad"
+      },
+      "transform": {
+        "title": "Ergebnisse kombinieren",
+        "hint": "Frühere Ergebnisse zu einem Text verbinden"
+      },
+      "approval": {
+        "title": "Freigabe anfragen",
+        "hint": "Bald verfügbar. Eine Person gibt frei, bevor es weitergeht."
+      }
     }
   },
   "imagen": {

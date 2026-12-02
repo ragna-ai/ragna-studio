@@ -9,7 +9,7 @@ The team node lets one agent lead several others. The lead gets a task, splits i
 
 ## Set up a team
 
-1. Add a **Team** node and select it.
+1. Add an **Agent team** step with the **+** button and click it.
 2. In the **Lead** section, choose the lead agent. It is required.
 3. Write the **Prompt**. The lead gets this task and hands parts of it to the members. It can use `{{input}}` for the output of the previous node. The field is a formatted editor with a **Markdown** toggle that shows the stored markdown source. The text reaches the lead exactly as written. The prompt is limited to 30,000 characters, and a counter in the bottom right corner shows the length.
 4. In the **Members** section, click **Add member** for each specialist. The heading shows the count, for example **Members (2/5)**.
@@ -17,9 +17,9 @@ The team node lets one agent lead several others. The lead gets a task, splits i
 
 A team has one to five members. The last member cannot be removed, because a team needs at least one. Each member needs an agent. The **Role** tells the lead when to hand work to that member. If it is empty, the lead only sees the agent's name.
 
-## Read the team on the canvas
+## Read the team
 
-The team node lists the **Lead** first, then each member with its agent name and role. An agent that is not picked yet shows "No agent yet". An agent that was deleted shows "Deleted agent". A lead or member with a problem is shown in red. In the side panel, each member card is titled with the agent name.
+On the canvas, the team step shows **Agent team** and the number of agents, for example **Agent team · 3 agents**. The full team is in the step panel: the **Lead** first, then one card per member, titled with the agent name. An agent that is not picked yet shows "No agent yet". An agent that was deleted shows "Deleted agent". A lead or member with a problem is marked.
 
 All agents must belong to the same workspace as the workflow. The same agent can be a member twice with different roles.
 

@@ -7,7 +7,7 @@ import {
 import { TONE_CLASS } from '~/lib/tone';
 import { cn } from '~/lib/utils';
 
-export type AgentMarkSize = 16 | 20 | 24 | 28 | 40;
+export type AgentMarkSize = 16 | 20 | 24 | 28 | 32 | 40;
 
 interface AgentMarkProps {
   agentId?: string;
@@ -24,6 +24,7 @@ const SIZE_CLASS: Record<AgentMarkSize, { box: string; icon: string }> = {
   20: { box: 'size-5 rounded-sm', icon: 'size-3' },
   24: { box: 'size-6 rounded-sm', icon: 'size-3.5' },
   28: { box: 'size-7 rounded-md', icon: 'size-4' },
+  32: { box: 'size-8 rounded-md', icon: 'size-4' },
   40: { box: 'size-10 rounded-md', icon: 'size-5' },
 };
 

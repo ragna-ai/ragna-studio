@@ -65,3 +65,11 @@ Role names are always qualified. The full table, with storage and code identifie
 | ------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | language            | The language a user sees the app and gets emails in: `en` or `de`. `locale` in code, column `users.locale`. | lang, translation (for the setting)   |
 | transactional email | An email RAGNA Studio sends on an event in the user's account: welcome, invitation, passkey added.          | notification (that is the in-app one) |
+
+## Workflows
+
+| Term          | Meaning                                                                                                                      | _Avoid_                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| trigger       | What starts a workflow: by hand or on a schedule. One per workflow; not a numbered step.                                     | start node, step 0                |
+| workflow step | One unit of work in a workflow after the trigger: agent, agent team, condition or combine results. In code a `WorkflowNode`. | node (in UI text and docs), block |
+| workflow run  | One execution of the published version of a workflow, with one result per step it reached. Table `workflow_runs`.            | execution, job, test run          |

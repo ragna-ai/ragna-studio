@@ -804,10 +804,13 @@
     },
     "editor": {
       "title": "Workflow editor",
-      "nameLabel": "Workflow name",
       "unpublishedChanges": "Unpublished changes",
       "settingsTitle": "Workflow settings",
-      "loadError": "An error occurred while fetching the workflow."
+      "loadError": "An error occurred while fetching the workflow.",
+      "status": {
+        "active": "Active"
+      },
+      "runs": "Runs"
     },
     "run": {
       "title": "View workflow run",
@@ -869,18 +872,7 @@
       "cancelled": "Cancelled",
       "skipped": "Skipped"
     },
-    "palette": {
-      "addNode": "Add node"
-    },
-    "configPanel": {
-      "deleteNode": "Delete node",
-      "closePanel": "Close panel",
-      "labelField": "Label"
-    },
     "recentRuns": {
-      "title": "Recent runs",
-      "showAll": "Show all",
-      "loading": "Loading...",
       "empty": "No runs yet."
     },
     "runsList": {
@@ -909,9 +901,18 @@
       "false": "false"
     },
     "node": {
-      "toolCallTooltip": "{count} tool call(s) in this run",
-      "input": "input",
-      "output": "output"
+      "triggerManual": "When you click Run",
+      "triggerSchedule": "On a schedule",
+      "pickAgent": "Pick an agent",
+      "transformSummary": "Combine results",
+      "teamSummary": "Agent team · {count} agent | Agent team · {count} agents",
+      "operator": {
+        "equals": "equals",
+        "notEquals": "does not equal",
+        "contains": "contains",
+        "isEmpty": "is empty",
+        "isNotEmpty": "is not empty"
+      }
     },
     "agentPicker": {
       "placeholder": "Select an agent",
@@ -920,10 +921,7 @@
       "deleted": "Deleted agent"
     },
     "agentConfig": {
-      "agentConfiguration": "Agent configuration",
-      "editAgentSettings": "Edit agent settings",
-      "tools": "Tools",
-      "note": "The agent runs with this model and these tools during the workflow."
+      "instruction": "Instruction"
     },
     "conditionConfig": {
       "leftLabel": "Left",
@@ -960,6 +958,58 @@
     "schedulePaused": {
       "badge": "Schedule paused",
       "reason": "The author can no longer run this workflow."
+    },
+    "panel": {
+      "stepMeta": "Step {n} · {kind}",
+      "stepName": "Step name",
+      "tabSetup": "Setup",
+      "tabLastRun": "Last run",
+      "removeStep": "Remove step",
+      "lastRun": {
+        "loading": "Loading...",
+        "didNotRun": "This step didn't run in the last run.",
+        "startedAt": "Started {time}",
+        "output": "Output",
+        "failedMarker": "Failed in the last run"
+      }
+    },
+    "remove": {
+      "title": "Remove “{name}” and the step on its No branch ({names})? | Remove “{name}” and the {count} steps on its No branch ({names})?",
+      "description": "The steps on the No branch are removed with the condition.",
+      "confirm": "Remove"
+    },
+    "canvas": {
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomLevel": "Zoom level",
+      "fitView": "Fit view",
+      "branchYes": "Yes",
+      "branchNo": "No"
+    },
+    "addStep": {
+      "label": "Add step",
+      "search": "Search steps",
+      "empty": "No steps found",
+      "agent": {
+        "title": "Ask an agent",
+        "hint": "An agent works on the input"
+      },
+      "team": {
+        "title": "Agent team",
+        "hint": "A lead agent and its team work together"
+      },
+      "condition": {
+        "title": "Check a condition",
+        "hint": "Continue on a Yes or a No path"
+      },
+      "transform": {
+        "title": "Combine results",
+        "hint": "Merge earlier results into one text"
+      },
+      "approval": {
+        "title": "Ask for approval",
+        "hint": "Soon. A person approves before the flow goes on."
+      }
     }
   },
   "imagen": {

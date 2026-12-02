@@ -4,17 +4,24 @@ import type { HTMLAttributes } from 'vue';
 import type { BadgeVariants } from '.';
 import { reactiveOmit } from '@vueuse/core';
 import { Primitive } from 'reka-ui';
+import { computed } from 'vue';
 import { cn } from '@/lib/utils';
-import { badgeVariants } from '.';
+import Spinner from '../spinner/Spinner.vue';
+import { badgeDotClasses, badgeSpinnerClasses, badgeVariants } from '.';
 
 const props = defineProps<
   PrimitiveProps & {
     variant?: BadgeVariants['variant'];
     class?: HTMLAttributes['class'];
+    /** Shows a status dot before the text. */
+    dot?: boolean;
+    /** Shows a spinner before the text, instead of the dot. */
+    loading?: boolean;
   }
 >();
 
-const delegatedProps = reactiveOmit(props, 'class');
+const delegatedProps = reactiveOmit(props, 'class', 'dot', 'loading');
+const variantKey = computed(() => props.variant ?? 'default');
 </script>
 
 <template>
@@ -23,6 +30,21 @@ const delegatedProps = reactiveOmit(props, 'class');
     :class="cn(badgeVariants({ variant }), props.class)"
     v-bind="delegatedProps"
   >
+    <Spinner
+      v-if="loading"
+      aria-hidden="true"
+      :class="cn('size-3 text-current', badgeSpinnerClasses[variantKey])"
+    />
+    <span
+      v-else-if="dot"
+      aria-hidden="true"
+      :class="
+        cn(
+          'size-1.5 shrink-0 rounded-full bg-current',
+          badgeDotClasses[variantKey],
+        )
+      "
+    />
     <slot />
   </Primitive>
 </template>
