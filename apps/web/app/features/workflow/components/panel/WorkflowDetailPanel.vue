@@ -5,11 +5,11 @@ import {
   isExecutionEquivalent,
   type WorkflowNode,
 } from '@repo/workflow';
+import SidePanelLayout from '~/components/SidePanelLayout.vue';
 import Status from '~/components/status/Status.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
-import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
 import {
   useGetWorkflow,
@@ -33,9 +33,6 @@ const RECENT_RUN_COUNT = 3;
 
 interface Props {
   workflow: WorkflowListItem;
-  open: boolean;
-  /** False while another panel takes this one's place. */
-  animated: boolean;
 }
 
 // Props
@@ -44,7 +41,6 @@ const props = defineProps<Props>();
 // Emits
 const emit = defineEmits<{
   (e: 'delete'): void;
-  (e: 'close'): void;
 }>();
 
 // Refs
@@ -184,13 +180,7 @@ async function publishDraft(): Promise<boolean> {
 </script>
 
 <template>
-  <WorkflowSidePanel
-    :open="open"
-    :modal="false"
-    :animated="animated"
-    :title="workflow.name"
-    @update:open="(isOpen) => !isOpen && emit('close')"
-  >
+  <SidePanelLayout :title="workflow.name">
     <template #header-end>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
@@ -368,7 +358,7 @@ async function publishDraft(): Promise<boolean> {
         </Button>
       </div>
     </template>
-  </WorkflowSidePanel>
+  </SidePanelLayout>
 
   <WorkflowRunDialog
     v-if="fullWorkflow"

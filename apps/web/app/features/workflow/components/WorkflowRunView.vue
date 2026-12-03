@@ -3,6 +3,7 @@ import type { WorkflowEdge } from '@repo/workflow';
 import { NuxtLinkLocale } from '#components';
 import { Shimmer } from '~/components/ai-elements/shimmer';
 import WorkflowRunSummary from '~/features/workflow/components/canvas/WorkflowRunSummary.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
 import WorkflowRunStepPanel from '~/features/workflow/components/panel/WorkflowRunStepPanel.vue';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
@@ -12,7 +13,6 @@ import {
   useGetWorkflow,
   useGetWorkflowRun,
 } from '~/features/workflow/composables/useWorkflowApi';
-import { usePanelSwap } from '~/features/workflow/composables/usePanelSwap';
 import {
   orderNodesByLayout,
   pickStepToOpen,
@@ -37,14 +37,11 @@ const props = defineProps<Props>();
 
 // Refs
 const selectedNodeId = ref<string | null>(null);
-const isRunsOpen = ref(false);
+// The last shown panel stays while the Sheet slides out.
+const panel = ref<RunPanelKind>('step');
+const isPanelOpen = ref(false);
 // The step panel opens by itself on the first visit only: polling must not reopen it.
 const hasOpenedFirstStep = ref(false);
-
-// A step and the runs list share one Sheet slot; opening one replaces the other.
-watch(selectedNodeId, (nodeId) => {
-  if (nodeId) isRunsOpen.value = false;
-});
 
 // Composables
 const { data, error: runError } = useGetWorkflowRun(
@@ -102,12 +99,6 @@ const orderedNodes = computed(() =>
   orderNodesByLayout(nodes.value, edges.value),
 );
 
-const activePanel = computed<RunPanelKind | null>(() => {
-  if (selectedNodeId.value) return 'step';
-  return isRunsOpen.value ? 'runs' : null;
-});
-const { mountedPanel, isSwitchingPanels } = usePanelSwap(activePanel);
-
 const isCancellable = computed(
   () => !!run.value && ACTIVE_STATUSES.has(run.value.status),
 );
@@ -137,9 +128,25 @@ function countTraceToolCalls(
   );
 }
 
+function selectNode(nodeId: string | null) {
+  selectedNodeId.value = nodeId;
+  if (nodeId) {
+    panel.value = 'step';
+    isPanelOpen.value = true;
+    return;
+  }
+  if (panel.value === 'step') isPanelOpen.value = false;
+}
+
 function openRuns() {
   selectedNodeId.value = null;
-  isRunsOpen.value = true;
+  panel.value = 'runs';
+  isPanelOpen.value = true;
+}
+
+function closePanel() {
+  selectedNodeId.value = null;
+  isPanelOpen.value = false;
 }
 
 // Hooks
@@ -148,14 +155,14 @@ watch(
   (loadedRun) => {
     if (!loadedRun || hasOpenedFirstStep.value) return;
     // A run that just started has no steps yet: wait for the first one, unless a panel is already open.
-    if (selectedNodeId.value || isRunsOpen.value) {
+    if (isPanelOpen.value) {
       hasOpenedFirstStep.value = true;
       return;
     }
     const nodeId = pickStepToOpen(orderedNodes.value, stepByNodeId.value);
     if (!nodeId) return;
     hasOpenedFirstStep.value = true;
-    selectedNodeId.value = nodeId;
+    selectNode(nodeId);
   },
   { immediate: true },
 );
@@ -208,8 +215,8 @@ watch(
         v-model:edges="edges"
         readonly
         :selected-node-id="selectedNodeId"
-        :panel-open="activePanel !== null"
-        @select-node="selectedNodeId = $event"
+        :panel-open="isPanelOpen"
+        @select-node="selectNode"
       >
         <WorkflowRunSummary
           :status="run.status"
@@ -220,25 +227,26 @@ watch(
         />
       </WorkflowCanvas>
 
-      <WorkflowRunStepPanel
-        v-if="mountedPanel === 'step'"
-        v-model:node-id="selectedNodeId"
-        :animated="!isSwitchingPanels"
-        :nodes="orderedNodes"
-        :open="activePanel === 'step'"
-        :step-by-node-id="stepByNodeId"
-        @close="selectedNodeId = null"
-      />
-      <WorkflowRunsPanel
-        v-if="mountedPanel === 'runs'"
+      <WorkflowSidePanel
+        :open="isPanelOpen"
         :modal="false"
-        :open="activePanel === 'runs'"
-        :animated="!isSwitchingPanels"
-        :workflow-id="workflowId"
-        :name="workflowName"
-        :current-run-id="runId"
-        @close="isRunsOpen = false"
-      />
+        @update:open="(isOpen) => !isOpen && closePanel()"
+      >
+        <WorkflowRunStepPanel
+          v-if="panel === 'step'"
+          :node-id="selectedNodeId"
+          :nodes="orderedNodes"
+          :open="isPanelOpen"
+          :step-by-node-id="stepByNodeId"
+          @update:node-id="selectNode"
+        />
+        <WorkflowRunsPanel
+          v-else
+          :workflow-id="workflowId"
+          :name="workflowName"
+          :current-run-id="runId"
+        />
+      </WorkflowSidePanel>
     </div>
     <div
       v-else-if="runError"

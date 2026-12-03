@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowEdge, WorkflowNode } from '@repo/workflow';
-import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
+import SidePanelLayout from '~/components/SidePanelLayout.vue';
 import WorkflowAgentConfigForm from '~/features/workflow/components/config/WorkflowAgentConfigForm.vue';
 import WorkflowConditionConfigForm from '~/features/workflow/components/config/WorkflowConditionConfigForm.vue';
 import WorkflowTeamConfigForm from '~/features/workflow/components/config/WorkflowTeamConfigForm.vue';
@@ -23,9 +23,6 @@ import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
 type StepTab = 'setup' | 'lastRun';
 
 interface Props {
-  open: boolean;
-  /** False while another panel takes this one's place. */
-  animated: boolean;
   workflowId: string;
   /** A reference into the editor's own nodes array, so editing its fields updates the canvas live. */
   node: WorkflowNode;
@@ -45,7 +42,6 @@ const props = defineProps<Props>();
 // Emits
 const emit = defineEmits<{
   (e: 'remove'): void;
-  (e: 'close'): void;
 }>();
 
 // Refs
@@ -91,13 +87,7 @@ watch(
 </script>
 
 <template>
-  <WorkflowSidePanel
-    :modal="false"
-    :open="open"
-    :animated="animated"
-    :title="panelTitle"
-    @update:open="(isOpen) => !isOpen && emit('close')"
-  >
+  <SidePanelLayout :title="panelTitle">
     <template #header-start>
       <WorkflowStepMark :node="node" />
     </template>
@@ -182,5 +172,5 @@ watch(
         {{ t('workflow.panel.removeStep') }}
       </Button>
     </template>
-  </WorkflowSidePanel>
+  </SidePanelLayout>
 </template>

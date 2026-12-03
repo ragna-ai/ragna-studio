@@ -2,6 +2,7 @@
 import WorkflowCreateDialog from '~/features/workflow/components/WorkflowCreateDialog.vue';
 import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteDialog.vue';
 import WorkflowDetailPanel from '~/features/workflow/components/panel/WorkflowDetailPanel.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowManyTable from '~/features/workflow/components/WorkflowManyTable.vue';
 import type { WorkflowListItem } from '~/features/workflow/types';
 import { useDeleteWorkflow } from '~/features/workflow/composables/useWorkflowApi';
@@ -134,14 +135,17 @@ async function deleteSelected() {
       </div>
     </SectionWrapper>
     <WorkflowCreateDialog v-model:open="isCreateDialogOpen" />
-    <WorkflowDetailPanel
-      v-if="shownWorkflow"
-      :workflow="shownWorkflow"
+    <WorkflowSidePanel
       :open="selectedWorkflow !== null"
-      :animated="true"
-      @close="selectedWorkflowId = null"
-      @delete="requestDelete(shownWorkflow)"
-    />
+      :modal="false"
+      @update:open="(isOpen) => !isOpen && (selectedWorkflowId = null)"
+    >
+      <WorkflowDetailPanel
+        v-if="shownWorkflow"
+        :workflow="shownWorkflow"
+        @delete="requestDelete(shownWorkflow)"
+      />
+    </WorkflowSidePanel>
     <WorkflowDeleteDialog
       v-model:open="isDeleteOpen"
       :name="workflowToDelete?.name ?? ''"

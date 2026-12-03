@@ -158,6 +158,30 @@ test('lists the runs and highlights the current one', async ({
   await expect(current).toContainText('first run');
 });
 
+test('swaps the runs list for a step in the same sheet', async ({
+  page,
+  request,
+}) => {
+  const { workflowId, runIds } = await seedPublishedRuns(request);
+  await stubRunState(page, 'failed');
+  await page.goto(`/workflow/${workflowId}/run/${runIds[0]}`);
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText('First agent');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Runs' }).click();
+  await expect(panel.getByRole('link')).toHaveCount(2);
+
+  await page.getByText('First agent', { exact: true }).click();
+
+  await expect(panel).toHaveCount(1);
+  await expect(panel).toContainText('Step 1 · Agent');
+  await expect(panel.getByRole('link')).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toHaveCount(0);
+});
+
 test('opens the first step once a run that just started reaches it', async ({
   page,
   request,
