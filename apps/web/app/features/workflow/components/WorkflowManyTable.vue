@@ -132,6 +132,12 @@ function nextRunWords(workflow: WorkflowListItem): string {
               :title="workflow.name"
               :description="workflow.description ?? undefined"
             >
+              <template #lead>
+                <Icon
+                  name="hugeicons:workflow-square-10"
+                  class="size-4 text-icon"
+                />
+              </template>
             </ListTitleCell>
           </TableCell>
           <TableCell>
