@@ -783,7 +783,6 @@
       "title": "Workflows",
       "subtitle": "Automatisiere mehrstufige Aufgaben mit Agenten, Werkzeugen und Bedingungen.",
       "newWorkflow": "Workflow erstellen",
-      "scheduled": "Geplant: {cron} ({timezone})",
       "empty": "Noch keine Workflows.",
       "loadError": {
         "title": "Workflows konnten nicht geladen werden",
@@ -791,14 +790,17 @@
       },
       "emptyDescription": "Erstelle einen Workflow, um mehrstufige Aufgaben zu automatisieren.",
       "status": {
-        "published": "Veröffentlicht",
         "draft": "Entwurf"
       },
-      "deleteConfirm": {
-        "title": "Workflow löschen",
-        "message": "Möchtest du diesen Workflow wirklich löschen?"
+      "count": "Keine Workflows | {count} Workflow | {count} Workflows",
+      "columns": {
+        "workflow": "Workflow",
+        "schedule": "Zeitplan",
+        "nextRun": "Nächste Ausführung",
+        "agents": "Agenten"
       },
-      "count": "Keine Workflows | {count} Workflow | {count} Workflows"
+      "notScheduled": "Kein Zeitplan",
+      "paused": "Pausiert"
     },
     "create": {
       "title": "Neuer Workflow",
@@ -962,6 +964,22 @@
       "none": "Noch kein Agent",
       "deleted": "Gelöschter Agent"
     },
+    "detail": {
+      "allRuns": "Alle Läufe",
+      "changed": "Geändert",
+      "failedLastRun": "Letzter Lauf fehlgeschlagen",
+      "more": "Mehr",
+      "nextRun": "Nächster Lauf",
+      "nextRunPaused": "Pausiert",
+      "openEditor": "Editor öffnen",
+      "recentRuns": "Letzte Läufe",
+      "runNow": "Jetzt ausführen",
+      "status": "Status",
+      "statusActive": "Aktiv",
+      "statusDraft": "Entwurf",
+      "steps": "Schritte",
+      "trigger": "Auslöser"
+    },
     "agentTools": {
       "edit": "Tools in den Agenteneinstellungen bearbeiten",
       "label": "Tools",
@@ -1107,6 +1125,17 @@
     },
     "toolCallList": {
       "memberToolCalls": "Werkzeugaufrufe der Mitglieder"
+    },
+    "settings": {
+      "descriptionHint": "Wird in der Liste unter dem Namen angezeigt.",
+      "dates": "Erstellt {created}, zuletzt geändert {changed}.",
+      "delete": "Workflow löschen"
+    },
+    "delete": {
+      "title": "„{name}“ löschen?",
+      "description": "Der Workflow wird gelöscht. Das lässt sich nicht rückgängig machen. | Der Workflow und seine Ausführung werden gelöscht. Das lässt sich nicht rückgängig machen. | Der Workflow und seine {count} Ausführungen werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "descriptionUnknown": "Der Workflow und seine Ausführungen werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Workflow löschen"
     }
   },
   "imagen": {

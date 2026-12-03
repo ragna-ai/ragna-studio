@@ -26,8 +26,11 @@ export interface WorkflowResponse {
   workflow: Workflow;
 }
 
+/** A row of the list: the API leaves the draft definition out. */
+export type WorkflowListItem = Omit<Workflow, 'definition'>;
+
 export interface WorkflowManyResponse {
-  workflows: Workflow[];
+  workflows: WorkflowListItem[];
   meta: {
     totalCount: number;
   };

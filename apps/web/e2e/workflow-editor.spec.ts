@@ -485,3 +485,40 @@ test('keeps the text of a transform with its input chip after a reload', async (
     'Summary:',
   );
 });
+
+test('deletes the workflow from its settings and returns to the list', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Settings doomed workflow');
+  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText('Shown under the name in the list.');
+  await expect(panel).toContainText(/Created .*, last changed /);
+
+  await panel.getByRole('button', { name: 'Delete workflow' }).click();
+  const confirm = page.getByRole('alertdialog');
+  await expect(confirm).toContainText(`Delete “${name}”?`);
+  await expect(confirm).toContainText("This can't be undone.");
+  await confirm.getByRole('button', { name: 'Delete workflow' }).click();
+
+  await expect(page).toHaveURL(/\/workflow$/);
+  await expect(page.getByText('Workflow deleted')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
+});
+
+test('opens the runs panel from the runs query and drops it', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Runs link workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}?runs=1`);
+
+  await expect(page.getByRole('dialog')).toContainText('Runs');
+  await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+});

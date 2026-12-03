@@ -7,10 +7,11 @@ import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 
 interface Props {
   node: WorkflowNode;
+  size?: 24 | 28;
 }
 
 // Props
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { size: 28 });
 
 const NODE_ICONS: Record<WorkflowNodeType, string> = {
   trigger: 'play',
@@ -51,15 +52,17 @@ const iconName = computed(() =>
     :icon="agent.icon"
     :tone="agent.tone"
     :image-url="agent.imageUrl"
+    :size="size"
   />
   <span
     v-else
-    class="flex size-7 shrink-0 items-center justify-center rounded-md"
-    :class="
+    class="flex shrink-0 items-center justify-center rounded-md"
+    :class="[
+      size === 24 ? 'size-6' : 'size-7',
       node.type === 'trigger'
         ? 'bg-foreground text-background'
-        : 'bg-chip text-icon'
-    "
+        : 'bg-chip text-icon',
+    ]"
     aria-hidden="true"
   >
     <Icon :name="`hugeicons:${iconName}`" class="size-4" />

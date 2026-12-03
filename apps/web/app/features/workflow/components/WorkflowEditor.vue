@@ -31,6 +31,8 @@ import WorkflowStepPanel from '~/features/workflow/components/panel/WorkflowStep
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';
 import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
 import {
+  useDeleteWorkflow,
+  useGetWorkflowRuns,
   usePublishWorkflow,
   useUpdateWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
@@ -83,6 +85,8 @@ const selectedNodeId = ref<string | null>(null);
 const isRunDialogOpen = ref(false);
 const isRunsOpen = ref(false);
 const isSettingsOpen = ref(false);
+// Set once the workflow is deleted, so leaving the page doesn't try to save it.
+const isDeleted = ref(false);
 const pendingRemoval = ref<RemoveStepPlan | null>(null);
 // Kept after deselecting so the step panel still has content while it slides out.
 const lastSelectedNode = ref<WorkflowNode | null>(null);
@@ -101,6 +105,8 @@ const { mutateAsync: saveSettings, isPending: isSavingSettings } =
   useUpdateWorkflow();
 const { mutateAsync: publishWorkflow, isPending: isPublishing } =
   usePublishWorkflow();
+const { mutateAsync: deleteWorkflow } = useDeleteWorkflow();
+const { data: runsData } = useGetWorkflowRuns(() => props.workflow.id);
 const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
 const route = useRoute();
@@ -303,6 +309,17 @@ async function saveWorkflowSettings(value: WorkflowSettingsValue) {
   isSettingsOpen.value = false;
 }
 
+async function deleteThisWorkflow() {
+  try {
+    await deleteWorkflow(props.workflow.id);
+  } catch {
+    // The mutation already surfaced a toast; the panel stays open.
+    return;
+  }
+  isDeleted.value = true;
+  await navigateTo('/workflow');
+}
+
 function showBlockingMessage() {
   const { messageKey, count } = getBlockingMessage(validation.value);
   toast.error(t(messageKey, { count }, count));
@@ -359,7 +376,19 @@ async function confirmLeaving(): Promise<boolean> {
 }
 
 // Hooks
+// `?runs=1` opens the runs panel (the detail panel's "All runs" link), then the flag is dropped.
+onMounted(() => {
+  if (route.query.runs === undefined) {
+    return;
+  }
+  openRuns();
+  router.replace({ query: { ...route.query, runs: undefined } });
+});
+
 onBeforeRouteLeave(async () => {
+  if (isDeleted.value) {
+    return true;
+  }
   const isSaved = await saveNow();
   return isSaved || (await confirmLeaving());
 });
@@ -486,7 +515,11 @@ useEventListener(window, 'beforeunload', (event) => {
       :name="name"
       :description="description"
       :is-saving="isSavingSettings"
+      :run-count="runsData?.runs.length"
+      :created-at="workflow.createdAt"
+      :updated-at="workflow.updatedAt"
       @save="saveWorkflowSettings"
+      @delete="deleteThisWorkflow"
       @close="isSettingsOpen = false"
     />
     <WorkflowRunsPanel
