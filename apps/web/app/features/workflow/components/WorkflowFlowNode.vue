@@ -6,6 +6,7 @@ import AgentMark from '~/features/agent/components/AgentMark.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { getAgentSlotLabel } from '~/features/workflow/lib/agent-slot';
+import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import {
   NODE_TYPE_LABEL_KEYS,
   type WorkflowNodeData,
@@ -51,7 +52,7 @@ const props = withDefaults(defineProps<Props>(), {
 // Composables
 // vue-query dedupes this by key: one shared fetch for the whole canvas.
 const { data: agentsData } = useGetAllAgents();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 // Computed
 const config = computed(() => props.data.config);
@@ -92,9 +93,7 @@ const triggerIcon = computed(() =>
     : 'hugeicons:play',
 );
 const triggerLabel = computed(() =>
-  'kind' in config.value && config.value.kind === 'schedule'
-    ? t('workflow.node.triggerSchedule')
-    : t('workflow.node.triggerManual'),
+  'kind' in config.value ? describeTrigger(config.value, t, locale.value) : '',
 );
 
 const agentSummary = computed(() => {

@@ -801,8 +801,11 @@
       "count": "Keine Workflows | {count} Workflow | {count} Workflows"
     },
     "create": {
-      "title": "Workflow erstellen",
-      "subtitle": "Benenne deinen Workflow und baue ihn danach im Editor.",
+      "title": "Neuer Workflow",
+      "subtitle": "Benenne ihn danach, was er tut. Was ihn startet, wählst du als Nächstes.",
+      "descriptionLabel": "Was soll er tun?",
+      "descriptionPlaceholder": "Zum Beispiel: eingehende Garantieanfragen sortieren und zu jeder eine Antwort entwerfen.",
+      "descriptionHint": "Optional. Wird in der Liste unter dem Namen angezeigt.",
       "nameRequired": "Name ist erforderlich."
     },
     "editor": {
@@ -818,14 +821,18 @@
       "saved": "Gespeichert",
       "notSaved": "Nicht gespeichert",
       "retry": "Erneut versuchen",
-      "notSavedStepsNeedAttention": "Nicht gespeichert: {count} Schritt braucht Aufmerksamkeit | Nicht gespeichert: {count} Schritte brauchen Aufmerksamkeit",
       "leave": {
         "title": "Ohne Speichern verlassen?",
         "message": "Deine letzten Änderungen sind noch nicht gespeichert.",
         "stay": "Bleiben",
         "leave": "Verlassen"
       },
-      "notSavedWorkflowNeedsAttention": "Nicht gespeichert: Der Workflow braucht Aufmerksamkeit"
+      "chooseTrigger": {
+        "title": "Wie soll dieser Workflow starten?",
+        "description": "Wähle, was ihn startet. Du kannst das später ändern."
+      },
+      "stepsNeedAttention": "{count} Schritt braucht Aufmerksamkeit | {count} Schritte brauchen Aufmerksamkeit",
+      "workflowNeedsAttention": "Der Workflow braucht Aufmerksamkeit"
     },
     "run": {
       "title": "Workflow ansehen",
@@ -839,36 +846,73 @@
       "loadError": "Die Ausführung konnte nicht geladen werden."
     },
     "trigger": {
+      "change": "Ändern",
+      "words": {
+        "manual": "Wenn du auf Ausführen klickst",
+        "hour": "Jede Stunde",
+        "day": "Jeden Tag um {time} Uhr",
+        "weekdays": "Werktags um {time} Uhr",
+        "week": "Jeden {days} um {time} Uhr",
+        "month": "Jeden Monat am {day}. um {time} Uhr",
+        "monthLast": "Jeden Monat am letzten Tag um {time} Uhr",
+        "custom": "Eigener Zeitplan"
+      },
       "kind": {
-        "label": "Auslöser-Typ",
-        "manual": "Manuell",
-        "schedule": "Zeitplan"
+        "manual": {
+          "title": "Wenn du auf Ausführen klickst",
+          "hint": "Jemand startet den Ablauf und kann eine Eingabe mitgeben."
+        },
+        "schedule": {
+          "title": "Nach Zeitplan",
+          "hint": "Jeden Tag, werktags, jede Woche oder jeden Monat zu einer festen Uhrzeit."
+        },
+        "mail": {
+          "title": "Wenn eine Mail eintrifft",
+          "hint": "Bald verfügbar. Startet, wenn eine Mail in einem Ordner landet."
+        }
       },
-      "manualDescription": "Manueller Auslöser. Der Workflow startet, wenn du auf Ausführen klickst; keine Konfiguration nötig.",
-      "preset": {
-        "label": "Häufigkeit",
-        "hourly": "Stündlich",
-        "daily": "Täglich",
-        "weekly": "Wöchentlich",
-        "custom": "Benutzerdefiniert"
+      "picker": {
+        "search": "Auslöser suchen",
+        "empty": "Keine Auslöser gefunden"
       },
-      "time": "Uhrzeit",
-      "weekday": {
+      "repeats": {
+        "label": "Wiederholung",
+        "hour": "Jede Stunde",
+        "day": "Jeden Tag",
+        "weekdays": "Werktags (Mo bis Fr)",
+        "week": "Jede Woche",
+        "month": "Jeden Monat",
+        "custom": "Eigene Regel (früher eingerichtet)"
+      },
+      "customHint": "Früher mit einer Regel eingerichtet, die diese Auswahl nicht zeigen kann. Sie läuft weiter. Wähle eine Option, um sie zu ersetzen.",
+      "on": "An",
+      "dayOfMonth": "Tag im Monat",
+      "lastDay": "Letzter Tag",
+      "weekdayLong": {
         "0": "Sonntag",
         "1": "Montag",
         "2": "Dienstag",
         "3": "Mittwoch",
         "4": "Donnerstag",
         "5": "Freitag",
-        "6": "Samstag",
-        "label": "Wochentag"
+        "6": "Samstag"
       },
-      "cron": {
-        "label": "Cron-Ausdruck",
-        "invalid": "Ungültiger Cron-Ausdruck"
+      "weekdayShort": {
+        "0": "So",
+        "1": "Mo",
+        "2": "Di",
+        "3": "Mi",
+        "4": "Do",
+        "5": "Fr",
+        "6": "Sa"
       },
+      "time": "Uhrzeit",
       "timezone": "Zeitzone",
-      "nextRuns": "Nächste Ausführungen"
+      "nextRuns": "Nächste Ausführungen",
+      "paused": {
+        "title": "Zeitplan pausiert",
+        "description": "Die Person, die diesen Ablauf erstellt hat, kann ihn nicht mehr ausführen. Deshalb starten keine geplanten Ausführungen."
+      }
     },
     "nodeType": {
       "trigger": "Auslöser",
@@ -909,8 +953,6 @@
       "false": "falsch"
     },
     "node": {
-      "triggerManual": "Wenn du auf Ausführen klickst",
-      "triggerSchedule": "Nach Zeitplan",
       "pickAgent": "Agent wählen",
       "transformSummary": "Ergebnisse kombinieren",
       "teamSummary": "Agent-Team · {count} Agent | Agent-Team · {count} Agents",

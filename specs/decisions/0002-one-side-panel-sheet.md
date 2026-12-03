@@ -1,6 +1,6 @@
 # 0002 · One side panel: the Sheet with options
 
-Status: decided (2026-11-10, widths renamed 2026-11-11)
+Status: decided (2026-11-10, widths renamed 2026-11-11, workflow panels revised 2026-12-02)
 
 Applies to every panel that opens at the right side of a page in `apps/web`. Code: #327 (supersedes the docked mode
 of #326). Follows [0001](./0001-ui-components-reuse-first.md).
@@ -65,6 +65,22 @@ Every right-side panel is `ui/sheet` (`Sheet`, `side="right"`). No docked mode, 
 
 Also decided in this session: the Markdown field's **format button is removed** (it was removed in code first: it
 added no value and confused). Fields keep only the expand button; the expanded sheet shows the bare editor.
+
+## Revision 2026-12-02: workflow panels (Sven, #494)
+
+Seen in the browser during the Workflows rebuild, all workflow panels follow one behaviour, set in one place
+(`features/workflow/components/panel/WorkflowSidePanel.vue`):
+
+- Full height, floating over the top bar. Nothing in the top bar hides while a panel is open; what the Sheet covers is
+  simply covered.
+- Esc, ✕ and a click outside close the panel; it slides out like it slides in. No field is focused on open
+  (`SidePanelSheet` `autoFocus` off; other Sheets keep it).
+- An overlay (`modal=true`) wherever the panel is a focused task you leave the page context for: workflow settings
+  (with a Save button; closing discards) and the editor's runs list. No overlay for the step panel, so another step
+  can be clicked directly; and none for the runs list in the run view, where the canvas badges must stay visible.
+
+This replaces the "workflow detail and step panels: `modal=false`" row above for workflow settings and the editor's
+runs list.
 
 ## Alternatives that lost
 

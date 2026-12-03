@@ -6,6 +6,7 @@ export * from './graph/edit';
 export * from './graph/layout';
 export * from './resolve-template';
 export * from './schedule';
+export * from './schedule-choices';
 export * from './status';
 export * from './tool-call';
 export * from './tools';

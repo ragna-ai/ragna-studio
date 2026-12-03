@@ -21,7 +21,7 @@ work first, shipped reference and dead/historical docs last.
 | [Agent media models (PRD)](./agent/agent-media-models-prd.md) | decided (2026-10-23) |
 | [Drizzle 1.0.0-rc.5 → rc.6 upgrade assessment](./database/drizzle-1.0-rc6-upgrade.md) | decided (2026-11-21) |
 | [0001 · UI components: reuse first, own deliberately](./decisions/0001-ui-components-reuse-first.md) | decided (2026-11-10) |
-| [0002 · One side panel: the Sheet with options](./decisions/0002-one-side-panel-sheet.md) | decided (2026-11-10, widths renamed 2026-11-11) |
+| [0002 · One side panel: the Sheet with options](./decisions/0002-one-side-panel-sheet.md) | decided (2026-11-10, widths renamed 2026-11-11, workflow panels revised 2026-12-02) |
 | [0003 · Workflow canvas: auto-layout, steps added through "+"](./decisions/0003-workflow-canvas-auto-layout.md) | decided (2026-12-02) |
 | [Organizations: AI model selection (PRD)](./organizations/ai-models-prd.md) | decided (2026-10-23) |
 

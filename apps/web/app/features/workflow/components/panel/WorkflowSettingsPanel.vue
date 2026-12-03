@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanelSheet from '~/components/SidePanelSheet.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 
 // Imports
 
@@ -71,7 +71,8 @@ function save() {
 </script>
 
 <template>
-  <SidePanelSheet
+  <WorkflowSidePanel
+    :modal="true"
     :open="open"
     :animated="animated"
     :title="t('workflow.editor.settingsTitle')"
@@ -111,5 +112,5 @@ function save() {
         {{ t('common.save') }}
       </Button>
     </template>
-  </SidePanelSheet>
+  </WorkflowSidePanel>
 </template>

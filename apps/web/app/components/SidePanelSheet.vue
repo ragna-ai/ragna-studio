@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { FocusOutsideEvent, PointerDownOutsideEvent } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '~/lib/utils';
 
@@ -13,23 +14,54 @@ interface SidePanelSheetProps {
   bodyClass?: HTMLAttributes['class'];
   /** Off while the content swaps for another panel: no slide out and back in. */
   animated?: boolean;
+  /** Focus the first field on open. Workflow panels turn it off. */
+  autoFocus?: boolean;
+  /** A non-modal sheet closes on a click outside it. By default only a modal one does. */
+  closeOnOutsideClick?: boolean;
+  /** Clicks on elements matching this selector don't close the sheet, e.g. canvas nodes that open another panel. */
+  keepOpenOnClickIn?: string;
 }
 
 // Props
-withDefaults(defineProps<SidePanelSheetProps>(), {
+const props = withDefaults(defineProps<SidePanelSheetProps>(), {
   size: 'default',
   modal: true,
   bodyClass: undefined,
   animated: true,
+  autoFocus: true,
+  closeOnOutsideClick: false,
+  keepOpenOnClickIn: undefined,
 });
 
 // Refs
 const open = defineModel<boolean>('open', { required: true });
 
 // Functions
-// A non-modal sheet leaves the page usable: a click outside must not close it.
-function keepOpenOnOutsideInteraction(event: Event, isModal: boolean) {
-  if (!isModal) {
+function skipAutoFocus(event: Event, shouldFocus: boolean) {
+  if (!shouldFocus) {
+    event.preventDefault();
+  }
+}
+
+// A non-modal sheet leaves the page usable: by default a click outside doesn't close it.
+function handleOutsideInteraction(
+  event: PointerDownOutsideEvent | FocusOutsideEvent,
+) {
+  if (props.modal) {
+    return;
+  }
+  const { originalEvent } = event.detail;
+  // Focus moving into a popup of the panel (a select list, an expanded field) is no outside click.
+  if (originalEvent.type === 'focusin') {
+    event.preventDefault();
+    return;
+  }
+  const target = originalEvent.target;
+  const isKeptOpenByTarget =
+    !!props.keepOpenOnClickIn &&
+    target instanceof Element &&
+    target.closest(props.keepOpenOnClickIn) !== null;
+  if (!props.closeOnOutsideClick || isKeptOpenByTarget) {
     event.preventDefault();
   }
 }
@@ -48,7 +80,8 @@ function keepOpenOnOutsideInteraction(event: Event, isModal: boolean) {
         )
       "
       :aria-describedby="undefined"
-      @interact-outside="keepOpenOnOutsideInteraction($event, modal)"
+      @interact-outside="handleOutsideInteraction"
+      @open-auto-focus="skipAutoFocus($event, autoFocus)"
     >
       <SheetHeader :class="{ 'border-b-0': $slots.tabs }">
         <slot name="header-start" />

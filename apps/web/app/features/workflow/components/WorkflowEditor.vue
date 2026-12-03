@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type {
   FlowInsertTarget,
+  TriggerConfig,
   RemoveStepPlan,
   WorkflowEdge,
   WorkflowNode,
@@ -17,6 +18,7 @@ import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
+import WorkflowTriggerList from '~/features/workflow/components/trigger/WorkflowTriggerList.vue';
 import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
 import WorkflowRemoveStepDialog from '~/features/workflow/components/panel/WorkflowRemoveStepDialog.vue';
 import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
@@ -32,6 +34,7 @@ import {
 } from '~/features/workflow/composables/useWorkflowApi';
 import { useWorkflowAutosave } from '~/features/workflow/composables/useWorkflowAutosave';
 import { createWorkflowNode } from '~/features/workflow/lib/default-node';
+import { createTriggerConfig } from '~/features/workflow/lib/trigger-defaults';
 import { toWorkflowDefinition } from '~/features/workflow/lib/serialize-definition';
 import { getCompleteAgentIds } from '~/features/workflow/lib/agent-slot';
 import {
@@ -47,6 +50,7 @@ interface Props {
   workflow: Workflow;
 }
 
+type TriggerKind = TriggerConfig['kind'];
 type WorkflowPanelKind = 'step' | 'settings' | 'runs';
 
 interface AddStepEvent {
@@ -100,6 +104,8 @@ const { mutateAsync: publishWorkflow, isPending: isPublishing } =
   usePublishWorkflow();
 const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
 const { confirm } = useConfirmDialog();
 
 const crumbs = computed<PageCrumb[]>(() => [
@@ -120,6 +126,13 @@ const activePanel = computed<WorkflowPanelKind | null>(() => {
   }
   return isRunsOpen.value ? 'runs' : null;
 });
+// A new workflow holds only its untouched trigger and asks what starts it.
+const isChoosingTrigger = computed(
+  () =>
+    route.query.new !== undefined &&
+    nodes.value.length === 1 &&
+    nodes.value[0]?.type === 'trigger',
+);
 const isPanelOpen = computed(() => activePanel.value !== null);
 const shownStepNode = computed(
   () => selectedNode.value ?? lastSelectedNode.value,
@@ -267,6 +280,16 @@ function applyRemoval(plan: RemoveStepPlan) {
   selectedNodeId.value = plan.replacementId;
 }
 
+function chooseTrigger(kind: TriggerKind) {
+  const trigger = nodes.value[0];
+  if (trigger?.type !== 'trigger') {
+    return;
+  }
+  trigger.data.config = createTriggerConfig(kind);
+  router.replace({ query: { ...route.query, new: undefined } });
+  selectedNodeId.value = trigger.id;
+}
+
 function openSettings() {
   selectedNodeId.value = null;
   isRunsOpen.value = false;
@@ -366,10 +389,11 @@ useEventListener(window, 'beforeunload', (event) => {
 <template>
   <PagePanel fill>
     <template #header>
-      <WorkflowTopBar :crumbs="crumbs" :is-centre-hidden="isPanelOpen">
+      <WorkflowTopBar :crumbs="crumbs">
         <template #centre>
           <Status :tone="statusTone" :label="statusLabel" />
           <WorkflowSaveStatus
+            v-if="!isChoosingTrigger"
             :state="saveState"
             :has-unpublished-changes="hasUnpublishedChanges"
             :steps-needing-attention="validation.nodeIssues.size"
@@ -378,20 +402,36 @@ useEventListener(window, 'beforeunload', (event) => {
           />
         </template>
         <template #right>
-          <Button
-            variant="ghost"
-            leading-icon="hugeicons:clock-01"
-            @click="openRuns"
-          >
-            {{ t('workflow.editor.runs') }}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            :aria-label="t('workflow.editor.settingsTitle')"
-            leading-icon="hugeicons:settings-02"
-            @click="openSettings"
-          />
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-switches-panel
+                  :aria-label="t('workflow.editor.runs')"
+                  leading-icon="hugeicons:clock-01"
+                  @click="openRuns"
+                />
+              </TooltipTrigger>
+              <TooltipContent>{{ t('workflow.editor.runs') }}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-switches-panel
+                  :aria-label="t('workflow.editor.settingsTitle')"
+                  leading-icon="hugeicons:settings-02"
+                  @click="openSettings"
+                />
+              </TooltipTrigger>
+              <TooltipContent>{{
+                t('workflow.editor.settingsTitle')
+              }}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <Button
             variant="outline"
             leading-icon="hugeicons:play"
@@ -410,7 +450,23 @@ useEventListener(window, 'beforeunload', (event) => {
       </WorkflowTopBar>
     </template>
 
-    <div class="size-full">
+    <div
+      v-if="isChoosingTrigger"
+      class="flex size-full justify-center bg-canvas px-page pt-24"
+    >
+      <Card class="h-fit w-120">
+        <CardHeader>
+          <CardTitle>{{ t('workflow.editor.chooseTrigger.title') }}</CardTitle>
+          <CardDescription>
+            {{ t('workflow.editor.chooseTrigger.description') }}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <WorkflowTriggerList @select="chooseTrigger" />
+        </CardContent>
+      </Card>
+    </div>
+    <div v-else class="size-full">
       <WorkflowCanvas
         v-model:nodes="nodes"
         v-model:edges="edges"
@@ -430,6 +486,7 @@ useEventListener(window, 'beforeunload', (event) => {
       :node="shownStepNode"
       :issues="validation.nodeIssues.get(shownStepNode.id) ?? []"
       :step-number="shownStepNumber"
+      :schedule-paused="workflow.schedulePaused"
       @remove="requestRemoveSelectedStep"
       @close="selectedNodeId = null"
     />

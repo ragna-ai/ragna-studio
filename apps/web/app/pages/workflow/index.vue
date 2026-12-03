@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { NuxtLinkLocale } from '#components';
+import WorkflowCreateDialog from '~/features/workflow/components/WorkflowCreateDialog.vue';
 import WorkflowManyTable from '~/features/workflow/components/WorkflowManyTable.vue';
 import { useDeleteWorkflow } from '~/features/workflow/composables/useWorkflowApi';
 import useWorkflowList from '~/features/workflow/composables/useWorkflowList';
 
+// Refs
+const isCreateDialogOpen = ref(false);
+
 // Composables
+const route = useRoute();
+const router = useRouter();
 const { page, limit, useGetAllWorkflows } = useWorkflowList();
 const { data, error, isPending, refetch } = useGetAllWorkflows();
 const { mutateAsync: deleteWorkflow } = useDeleteWorkflow();
@@ -13,6 +18,16 @@ const { t } = useI18n();
 
 useHead({
   title: t('workflow.list.title'),
+});
+
+// Hooks
+// `/workflow/create` redirects here with `?create=1`: open the dialog, then drop the flag.
+onMounted(() => {
+  if (route.query.create === undefined) {
+    return;
+  }
+  isCreateDialogOpen.value = true;
+  router.replace({ query: { ...route.query, create: undefined } });
 });
 
 // Computed
@@ -46,9 +61,8 @@ const handleDeleteWorkflow = async (workflowId: string) => {
           >
             <template #button>
               <Button
-                :as="NuxtLinkLocale"
-                to="/workflow/create"
                 leading-icon="hugeicons:plus-sign"
+                @click="isCreateDialogOpen = true"
               >
                 {{ t('workflow.list.newWorkflow') }}
               </Button>
@@ -75,9 +89,8 @@ const handleDeleteWorkflow = async (workflowId: string) => {
           </EmptyHeader>
           <EmptyContent>
             <Button
-              :as="NuxtLinkLocale"
-              to="/workflow/create"
               leading-icon="hugeicons:plus-sign"
+              @click="isCreateDialogOpen = true"
             >
               {{ t('workflow.list.newWorkflow') }}
             </Button>
@@ -99,5 +112,6 @@ const handleDeleteWorkflow = async (workflowId: string) => {
         </template>
       </div>
     </SectionWrapper>
+    <WorkflowCreateDialog v-model:open="isCreateDialogOpen" />
   </PagePanel>
 </template>

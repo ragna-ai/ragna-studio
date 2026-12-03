@@ -1,289 +1,297 @@
 <script setup lang="ts">
-import type { TriggerConfig, WorkflowNode } from '@repo/workflow';
-import { getNextCronOccurrences, isValidCronExpression } from '@repo/workflow';
+import type {
+  CronWeekday,
+  ScheduleFields,
+  ScheduleRepeats,
+  TriggerConfig,
+  WorkflowNode,
+} from '@repo/workflow';
+import {
+  buildScheduleCron,
+  DEFAULT_SCHEDULE_FIELDS,
+  getNextCronOccurrences,
+  parseScheduleCron,
+  SCHEDULE_REPEATS,
+} from '@repo/workflow';
+import WorkflowTriggerList from '~/features/workflow/components/trigger/WorkflowTriggerList.vue';
+import { createTriggerConfig } from '~/features/workflow/lib/trigger-defaults';
+import { WEEKDAY_DISPLAY_ORDER } from '~/features/workflow/lib/trigger-words';
 
 // Imports
 
 type TriggerNode = Extract<WorkflowNode, { type: 'trigger' }>;
-type Preset = 'hourly' | 'daily' | 'weekly' | 'custom';
+type ScheduleConfig = Extract<TriggerConfig, { kind: 'schedule' }>;
+type TriggerKind = TriggerConfig['kind'];
+type RepeatsChoice = ScheduleRepeats | 'custom';
 
-const PRESETS: Preset[] = ['hourly', 'daily', 'weekly', 'custom'];
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const NEXT_RUN_COUNT = 3;
-const DEFAULT_HOUR = 9;
-const DEFAULT_MINUTE = 0;
-const DEFAULT_WEEKDAY = '1'; // Monday
-const HOURLY_CRON = '0 * * * *';
-const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const MAX_DAY_OF_MONTH = 28;
+const DAYS_OF_MONTH = Array.from({ length: MAX_DAY_OF_MONTH }, (_, i) => i + 1);
+const LAST_DAY = 'last';
+const timezoneOptions = Intl.supportedValuesOf('timeZone');
+const TRIGGER_ICON: Record<TriggerKind, `hugeicons:${string}`> = {
+  manual: 'hugeicons:play',
+  schedule: 'hugeicons:clock-01',
+};
 
 // Props
-// The panel only renders this form when node.type === 'trigger', so the
-// narrowed node (and therefore its config) is guaranteed to be TriggerConfig.
+// The panel only renders this form when node.type === 'trigger'.
 const props = defineProps<{
   node: TriggerNode;
+  /** The workflow's author can't run it any more, so no scheduled runs start. */
+  schedulePaused?: boolean;
 }>();
 
-// Composables
-const { t } = useI18n();
-
-// Functions
-// Builds the cron string for every preset except 'custom', whose value comes
-// straight from the raw `customCron` input instead.
-function buildPresetCron(
-  activePreset: Preset,
-  presetHour: number,
-  presetMinute: number,
-  presetWeekday: string,
-): string {
-  switch (activePreset) {
-    case 'hourly':
-      return HOURLY_CRON;
-    case 'daily':
-      return `${presetMinute} ${presetHour} * * *`;
-    case 'weekly':
-      return `${presetMinute} ${presetHour} * * ${presetWeekday}`;
-    // Unreachable: the `cron` computed below never calls this for 'custom',
-    // it reads `customCron` directly. Kept only so the switch stays exhaustive.
-    case 'custom':
-      return '';
-  }
-}
-
-// Reverse-maps a stored cron string to a preset (and its sub-inputs) when it
-// exactly matches one this form can produce; anything else (a hand-written
-// cron, or no schedule at all) becomes 'custom' so nothing is silently lost.
-function matchScheduleConfig(config: TriggerConfig) {
-  const fallback = {
-    preset: 'daily' as Preset,
-    hour: DEFAULT_HOUR,
-    minute: DEFAULT_MINUTE,
-    weekday: DEFAULT_WEEKDAY,
-    customCron: '',
-  };
-  if (config.kind !== 'schedule') {
-    return fallback;
-  }
-
-  const cronExpression = config.cron;
-  if (cronExpression === HOURLY_CRON) {
-    return { ...fallback, preset: 'hourly' as Preset };
-  }
-
-  const dailyMatch = /^(\d{1,2}) (\d{1,2}) \* \* \*$/.exec(cronExpression);
-  if (dailyMatch) {
-    return {
-      ...fallback,
-      preset: 'daily' as Preset,
-      minute: Number(dailyMatch[1]),
-      hour: Number(dailyMatch[2]),
-    };
-  }
-
-  const weeklyMatch = /^(\d{1,2}) (\d{1,2}) \* \* (\d)$/.exec(cronExpression);
-  if (weeklyMatch) {
-    return {
-      ...fallback,
-      preset: 'weekly' as Preset,
-      minute: Number(weeklyMatch[1]),
-      hour: Number(weeklyMatch[2]),
-      weekday: weeklyMatch[3] ?? DEFAULT_WEEKDAY,
-    };
-  }
-
-  return {
-    ...fallback,
-    preset: 'custom' as Preset,
-    customCron: cronExpression,
-  };
-}
-
 // Refs
-// Preset sub-inputs are UI-only: only `cron`/`timezone` are ever persisted on
-// the node. They're seeded once from the current config so editing an
-// existing schedule reopens on the right preset (see matchScheduleConfig).
-const initialSchedule = matchScheduleConfig(props.node.data.config);
-const preset = ref<Preset>(initialSchedule.preset);
-const hour = ref(initialSchedule.hour);
-const minute = ref(initialSchedule.minute);
-const weekday = ref(initialSchedule.weekday);
-const customCron = ref(initialSchedule.customCron);
-const timezone = ref(
-  props.node.data.config.kind === 'schedule'
-    ? props.node.data.config.timezone
-    : browserTimezone,
-);
+const isPickerOpen = ref(false);
+// Fields the cron doesn't keep for the current repeat pattern (the time of
+// "every hour", the days of "every day"), so switching back finds them again.
+const fields = ref<ScheduleFields>(seedFields(props.node.data.config));
 
-// Composables (continued: depends on refs above)
-const timezoneOptions = Intl.supportedValuesOf('timeZone');
+// Composables
+const { t, locale } = useI18n();
 
 // Computed
-const cron = computed(() =>
-  preset.value === 'custom'
-    ? customCron.value
-    : buildPresetCron(preset.value, hour.value, minute.value, weekday.value),
+const config = computed(() => props.node.data.config);
+const schedule = computed(() =>
+  config.value.kind === 'schedule' ? config.value : null,
 );
-
-const kind = computed({
-  get: () => props.node.data.config.kind,
-  set: (value: TriggerConfig['kind']) => {
-    props.node.data.config =
-      value === 'manual'
-        ? { kind: 'manual' }
-        : { kind: 'schedule', cron: cron.value, timezone: timezone.value };
-  },
-});
-
-const timeOfDay = computed({
-  get: () =>
-    `${String(hour.value).padStart(2, '0')}:${String(minute.value).padStart(2, '0')}`,
-  set: (value: string) => {
-    const [newHour, newMinute] = value.split(':').map(Number);
-    hour.value = newHour ?? 0;
-    minute.value = newMinute ?? 0;
-  },
-});
-
-const isCronValid = computed(() => isValidCronExpression(cron.value));
+const repeats = computed<RepeatsChoice>(() =>
+  schedule.value ? parseScheduleCron(schedule.value.cron).repeats : 'day',
+);
+const hasTime = computed(
+  () => repeats.value !== 'hour' && repeats.value !== 'custom',
+);
+const dayOfMonthValue = computed(() => String(fields.value.dayOfMonth));
 
 const nextOccurrences = computed(() => {
-  if (!isCronValid.value) {
-    return [];
-  }
+  if (!schedule.value || props.schedulePaused) return [];
   try {
-    return getNextCronOccurrences(cron.value, timezone.value, NEXT_RUN_COUNT);
+    return getNextCronOccurrences(
+      schedule.value.cron,
+      schedule.value.timezone,
+      NEXT_RUN_COUNT,
+    );
   } catch {
     return [];
   }
 });
-
 const occurrenceFormatter = computed(
   () =>
-    new Intl.DateTimeFormat(undefined, {
+    new Intl.DateTimeFormat(locale.value, {
       dateStyle: 'medium',
       timeStyle: 'short',
-      timeZone: timezone.value,
+      timeZone: schedule.value?.timezone,
     }),
 );
 
-// Hooks
-// Keeps the stored config's cron/timezone in sync as the preset sub-inputs
-// change. A manual trigger has no cron/timezone to keep in sync, so this is
-// a no-op until `kind` is switched to 'schedule'.
-watch([cron, timezone], ([newCron, newTimezone]) => {
-  if (props.node.data.config.kind === 'schedule') {
-    props.node.data.config.cron = newCron;
-    props.node.data.config.timezone = newTimezone;
-  }
-});
+// Functions
+function seedFields(current: TriggerConfig): ScheduleFields {
+  if (current.kind !== 'schedule') return { ...DEFAULT_SCHEDULE_FIELDS };
+  const { time, weekdays, dayOfMonth } = parseScheduleCron(current.cron);
+  return { time, weekdays, dayOfMonth };
+}
+
+function writeSchedule(
+  nextRepeats: ScheduleRepeats,
+  nextFields: ScheduleFields,
+) {
+  if (!schedule.value) return;
+  fields.value = nextFields;
+  const nextConfig: ScheduleConfig = {
+    ...schedule.value,
+    cron: buildScheduleCron(nextRepeats, nextFields),
+  };
+  props.node.data.config = nextConfig;
+}
+
+function setRepeats(value: unknown) {
+  const choice = SCHEDULE_REPEATS.find((candidate) => candidate === value);
+  if (choice) writeSchedule(choice, fields.value);
+}
+
+function setTime(time: string | number) {
+  if (repeats.value === 'custom') return;
+  writeSchedule(repeats.value, { ...fields.value, time: String(time) });
+}
+
+function setDayOfMonth(value: unknown) {
+  if (repeats.value === 'custom') return;
+  const dayOfMonth = value === LAST_DAY ? LAST_DAY : Number(value);
+  writeSchedule(repeats.value, { ...fields.value, dayOfMonth });
+}
+
+function isWeekdayOn(day: CronWeekday): boolean {
+  return fields.value.weekdays.includes(day);
+}
+
+function toggleWeekday(day: CronWeekday, isOn: boolean) {
+  const weekdays = isOn
+    ? [...fields.value.weekdays, day]
+    : fields.value.weekdays.filter((current) => current !== day);
+  if (weekdays.length === 0) return;
+  writeSchedule('week', { ...fields.value, weekdays });
+}
+
+function setTimezone(value: unknown) {
+  if (!schedule.value || typeof value !== 'string') return;
+  props.node.data.config = { ...schedule.value, timezone: value };
+}
+
+function pickTrigger(kind: TriggerKind) {
+  isPickerOpen.value = false;
+  if (kind === config.value.kind) return;
+  fields.value = { ...DEFAULT_SCHEDULE_FIELDS };
+  props.node.data.config = createTriggerConfig(kind);
+}
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div>
-      <Label class="mb-2 block text-sm font-medium">{{
-        t('workflow.trigger.kind.label')
-      }}</Label>
-      <Select v-model="kind">
-        <SelectTrigger class="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="manual">{{
-            t('workflow.trigger.kind.manual')
-          }}</SelectItem>
-          <SelectItem value="schedule">{{
-            t('workflow.trigger.kind.schedule')
-          }}</SelectItem>
-        </SelectContent>
-      </Select>
+  <div class="flex flex-col gap-5">
+    <div class="flex items-center gap-3">
+      <span
+        class="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary"
+      >
+        <Icon
+          :name="TRIGGER_ICON[config.kind]"
+          class="size-4 text-primary-foreground"
+        />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate text-body font-medium">{{
+          t(`workflow.trigger.kind.${config.kind}.title`)
+        }}</span>
+        <span class="truncate text-small text-muted-foreground">{{
+          t(`workflow.trigger.kind.${config.kind}.hint`)
+        }}</span>
+      </span>
+      <Popover v-model:open="isPickerOpen">
+        <PopoverTrigger as-child>
+          <Button variant="outline" size="sm">{{
+            t('workflow.trigger.change')
+          }}</Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          :side-offset="4"
+          padding="list"
+          class="z-60 w-90 overflow-hidden"
+        >
+          <WorkflowTriggerList
+            :model-value="config.kind"
+            @select="pickTrigger"
+          />
+        </PopoverContent>
+      </Popover>
     </div>
 
-    <p v-if="kind === 'manual'" class="text-sm text-muted-foreground">
-      {{ t('workflow.trigger.manualDescription') }}
-    </p>
+    <template v-if="schedule">
+      <Alert v-if="schedulePaused" variant="warning">
+        <AlertTitle>{{ t('workflow.trigger.paused.title') }}</AlertTitle>
+        <AlertDescription>{{
+          t('workflow.trigger.paused.description')
+        }}</AlertDescription>
+      </Alert>
 
-    <template v-else>
-      <div>
-        <Label class="mb-2 block text-sm font-medium">{{
-          t('workflow.trigger.preset.label')
-        }}</Label>
-        <Select v-model="preset">
+      <div class="flex flex-col gap-2">
+        <Label>{{ t('workflow.trigger.repeats.label') }}</Label>
+        <Select :model-value="repeats" @update:model-value="setRepeats">
           <SelectTrigger class="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem
-              v-for="presetOption in PRESETS"
-              :key="presetOption"
-              :value="presetOption"
+              v-for="choice in SCHEDULE_REPEATS"
+              :key="choice"
+              :value="choice"
             >
-              {{ t(`workflow.trigger.preset.${presetOption}`) }}
+              {{ t(`workflow.trigger.repeats.${choice}`) }}
+            </SelectItem>
+            <SelectItem v-if="repeats === 'custom'" value="custom" disabled>
+              {{ t('workflow.trigger.repeats.custom') }}
             </SelectItem>
           </SelectContent>
         </Select>
-      </div>
-
-      <div v-if="preset === 'daily' || preset === 'weekly'">
-        <Label class="mb-2 block text-sm font-medium">{{
-          t('workflow.trigger.time')
-        }}</Label>
-        <Input type="time" v-model="timeOfDay" />
-      </div>
-
-      <div v-if="preset === 'weekly'">
-        <Label class="mb-2 block text-sm font-medium">{{
-          t('workflow.trigger.weekday.label')
-        }}</Label>
-        <Select v-model="weekday">
-          <SelectTrigger class="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="day in WEEKDAYS" :key="day" :value="String(day)">
-              {{ t(`workflow.trigger.weekday.${day}`) }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div v-if="preset === 'custom'">
-        <Label class="mb-2 block text-sm font-medium">{{
-          t('workflow.trigger.cron.label')
-        }}</Label>
-        <Input v-model="customCron" placeholder="*/15 * * * *" />
-        <p v-if="!isCronValid" class="mt-1 text-xs text-destructive">
-          {{ t('workflow.trigger.cron.invalid') }}
+        <p v-if="repeats === 'custom'" class="text-small text-muted-foreground">
+          {{ t('workflow.trigger.customHint') }}
         </p>
       </div>
 
-      <div>
-        <Label class="mb-2 block text-sm font-medium">{{
-          t('workflow.trigger.timezone')
-        }}</Label>
-        <Select v-model="timezone">
+      <div v-if="repeats === 'week'" class="flex flex-col gap-2">
+        <Label>{{ t('workflow.trigger.on') }}</Label>
+        <div class="flex gap-1.5">
+          <Toggle
+            v-for="day in WEEKDAY_DISPLAY_ORDER"
+            :key="day"
+            variant="outline"
+            size="sm"
+            :model-value="isWeekdayOn(day)"
+            :aria-label="t(`workflow.trigger.weekdayLong.${day}`)"
+            @update:model-value="toggleWeekday(day, $event)"
+          >
+            {{ t(`workflow.trigger.weekdayShort.${day}`) }}
+          </Toggle>
+        </div>
+      </div>
+
+      <div v-if="repeats === 'month'" class="flex flex-col gap-2">
+        <Label>{{ t('workflow.trigger.dayOfMonth') }}</Label>
+        <Select
+          :model-value="dayOfMonthValue"
+          @update:model-value="setDayOfMonth"
+        >
           <SelectTrigger class="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent class="max-h-64">
             <SelectItem
-              v-for="timezoneOption in timezoneOptions"
-              :key="timezoneOption"
-              :value="timezoneOption"
+              v-for="day in DAYS_OF_MONTH"
+              :key="day"
+              :value="String(day)"
             >
-              {{ timezoneOption }}
+              {{ day }}
             </SelectItem>
+            <SelectItem :value="LAST_DAY">{{
+              t('workflow.trigger.lastDay')
+            }}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      <div
-        v-if="nextOccurrences.length"
-        class="space-y-1 rounded-md border bg-muted/40 p-3"
-      >
-        <p class="text-xs font-medium text-muted-foreground">
-          {{ t('workflow.trigger.nextRuns') }}
-        </p>
-        <ul class="space-y-0.5 text-xs">
+      <div class="flex gap-3">
+        <div v-if="hasTime" class="flex w-30 flex-col gap-2">
+          <Label>{{ t('workflow.trigger.time') }}</Label>
+          <Input
+            type="time"
+            :model-value="fields.time"
+            @update:model-value="setTime"
+          />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <Label>{{ t('workflow.trigger.timezone') }}</Label>
+          <Select
+            :model-value="schedule.timezone"
+            @update:model-value="setTimezone"
+          >
+            <SelectTrigger class="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent class="max-h-64">
+              <SelectItem
+                v-for="timezoneOption in timezoneOptions"
+                :key="timezoneOption"
+                :value="timezoneOption"
+              >
+                {{ timezoneOption }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div v-if="nextOccurrences.length" class="flex flex-col gap-2">
+        <Label>{{ t('workflow.trigger.nextRuns') }}</Label>
+        <ul class="flex flex-col gap-1 text-small text-muted-foreground">
           <li
             v-for="occurrence in nextOccurrences"
             :key="occurrence.toISOString()"

@@ -137,26 +137,6 @@ test('adds a step from the plus and removes it again', async ({
   await expect(panel).toBeHidden();
 });
 
-test('replaces the runs panel with the panel of a clicked step', async ({
-  page,
-  request,
-}) => {
-  const workflowId = await seedTriggerAndAgentWorkflow(
-    request,
-    uniqueName('Runs workflow'),
-  );
-  await page.goto(`/workflow/${workflowId}`);
-
-  await page.getByRole('button', { name: 'Runs' }).click();
-  const panel = page.getByRole('dialog');
-  await expect(panel.getByText('No runs yet.')).toBeVisible();
-
-  await page.getByText('First agent', { exact: true }).click();
-
-  await expect(panel).toContainText('Step 1 · Agent');
-  await expect(panel.getByText('No runs yet.')).toHaveCount(0);
-});
-
 test('adds a second step while a step panel is open', async ({
   page,
   request,
@@ -326,4 +306,105 @@ test('clears the description and keeps it cleared after a reload', async ({
   await expect(page.getByRole('dialog').getByLabel('Description')).toHaveValue(
     '',
   );
+});
+
+test('does not focus a field when a step panel opens', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Focus workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+
+  await page.getByText('First agent', { exact: true }).click();
+
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText('Step 1 · Agent');
+  await expect(
+    panel.getByRole('textbox', { name: 'Step name' }),
+  ).not.toBeFocused();
+});
+
+test('closes the runs panel when the overlay is clicked', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Outside click workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Runs' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByText('No runs yet.')).toBeVisible();
+
+  await clickOverlay(page);
+
+  await expect(panel).toBeHidden();
+});
+
+async function openWorkflow(
+  page: Page,
+  request: APIRequestContext,
+  prefix: string,
+) {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName(prefix),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+}
+
+async function clickOverlay(page: Page) {
+  await page
+    .locator('[data-slot="sheet-overlay"]')
+    .click({ position: { x: 20, y: 300 } });
+}
+
+async function clickEmptyCanvas(page: Page) {
+  await page.locator('.vue-flow__pane').click({ position: { x: 20, y: 300 } });
+}
+
+test('closes the settings panel when the overlay is clicked', async ({
+  page,
+  request,
+}) => {
+  await openWorkflow(page, request, 'Settings outside workflow');
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toBeVisible();
+
+  await clickOverlay(page);
+
+  await expect(panel).toBeHidden();
+});
+
+test('closes the step panel when the empty canvas is clicked', async ({
+  page,
+  request,
+}) => {
+  await openWorkflow(page, request, 'Step outside workflow');
+  await page.getByText('First agent', { exact: true }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toBeVisible();
+
+  await clickEmptyCanvas(page);
+
+  await expect(panel).toBeHidden();
+});
+
+test('keeps the step panel open while an agent is picked in a list', async ({
+  page,
+  request,
+}) => {
+  await openWorkflow(page, request, 'Select workflow');
+  await page.getByText('First agent', { exact: true }).click();
+  const panel = page.getByRole('dialog');
+
+  await panel.getByRole('combobox').first().click();
+  await page.getByRole('option').first().click();
+
+  await expect(panel).toContainText('Step 1 · Agent');
 });

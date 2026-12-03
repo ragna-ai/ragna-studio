@@ -1,8 +1,6 @@
 <script setup lang="ts">
 interface Props {
   crumbs: PageCrumb[];
-  /** The centre is hidden while a panel covers the right of the page. */
-  isCentreHidden: boolean;
 }
 
 // Props
@@ -22,7 +20,7 @@ defineProps<Props>();
       </div>
     </div>
     <div class="flex min-w-0 items-center justify-center gap-3">
-      <slot v-if="!isCentreHidden" name="centre" />
+      <slot name="centre" />
     </div>
     <div class="flex items-center justify-end gap-2">
       <slot name="right" />
