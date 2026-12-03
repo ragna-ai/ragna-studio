@@ -62,7 +62,7 @@ async function handlePublishAndRun() {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="gap-4">
+    <DialogContent class="gap-4" :show-close-button="hasUnpublishedChanges">
       <DialogHeader>
         <DialogTitle>{{ t('workflow.runDialog.title') }}</DialogTitle>
         <DialogDescription>
@@ -82,12 +82,16 @@ async function handlePublishAndRun() {
         </AlertDescription>
       </Alert>
 
-      <div class="space-y-2">
-        <Label for="workflow-run-input">{{
+      <div class="flex flex-col gap-1.5">
+        <Label for="workflow-run-input" class="leading-5">{{
           t('workflow.runDialog.inputLabel')
         }}</Label>
-        <Textarea id="workflow-run-input" v-model="input" class="h-28" />
-        <p class="text-caption text-muted-foreground">
+        <Textarea
+          id="workflow-run-input"
+          v-model="input"
+          class="h-28 resize-none"
+        />
+        <p class="text-small text-muted-foreground">
           {{ t('workflow.runDialog.inputHint') }}
         </p>
       </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { inputSourceLabel } from '~/features/workflow/lib/input-source-label';
+import type { InputSource } from '~/features/workflow/lib/step-neighbours';
 import {
   createTemplateEditor,
   EditorContent,
@@ -11,11 +13,11 @@ import {
 // Imports
 
 const INPUT_CHIP_CLASS =
-  'inline-flex items-center rounded-sm bg-chip px-1.5 text-small align-baseline';
+  'inline-flex max-w-full items-center truncate rounded-sm bg-chip px-1.5 text-small align-baseline';
 
 interface Props {
-  /** The previous step's name, shown in the chip. Without it the chip reads "Input". */
-  previousStepName?: string;
+  /** Where the step input comes from, named in the chip. */
+  inputSource: InputSource;
 }
 
 // Props
@@ -29,11 +31,7 @@ const { t } = useI18n();
 const labelId = useId();
 
 // Computed
-const inputLabel = computed(() =>
-  props.previousStepName
-    ? t('workflow.transform.inputFrom', { name: props.previousStepName })
-    : t('workflow.transform.input'),
-);
+const inputLabel = computed(() => inputSourceLabel(props.inputSource, t));
 
 const editor = createTemplateEditor({
   content: template.value,
@@ -59,21 +57,20 @@ onBeforeUnmount(() => editor.destroy());
 
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex items-center justify-between">
-      <Label :id="labelId">{{ t('workflow.transform.textLabel') }}</Label>
-      <Button
-        variant="ghost"
-        size="sm"
-        leading-icon="hugeicons:plus-sign"
-        @click="insertTemplateInput(editor)"
-      >
-        {{ t('workflow.transform.insertInput') }}
-      </Button>
-    </div>
+    <Label :id="labelId">{{ t('workflow.transform.textLabel') }}</Label>
     <EditorContent
       :editor="editor"
-      class="min-h-32 cursor-text rounded-md border border-input bg-background px-3 py-2 text-body shadow-xs focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 dark:bg-input/30 [&_.ProseMirror]:min-h-28 [&_.ProseMirror]:outline-none [&_.ProseMirror-selectednode]:ring-2 [&_.ProseMirror-selectednode]:ring-ring"
+      class="min-h-24 cursor-text rounded-md border border-input bg-background px-3 py-2 text-body shadow-xs focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 dark:bg-input/30 [&_.ProseMirror]:min-h-20 [&_.ProseMirror]:outline-none [&_.ProseMirror-selectednode]:ring-2 [&_.ProseMirror-selectednode]:ring-ring"
     />
+    <Button
+      class="self-start"
+      variant="ghost"
+      size="sm"
+      leading-icon="hugeicons:plus-sign"
+      @click="insertTemplateInput(editor)"
+    >
+      {{ t('workflow.transform.insertInput') }}
+    </Button>
     <p class="text-small text-muted-foreground">
       {{ t('workflow.transform.hint') }}
     </p>

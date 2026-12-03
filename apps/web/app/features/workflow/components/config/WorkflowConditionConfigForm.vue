@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { inputSourceLabel } from '~/features/workflow/lib/input-source-label';
+import type { InputSource } from '~/features/workflow/lib/step-neighbours';
 import type { WorkflowNode } from '@repo/workflow';
 import {
   CONDITION_OPERATOR_ORDER,
@@ -16,7 +18,7 @@ interface Props {
   /** The panel only renders this form for a condition, so the config is a ConditionConfig. */
   node: Extract<WorkflowNode, { type: 'condition' }>;
   /** The name of the step before this one. Without it the chip reads "Input". */
-  previousStepName?: string;
+  inputSource: InputSource;
   branchTargets: BranchTargets;
 }
 
@@ -32,11 +34,7 @@ const valueId = useId();
 const usesStepInput = computed(
   () => props.node.data.config.left === INPUT_PLACEHOLDER,
 );
-const inputLabel = computed(() =>
-  props.previousStepName
-    ? t('workflow.transform.inputFrom', { name: props.previousStepName })
-    : t('workflow.transform.input'),
-);
+const inputLabel = computed(() => inputSourceLabel(props.inputSource, t));
 const needsValue = computed(() =>
   operatorNeedsValue(props.node.data.config.operator),
 );
@@ -68,13 +66,14 @@ function describeBranch(steps: readonly string[]) {
     <div class="space-y-2">
       <Label>{{ t('workflow.conditionConfig.check') }}</Label>
       <div
-        class="flex h-8 items-center rounded-md border bg-surface-subtle px-1.5 text-body"
+        class="flex h-9 items-center rounded-md border bg-surface-subtle px-1.5 text-body"
         data-testid="condition-check"
       >
         <span
           v-if="usesStepInput"
-          class="inline-flex items-center rounded-sm bg-chip px-1.5 text-small"
-          >{{ inputLabel }}</span
+          :title="inputLabel"
+          class="inline-flex min-w-0 items-center rounded-sm bg-chip px-1.5 text-small"
+          ><span class="truncate">{{ inputLabel }}</span></span
         >
         <span v-else class="truncate">{{ node.data.config.left }}</span>
       </div>

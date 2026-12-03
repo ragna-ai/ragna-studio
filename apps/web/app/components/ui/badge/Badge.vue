@@ -12,6 +12,8 @@ import { badgeDotClasses, badgeSpinnerClasses, badgeVariants } from '.';
 const props = defineProps<
   PrimitiveProps & {
     variant?: BadgeVariants['variant'];
+    /** `sm` is the compact status badge of dense lists and chips. */
+    size?: BadgeVariants['size'];
     class?: HTMLAttributes['class'];
     /** Shows a status dot before the text. */
     dot?: boolean;
@@ -20,14 +22,14 @@ const props = defineProps<
   }
 >();
 
-const delegatedProps = reactiveOmit(props, 'class', 'dot', 'loading');
+const delegatedProps = reactiveOmit(props, 'class', 'dot', 'loading', 'size');
 const variantKey = computed(() => props.variant ?? 'default');
 </script>
 
 <template>
   <Primitive
     data-slot="badge"
-    :class="cn(badgeVariants({ variant }), props.class)"
+    :class="cn(badgeVariants({ variant, size }), props.class)"
     v-bind="delegatedProps"
   >
     <Spinner

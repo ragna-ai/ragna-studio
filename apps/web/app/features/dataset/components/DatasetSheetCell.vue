@@ -29,7 +29,8 @@ const draft = defineModel<string>('draft', { required: true });
 const editorRef = ref<{ $el: HTMLElement } | null>(null);
 
 // Composables
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const formatLocale = useFormatLocale();
 const { formatDate } = useDateTimeFormat();
 
 // Computed
@@ -45,7 +46,7 @@ const displayText = computed(() => {
     return formatDate(`${props.value.value}T00:00:00`);
   }
   if (typeof props.value.value === 'number') {
-    return formatNumber(locale.value, props.value.value);
+    return formatNumber(formatLocale.value, props.value.value);
   }
   return String(props.value.value);
 });

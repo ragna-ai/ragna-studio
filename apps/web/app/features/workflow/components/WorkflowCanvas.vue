@@ -210,7 +210,7 @@ watch([layoutKey, () => props.selectedNodeId, () => props.panelOpen], () =>
 
 <template>
   <Canvas
-    class="size-full"
+    class="size-full bg-surface-subtle"
     :nodes="displayNodes"
     :edges="displayEdges"
     :nodes-draggable="false"

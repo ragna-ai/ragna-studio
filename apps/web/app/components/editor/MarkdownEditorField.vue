@@ -17,6 +17,7 @@ export interface MarkdownEditorFieldProps extends Pick<
   | 'readonly'
   | 'maxLength'
   | 'ariaLabelledby'
+  | 'inputLabel'
 > {
   /** Names the expanded side panel. Without it the field has no expand button. */
   panelTitle?: string;
@@ -66,6 +67,7 @@ function emitBlurWhenFocusLeavesField(event: FocusEvent) {
       :readonly="readonly"
       :max-length="maxLength"
       :aria-labelledby="ariaLabelledby"
+      :input-label="inputLabel"
       :show-expand="props.panelTitle !== undefined"
       :class="props.class"
       @expand="isExpanded = true"

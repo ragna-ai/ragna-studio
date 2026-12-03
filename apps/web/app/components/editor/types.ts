@@ -61,4 +61,6 @@ export interface UseRichTextEditorOptions {
   autofocus?: 'start' | 'end';
   attributes?: Record<string, string>;
   onUpdate?: (value: string) => void;
+  /** Shows `{{input}}` as a chip with this text and CSS classes. */
+  templateInput?: { label: string; chipClass: string };
 }

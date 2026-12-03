@@ -19,10 +19,12 @@ const TRIGGER_ROWS: readonly TriggerRow[] = [
 
 interface Props {
   modelValue?: TriggerKind | null;
+  /** Search field above the rows. The new-workflow card turns it off. */
+  searchable?: boolean;
 }
 
 // Props
-withDefaults(defineProps<Props>(), { modelValue: null });
+withDefaults(defineProps<Props>(), { modelValue: null, searchable: true });
 
 // Emits
 const emit = defineEmits<{
@@ -41,7 +43,10 @@ function pick(row: TriggerRow) {
 
 <template>
   <Command>
-    <CommandInput :placeholder="t('workflow.trigger.picker.search')" />
+    <CommandInput
+      v-if="searchable"
+      :placeholder="t('workflow.trigger.picker.search')"
+    />
     <CommandList>
       <CommandEmpty>{{ t('workflow.trigger.picker.empty') }}</CommandEmpty>
       <CommandGroup class="flex flex-col gap-0.5">
@@ -50,6 +55,7 @@ function pick(row: TriggerRow) {
           :key="row.key"
           :value="t(`workflow.trigger.kind.${row.key}.title`)"
           :disabled="row.isDisabled"
+          class="min-h-11"
           @select="pick(row)"
         >
           <PickerRow

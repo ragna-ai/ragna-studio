@@ -836,11 +836,9 @@
     },
     "run": {
       "title": "Workflow ansehen",
-      "trigger": {
-        "manual": "Manuell",
-        "schedule": "Geplant"
-      },
-      "breadcrumbLabel": "Ausführung",
+      "breadcrumb": "Lauf vom {date}",
+      "openEditor": "Editor öffnen",
+      "runningFor": "läuft seit {duration}",
       "cancelRun": "Ausführung abbrechen",
       "loading": "Ausführung wird geladen...",
       "loadError": "Die Ausführung konnte nicht geladen werden."
@@ -912,7 +910,8 @@
       "paused": {
         "title": "Zeitplan pausiert",
         "description": "Die Person, die diesen Ablauf erstellt hat, kann ihn nicht mehr ausführen. Deshalb starten keine geplanten Ausführungen."
-      }
+      },
+      "starts": "Startet"
     },
     "nodeType": {
       "trigger": "Auslöser",
@@ -941,13 +940,6 @@
       "inputLabel": "Eingabe",
       "inputHint": "Optional. Der erste Schritt erhält diesen Text, zum Beispiel eine Kundenanfrage."
     },
-    "runStepDialog": {
-      "previousNode": "Vorheriger Knoten",
-      "nextNode": "Nächster Knoten",
-      "notRunYet": "Dieser Knoten wurde noch nicht ausgeführt.",
-      "agentTrace": "Verlauf",
-      "copyOutput": "Ausgabe kopieren"
-    },
     "branch": {
       "true": "wahr",
       "false": "falsch"
@@ -970,7 +962,13 @@
       "none": "Noch kein Agent",
       "deleted": "Gelöschter Agent"
     },
+    "agentTools": {
+      "edit": "Tools in den Agenteneinstellungen bearbeiten",
+      "label": "Tools",
+      "none": "Keine Tools"
+    },
     "agentConfig": {
+      "placeholder": "Sag dem Agenten, was er damit tun soll.",
       "instruction": "Anweisung"
     },
     "conditionConfig": {
@@ -1005,13 +1003,6 @@
       "selectTool": "Werkzeug auswählen"
     },
     "templateHint": "ist die Eingabe dieses Schritts, d. h. die Ausgabe des vorherigen Schritts (die Ausführungseingabe beim ersten Schritt).",
-    "toolCallList": {
-      "memberToolCalls": "Werkzeugaufrufe der Mitglieder"
-    },
-    "trace": {
-      "step": "Schritt {number}",
-      "tokenCount": "{count} Tokens"
-    },
     "schedulePaused": {
       "badge": "Zeitplan pausiert",
       "reason": "Die Autorin oder der Autor kann diesen Workflow nicht mehr ausführen."
@@ -1048,23 +1039,23 @@
       "empty": "Keine Schritte gefunden",
       "agent": {
         "title": "Agent fragen",
-        "hint": "Ein Agent bearbeitet die Eingabe"
+        "hint": "Ein Agent erledigt eine Aufgabe mit seinen Werkzeugen."
       },
       "team": {
         "title": "Agent-Team",
-        "hint": "Ein Lead-Agent und sein Team arbeiten zusammen"
+        "hint": "Ein Lead-Agent verteilt die Aufgabe auf bis zu fünf Agents."
       },
       "condition": {
         "title": "Bedingung prüfen",
-        "hint": "Weiter auf dem Ja- oder Nein-Pfad"
+        "hint": "Zwei Wege: weiter je nachdem, z. B. ob ein Feld leer ist."
       },
       "transform": {
         "title": "Ergebnisse kombinieren",
-        "hint": "Frühere Ergebnisse zu einem Text verbinden"
+        "hint": "Frühere Ergebnisse mit einer Vorlage zusammenfügen."
       },
       "approval": {
         "title": "Freigabe anfragen",
-        "hint": "Bald verfügbar. Eine Person gibt frei, bevor es weitergeht."
+        "hint": "Bald verfügbar. Wartet, bis eine Person freigibt."
       },
       "after": "Schritt nach {name} hinzufügen",
       "atEnd": "Schritt am Ende hinzufügen",
@@ -1091,9 +1082,31 @@
     "transform": {
       "textLabel": "Text",
       "insertInput": "Eingabe einfügen",
-      "input": "Eingabe",
-      "inputFrom": "Eingabe: {name}",
-      "hint": "Füge frühere Ergebnisse zusammen. Die Eingabe ist das Ergebnis des Schritts davor."
+      "inputFrom": "Ausgabe von: {name}",
+      "inputFromRun": "Eingabe beim Start",
+      "hint": "Der nächste Schritt bekommt diesen Text, mit eingesetzter Eingabe."
+    },
+    "runStep": {
+      "startedAt": "Gestartet {time}",
+      "copyOutput": "Ausgabe kopieren",
+      "agentDid": "Was der Agent getan hat",
+      "didNotRun": "Dieser Schritt wurde nicht ausgeführt.",
+      "previous": "Vorheriger Schritt",
+      "next": "Nächster Schritt",
+      "toolDone": "Erledigt",
+      "toolFailed": "Fehlgeschlagen",
+      "error": {
+        "failedTitle": "Dieser Schritt ist fehlgeschlagen",
+        "timeoutTitle": "Der Agent wurde nicht rechtzeitig fertig",
+        "timeoutDescription": "Er wurde am Zeitlimit des Schritts beendet. Frühere Schritte sind gespeichert."
+      }
+    },
+    "trace": {
+      "step": "Schritt {number}",
+      "tokenCount": "{count} Tokens"
+    },
+    "toolCallList": {
+      "memberToolCalls": "Werkzeugaufrufe der Mitglieder"
     }
   },
   "imagen": {

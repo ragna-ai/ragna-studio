@@ -9,7 +9,10 @@ export function createWorkflowNode(
   t: (key: string) => string,
 ): WorkflowNode {
   const id = `node-${nanoid(8)}`;
-  const label = t(NODE_TYPE_LABEL_KEYS[type]);
+  const label =
+    type === 'agent'
+      ? t('workflow.addStep.agent.title')
+      : t(NODE_TYPE_LABEL_KEYS[type]);
 
   // A switch (rather than a lookup keyed by config type) lets TypeScript
   // narrow each returned object against the matching member of the

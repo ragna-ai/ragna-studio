@@ -53,7 +53,8 @@ const props = withDefaults(defineProps<Props>(), {
 // Composables
 // vue-query dedupes this by key: one shared fetch for the whole canvas.
 const { data: agentsData } = useGetAllAgents();
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const formatLocale = useFormatLocale();
 
 // Computed
 const config = computed(() => props.data.config);
@@ -71,10 +72,12 @@ const firstIssueMessage = computed(() => {
 });
 const isInvalid = computed(() => !!firstIssueMessage.value);
 
+// An invalid step stays red even while open; an open failed step shows as selected.
 const borderTone = computed<BorderTone | null>(() => {
-  if (isRunning.value) return 'agent';
-  if (isFailed.value || isInvalid.value) return 'danger';
+  if (isInvalid.value) return 'danger';
   if (props.selected) return 'ink';
+  if (isRunning.value) return 'agent';
+  if (isFailed.value) return 'danger';
   return null;
 });
 const hasThickBorder = computed(() => isRunning.value || props.selected);
@@ -94,11 +97,17 @@ const triggerIcon = computed(() =>
     : 'hugeicons:play',
 );
 const triggerLabel = computed(() =>
-  'kind' in config.value ? describeTrigger(config.value, t, locale.value) : '',
+  'kind' in config.value
+    ? describeTrigger(config.value, t, formatLocale.value)
+    : '',
 );
 
 const agentSummary = computed(() => {
-  if (!agentId.value) return t('workflow.node.pickAgent');
+  if (!agentId.value) {
+    return [t(NODE_TYPE_LABEL_KEYS.agent), t('workflow.node.pickAgent')].join(
+      SUMMARY_SEPARATOR,
+    );
+  }
   const agentName = getAgentSlotLabel(agentId.value, agentsData.value, t);
   const modelName = selectedAgent.value?.aiModel?.displayName;
   return [agentName, modelName].filter(Boolean).join(SUMMARY_SEPARATOR);

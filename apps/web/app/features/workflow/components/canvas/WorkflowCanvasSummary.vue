@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { WorkflowNode } from '@repo/workflow';
-import { Panel } from '~/components/ai-elements/panel';
 
 // Imports
 
@@ -32,10 +31,9 @@ const summary = computed(() => {
 </script>
 
 <template>
-  <Panel
-    position="top-left"
-    class="m-0 mt-5 ml-6 flex h-8 items-center rounded-md bg-background p-0 px-3 text-small"
+  <div
+    class="absolute top-5 left-6 z-10 flex h-6 items-center rounded-md border bg-background px-2.5 text-caption font-medium"
   >
     {{ summary }}
-  </Panel>
+  </div>
 </template>

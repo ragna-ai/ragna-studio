@@ -8,26 +8,47 @@ const RELATIVE_UNITS: { name: Intl.RelativeTimeFormatUnit; seconds: number }[] =
   ];
 
 export function useDateTimeFormat() {
-  const { localeProperties } = useI18n();
+  const formatLocale = useFormatLocale();
 
   const dateTimeFormatter = computed(
     () =>
-      new Intl.DateTimeFormat(localeProperties.value.language, {
+      new Intl.DateTimeFormat(formatLocale.value, {
         dateStyle: 'medium',
         timeStyle: 'short',
       }),
   );
 
+  const shortDateTimeFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(formatLocale.value, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+  );
+
+  const shortDateTimeWithYearFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(formatLocale.value, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+  );
+
   const dateFormatter = computed(
     () =>
-      new Intl.DateTimeFormat(localeProperties.value.language, {
+      new Intl.DateTimeFormat(formatLocale.value, {
         dateStyle: 'medium',
       }),
   );
 
   const shortDateFormatter = computed(
     () =>
-      new Intl.DateTimeFormat(localeProperties.value.language, {
+      new Intl.DateTimeFormat(formatLocale.value, {
         day: 'numeric',
         month: 'short',
       }),
@@ -35,7 +56,7 @@ export function useDateTimeFormat() {
 
   const relativeFormatter = computed(
     () =>
-      new Intl.RelativeTimeFormat(localeProperties.value.language, {
+      new Intl.RelativeTimeFormat(formatLocale.value, {
         numeric: 'auto',
         style: 'short',
       }),
@@ -43,6 +64,16 @@ export function useDateTimeFormat() {
 
   function formatDateTime(isoDate: string | Date) {
     return dateTimeFormatter.value.format(new Date(isoDate));
+  }
+
+  /** Day, month and time like "2 Dec, 09:14"; the year is added when it isn't the current one. */
+  function formatShortDateTime(isoDate: string | Date) {
+    const date = new Date(isoDate);
+    const isCurrentYear = date.getFullYear() === new Date().getFullYear();
+    const formatter = isCurrentYear
+      ? shortDateTimeFormatter.value
+      : shortDateTimeWithYearFormatter.value;
+    return formatter.format(date);
   }
 
   /** Date-only (no time), for due dates and other day-granularity fields. */
@@ -70,5 +101,5 @@ export function useDateTimeFormat() {
     );
   }
 
-  return { formatDateTime, formatDate, formatRelative };
+  return { formatDateTime, formatShortDateTime, formatDate, formatRelative };
 }

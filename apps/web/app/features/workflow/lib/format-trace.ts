@@ -24,3 +24,13 @@ function sumKnownTokenCounts(usage: WorkflowTokenUsage): number | undefined {
   }
   return (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0);
 }
+
+/** `webSearch` or `web_search` as "Web search", for a tool without a translated name. */
+export function humanizeToolName(toolName: string): string {
+  const words = toolName
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}

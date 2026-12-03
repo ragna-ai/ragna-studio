@@ -1,10 +1,12 @@
-import { Node, type JSONContent } from '@tiptap/core';
+import { Node, nodeInputRule, type JSONContent } from '@tiptap/core';
 
 /** How the step input is written in a template string. */
 export const TEMPLATE_INPUT_PLACEHOLDER = '{{input}}';
 
 const INPUT_PLACEHOLDER_PATTERN = /(\{\{\s*input\s*\}\})/;
 const LINE_BREAK_PATTERN = /\r?\n/;
+const INPUT_PLACEHOLDER_START = /^\{\{\s*input\s*\}\}/;
+const TYPED_PLACEHOLDER = /\{\{input\}\}$/;
 const NODE_NAME = 'templateInput';
 const LABEL_META = 'templateInputLabel';
 
@@ -48,6 +50,26 @@ export const TemplateInput = Node.create<TemplateInputOptions, TemplateInputStor
     return [{ tag: 'span[data-template-input]' }];
   },
 
+  markdownTokenName: NODE_NAME,
+
+  markdownTokenizer: {
+    name: NODE_NAME,
+    level: 'inline',
+    start: (src: string) => src.indexOf('{{'),
+    tokenize: (src: string) => {
+      const match = INPUT_PLACEHOLDER_START.exec(src);
+      return match ? { type: NODE_NAME, raw: match[0] } : undefined;
+    },
+  },
+
+  parseMarkdown: () => ({ type: NODE_NAME }),
+
+  renderMarkdown: () => TEMPLATE_INPUT_PLACEHOLDER,
+
+  addInputRules() {
+    return [nodeInputRule({ find: TYPED_PLACEHOLDER, type: this.type })];
+  },
+
   renderHTML() {
     return [
       'span',
@@ -64,6 +86,7 @@ export const TemplateInput = Node.create<TemplateInputOptions, TemplateInputStor
       dom.contentEditable = 'false';
       const showLabel = () => {
         dom.textContent = this.storage.label;
+        dom.title = this.storage.label;
       };
       showLabel();
       const onTransaction = ({

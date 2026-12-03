@@ -51,8 +51,7 @@ function pick(option: AddStepOption) {
     <PopoverContent
       align="center"
       :side-offset="4"
-      padding="list"
-      class="z-60 w-90 overflow-hidden"
+      class="z-60 w-90 overflow-hidden p-0"
     >
       <Command>
         <CommandInput :placeholder="t('workflow.addStep.search')" />

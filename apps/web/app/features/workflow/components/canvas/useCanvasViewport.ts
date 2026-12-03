@@ -1,5 +1,4 @@
 import type { VueFlowStore } from '@vue-flow/core';
-import { getTransformForBounds } from '@vue-flow/core';
 import type { Ref } from 'vue';
 
 export interface CanvasBox {
@@ -26,8 +25,11 @@ export interface CanvasViewport {
   revealSelection: () => void;
 }
 
-const FIT_PADDING = 0.2;
-const FIT_MAX_ZOOM = 0.9;
+/** Space between the content and the canvas edges, in px: the chip row sits above the content. */
+const FIT_SIDE_PADDING = 24;
+const FIT_TOP_PADDING = 64;
+const FIT_BOTTOM_PADDING = 24;
+const FIT_MAX_ZOOM = 1;
 const REVEAL_MARGIN = 24;
 const ANIMATION_MS = 200;
 /** Sheet width (`w-sheet`) plus the shell inset (`right-shell`), in rem. */
@@ -66,14 +68,17 @@ export function useCanvasViewport(
     const store = flow.value;
     const visible = visibleSize();
     if (!store || !visible || !contentBox.value) return;
-    const transform = getTransformForBounds(
-      contentBox.value,
-      visible.width,
-      visible.height,
-      store.minZoom.value,
-      FIT_MAX_ZOOM,
-      FIT_PADDING,
+    const box = contentBox.value;
+    const fitZoom = Math.min(
+      (visible.width - 2 * FIT_SIDE_PADDING) / box.width,
+      (visible.height - FIT_TOP_PADDING - FIT_BOTTOM_PADDING) / box.height,
     );
+    const zoom = Math.min(Math.max(fitZoom, store.minZoom.value), FIT_MAX_ZOOM);
+    const transform = {
+      x: visible.width / 2 - (box.x + box.width / 2) * zoom,
+      y: FIT_TOP_PADDING - box.y * zoom,
+      zoom,
+    };
     store.setViewport(transform, { duration: ANIMATION_MS });
   }
 

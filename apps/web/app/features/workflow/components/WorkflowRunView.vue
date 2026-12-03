@@ -1,15 +1,22 @@
 <script setup lang="ts">
 import type { WorkflowEdge } from '@repo/workflow';
+import { NuxtLinkLocale } from '#components';
 import { Shimmer } from '~/components/ai-elements/shimmer';
+import WorkflowRunSummary from '~/features/workflow/components/canvas/WorkflowRunSummary.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
+import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
+import WorkflowRunStepPanel from '~/features/workflow/components/panel/WorkflowRunStepPanel.vue';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
-import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
-import WorkflowRunStepDialog from '~/features/workflow/components/WorkflowRunStepDialog.vue';
-import WorkflowRunTriggerBadge from '~/features/workflow/components/WorkflowRunTriggerBadge.vue';
+import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
 import {
   useCancelWorkflowRun,
   useGetWorkflow,
   useGetWorkflowRun,
 } from '~/features/workflow/composables/useWorkflowApi';
+import {
+  orderNodesByLayout,
+  pickStepToOpen,
+} from '~/features/workflow/lib/run-step-order';
 import type { WorkflowRunStep } from '~/features/workflow/types';
 import type { RenderableWorkflowNode } from '~/features/workflow/types/node-data';
 
@@ -17,6 +24,8 @@ import type { RenderableWorkflowNode } from '~/features/workflow/types/node-data
 // (completed, failed, cancelled, suspended) is final for the run view.
 const ACTIVE_STATUSES = new Set(['pending', 'running']);
 const POLL_INTERVAL_MS = 1500;
+
+type RunPanelKind = 'step' | 'runs';
 
 interface Props {
   workflowId: string;
@@ -28,6 +37,11 @@ const props = defineProps<Props>();
 
 // Refs
 const selectedNodeId = ref<string | null>(null);
+// The last shown panel stays while the Sheet slides out.
+const panel = ref<RunPanelKind>('step');
+const isPanelOpen = ref(false);
+// The step panel opens by itself on the first visit only: polling must not reopen it.
+const hasOpenedFirstStep = ref(false);
 
 // Composables
 const { data, error: runError } = useGetWorkflowRun(
@@ -44,13 +58,14 @@ const { mutate: cancelRun, isPending: isCancelling } = useCancelWorkflowRun(
   () => props.workflowId,
   () => props.runId,
 );
-// For the breadcrumb's workflow-name crumb.
+// For the breadcrumb's workflow-name crumb and the runs list.
 const { data: workflowData } = useGetWorkflow(() => props.workflowId);
 const { t } = useI18n();
-const { formatDateTime } = useDateTimeFormat();
+const { formatShortDateTime } = useDateTimeFormat();
 
 // Computed
 const run = computed(() => data.value?.run ?? null);
+const workflowName = computed(() => workflowData.value?.workflow.name ?? '…');
 
 const stepByNodeId = computed(() => {
   const steps = run.value?.steps ?? [];
@@ -80,6 +95,9 @@ const edges = computed<WorkflowEdge[]>({
   get: () => run.value?.definition.edges ?? [],
   set: () => {},
 });
+const orderedNodes = computed(() =>
+  orderNodesByLayout(nodes.value, edges.value),
+);
 
 const isCancellable = computed(
   () => !!run.value && ACTIVE_STATUSES.has(run.value.status),
@@ -87,11 +105,14 @@ const isCancellable = computed(
 
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('workflow.list.title'), to: '/workflow' },
+  { label: workflowName.value, to: `/workflow/${props.workflowId}` },
   {
-    label: workflowData.value?.workflow.name ?? '…',
-    to: run.value ? `/workflow/${run.value.workflowId}` : undefined,
+    label: run.value
+      ? t('workflow.run.breadcrumb', {
+          date: formatShortDateTime(run.value.createdAt),
+        })
+      : '…',
   },
-  { label: t('workflow.run.breadcrumbLabel') },
 ]);
 
 // Functions
@@ -106,68 +127,126 @@ function countTraceToolCalls(
     0,
   );
 }
+
+function selectNode(nodeId: string | null) {
+  selectedNodeId.value = nodeId;
+  if (nodeId) {
+    panel.value = 'step';
+    isPanelOpen.value = true;
+    return;
+  }
+  if (panel.value === 'step') isPanelOpen.value = false;
+}
+
+function openRuns() {
+  selectedNodeId.value = null;
+  panel.value = 'runs';
+  isPanelOpen.value = true;
+}
+
+function closePanel() {
+  selectedNodeId.value = null;
+  isPanelOpen.value = false;
+}
+
+// Hooks
+watch(
+  run,
+  (loadedRun) => {
+    if (!loadedRun || hasOpenedFirstStep.value) return;
+    // A run that just started has no steps yet: wait for the first one, unless a panel is already open.
+    if (isPanelOpen.value) {
+      hasOpenedFirstStep.value = true;
+      return;
+    }
+    const nodeId = pickStepToOpen(orderedNodes.value, stepByNodeId.value);
+    if (!nodeId) return;
+    hasOpenedFirstStep.value = true;
+    selectNode(nodeId);
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
-  <PagePanel :crumbs="crumbs">
-    <div v-if="run" class="flex h-full flex-col">
-      <header class="flex flex-col gap-2 border-b px-4 py-3">
-        <div class="flex items-center justify-between">
-          <div class="min-w-0">
-            <h1 class="truncate text-sm font-semibold">
-              {{ t('workflow.run.breadcrumbLabel') }}
-            </h1>
-            <p class="text-xs text-muted-foreground">
-              {{ formatDateTime(run.createdAt) }}
-            </p>
-          </div>
-          <div class="flex items-center gap-2">
-            <WorkflowRunTriggerBadge :trigger="run.triggeredBy" />
-            <WorkflowRunStatusBadge :status="run.status" />
-            <Button
-              v-if="isCancellable"
-              variant="outline"
-              size="sm"
-              :disabled="isCancelling"
-              @click="cancelRun()"
-            >
-              {{ t('workflow.run.cancelRun') }}
-            </Button>
-          </div>
-        </div>
-        <div
-          v-if="run.input || run.output || run.error"
-          class="grid gap-3 text-xs sm:grid-cols-3"
-        >
-          <div v-if="run.input" class="min-w-0">
-            <p class="font-medium text-muted-foreground">
-              {{ t('common.input') }}
-            </p>
-            <p class="truncate">{{ run.input }}</p>
-          </div>
-          <div v-if="run.error" class="min-w-0">
-            <p class="font-medium text-destructive">{{ t('common.error') }}</p>
-            <p class="truncate text-destructive">{{ run.error }}</p>
-          </div>
-        </div>
-      </header>
+  <PagePanel fill>
+    <template #header>
+      <WorkflowTopBar :crumbs="crumbs">
+        <template #right>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-switches-panel
+                  :aria-label="t('workflow.editor.runs')"
+                  leading-icon="hugeicons:clock-01"
+                  @click="openRuns"
+                />
+              </TooltipTrigger>
+              <TooltipContent>{{ t('workflow.editor.runs') }}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <Button
+            v-if="isCancellable"
+            variant="outline"
+            :disabled="isCancelling"
+            @click="cancelRun()"
+          >
+            {{ t('workflow.run.cancelRun') }}
+          </Button>
+          <Button
+            v-else
+            :as="NuxtLinkLocale"
+            :to="`/workflow/${workflowId}`"
+            variant="outline"
+            leading-icon="hugeicons:pencil-edit-02"
+          >
+            {{ t('workflow.run.openEditor') }}
+          </Button>
+        </template>
+      </WorkflowTopBar>
+    </template>
 
-      <WorkflowRunStepDialog
-        v-model:node-id="selectedNodeId"
-        :nodes="nodes"
-        :step-by-node-id="stepByNodeId"
-      />
+    <div v-if="run" class="size-full">
+      <WorkflowCanvas
+        v-model:nodes="nodes"
+        v-model:edges="edges"
+        readonly
+        :selected-node-id="selectedNodeId"
+        :panel-open="isPanelOpen"
+        @select-node="selectNode"
+      >
+        <WorkflowRunSummary
+          :status="run.status"
+          :triggered-by="run.triggeredBy"
+          :created-at="run.createdAt"
+          :started-at="run.startedAt"
+          :finished-at="run.finishedAt"
+        />
+      </WorkflowCanvas>
 
-      <div class="flex min-h-0 flex-1">
-        <div class="min-w-0 flex-1">
-          <WorkflowCanvas
-            v-model:nodes="nodes"
-            v-model:edges="edges"
-            readonly
-            @select-node="selectedNodeId = $event"
-          />
-        </div>
-      </div>
+      <WorkflowSidePanel
+        :open="isPanelOpen"
+        :modal="false"
+        @update:open="(isOpen) => !isOpen && closePanel()"
+      >
+        <WorkflowRunStepPanel
+          v-if="panel === 'step'"
+          :node-id="selectedNodeId"
+          :nodes="orderedNodes"
+          :open="isPanelOpen"
+          :step-by-node-id="stepByNodeId"
+          @update:node-id="selectNode"
+        />
+        <WorkflowRunsPanel
+          v-else
+          :workflow-id="workflowId"
+          :name="workflowName"
+          :current-run-id="runId"
+        />
+      </WorkflowSidePanel>
     </div>
     <div
       v-else-if="runError"

@@ -51,7 +51,7 @@ watch(open, (isOpen) => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent>
+    <DialogContent :show-close-button="false">
       <DialogHeader>
         <DialogTitle>{{ t('workflow.create.title') }}</DialogTitle>
         <DialogDescription>{{
@@ -65,8 +65,10 @@ watch(open, (isOpen) => {
       >
         <form.Field name="name">
           <template v-slot="{ field, state }">
-            <div class="space-y-2">
-              <Label :for="field.name">{{ t('common.name') }}</Label>
+            <div class="flex flex-col gap-1.5">
+              <Label :for="field.name" class="leading-5">{{
+                t('common.name')
+              }}</Label>
               <Input
                 :id="field.name"
                 autofocus
@@ -75,20 +77,20 @@ watch(open, (isOpen) => {
                 @update:model-value="(v) => field.handleChange(String(v))"
                 @blur="field.handleBlur"
               />
-              <FormFieldInfo :field="field" />
+              <FormFieldInfo :field="field" class="-mt-2" />
             </div>
           </template>
         </form.Field>
 
         <form.Field name="description">
           <template v-slot="{ field, state }">
-            <div class="space-y-2">
-              <Label :for="field.name">{{
+            <div class="flex flex-col gap-1.5">
+              <Label :for="field.name" class="leading-5">{{
                 t('workflow.create.descriptionLabel')
               }}</Label>
               <Textarea
                 :id="field.name"
-                class="h-20"
+                class="h-20 resize-none"
                 :model-value="state.value"
                 :placeholder="t('workflow.create.descriptionPlaceholder')"
                 @update:model-value="(v) => field.handleChange(String(v))"
@@ -96,6 +98,7 @@ watch(open, (isOpen) => {
               />
               <FormFieldInfo
                 :field="field"
+                class="-mt-2"
                 :hint="t('workflow.create.descriptionHint')"
               />
             </div>

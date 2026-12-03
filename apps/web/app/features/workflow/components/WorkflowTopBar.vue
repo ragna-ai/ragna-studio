@@ -10,7 +10,7 @@ defineProps<Props>();
 <template>
   <header
     :aria-label="$t('nav.topBar.label')"
-    class="grid h-topbar shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-topbar-x"
+    class="grid h-topbar shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b pr-4 pl-topbar-x"
   >
     <div class="flex min-w-0 items-center gap-2">
       <NavSideToggle />

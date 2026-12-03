@@ -26,9 +26,14 @@ export const badgeVariants = cva(
         neutral: `${STATUS_BADGE_CLASS} bg-status-neutral-bg text-status-neutral-fg`,
         agent: `${STATUS_BADGE_CLASS} bg-agent-subtle text-agent-text`,
       },
+      size: {
+        default: '',
+        sm: 'h-4',
+      },
     },
     defaultVariants: {
       variant: 'default',
+      size: 'default',
     },
   },
 );

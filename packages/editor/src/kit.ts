@@ -11,6 +11,7 @@ import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
 import { LegacyMarks } from './legacy-marks';
+import { TemplateInput, type TemplateInputOptions } from './template-input';
 import { SlashCommand, type SlashCommandHandlers } from './slash-command';
 
 export interface RichTextEditorKitOptions {
@@ -20,6 +21,8 @@ export interface RichTextEditorKitOptions {
   smartTypography?: boolean;
   slashCommand?: SlashCommandHandlers;
   onLinkShortcut?: () => void;
+  /** Shows `{{input}}` as a chip. Off by default. */
+  templateInput?: TemplateInputOptions;
 }
 
 const lowlight = createLowlight(common);
@@ -90,6 +93,7 @@ export function createRichTextEditorExtensions(
       table: { resizable: false },
     }),
     LegacyMarks,
+    ...(options.templateInput ? [TemplateInput.configure(options.templateInput)] : []),
     ...(options.hasMarkdown ? [Markdown] : []),
     ...(options.slashCommand ? [SlashCommand.configure({ handlers: options.slashCommand })] : []),
     ...(options.onLinkShortcut ? [createLinkShortcut(options.onLinkShortcut)] : []),

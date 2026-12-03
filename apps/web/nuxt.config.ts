@@ -226,7 +226,7 @@ export default defineNuxtConfig({
     locales: [
       {
         code: 'en',
-        language: 'en-UK',
+        language: 'en-GB',
         name: 'English',
         file: 'en-UK.json',
       },
