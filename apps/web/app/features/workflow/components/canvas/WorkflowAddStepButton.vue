@@ -10,6 +10,8 @@ import type { AddStepPayload } from '~/features/workflow/components/canvas/canva
 
 interface Props {
   target: FlowInsertTarget;
+  /** Says where the step goes, so each "+" has its own name. */
+  label: string;
 }
 
 // Props
@@ -41,7 +43,7 @@ function pick(option: AddStepOption) {
         variant="outline"
         size="icon-2xs"
         class="nodrag nopan rounded-full"
-        :aria-label="t('workflow.addStep.label')"
+        :aria-label="label"
       >
         <Icon name="hugeicons:plus-sign" class="size-3" />
       </Button>

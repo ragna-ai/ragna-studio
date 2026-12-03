@@ -49,7 +49,7 @@ Click a step to open its panel on the right. The canvas stays usable, and clicki
 
 An agent step has two fields: **Agent** and **Instruction**. Team steps keep a **Prompt** field.
 
-Only one panel is open at a time. The gear in the top bar opens **Workflow settings** (name and description) in the same place and replaces the step panel.
+Only one panel is open at a time. **Runs** and the gear in the top bar open in the same place and replace the step panel. The gear opens **Workflow settings** (name and description). They are not saved as the user types. **Save** stores them. Closing the panel with **Esc**, the close button or a click outside discards the changes.
 
 ## Remove a step
 
@@ -86,19 +86,27 @@ The canvas shows two branches side by side: **Yes** on the left and **No** on th
 
 ## Save, publish and run
 
-Edits are a draft. Click **Save** to keep them. The top bar shows the status of the workflow: **Active** when a version is published, **Draft** when not. **Unpublished changes** appears next to it when the draft differs from the published version. The status is hidden while a panel is open.
+Edits are saved on their own, a moment after the last change, and when the browser window loses focus. There is no **Save** button. The top bar shows the status of the workflow: **Active** when a version is published, **Draft** when not. Next to it, one note shows the state of the draft:
 
-Runs always use the published version. Click **Publish** to make the draft the live version.
+- **Saving…** while the draft is being saved.
+- **Not saved** with **Retry** when saving failed.
+- **Not saved: 1 step needs attention** when a step has a problem. When the problem is in the workflow as a whole, the note reads **Not saved: the workflow needs attention** and a click explains it. The steps are not saved until the problem is fixed. Click the note to open the first step with a problem.
+- **Unpublished changes** when the saved draft differs from the published version.
+- **Saved** when the draft is saved and equals the published version.
+
+The note is hidden while a panel is open. Leaving the editor with changes that are not saved asks for confirmation first.
+
+Runs always use the published version. Click **Publish** to make the draft the live version. Publishing saves the draft first.
 
 1. Click **Run** in the editor.
 2. Optionally enter an **Input**. It becomes the input of the first step.
-3. Click **Run published version**. If the workflow was never published, click **Publish & run**.
+3. Click **Run**.
 
-The dialog warns when a run uses an older published version than the latest edits. The run opens in a new view. See [Runs and traces](/workflows/runs).
+When the draft has unpublished changes, the dialog warns that a run uses the last published version, not the latest changes. Then **Run published version** starts a run with the published version, and **Publish and run** saves and publishes the draft first. If the workflow was never published, only **Publish and run** is offered. The run opens in a new view. See [Runs and traces](/workflows/runs).
 
-## Why can't I save?
+## Why can't I publish?
 
-Save, **Publish** and **Publish & run** check the workflow first. A step with a problem is marked on the canvas with the reason. The step panel shows the message next to the field.
+**Publish** and **Publish and run** check the workflow first. A step with a problem is marked on the canvas, and its panel opens with the reason next to the field. A message names the number of steps that need attention. While a step has a problem, the steps are not saved. **Save** in the workflow settings still works.
 
 Common causes:
 
@@ -107,11 +115,9 @@ Common causes:
 - A picked agent was deleted.
 - The workflow was created before agents became required.
 
-To fix it, click the marked step, pick an agent in the panel and save again.
+To fix it, click the marked step and pick an agent in the panel. The draft is saved again on its own.
 
-Renaming a workflow always works, even while a step has a problem.
-
-Publishing also needs exactly one trigger and no loops.
+Publishing also needs exactly one trigger and no loops. A message explains which rule is broken.
 
 <Aside type="note">
   Workflows that call agents use the configured AI models. On a self-hosted install the model

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EdgeLabelRenderer } from '@vue-flow/core';
+import { EdgeLabelRenderer, type GraphNode } from '@vue-flow/core';
 import WorkflowAddStepButton from '~/features/workflow/components/canvas/WorkflowAddStepButton.vue';
 import { computeEdgeGeometry } from '~/features/workflow/components/canvas/edge-geometry';
 import type {
@@ -15,6 +15,7 @@ interface Props {
   targetX: number;
   targetY: number;
   data?: CanvasEdgeData;
+  sourceNode?: GraphNode;
 }
 
 defineOptions({ inheritAttrs: false });
@@ -45,6 +46,10 @@ const branchLabel = computed(() =>
   props.data?.branch === 'true'
     ? t('workflow.canvas.branchYes')
     : t('workflow.canvas.branchNo'),
+);
+
+const addStepLabel = computed(() =>
+  t('workflow.addStep.after', { name: props.sourceNode?.data.label ?? '' }),
 );
 
 // Functions
@@ -82,6 +87,7 @@ function positionStyle(point: { x: number; y: number }) {
     >
       <WorkflowAddStepButton
         :target="insertTarget"
+        :label="addStepLabel"
         @add-step="emit('add-step', $event)"
       />
     </div>

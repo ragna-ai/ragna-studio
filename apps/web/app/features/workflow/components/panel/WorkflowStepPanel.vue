@@ -18,6 +18,9 @@ import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
 type StepTab = 'setup' | 'lastRun';
 
 interface Props {
+  open: boolean;
+  /** False while another panel takes this one's place. */
+  animated: boolean;
   workflowId: string;
   /** A reference into the editor's own nodes array, so editing its fields updates the canvas live. */
   node: WorkflowNode;
@@ -70,8 +73,9 @@ watch(
 
 <template>
   <SidePanelSheet
-    :open="true"
+    :open="open"
     :modal="false"
+    :animated="animated"
     :title="node.data.label"
     @update:open="(isOpen) => !isOpen && emit('close')"
   >
@@ -82,7 +86,7 @@ watch(
       <Input
         v-model="node.data.label"
         :aria-label="t('workflow.panel.stepName')"
-        class="h-7 border-transparent bg-transparent px-1 text-title-sm font-semibold shadow-none hover:border-input focus-visible:border-input dark:bg-transparent"
+        class="h-6 rounded-sm border-transparent bg-transparent px-1 py-0 text-title-sm font-semibold shadow-none hover:border-input focus-visible:border-input focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
       />
     </template>
     <template #meta>{{ meta }}</template>

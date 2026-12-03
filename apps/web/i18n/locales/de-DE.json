@@ -771,7 +771,7 @@
       "timezoneInvalid": "Wähle eine gültige Zeitzone.",
       "nodeInvalid": "Dieser Knoten hat ungültige Einstellungen.",
       "definitionInvalid": "Der Workflow ist ungültig.",
-      "nodesNeedAttention": "Bitte prüfe {count} Knoten.",
+      "nodesNeedAttention": "Veröffentlichen nicht möglich: {count} Schritt braucht Aufmerksamkeit | Veröffentlichen nicht möglich: {count} Schritte brauchen Aufmerksamkeit",
       "graph": {
         "triggerCount": "Der Workflow braucht genau einen Auslöser.",
         "unknownEdgeNode": "Eine Verbindung zeigt auf einen Knoten, der nicht mehr existiert.",
@@ -813,7 +813,19 @@
       "status": {
         "active": "Aktiv"
       },
-      "runs": "Ausführungen"
+      "runs": "Ausführungen",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert",
+      "notSaved": "Nicht gespeichert",
+      "retry": "Erneut versuchen",
+      "notSavedStepsNeedAttention": "Nicht gespeichert: {count} Schritt braucht Aufmerksamkeit | Nicht gespeichert: {count} Schritte brauchen Aufmerksamkeit",
+      "leave": {
+        "title": "Ohne Speichern verlassen?",
+        "message": "Deine letzten Änderungen sind noch nicht gespeichert.",
+        "stay": "Bleiben",
+        "leave": "Verlassen"
+      },
+      "notSavedWorkflowNeedsAttention": "Nicht gespeichert: Der Workflow braucht Aufmerksamkeit"
     },
     "run": {
       "title": "Workflow ansehen",
@@ -875,22 +887,15 @@
       "cancelled": "Abgebrochen",
       "skipped": "Übersprungen"
     },
-    "recentRuns": {
-      "empty": "Noch keine Ausführungen."
-    },
-    "runsList": {
-      "title": "Ausführungen",
-      "subtitle": "Vergangene Ausführungen dieses Workflows.",
-      "loading": "Ausführungen werden geladen..."
-    },
     "runDialog": {
       "title": "Workflow ausführen",
-      "subtitle": "Optional eine Eingabe für den Auslöser-Knoten angeben.",
+      "subtitle": "Führt die veröffentlichte Version aus. Jeden Schritt kannst du verfolgen.",
       "unpublishedChangesPublished": "Die Ausführung verwendet die zuletzt veröffentlichte Version, nicht deine aktuellen Änderungen.",
       "unpublishedChangesUnpublished": "Dieser Workflow wurde noch nie veröffentlicht. Veröffentliche ihn, um deine Änderungen auszuführen.",
-      "inputPlaceholder": "Eingabe (optional)",
       "runPublished": "Veröffentlichte Version ausführen",
-      "publishAndRun": "Veröffentlichen & ausführen"
+      "publishAndRun": "Veröffentlichen und ausführen",
+      "inputLabel": "Eingabe",
+      "inputHint": "Optional. Der erste Schritt erhält diesen Text, zum Beispiel eine Kundenanfrage."
     },
     "runStepDialog": {
       "previousNode": "Vorheriger Knoten",
@@ -950,7 +955,7 @@
     "transformConfig": {
       "templateLabel": "Vorlage"
     },
-    "templateHint": "ist die Eingabe dieses Knotens, d. h. die Ausgabe des vorherigen Knotens (die Ausführungseingabe beim ersten Knoten).",
+    "templateHint": "ist die Eingabe dieses Schritts, d. h. die Ausgabe des vorherigen Schritts (die Ausführungseingabe beim ersten Schritt).",
     "toolCallList": {
       "memberToolCalls": "Werkzeugaufrufe der Mitglieder"
     },
@@ -990,7 +995,6 @@
       "branchNo": "Nein"
     },
     "addStep": {
-      "label": "Schritt hinzufügen",
       "search": "Schritte suchen",
       "empty": "Keine Schritte gefunden",
       "agent": {
@@ -1012,7 +1016,24 @@
       "approval": {
         "title": "Freigabe anfragen",
         "hint": "Bald verfügbar. Eine Person gibt frei, bevor es weitergeht."
-      }
+      },
+      "after": "Schritt nach {name} hinzufügen",
+      "atEnd": "Schritt am Ende hinzufügen",
+      "onYes": "Schritt im Ja-Zweig hinzufügen",
+      "onNo": "Schritt im Nein-Zweig hinzufügen"
+    },
+    "runs": {
+      "title": "Ausführungen",
+      "meta": "{name} · {count} Ausführung | {name} · {count} Ausführungen",
+      "trigger": {
+        "manual": "Von Hand",
+        "schedule": "Nach Zeitplan"
+      },
+      "empty": {
+        "title": "Noch keine Ausführungen.",
+        "description": "Klicke auf Ausführen, um die erste zu starten. Jede Ausführung erscheint hier mit ihrem Ergebnis."
+      },
+      "loadFailed": "Die Ausführungen konnten nicht geladen werden."
     }
   },
   "imagen": {

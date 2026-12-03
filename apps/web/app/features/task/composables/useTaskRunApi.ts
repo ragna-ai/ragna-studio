@@ -94,7 +94,9 @@ export function useCancelTaskRun() {
     mutationFn: ({ taskId, runId }) =>
       $api<TaskRunResponse>(
         `${taskRunsPath(workspaceId, taskId)}/${runId}/cancel`,
-        { method: 'POST' },
+        {
+          method: 'POST',
+        },
       ),
     onSuccess: (_response, { taskId }) => {
       queryClient.invalidateQueries({
@@ -117,7 +119,9 @@ export function useCancelAllTaskRuns() {
     mutationFn: () =>
       $api<CancelAllTaskRunsResponse>(
         `${workspacePath(workspaceId)}/task-runs/cancel-all`,
-        { method: 'POST' },
+        {
+          method: 'POST',
+        },
       ),
     onSuccess: (response) => {
       queryClient.invalidateQueries({

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { cn } from '~/lib/utils';
+
 // Imports
 
 interface SidePanelSheetProps {
@@ -6,23 +9,22 @@ interface SidePanelSheetProps {
   title: string;
   size?: 'default' | 'lg';
   modal?: boolean;
+  /** Replaces the default body padding, e.g. `p-3` for a list of cards. */
+  bodyClass?: HTMLAttributes['class'];
+  /** Off while the content swaps for another panel: no slide out and back in. */
+  animated?: boolean;
 }
 
 // Props
 withDefaults(defineProps<SidePanelSheetProps>(), {
   size: 'default',
   modal: true,
+  bodyClass: undefined,
+  animated: true,
 });
 
 // Refs
 const open = defineModel<boolean>('open', { required: true });
-
-// Composables
-const slots = useSlots();
-
-// Computed
-const hasTabs = computed(() => !!slots.tabs);
-const hasFooter = computed(() => !!slots.footer);
 
 // Functions
 // A non-modal sheet leaves the page usable: a click outside must not close it.
@@ -38,11 +40,17 @@ function keepOpenOnOutsideInteraction(event: Event, isModal: boolean) {
     <SheetContent
       side="right"
       :size="size"
-      class="gap-0 p-0"
+      :class="
+        cn(
+          'gap-0 p-0',
+          !animated &&
+            'data-[state=closed]:animate-none data-[state=open]:animate-none',
+        )
+      "
       :aria-describedby="undefined"
       @interact-outside="keepOpenOnOutsideInteraction($event, modal)"
     >
-      <SheetHeader :class="{ 'border-b-0': hasTabs }">
+      <SheetHeader :class="{ 'border-b-0': $slots.tabs }">
         <slot name="header-start" />
         <div class="flex min-w-0 flex-1 flex-col">
           <SheetTitle :class="{ 'sr-only': $slots.title }">{{
@@ -61,10 +69,17 @@ function keepOpenOnOutsideInteraction(event: Event, isModal: boolean) {
         </template>
       </SheetHeader>
       <slot name="tabs" />
-      <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
+      <div
+        :class="
+          cn(
+            'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6 *:shrink-0',
+            bodyClass,
+          )
+        "
+      >
         <slot />
       </div>
-      <SheetFooter v-if="hasFooter">
+      <SheetFooter v-if="$slots.footer">
         <slot name="footer" />
       </SheetFooter>
     </SheetContent>

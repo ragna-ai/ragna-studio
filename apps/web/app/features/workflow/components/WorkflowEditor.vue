@@ -17,15 +17,20 @@ import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
+import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
 import WorkflowRemoveStepDialog from '~/features/workflow/components/panel/WorkflowRemoveStepDialog.vue';
-import WorkflowSettingsPanel from '~/features/workflow/components/panel/WorkflowSettingsPanel.vue';
+import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
+import WorkflowSettingsPanel, {
+  type WorkflowSettingsValue,
+} from '~/features/workflow/components/panel/WorkflowSettingsPanel.vue';
 import WorkflowStepPanel from '~/features/workflow/components/panel/WorkflowStepPanel.vue';
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';
-import WorkflowRunsList from '~/features/workflow/components/WorkflowRunsList.vue';
+import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
 import {
   usePublishWorkflow,
   useUpdateWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
+import { useWorkflowAutosave } from '~/features/workflow/composables/useWorkflowAutosave';
 import { createWorkflowNode } from '~/features/workflow/lib/default-node';
 import { toWorkflowDefinition } from '~/features/workflow/lib/serialize-definition';
 import { getCompleteAgentIds } from '~/features/workflow/lib/agent-slot';
@@ -41,6 +46,8 @@ import type { Workflow } from '~/features/workflow/types';
 interface Props {
   workflow: Workflow;
 }
+
+type WorkflowPanelKind = 'step' | 'settings' | 'runs';
 
 interface AddStepEvent {
   target: FlowInsertTarget;
@@ -68,24 +75,32 @@ const name = ref(props.workflow.name);
 const description = ref(props.workflow.description ?? '');
 const selectedNodeId = ref<string | null>(null);
 const isRunDialogOpen = ref(false);
-const isRunsListOpen = ref(false);
+const isRunsOpen = ref(false);
 const isSettingsOpen = ref(false);
 const pendingRemoval = ref<RemoveStepPlan | null>(null);
+// Kept after deselecting so the step panel still has content while it slides out.
+const lastSelectedNode = ref<WorkflowNode | null>(null);
+const isSwitchingPanels = ref(false);
+// The panel that stays mounted, also while it slides out after closing.
+const mountedPanel = ref<WorkflowPanelKind | null>(null);
 
-// The step panel and the settings panel share one slot; opening one
-// replaces the other.
+// The step, runs and settings panels share one slot; opening one replaces
+// the others.
 watch(selectedNodeId, (nodeId) => {
   if (nodeId) {
     isSettingsOpen.value = false;
+    isRunsOpen.value = false;
   }
 });
 
 // Composables
-const { mutateAsync: saveWorkflow, isPending: isSaving } = useUpdateWorkflow();
+const { mutateAsync: saveSettings, isPending: isSavingSettings } =
+  useUpdateWorkflow();
 const { mutateAsync: publishWorkflow, isPending: isPublishing } =
   usePublishWorkflow();
 const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
+const { confirm } = useConfirmDialog();
 
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('workflow.list.title'), to: '/workflow' },
@@ -96,8 +111,18 @@ const crumbs = computed<PageCrumb[]>(() => [
 const selectedNode = computed(
   () => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null,
 );
-const isPanelOpen = computed(
-  () => !!selectedNode.value || isSettingsOpen.value,
+const activePanel = computed<WorkflowPanelKind | null>(() => {
+  if (selectedNode.value) {
+    return 'step';
+  }
+  if (isSettingsOpen.value) {
+    return 'settings';
+  }
+  return isRunsOpen.value ? 'runs' : null;
+});
+const isPanelOpen = computed(() => activePanel.value !== null);
+const shownStepNode = computed(
+  () => selectedNode.value ?? lastSelectedNode.value,
 );
 // The live canvas, serialized the same way Save/Publish send it, so it can
 // be compared against what was last published.
@@ -117,6 +142,16 @@ const validation = computed(() =>
   validateDraft(draftDefinition.value, knownAgentIds.value),
 );
 
+const {
+  state: saveState,
+  hasUnsavedChanges,
+  saveNow,
+} = useWorkflowAutosave(
+  () => props.workflow.id,
+  draftDefinition,
+  () => validation.value.canSave,
+);
+
 const statusTone = computed(() => {
   if (props.workflow.schedulePaused) {
     return 'warn';
@@ -133,7 +168,7 @@ const statusLabel = computed(() => {
 });
 
 // The trigger isn't a numbered step, so the first step after it is 1.
-const selectedStepNumber = computed(() => {
+const shownStepNumber = computed(() => {
   const { order } = layoutFlow(draftDefinition.value, (node) =>
     node.type === 'trigger' ? TRIGGER_SIZE : STEP_SIZE,
   );
@@ -141,7 +176,7 @@ const selectedStepNumber = computed(() => {
     (nodeId) =>
       nodes.value.find((node) => node.id === nodeId)?.type !== 'trigger',
   );
-  return steps.indexOf(selectedNodeId.value ?? '') + 1;
+  return steps.indexOf(shownStepNode.value?.id ?? '') + 1;
 });
 
 const pendingBranchStepNames = computed(() =>
@@ -162,6 +197,21 @@ const isRemoveDialogOpen = computed({
       pendingRemoval.value = null;
     }
   },
+});
+
+watch(selectedNode, (node) => {
+  if (node) {
+    lastSelectedNode.value = node;
+  }
+});
+
+// Swapping one panel for another unmounts the old one at once, so nothing
+// slides out and back in.
+watch(activePanel, (panel, previousPanel) => {
+  isSwitchingPanels.value = panel !== null && previousPanel !== null;
+  if (panel) {
+    mountedPanel.value = panel;
+  }
 });
 
 // Functions
@@ -219,131 +269,145 @@ function applyRemoval(plan: RemoveStepPlan) {
 
 function openSettings() {
   selectedNodeId.value = null;
+  isRunsOpen.value = false;
   isSettingsOpen.value = true;
 }
 
-async function handleSaveSettings(value: {
-  name: string;
-  description: string;
-}) {
+function openRuns() {
+  selectedNodeId.value = null;
+  isSettingsOpen.value = false;
+  isRunsOpen.value = true;
+}
+
+async function saveWorkflowSettings(value: WorkflowSettingsValue) {
+  try {
+    await saveSettings({
+      workflowId: props.workflow.id,
+      name: value.name,
+      description: value.description,
+    });
+  } catch {
+    // The mutation already surfaced a toast; the panel stays open.
+    return;
+  }
   name.value = value.name;
   description.value = value.description;
-  await handleSaveDetails();
+  isSettingsOpen.value = false;
 }
 
-async function handleSaveDetails() {
-  await saveWorkflow({
-    workflowId: props.workflow.id,
-    name: name.value,
-    description: description.value || undefined,
-  });
+function showBlockingMessage() {
+  const { messageKey, count } = getBlockingMessage(validation.value);
+  toast.error(t(messageKey, { count }, count));
 }
 
-function isBlocked(isAllowed: boolean): boolean {
-  if (isAllowed) {
+function selectFirstInvalidStep(): boolean {
+  const nodeId = getFirstInvalidNodeId(validation.value);
+  if (!nodeId) {
     return false;
   }
-  showWhyBlocked();
+  selectedNodeId.value = nodeId;
   return true;
 }
 
 function showWhyBlocked() {
-  const { messageKey, count } = getBlockingMessage(validation.value);
-  toast.error(t(messageKey, { count }, count));
-  const nodeId = getFirstInvalidNodeId(validation.value);
-  if (nodeId) {
-    selectedNodeId.value = nodeId;
+  showBlockingMessage();
+  selectFirstInvalidStep();
+}
+
+/** A problem without a step to open (the workflow as a whole) is explained in a toast. */
+function showWhyNotSaved() {
+  if (!selectFirstInvalidStep()) {
+    showBlockingMessage();
   }
 }
 
-async function saveDraft() {
-  await saveWorkflow({
-    workflowId: props.workflow.id,
-    name: name.value,
-    description: description.value || undefined,
-    definition: draftDefinition.value,
+/** Saves the draft, then publishes it. Resolves false when either step did not happen. */
+async function publishDraft(): Promise<boolean> {
+  if (!validation.value.canPublish) {
+    showWhyBlocked();
+    return false;
+  }
+  const isSaved = await saveNow();
+  if (!isSaved) {
+    return false;
+  }
+  try {
+    await publishWorkflow(props.workflow.id);
+    return true;
+  } catch {
+    // The mutation already surfaced a toast.
+    return false;
+  }
+}
+
+async function confirmLeaving(): Promise<boolean> {
+  return confirm({
+    title: t('workflow.editor.leave.title'),
+    message: t('workflow.editor.leave.message'),
+    cancelLabel: t('workflow.editor.leave.stay'),
+    confirmLabel: t('workflow.editor.leave.leave'),
+    variant: 'destructive',
   });
 }
 
-async function handleSave() {
-  if (isBlocked(validation.value.canSave)) {
-    return;
-  }
-  await saveDraft();
-}
+// Hooks
+onBeforeRouteLeave(async () => {
+  const isSaved = await saveNow();
+  return isSaved || (await confirmLeaving());
+});
 
-async function handlePublish() {
-  if (isBlocked(validation.value.canPublish)) {
-    return;
+useEventListener(window, 'beforeunload', (event) => {
+  if (hasUnsavedChanges.value) {
+    event.preventDefault();
   }
-  try {
-    await saveDraft();
-    await publishWorkflow(props.workflow.id);
-  } catch {
-    // Both mutations already surface a toast on failure.
-  }
-}
+});
 </script>
 
 <template>
   <PagePanel fill>
     <template #header>
-      <div class="relative">
-        <NavTopBar>
-          <NavBreadcrumb :crumbs="crumbs" />
-          <div
-            v-if="!isPanelOpen"
-            class="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3"
+      <WorkflowTopBar :crumbs="crumbs" :is-centre-hidden="isPanelOpen">
+        <template #centre>
+          <Status :tone="statusTone" :label="statusLabel" />
+          <WorkflowSaveStatus
+            :state="saveState"
+            :has-unpublished-changes="hasUnpublishedChanges"
+            :steps-needing-attention="validation.nodeIssues.size"
+            @retry="saveNow"
+            @show-invalid-step="showWhyNotSaved"
+          />
+        </template>
+        <template #right>
+          <Button
+            variant="ghost"
+            leading-icon="hugeicons:clock-01"
+            @click="openRuns"
           >
-            <Status :tone="statusTone" :label="statusLabel" />
-            <span
-              v-if="hasUnpublishedChanges"
-              class="flex items-center gap-1 text-caption text-status-warn-fg"
-            >
-              <Icon name="hugeicons:alert-02" class="size-3.5" />
-              {{ t('workflow.editor.unpublishedChanges') }}
-            </span>
-          </div>
-          <template #right>
-            <Button
-              variant="ghost"
-              leading-icon="hugeicons:clock-01"
-              @click="isRunsListOpen = true"
-            >
-              {{ t('workflow.editor.runs') }}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              :aria-label="t('workflow.editor.settingsTitle')"
-              leading-icon="hugeicons:settings-02"
-              @click="openSettings"
-            />
-            <Button
-              variant="outline"
-              :disabled="isSaving"
-              :loading="isSaving"
-              @click="handleSave"
-            >
-              {{ t('common.save') }}
-            </Button>
-            <Button
-              variant="outline"
-              leading-icon="hugeicons:play"
-              @click="isRunDialogOpen = true"
-            >
-              {{ t('common.run') }}
-            </Button>
-            <Button
-              :disabled="isPublishing"
-              :loading="isPublishing"
-              @click="handlePublish"
-            >
-              {{ t('common.publish') }}
-            </Button>
-          </template>
-        </NavTopBar>
-      </div>
+            {{ t('workflow.editor.runs') }}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            :aria-label="t('workflow.editor.settingsTitle')"
+            leading-icon="hugeicons:settings-02"
+            @click="openSettings"
+          />
+          <Button
+            variant="outline"
+            leading-icon="hugeicons:play"
+            @click="isRunDialogOpen = true"
+          >
+            {{ t('common.run') }}
+          </Button>
+          <Button
+            :disabled="isPublishing"
+            :loading="isPublishing"
+            @click="publishDraft"
+          >
+            {{ t('common.publish') }}
+          </Button>
+        </template>
+      </WorkflowTopBar>
     </template>
 
     <div class="size-full">
@@ -359,20 +423,33 @@ async function handlePublish() {
     </div>
 
     <WorkflowStepPanel
-      v-if="selectedNode"
+      v-if="mountedPanel === 'step' && shownStepNode"
+      :open="activePanel === 'step'"
+      :animated="!isSwitchingPanels"
       :workflow-id="workflow.id"
-      :node="selectedNode"
-      :issues="validation.nodeIssues.get(selectedNode.id) ?? []"
-      :step-number="selectedStepNumber"
+      :node="shownStepNode"
+      :issues="validation.nodeIssues.get(shownStepNode.id) ?? []"
+      :step-number="shownStepNumber"
       @remove="requestRemoveSelectedStep"
       @close="selectedNodeId = null"
     />
     <WorkflowSettingsPanel
-      v-else-if="isSettingsOpen"
+      v-if="mountedPanel === 'settings'"
+      :open="activePanel === 'settings'"
+      :animated="!isSwitchingPanels"
       :name="name"
       :description="description"
-      @save="handleSaveSettings"
+      :is-saving="isSavingSettings"
+      @save="saveWorkflowSettings"
       @close="isSettingsOpen = false"
+    />
+    <WorkflowRunsPanel
+      v-if="mountedPanel === 'runs'"
+      :open="activePanel === 'runs'"
+      :animated="!isSwitchingPanels"
+      :workflow-id="workflow.id"
+      :name="name"
+      @close="isRunsOpen = false"
     />
 
     <WorkflowRemoveStepDialog
@@ -384,13 +461,8 @@ async function handlePublish() {
     <WorkflowRunDialog
       v-model:open="isRunDialogOpen"
       :workflow="workflow"
-      :draft-definition="draftDefinition"
-      :can-publish="validation.canPublish"
-      @publish-blocked="showWhyBlocked"
-    />
-    <WorkflowRunsList
-      v-model:open="isRunsListOpen"
-      :workflow-id="workflow.id"
+      :has-unpublished-changes="hasUnpublishedChanges"
+      :publish-draft="publishDraft"
     />
   </PagePanel>
 </template>

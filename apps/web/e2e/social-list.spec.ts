@@ -34,7 +34,9 @@ function readWorkspaceId(): string {
 async function seedPost(request: APIRequestContext, content: string) {
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/social-post`,
-    { data: { content } },
+    {
+      data: { content },
+    },
   );
   expect(response.ok()).toBe(true);
 }

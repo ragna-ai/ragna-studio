@@ -199,7 +199,7 @@ async function saveAgent(page: Page, agentId: string) {
   expect((await saved).ok()).toBe(true);
 }
 
-// The open step panel covers the top bar's actions, so close it first.
+// The open step panel covers the top bar, so close it first.
 async function closeStepPanel(page: Page) {
   const panel = page.getByRole('dialog');
   await panel.getByRole('button', { name: 'Close' }).click();
@@ -207,19 +207,15 @@ async function closeStepPanel(page: Page) {
 }
 
 async function addStepAtEnd(page: Page, optionName: string) {
-  await page.getByRole('button', { name: 'Add step' }).last().click();
+  await page.getByRole('button', { name: 'Add step at the end' }).click();
   await page.getByRole('option', { name: new RegExp(optionName) }).click();
 }
 
-async function saveWorkflow(page: Page, workflowId: string) {
+// The workflow saves on its own; the top bar shows "Saving…" until the edit is stored.
+async function waitForAutosave(page: Page) {
   await closeStepPanel(page);
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PATCH' &&
-      response.url().includes(`/workflow/${workflowId}`),
-  );
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  expect((await saved).ok()).toBe(true);
+  await expect(page.getByText('Saving…')).toBeHidden();
+  await expect(page.getByText('Not saved')).toBeHidden();
 }
 
 test.describe('agent instructions and context', () => {
@@ -519,7 +515,7 @@ test.describe('workflow node prompts', () => {
         promptField(page, PROMPT_LABEL[type]),
         'Summarize {{input}} in snake_case',
       );
-      await saveWorkflow(page, workflowId);
+      await waitForAutosave(page);
 
       const prompt = await fetchNodePrompt(request, workflowId, 'node-1');
       expect(prompt).toContain('Summarize {{input}} in snake_case');
@@ -592,8 +588,6 @@ test.describe('workflow node prompts', () => {
     await addStepAtEnd(page, 'Ask an agent');
 
     await replaceFormattedText(promptField(page, 'Instruction'), '');
-    await closeStepPanel(page);
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('Enter a prompt.')).toBeVisible();
   });
@@ -608,8 +602,6 @@ test.describe('workflow node prompts', () => {
     await showRawView(page);
 
     await promptField(page, 'Instruction').fill('');
-    await closeStepPanel(page);
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('Enter a prompt.')).toBeVisible();
   });

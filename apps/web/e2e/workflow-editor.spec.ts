@@ -103,7 +103,7 @@ async function seedTriggerAndAgentWorkflow(
 }
 
 async function addAgentStepAtEnd(page: Page) {
-  await page.getByRole('button', { name: 'Add step' }).last().click();
+  await page.getByRole('button', { name: 'Add step at the end' }).click();
   await page.getByRole('option', { name: /Ask an agent/ }).click();
 }
 
@@ -137,24 +137,24 @@ test('adds a step from the plus and removes it again', async ({
   await expect(panel).toBeHidden();
 });
 
-test('replaces the settings with the panel of a clicked step', async ({
+test('replaces the runs panel with the panel of a clicked step', async ({
   page,
   request,
 }) => {
   const workflowId = await seedTriggerAndAgentWorkflow(
     request,
-    uniqueName('Settings workflow'),
+    uniqueName('Runs workflow'),
   );
   await page.goto(`/workflow/${workflowId}`);
 
-  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  await page.getByRole('button', { name: 'Runs' }).click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByText('Workflow settings')).toBeVisible();
+  await expect(panel.getByText('No runs yet.')).toBeVisible();
 
   await page.getByText('First agent', { exact: true }).click();
 
   await expect(panel).toContainText('Step 1 · Agent');
-  await expect(panel.getByText('Workflow settings')).toHaveCount(0);
+  await expect(panel.getByText('No runs yet.')).toHaveCount(0);
 });
 
 test('adds a second step while a step panel is open', async ({
@@ -173,4 +173,157 @@ test('adds a second step while a step panel is open', async ({
   await addAgentStepAtEnd(page);
 
   await expect(panel).toContainText('Step 3 · Agent');
+});
+
+test('saves an edit on its own and keeps it after a reload', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Autosave workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByText('First agent', { exact: true }).click();
+  const panel = page.getByRole('dialog');
+
+  await panel.getByRole('textbox', { name: 'Step name' }).fill('Renamed agent');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('Saving…')).toBeHidden();
+  await page.reload();
+
+  await expect(page.getByText('Renamed agent', { exact: true })).toBeVisible();
+});
+
+test('does not save a step without an agent and says why', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Invalid draft workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await addAgentStepAtEnd(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+  const notSaved = page.getByRole('button', {
+    name: 'Not saved: 1 step needs attention',
+  });
+  await expect(notSaved).toBeVisible();
+  await notSaved.click();
+
+  await expect(page.getByRole('dialog')).toContainText('Step 2 · Agent');
+});
+
+test('blocks publishing with a step that needs attention', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Blocked publish workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await addAgentStepAtEnd(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+
+  await expect(
+    page.getByText("Can't publish: 1 step needs attention"),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Step 2 · Agent');
+  await expect(page.getByText('Pick an agent.')).toBeVisible();
+});
+
+test('offers to publish and run when the draft has unpublished changes', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Run dialog workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Run workflow' });
+  await expect(dialog).toContainText('Unpublished changes');
+  await expect(
+    dialog.getByRole('button', { name: 'Publish and run' }),
+  ).toBeVisible();
+});
+
+async function saveSettings(
+  page: Page,
+  fields: { name?: string; description?: string },
+) {
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  if (fields.name !== undefined) {
+    await panel.getByLabel('Name').fill(fields.name);
+  }
+  if (fields.description !== undefined) {
+    await panel.getByLabel('Description').fill(fields.description);
+  }
+  await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(panel).toBeHidden();
+}
+
+test('saves a rename while a step still needs attention', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Rename workflow'),
+  );
+  const newName = uniqueName('Renamed workflow');
+  await page.goto(`/workflow/${workflowId}`);
+  await addAgentStepAtEnd(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+  await saveSettings(page, { name: newName });
+  await page.reload();
+
+  await expect(page.getByRole('banner')).toContainText(newName);
+});
+
+test('discards the settings when the panel is closed without saving', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Kept workflow');
+  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Name').fill('Never saved');
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.reload();
+
+  await expect(page.getByRole('banner')).toContainText(name);
+});
+
+test('clears the description and keeps it cleared after a reload', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Describe workflow'),
+  );
+  await page.goto(`/workflow/${workflowId}`);
+  await saveSettings(page, { description: 'Some text' });
+  await saveSettings(page, { description: '' });
+  await page.reload();
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+
+  await expect(page.getByRole('dialog').getByLabel('Description')).toHaveValue(
+    '',
+  );
 });
