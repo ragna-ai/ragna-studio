@@ -34,6 +34,14 @@ packageExtensions:
     dependencies:
       '@emnapi/runtime': 1.11.3
 
+overrides:
+  # nimbus-docs pins 7.0.6 exactly (GHSA-ghv9-86vm-4v8m); drop once it allows >=7.1.0
+  '@cloudflare/nimbus-docs>cross-spawn': 7.1.2
+  # miniflare pins 8.21.0 exactly (GHSA ws pong DoS); drop once it allows >=8.23.0
+  'miniflare>ws': 8.23.0
+  # archiver 8 uses readdir-glob 3 (minimatch 10, escape() advisory); drop once archiver moves to readdir-glob 4
+  'readdir-glob>minimatch': 11.0.9
+
 allowBuilds:
   '@parcel/watcher': false
   better-sqlite3: true
@@ -51,9 +59,9 @@ catalog:
   tsdown: ^0.23.7
   typescript: 6.0.3
   zod: 4.6.7
-  oxfmt: ^0.79.0
-  oxlint: ^1.94.0
-  ai: ^7.0.183
+  oxfmt: ^0.80.0
+  oxlint: ^1.95.0
+  ai: ^7.0.185
   mdream: 2.2.1
   oauth4webapi: 3.8.9
 
