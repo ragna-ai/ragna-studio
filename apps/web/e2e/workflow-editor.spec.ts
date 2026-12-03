@@ -496,7 +496,7 @@ test('deletes the workflow from its settings and returns to the list', async ({
   await page.getByRole('button', { name: 'Workflow settings' }).click();
   const panel = page.getByRole('dialog');
   await expect(panel).toContainText('Shown under the name in the list.');
-  await expect(panel).toContainText(/Created .*, last changed /);
+  await expect(panel).toContainText(/Created .* · changed /);
 
   await panel.getByRole('button', { name: 'Delete workflow' }).click();
   const confirm = page.getByRole('alertdialog');
@@ -521,4 +521,27 @@ test('opens the runs panel from the runs query and drops it', async ({
 
   await expect(page.getByRole('dialog')).toContainText('Runs');
   await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+});
+
+test('Enter right after Escape does not save the settings', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Escape then Enter workflow');
+  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Name').fill('Should not be saved');
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Workflow settings' }),
+  ).toBeFocused();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue(name);
 });

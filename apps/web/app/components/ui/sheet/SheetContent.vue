@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import type { DialogContentEmits, DialogContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { cn } from '@/lib/utils';
-import { DialogContent, DialogPortal, useForwardPropsEmits } from 'reka-ui';
+import {
+  DialogContent,
+  DialogPortal,
+  injectDialogRootContext,
+  useForwardPropsEmits,
+} from 'reka-ui';
 import SheetOverlay from './SheetOverlay.vue';
 
 interface SheetContentProps extends DialogContentProps {
@@ -25,13 +31,33 @@ const emits = defineEmits<DialogContentEmits>();
 const delegatedProps = reactiveOmit(props, 'class', 'side', 'size');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+const { open } = injectDialogRootContext();
+const content = useTemplateRef('content');
+
+// `inert` only blurs at the next render: blur now so a key pressed during the slide-out misses the form.
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen) return;
+    const focused = document.activeElement;
+    if (
+      focused instanceof HTMLElement &&
+      content.value?.$el.contains(focused)
+    ) {
+      focused.blur();
+    }
+  },
+  { flush: 'sync' },
+);
 </script>
 
 <template>
   <DialogPortal>
     <SheetOverlay />
     <DialogContent
+      ref="content"
       data-slot="sheet-content"
+      :inert="!open"
       :class="
         cn(
           'fixed z-50 flex flex-col gap-4 bg-background shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500',

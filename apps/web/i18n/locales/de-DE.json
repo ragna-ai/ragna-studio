@@ -1040,8 +1040,8 @@
       }
     },
     "remove": {
-      "title": "„{name}“ und den Schritt im Nein-Zweig ({names}) entfernen? | „{name}“ und die {count} Schritte im Nein-Zweig ({names}) entfernen?",
-      "description": "Die Schritte im Nein-Zweig werden mit der Bedingung entfernt.",
+      "title": "„{name}“ und den Nein-Zweig entfernen?",
+      "description": "Dieser Schritt im Nein-Zweig wird mit entfernt: {names}. | Diese {count} Schritte im Nein-Zweig werden mit entfernt: {names}.",
       "confirm": "Entfernen"
     },
     "canvas": {
@@ -1128,7 +1128,7 @@
     },
     "settings": {
       "descriptionHint": "Wird in der Liste unter dem Namen angezeigt.",
-      "dates": "Erstellt {created}, zuletzt geändert {changed}.",
+      "dates": "Erstellt {created} · geändert {changed}",
       "delete": "Workflow löschen"
     },
     "delete": {

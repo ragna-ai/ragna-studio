@@ -134,7 +134,7 @@ function nextRunWords(workflow: WorkflowListItem): string {
             >
               <template #lead>
                 <Icon
-                  name="hugeicons:workflow-square-10"
+                  name="hugeicons:flow-connection"
                   class="size-4 text-icon"
                 />
               </template>

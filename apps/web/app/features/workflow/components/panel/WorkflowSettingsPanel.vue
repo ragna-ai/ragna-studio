@@ -38,7 +38,7 @@ const isDeleteOpen = ref(false);
 
 // Composables
 const { t } = useI18n();
-const { formatShortDateTime } = useDateTimeFormat();
+const { formatShortDate, formatShortDateTime } = useDateTimeFormat();
 
 // Computed
 const trimmedName = computed(() => nameDraft.value.trim());
@@ -91,7 +91,7 @@ function save() {
       <p class="text-small text-muted-foreground">
         {{
           t('workflow.settings.dates', {
-            created: formatShortDateTime(createdAt),
+            created: formatShortDate(createdAt),
             changed: formatShortDateTime(updatedAt),
           })
         }}

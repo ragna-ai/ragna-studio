@@ -201,6 +201,12 @@
   }
 }
 
+/* A confirm over a modal sheet adds no second dark layer; it still blocks clicks. */
+body:has([data-slot='sheet-overlay'][data-state='open'])
+  [data-slot='alert-dialog-overlay'] {
+  background: transparent;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -54,6 +54,15 @@ export function useDateTimeFormat() {
       }),
   );
 
+  const shortDateWithYearFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(formatLocale.value, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+  );
+
   const relativeFormatter = computed(
     () =>
       new Intl.RelativeTimeFormat(formatLocale.value, {
@@ -73,6 +82,16 @@ export function useDateTimeFormat() {
     const formatter = isCurrentYear
       ? shortDateTimeFormatter.value
       : shortDateTimeWithYearFormatter.value;
+    return formatter.format(date);
+  }
+
+  /** Day and month like "16 Oct"; the year is added when it isn't the current one. */
+  function formatShortDate(isoDate: string | Date) {
+    const date = new Date(isoDate);
+    const isCurrentYear = date.getFullYear() === new Date().getFullYear();
+    const formatter = isCurrentYear
+      ? shortDateFormatter.value
+      : shortDateWithYearFormatter.value;
     return formatter.format(date);
   }
 
@@ -101,5 +120,11 @@ export function useDateTimeFormat() {
     );
   }
 
-  return { formatDateTime, formatShortDateTime, formatDate, formatRelative };
+  return {
+    formatDateTime,
+    formatShortDateTime,
+    formatShortDate,
+    formatDate,
+    formatRelative,
+  };
 }

@@ -27,19 +27,16 @@ const { t } = useI18n();
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>
+          {{ t('workflow.remove.title', { name: conditionName }) }}
+        </AlertDialogTitle>
+        <AlertDialogDescription>
           {{
             t(
-              'workflow.remove.title',
-              {
-                name: conditionName,
-                names: branchStepNames.join(', '),
-              },
+              'workflow.remove.description',
+              { names: branchStepNames.join(', ') },
               branchStepNames.length,
             )
           }}
-        </AlertDialogTitle>
-        <AlertDialogDescription class="sr-only">
-          {{ t('workflow.remove.description') }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

@@ -99,7 +99,7 @@ async function deleteSelected() {
         />
         <Empty v-else-if="hasNoWorkflowsAtAll">
           <EmptyMedia variant="icon">
-            <Icon name="hugeicons:workflow-square-10" />
+            <Icon name="hugeicons:flow-connection" />
           </EmptyMedia>
           <EmptyHeader>
             <EmptyTitle>{{ t('workflow.list.empty') }}</EmptyTitle>
