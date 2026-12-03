@@ -91,7 +91,9 @@ const duration = computed(() => {
 const errorWords = computed(() =>
   step.value?.error ? describeRunError(step.value.error) : null,
 );
-const traceSteps = computed(() => step.value?.trace ?? []);
+const toolCalls = computed(() =>
+  (step.value?.trace ?? []).flatMap((traceStep) => traceStep.toolCalls),
+);
 
 // Functions
 function go(id: string | undefined) {
@@ -181,21 +183,13 @@ useEventListener(document, 'keydown', onKeydown);
         </div>
       </div>
 
-      <div v-if="traceSteps.length" class="flex flex-col gap-1">
-        <Label>{{ t('workflow.runStep.agentDid') }}</Label>
-        <template v-for="(traceStep, index) in traceSteps" :key="index">
-          <p
-            v-if="traceStep.text"
-            class="text-small whitespace-pre-wrap text-muted-foreground"
-          >
-            {{ traceStep.text }}
-          </p>
-          <WorkflowRunToolCall
-            v-for="(toolCall, callIndex) in traceStep.toolCalls"
-            :key="`${index}-${callIndex}`"
-            :tool-call="toolCall"
-          />
-        </template>
+      <div v-if="toolCalls.length" class="flex flex-col gap-1">
+        <Label>{{ t('workflow.runStep.toolsUsed') }}</Label>
+        <WorkflowRunToolCall
+          v-for="(toolCall, index) in toolCalls"
+          :key="index"
+          :tool-call="toolCall"
+        />
       </div>
     </template>
 

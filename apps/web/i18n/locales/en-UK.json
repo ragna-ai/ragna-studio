@@ -1104,7 +1104,7 @@
     "runStep": {
       "startedAt": "Started {time}",
       "copyOutput": "Copy output",
-      "agentDid": "What the agent did",
+      "toolsUsed": "Tools the agent used",
       "didNotRun": "This step didn't run.",
       "previous": "Previous step",
       "next": "Next step",
@@ -1113,7 +1113,7 @@
       "error": {
         "failedTitle": "This step failed",
         "timeoutTitle": "The agent didn't finish in time",
-        "timeoutDescription": "It stopped at the step's time limit. Earlier steps are saved."
+        "timeoutDescription": "The time limit for this step was reached. The results of the earlier steps are kept."
       }
     },
     "trace": {

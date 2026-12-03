@@ -1107,7 +1107,7 @@
     "runStep": {
       "startedAt": "Gestartet {time}",
       "copyOutput": "Ausgabe kopieren",
-      "agentDid": "Was der Agent getan hat",
+      "toolsUsed": "Werkzeuge, die der Agent genutzt hat",
       "didNotRun": "Dieser Schritt wurde nicht ausgeführt.",
       "previous": "Vorheriger Schritt",
       "next": "Nächster Schritt",
@@ -1116,7 +1116,7 @@
       "error": {
         "failedTitle": "Dieser Schritt ist fehlgeschlagen",
         "timeoutTitle": "Der Agent wurde nicht rechtzeitig fertig",
-        "timeoutDescription": "Er wurde am Zeitlimit des Schritts beendet. Frühere Schritte sind gespeichert."
+        "timeoutDescription": "Das Zeitlimit für diesen Schritt wurde erreicht. Die Ergebnisse der vorherigen Schritte bleiben erhalten."
       }
     },
     "trace": {
