@@ -132,14 +132,8 @@ retrieval works with the provider my installation uses.
 | US-5.2    | worker                      | `apps/worker/test/knowledge/`          |
 | US-5.3    | API and worker (config)     | `apps/api/test/config/`                |
 
-### Retrieval eval
-
-No retrieval eval exists today, so phase 1 builds one first and measures today's pipeline before
-anything changes. The eval is a committed set of 5 to 10 licensed documents (German and English,
-with headings, a table, codes and clause numbers) and 30 to 50 questions in four kinds: paraphrased,
-exact term, section-specific, and cross-language. Each question names the text that answers it, so
-labels survive chunker changes. It reports hit rate at 8 and mean reciprocal rank, per kind. It
-runs on demand with a real embedding model, not in CI. Details in [design.md](./design.md).
+The retrieval eval behind US-2.2 and the success signal is built first and measures today's
+pipeline as the baseline. See [design.md](./design.md#retrieval-eval).
 
 ## Standards checklist
 

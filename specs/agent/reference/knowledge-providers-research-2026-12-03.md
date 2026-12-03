@@ -26,7 +26,7 @@ Ports and adapters with a thick core and thin adapters. Input for the future `de
 - **Core (one implementation):** knowledge bases, documents, attach, ingestion state machine
   (`pending → ingesting → ready | failed`), durable jobs, reconcile, limits, credits, agent version
   pins, and the authorization check on every returned passage.
-- **Port `KnowledgeEngine`:** `startIngest`, `getIngestProgress`, `removeDocument`, `retrieve`.
+- **Port `KnowledgeEngine`:** `startIngest`, `getIngestProgress`, `removeFile`, `retrieve`.
   Ingestion is async for every engine; ours reports done right away. Idempotent by our ids. Results
   are in ranked order with optional citations, never raw scores. Filters narrow the search, but the
   core's check in Postgres is the security boundary. No capability flags until the UI needs one.
