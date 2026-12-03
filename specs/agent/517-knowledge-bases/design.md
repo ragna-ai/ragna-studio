@@ -31,7 +31,7 @@ dependencies (vendor SDKs later) and is never imported by the web.
 
 ```
 packages/knowledge/src/
-  core/        knowledge-base.service.ts, document.service.ts, ingestion.service.ts,
+  core/        knowledge-base.service.ts, file.service.ts, ingestion.service.ts,
                retrieval.service.ts, outbox.service.ts, reconcile.service.ts
   engine/      knowledge-engine.types.ts (the port), index.ts (registry)
     ragna/     ragna-knowledge-engine.ts, chunker.ts, embedding-profiles.ts, search.ts
@@ -46,19 +46,20 @@ The search and read tools stay in `@repo/ai/tools` and call the core.
 
 ## Data model
 
-| Table                   | Columns (new or changed)                                                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `knowledge_bases`       | `id`, `workspace_id`, `name`, timestamps                                                                                                                                                         |
-| `agent_knowledge_bases` | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                                |
-| `knowledge_documents`   | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                        |
-| `knowledge_chunks`      | ragna engine only. `knowledge_base_id`, `document_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
-| `knowledge_outbox`      | `id`, `kind` (`ingest` or `remove`), `document_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
+| Table                   | Columns (new or changed)                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `knowledge_bases`       | `id`, `workspace_id`, `name`, timestamps                                                                                                                                                     |
+| `agent_knowledge_bases` | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                            |
+| `knowledge_files`       | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                    |
+| `knowledge_chunks`      | ragna engine only. `knowledge_base_id`, `file_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
+| `knowledge_outbox`      | `id`, `kind` (`ingest` or `remove`), `file_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
 
 - The two unique constraints hold one knowledge base per agent and one agent per knowledge base.
   Sharing later drops `unique(knowledge_base_id)`. Several per agent drops `unique(agent_id)`.
 - Every agent gets its knowledge base on create, in the same transaction. Deleting the agent
   deletes it, and the outbox removes its engine entries.
-- `agent_versions.knowledge_document_ids` stays as it is. The ids survive the rename.
+- `agent_versions.knowledge_document_ids` keeps its name: renaming a column on immutable version
+  rows buys nothing. The ids survive the table rename. New code says "file" everywhere.
 - Register every new table in `relations.ts`.
 - `embedding` has no fixed dimensions, so two index versions can live side by side. An HNSW index
   later uses pgvector's expression and partial index per version
@@ -70,9 +71,9 @@ The search and read tools stay in `@repo/ai/tools` and call the core.
 ```ts
 interface KnowledgeEngine {
   startIngest(input: IngestInput): Promise<IngestProgress>;
-  getIngestProgress(ref: EngineDocumentRef): Promise<IngestProgress>;
-  removeDocument(ref: EngineDocumentRef): Promise<void>;
-  listIndexedDocuments(knowledgeBaseId: string): Promise<IndexedDocument[]>;
+  getIngestProgress(ref: EngineFileRef): Promise<IngestProgress>;
+  removeFile(ref: EngineFileRef): Promise<void>;
+  listIndexedFiles(knowledgeBaseId: string): Promise<IndexedFile[]>;
   retrieve(input: RetrieveInput): Promise<KnowledgePassage[]>;
   readPassages(input: ReadPassagesInput): Promise<KnowledgePassage[]>;
 }
@@ -80,7 +81,7 @@ interface KnowledgeEngine {
 interface IngestInput {
   workspaceId: string;
   knowledgeBaseId: string;
-  documentId: string;
+  fileId: string;
   name: string;
   mimeType: string;
   readFile: () => Promise<Buffer>;
@@ -94,13 +95,13 @@ type IngestProgress =
 interface RetrieveInput {
   workspaceId: string;
   knowledgeBaseIds: string[];
-  documentIds?: string[];
+  fileIds?: string[];
   query: string;
   limit: number;
 }
 
 interface KnowledgePassage {
-  documentId: string;
+  fileId: string;
   position: number;
   content: string;
   headingPath: string[];
@@ -135,7 +136,7 @@ API write ─ tx: document row + outbox row ─▶ relay ─▶ ingest job ─�
   relays leftovers every 30 seconds. One job per document id, so retries never run twice at once.
 - **States:** `pending → ingesting → ready | failed`. The budget check (500k chars per file, 5M per
   knowledge base) and the 25-file limit move from the agent to the knowledge base unchanged.
-- **Reconcile cron** (nightly): compares ready documents with `listIndexedDocuments` per knowledge
+- **Reconcile cron** (nightly): compares ready documents with `listIndexedFiles` per knowledge
   base. Missing entries are re-ingested, unknown entries removed.
 - `content_hash` skips the engine call when a retry or replace brings the same bytes.
 
@@ -199,10 +200,10 @@ second one exists.
 
 Tools in `@repo/ai/tools/knowledge.tools.ts`, added automatically in search mode, not a grant:
 
-| Tool              | Input                                                  | Output                                                  |
-| ----------------- | ------------------------------------------------------ | ------------------------------------------------------- |
-| `searchKnowledge` | `{ query }`                                            | passages with document id, name, heading path, position |
-| `readKnowledge`   | `{ documentId, position, before, after }` (max 3 each) | the passages around it, same shape                      |
+| Tool              | Input                                              | Output                                                  |
+| ----------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| `searchKnowledge` | `{ query }`                                        | passages with document id, name, heading path, position |
+| `readKnowledge`   | `{ fileId, position, before, after }` (max 3 each) | the passages around it, same shape                      |
 
 - Flat `z.object` inputs. Output capped like every tool (#309).
 - `AgentToolContext.retrievalMode` becomes `knowledgeScope`: knowledge base ids and optional
@@ -218,7 +219,7 @@ One `db:generate` migration plus a one-off worker script:
 
 1. Create `knowledge_bases` and `agent_knowledge_bases`. One knowledge base per agent, named after
    the agent.
-2. Rename `agent_context_documents` to `knowledge_documents`, keep ids, fill `knowledge_base_id`
+2. Rename `agent_context_documents` to `knowledge_files`, keep ids, fill `knowledge_base_id`
    and `workspace_id`.
 3. Copy `agent_context_document_chunks` into `knowledge_chunks` as index version `legacy`, marked
    active. Search works from the first minute.
