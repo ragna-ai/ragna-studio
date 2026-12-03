@@ -2,6 +2,8 @@ export * from './config.schema';
 export * from './cron';
 export * from './definition.schema';
 export * from './execution-equivalence';
+export * from './graph/edit';
+export * from './graph/layout';
 export * from './resolve-template';
 export * from './schedule';
 export * from './status';

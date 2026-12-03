@@ -6,7 +6,7 @@ sidebar:
   label: Build a workflow
 ---
 
-A workflow is a chain of steps that RAGNA Studio runs automatically. Each step is a node on a canvas. Nodes are connected, and the output of one node becomes the input of the next. Use workflows to automate multi-step tasks with [agents](/agents), branching and text templates.
+A workflow is a chain of steps that RAGNA Studio runs automatically. Each step is a card on a canvas. Steps are connected, and the output of one step becomes the input of the next. Use workflows to automate multi-step tasks with [agents](/agents), branching and text templates.
 
 ## Create a workflow
 
@@ -16,41 +16,65 @@ A workflow is a chain of steps that RAGNA Studio runs automatically. Each step i
 
 The list shows each workflow as **Draft** or **Published**. A workflow with a schedule also shows when it runs (see [Triggers and schedules](/workflows/triggers)).
 
-## Add nodes
+## Add steps
 
-Use **Add node** to put a node on the canvas. Click a node to open its settings in a side panel. The panel holds a **Label** and the node's configuration.
+The canvas lays the steps out on its own, from top to bottom. Steps cannot be dragged, and connections cannot be drawn by hand. Pan and zoom work as usual. **Fit view** in the controls at the bottom left shows the whole workflow.
 
-| Node          | What it does                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| **Trigger**   | Starts the workflow. Every workflow has exactly one. Manual or scheduled.                |
-| **Agent**     | Runs an [agent](/agents) with a prompt. Pick a saved agent. An agent is required.        |
-| **Team**      | A lead agent delegates work to specialist agents. See [Team node](/workflows/team-node). |
-| **Condition** | Compares two values and sends the flow down a `true` or a `false` branch.                |
-| **Transform** | Builds new text from a **Template**.                                                     |
+Add a step with the **+** button:
 
-The agent runs like it does in chat: with its own model, tools and settings. A workflow cannot be saved with an agent node that has no agent. A node in an older workflow without an agent fails the run with "Pick an agent for this node". Edit the node to fix it.
+- A **+** on a connection inserts the step there. The steps before and after it stay connected.
+- A **+** at the end of a branch adds the step to the end of that branch.
 
-## Connect nodes
+The menu offers these steps:
 
-Drag from the handle of one node to the handle of another to connect them. Connections run in one direction. A workflow cannot contain loops.
+| Step                  | What it does                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| **Ask an agent**      | Runs an [agent](/agents) with an instruction. Pick a saved agent. An agent is required.  |
+| **Agent team**        | A lead agent delegates work to specialist agents. See [Team node](/workflows/team-node). |
+| **Check a condition** | Compares two values and sends the flow down a Yes or a No branch.                        |
+| **Combine results**   | Builds new text from a **Template**.                                                     |
 
-Several nodes can follow one node. A node with several incoming connections waits until all of them are resolved.
+Every workflow starts with its trigger, which is already on the canvas. It starts the workflow manually or on a schedule (see [Triggers and schedules](/workflows/triggers)).
 
-## Pass data between nodes
+The agent runs like it does in chat: with its own model, tools and settings. A workflow cannot be saved with an agent step that has no agent. A step in an older workflow without an agent fails the run with "Pick an agent for this node". Edit the step to fix it.
 
-Each node gets an input. This is the output of the previous node. The first node after the trigger gets the run input (see below). If several connections arrive, their outputs are joined with a blank line.
+## Edit a step
+
+Click a step to open its panel on the right. The canvas stays usable, and clicking another step switches the panel. Click the empty canvas, press **Esc** or use the close button to close it.
+
+- The title is the step name. Click it to rename the step.
+- The line under the title shows the position, for example **Step 2 · Agent**. The trigger is not counted.
+- **Setup** holds the configuration of the step.
+- **Last run** shows how the step ended in the latest run: its status, the start time, the output and, if it failed, the error.
+
+An agent step has two fields: **Agent** and **Instruction**. Team steps keep a **Prompt** field.
+
+Only one panel is open at a time. The gear in the top bar opens **Workflow settings** (name and description) in the same place and replaces the step panel.
+
+## Remove a step
+
+Open the step and click **Remove step** at the bottom of the panel. The trigger cannot be removed.
+
+- A step in a chain is removed and its neighbours are connected again.
+- A condition with steps on only one branch keeps that branch.
+- A condition with steps on both branches keeps the Yes branch. A confirmation names the steps on the No branch that are removed with it. Click **Remove** to continue.
+- A step that is also reached another way stays.
+
+## Pass data between steps
+
+Each step gets an input. This is the output of the previous step. The first step after the trigger gets the run input (see below). If several connections arrive, their outputs are joined with a blank line.
 
 Write `{{input}}` in a prompt, template or condition field to insert that input. An unknown placeholder becomes empty text.
 
-- **Agent**: the **Prompt** can use `{{input}}`. The prompt field is a formatted editor, and the text reaches the model exactly as written, so `{{input}}` and tags such as `<rules>` stay unchanged. Press the **Markdown** toggle to edit the stored markdown directly. The prompt is limited to 30,000 characters, and a counter in the bottom right corner of the field shows the length.
+- **Agent**: the **Instruction** can use `{{input}}`. The field is a formatted editor, and the text reaches the model exactly as written, so `{{input}}` and tags such as `<rules>` stay unchanged. Press the **Markdown** toggle to edit the stored markdown directly. The text is limited to 30,000 characters, and a counter in the bottom right corner of the field shows the length.
 - **Transform**: the **Template** can use `{{input}}`, for example `Summary:\n{{input}}`.
 - **Condition**: **Left** and **Right** can use `{{input}}`.
 
-The output of the last node is the output of the run. If the flow ends in several nodes, the output lists each one.
+The output of the last step is the output of the run. If the flow ends in several steps, the output lists each one.
 
 ## Branch with a condition
 
-A condition node compares **Left** with **Right** using one operator:
+A condition step compares **Left** with **Right** using one operator:
 
 - equals
 - notEquals
@@ -58,34 +82,34 @@ A condition node compares **Left** with **Right** using one operator:
 - isEmpty
 - isNotEmpty
 
-Two connections leave the node, labeled `true` and `false`. Connect each to the branch that should run. The other branch is skipped. A condition does not pass its own `true` or `false` on. The next node receives the content that came into the condition.
+The canvas shows two branches side by side: **Yes** on the left and **No** on the right. Add the steps for each branch with the **+** at its end. Only the matching branch runs. The other branch is skipped. A condition does not pass its own `true` or `false` on. The next step receives the content that came into the condition.
 
 ## Save, publish and run
 
-Edits are a draft. Click **Save** to keep them. The editor shows **Unpublished changes** when the draft differs from the published version.
+Edits are a draft. Click **Save** to keep them. The top bar shows the status of the workflow: **Active** when a version is published, **Draft** when not. **Unpublished changes** appears next to it when the draft differs from the published version. The status is hidden while a panel is open.
 
 Runs always use the published version. Click **Publish** to make the draft the live version.
 
 1. Click **Run** in the editor.
-2. Optionally enter an **Input**. It becomes the input of the first node.
+2. Optionally enter an **Input**. It becomes the input of the first step.
 3. Click **Run published version**. If the workflow was never published, click **Publish & run**.
 
 The dialog warns when a run uses an older published version than the latest edits. The run opens in a new view. See [Runs and traces](/workflows/runs).
 
 ## Why can't I save?
 
-Save, **Publish** and **Publish & run** check the workflow first. A node with a problem gets a red border and a warning icon with the reason. The side panel shows the message next to the field.
+Save, **Publish** and **Publish & run** check the workflow first. A step with a problem is marked on the canvas with the reason. The step panel shows the message next to the field.
 
 Common causes:
 
-- An **Agent** node has no agent picked.
-- A **Team** node has no lead agent, or a member has no agent.
+- An **Agent** step has no agent picked.
+- A **Team** step has no lead agent, or a member has no agent.
 - A picked agent was deleted.
 - The workflow was created before agents became required.
 
-To fix it, click the marked node, pick an agent in the side panel and save again.
+To fix it, click the marked step, pick an agent in the panel and save again.
 
-Renaming a workflow always works, even while a node has a problem.
+Renaming a workflow always works, even while a step has a problem.
 
 Publishing also needs exactly one trigger and no loops.
 

@@ -22,6 +22,7 @@ const BADGE_CLASS: Record<AgentMarkSize, { box: string; icon: string }> = {
   20: { box: 'size-3', icon: 'size-2' },
   24: { box: 'size-3.5', icon: 'size-2.5' },
   28: { box: 'size-4', icon: 'size-3' },
+  32: { box: 'size-4', icon: 'size-3' },
   40: { box: 'size-5', icon: 'size-3.5' },
 };
 

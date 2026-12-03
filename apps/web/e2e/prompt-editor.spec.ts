@@ -138,7 +138,11 @@ async function seedWorkflow(
           trigger,
           ...nodes.map((node) => buildPromptNode(agentId, node)),
         ],
-        edges: [],
+        edges: nodes.map((node, index) => ({
+          id: `edge-${index}`,
+          source: index === 0 ? trigger.id : (nodes[index - 1]?.id ?? ''),
+          target: node.id,
+        })),
       },
     },
   });
@@ -195,7 +199,20 @@ async function saveAgent(page: Page, agentId: string) {
   expect((await saved).ok()).toBe(true);
 }
 
+// The open step panel covers the top bar's actions, so close it first.
+async function closeStepPanel(page: Page) {
+  const panel = page.getByRole('dialog');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toBeHidden();
+}
+
+async function addStepAtEnd(page: Page, optionName: string) {
+  await page.getByRole('button', { name: 'Add step' }).last().click();
+  await page.getByRole('option', { name: new RegExp(optionName) }).click();
+}
+
 async function saveWorkflow(page: Page, workflowId: string) {
+  await closeStepPanel(page);
   const saved = page.waitForResponse(
     (response) =>
       response.request().method() === 'PATCH' &&
@@ -485,6 +502,7 @@ test.describe('prompt length limit', () => {
 
 test.describe('workflow node prompts', () => {
   const nodeTypes = ['agent', 'team'] as const;
+  const PROMPT_LABEL = { agent: 'Instruction', team: 'Prompt' } as const;
 
   for (const type of nodeTypes) {
     test(`saves {{input}} unchanged in ${type === 'agent' ? 'an agent' : 'a team'} node prompt`, async ({
@@ -498,7 +516,7 @@ test.describe('workflow node prompts', () => {
       await page.getByText('Only step', { exact: true }).click();
 
       await replaceFormattedText(
-        promptField(page, 'Prompt'),
+        promptField(page, PROMPT_LABEL[type]),
         'Summarize {{input}} in snake_case',
       );
       await saveWorkflow(page, workflowId);
@@ -531,10 +549,10 @@ test.describe('workflow node prompts', () => {
     await page.goto(`/workflow/${workflowId}`);
 
     await page.getByText('First step', { exact: true }).click();
-    await expect(promptField(page, 'Prompt')).toHaveText('alpha prompt');
+    await expect(promptField(page, 'Instruction')).toHaveText('alpha prompt');
 
     await page.getByText('Second step', { exact: true }).click();
-    await expect(promptField(page, 'Prompt')).toHaveText('beta prompt');
+    await expect(promptField(page, 'Instruction')).toHaveText('beta prompt');
   });
 
   test('flags a node prompt over the limit with its own message', async ({
@@ -554,7 +572,7 @@ test.describe('workflow node prompts', () => {
     await page.getByText('Only step', { exact: true }).click();
     await showRawView(page);
 
-    await promptField(page, 'Prompt').fill('a'.repeat(PROMPT_LIMIT + 1));
+    await promptField(page, 'Instruction').fill('a'.repeat(PROMPT_LIMIT + 1));
 
     await expect(
       page.getByText('Use at most 30,000 characters.'),
@@ -571,9 +589,10 @@ test.describe('workflow node prompts', () => {
   }) => {
     const workflowId = await seedWorkflow(request, []);
     await page.goto(`/workflow/${workflowId}`);
-    await page.getByRole('button', { name: 'Agent', exact: true }).click();
+    await addStepAtEnd(page, 'Ask an agent');
 
-    await replaceFormattedText(promptField(page, 'Prompt'), '');
+    await replaceFormattedText(promptField(page, 'Instruction'), '');
+    await closeStepPanel(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('Enter a prompt.')).toBeVisible();
@@ -585,10 +604,11 @@ test.describe('workflow node prompts', () => {
   }) => {
     const workflowId = await seedWorkflow(request, []);
     await page.goto(`/workflow/${workflowId}`);
-    await page.getByRole('button', { name: 'Agent', exact: true }).click();
+    await addStepAtEnd(page, 'Ask an agent');
     await showRawView(page);
 
-    await promptField(page, 'Prompt').fill('');
+    await promptField(page, 'Instruction').fill('');
+    await closeStepPanel(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
     await expect(page.getByText('Enter a prompt.')).toBeVisible();

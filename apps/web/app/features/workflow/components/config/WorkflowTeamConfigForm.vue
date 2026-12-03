@@ -4,6 +4,7 @@ import type { WorkflowNode } from '@repo/workflow';
 import { Trash2Icon } from '@lucide/vue';
 import MarkdownEditorField from '~/components/editor/MarkdownEditorField.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
+import WorkflowAgentSelect from '~/features/workflow/components/panel/WorkflowAgentSelect.vue';
 import WorkflowFieldError from '~/features/workflow/components/WorkflowFieldError.vue';
 import WorkflowTemplateHint from '~/features/workflow/components/WorkflowTemplateHint.vue';
 import { getAgentSlotLabel } from '~/features/workflow/lib/agent-slot';
@@ -25,12 +26,10 @@ const props = defineProps<{
 }>();
 
 // Composables
-const { data: agentsData, isLoading: isLoadingAgents } = useGetAllAgents();
+const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
 
 // Computed
-const agentOptions = computed(() => agentsData.value?.agents ?? []);
-
 const members = computed(() => props.node.data.config.members);
 const canAddMember = computed(() => members.value.length < MAX_MEMBERS);
 const canRemoveMember = computed(() => members.value.length > MIN_MEMBERS);
@@ -68,27 +67,11 @@ function removeMember(index: number) {
         <Label class="mb-2 block text-sm font-medium">{{
           t(NODE_TYPE_LABEL_KEYS.agent)
         }}</Label>
-        <Select v-model="node.data.config.leadAgentId">
-          <SelectTrigger
-            class="w-full"
-            :aria-invalid="!!findFieldIssue(issues, 'leadAgentId')"
-          >
-            <SelectValue :placeholder="t('workflow.agentPicker.placeholder')" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="agent in agentOptions"
-              :key="agent.id"
-              :value="agent.id"
-            >
-              {{ agent.name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <p v-if="isLoadingAgents" class="mt-1 text-xs text-muted-foreground">
-          {{ t('workflow.agentPicker.loading') }}
-        </p>
-        <WorkflowFieldError :issues="issues" field="leadAgentId" />
+        <WorkflowAgentSelect
+          v-model="node.data.config.leadAgentId"
+          field="leadAgentId"
+          :issues="issues"
+        />
       </div>
 
       <div class="flex min-h-80 flex-col">
@@ -167,30 +150,10 @@ function removeMember(index: number) {
             </div>
 
             <div>
-              <Select v-model="member.agentId">
-                <SelectTrigger
-                  class="w-full"
-                  :aria-invalid="
-                    !!findFieldIssue(issues, `members.${index}.agentId`)
-                  "
-                >
-                  <SelectValue
-                    :placeholder="t('workflow.agentPicker.placeholder')"
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem
-                    v-for="agent in agentOptions"
-                    :key="agent.id"
-                    :value="agent.id"
-                  >
-                    {{ agent.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <WorkflowFieldError
-                :issues="issues"
+              <WorkflowAgentSelect
+                v-model="member.agentId"
                 :field="`members.${index}.agentId`"
+                :issues="issues"
               />
             </div>
 

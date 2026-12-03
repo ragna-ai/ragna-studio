@@ -1,221 +1,248 @@
 <script setup lang="ts">
-import type { WorkflowNodeType, WorkflowStepStatus } from '@repo/workflow';
-import {
-  BotIcon,
-  GitBranchIcon,
-  ShuffleIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  UsersIcon,
-  WrenchIcon,
-  ZapIcon,
-} from '@lucide/vue';
+import type { WorkflowNodeType } from '@repo/workflow';
 import type { NodeProps } from '@vue-flow/core';
 import { Handle, Position } from '@vue-flow/core';
-import {
-  Node,
-  NodeContent,
-  NodeHeader,
-  NodeTitle,
-} from '~/components/ai-elements/node';
-import { Badge } from '~/components/ui/badge';
+import AgentMark from '~/features/agent/components/AgentMark.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
-import WorkflowTeamRoster from '~/features/workflow/components/WorkflowTeamRoster.vue';
-import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
+import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
+import { getAgentSlotLabel } from '~/features/workflow/lib/agent-slot';
 import {
   NODE_TYPE_LABEL_KEYS,
   type WorkflowNodeData,
 } from '~/features/workflow/types/node-data';
-import { cn, firstToUpperCase } from '~/lib/utils';
+import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
+import { cn } from '~/lib/utils';
 
 // Imports
 
 interface Props extends NodeProps<WorkflowNodeData, object, WorkflowNodeType> {
   issues?: readonly WorkflowFieldIssue[];
+  /** Run status badge in the title row; the run view turns it on. */
+  showStatus?: boolean;
+  /** Spinner, failure dot and issue icon at the right; the run view turns it off. */
+  showIndicator?: boolean;
 }
+
+type BorderTone = 'agent' | 'danger' | 'ink';
+
+const SUMMARY_SEPARATOR = ' · ';
+
+const TYPE_ICON: Record<Exclude<WorkflowNodeType, 'trigger'>, string> = {
+  agent: 'hugeicons:robotic',
+  tool: 'hugeicons:wrench-01',
+  condition: 'hugeicons:git-branch',
+  transform: 'hugeicons:shuffle',
+  team: 'hugeicons:user-group',
+};
+
+const BORDER_CLASS: Record<BorderTone, string> = {
+  agent: 'border-agent ring-agent',
+  danger: 'border-status-danger ring-status-danger',
+  ink: 'border-foreground ring-foreground',
+};
 
 // Props
 const props = withDefaults(defineProps<Props>(), {
   issues: () => [],
+  showStatus: false,
+  showIndicator: true,
 });
 
 // Composables
-// Every agent node calls this; TanStack vue-query dedupes by query key, so
-// this is one shared fetch (or cache hit) for the whole canvas, not one per
-// node, and no prop plumbing through Vue Flow is needed.
+// vue-query dedupes this by key: one shared fetch for the whole canvas.
 const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
 
 // Computed
-// The referenced agent, once loaded. Only agent-type nodes with an
-// `agentId` resolve to anything; renders nothing until the list is in.
-const selectedAgent = computed(() => {
-  if (props.type !== 'agent') return undefined;
-  const config = props.data.config;
-  const agentId = 'agentId' in config ? config.agentId : undefined;
-  return agentsData.value?.agents.find((agent) => agent.id === agentId);
-});
-const typeIcon = computed(
+const config = computed(() => props.data.config);
+const stepStatus = computed(() => props.data.stepStatus);
+const isRunning = computed(() => stepStatus.value === 'running');
+const isFailed = computed(() => stepStatus.value === 'failed');
+const hasStatusBadge = computed(
   () =>
-    ({
-      trigger: ZapIcon,
-      agent: BotIcon,
-      tool: WrenchIcon,
-      condition: GitBranchIcon,
-      transform: ShuffleIcon,
-      team: UsersIcon,
-    })[props.type],
+    props.showStatus && !!stepStatus.value && stepStatus.value !== 'pending',
 );
 
 const firstIssueMessage = computed(() => {
   const [firstIssue] = props.issues;
   return firstIssue ? t(firstIssue.messageKey) : undefined;
 });
+const isInvalid = computed(() => !!firstIssueMessage.value);
 
-const teamConfig = computed(() =>
-  props.type === 'team' && 'members' in props.data.config
-    ? props.data.config
+const borderTone = computed<BorderTone | null>(() => {
+  if (isRunning.value) return 'agent';
+  if (isFailed.value || isInvalid.value) return 'danger';
+  if (props.selected) return 'ink';
+  return null;
+});
+const hasThickBorder = computed(() => isRunning.value || props.selected);
+
+const agentId = computed(() =>
+  'agentId' in config.value ? config.value.agentId : '',
+);
+const selectedAgent = computed(() =>
+  props.type === 'agent'
+    ? agentsData.value?.agents.find((agent) => agent.id === agentId.value)
     : undefined,
 );
 
-const isCondition = computed(() => props.type === 'condition');
+const triggerIcon = computed(() =>
+  'kind' in config.value && config.value.kind === 'schedule'
+    ? 'hugeicons:clock-01'
+    : 'hugeicons:play',
+);
+const triggerLabel = computed(() =>
+  'kind' in config.value && config.value.kind === 'schedule'
+    ? t('workflow.node.triggerSchedule')
+    : t('workflow.node.triggerManual'),
+);
 
-// A one-line summary shown under the label so the canvas is scannable
-// without opening the config panel for every node.
-const summary = computed(() => {
-  const config = props.data.config;
-  switch (props.type) {
-    case 'agent':
-      return 'prompt' in config ? config.prompt : '';
-    case 'tool':
-      return 'tool' in config ? config.tool : '';
-    case 'condition':
-      return 'operator' in config
-        ? `${config.left || '…'} ${config.operator} ${config.right ?? ''}`.trim()
-        : '';
-    case 'transform':
-      return 'template' in config ? config.template : '';
-    default:
-      return '';
-  }
+const agentSummary = computed(() => {
+  if (!agentId.value) return t('workflow.node.pickAgent');
+  const agentName = getAgentSlotLabel(agentId.value, agentsData.value, t);
+  const modelName = selectedAgent.value?.aiModel?.displayName;
+  return [agentName, modelName].filter(Boolean).join(SUMMARY_SEPARATOR);
 });
 
-const statusStyles: Record<WorkflowStepStatus, string> = {
-  pending: 'opacity-60',
-  running: 'border-blue-500 ring-2 ring-blue-500/40 animate-pulse',
-  completed: 'border-green-600 ring-1 ring-green-600/30',
-  failed: 'border-destructive ring-2 ring-destructive/30',
-  skipped: 'border-dashed opacity-40',
-};
-
-// Functions
-
-// Hooks
+const summary = computed(() => {
+  switch (props.type) {
+    case 'agent':
+      return agentSummary.value;
+    case 'condition':
+      return 'operator' in config.value
+        ? [
+            t('workflow.nodeType.condition'),
+            t(`workflow.node.operator.${config.value.operator}`),
+          ].join(SUMMARY_SEPARATOR)
+        : '';
+    case 'transform':
+      return t('workflow.node.transformSummary');
+    case 'team':
+      return 'members' in config.value
+        ? t('workflow.node.teamSummary', config.value.members.length + 1)
+        : '';
+    default:
+      return t(NODE_TYPE_LABEL_KEYS[props.type]);
+  }
+});
 </script>
 
 <template>
-  <Node
-    :class="
-      cn(
-        props.data.stepStatus && statusStyles[props.data.stepStatus],
-        firstIssueMessage && 'border-destructive',
-        props.selected && 'ring-2 ring-primary',
-      )
-    "
-  >
-    <NodeHeader>
-      <NodeTitle class="flex items-center justify-between gap-2 text-sm">
-        <span class="flex min-w-0 items-center gap-2">
-          <component
-            :is="typeIcon"
-            class="size-4 shrink-0 stroke-1.5 text-primary"
-          />
-          <span class="truncate">{{ props.data.label }}</span>
-        </span>
-        <span class="flex shrink-0 items-center gap-1.5">
-          <TriangleAlertIcon
-            v-if="firstIssueMessage"
-            role="img"
-            class="size-4 stroke-1.5 text-destructive"
-            :aria-label="firstIssueMessage"
-            :title="firstIssueMessage"
-          />
-          <span
-            v-if="props.data.stepToolCallCount"
-            class="flex items-center gap-0.5 text-xs font-normal text-muted-foreground"
-            :title="
-              t('workflow.node.toolCallTooltip', {
-                count: props.data.stepToolCallCount,
-              })
-            "
-          >
-            <SparklesIcon class="size-3 stroke-1.5" />
-            {{ props.data.stepToolCallCount }}
-          </span>
-          <Badge variant="outline">{{
-            t(NODE_TYPE_LABEL_KEYS[props.type])
-          }}</Badge>
-        </span>
-      </NodeTitle>
-    </NodeHeader>
+  <div class="relative">
+    <Handle
+      v-if="type !== 'trigger'"
+      type="target"
+      :position="Position.Top"
+      :connectable="false"
+      class="pointer-events-none opacity-0"
+    />
 
-    <NodeContent
-      v-if="summary || selectedAgent || teamConfig"
-      class="flex flex-col gap-1.5 text-xs text-muted-foreground"
+    <div
+      v-if="type === 'trigger'"
+      class="flex h-10 w-85 cursor-pointer items-center justify-center"
     >
-      <p v-if="summary" class="truncate">{{ summary }}</p>
+      <span
+        :class="
+          cn(
+            'inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-body font-medium text-primary-foreground',
+            selected && 'ring-2 ring-foreground ring-offset-2',
+          )
+        "
+      >
+        <Icon :name="triggerIcon" class="size-4" />
+        {{ triggerLabel }}
+      </span>
+    </div>
 
-      <div v-if="selectedAgent" class="flex flex-col gap-1">
-        <span v-if="selectedAgent.aiModel" class="truncate">
-          {{ firstToUpperCase(selectedAgent.aiModel.provider) }} -
-          {{ selectedAgent.aiModel.displayName }}
+    <div
+      v-else
+      :class="
+        cn(
+          'flex h-16 w-85 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 shadow-xs',
+          borderTone ? BORDER_CLASS[borderTone] : 'hover:border-border-strong',
+          hasThickBorder && 'ring-[0.5px]',
+        )
+      "
+    >
+      <span class="flex size-8 shrink-0 items-center justify-center">
+        <AgentMark
+          v-if="selectedAgent"
+          :agent-id="selectedAgent.id"
+          :icon="selectedAgent.icon"
+          :tone="selectedAgent.tone"
+          :image-url="selectedAgent.imageUrl"
+          :size="32"
+        />
+        <span
+          v-else
+          class="flex size-8 items-center justify-center rounded-md bg-surface-subtle"
+        >
+          <Icon :name="TYPE_ICON[type]" class="size-4 text-icon" />
         </span>
-        <span class="flex flex-wrap gap-1">
-          <Badge
-            v-for="grant in selectedAgent.toolGrants"
-            :key="grant.id"
-            variant="secondary"
-            class="px-1.5 py-0 text-[10px] font-normal"
-          >
-            {{ t(`agent.tool.${grant.id}.label`) }}
-          </Badge>
-          <span v-if="!selectedAgent.toolGrants?.length">{{
-            t('common.noTools')
+      </span>
+
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="flex items-center gap-2">
+          <span class="flex-1 truncate text-body font-medium">{{
+            data.label
           }}</span>
+          <WorkflowRunStatusBadge
+            v-if="hasStatusBadge && stepStatus"
+            :status="stepStatus"
+          />
         </span>
-      </div>
+        <span class="truncate text-caption text-muted-foreground">{{
+          summary
+        }}</span>
+      </span>
 
-      <WorkflowTeamRoster
-        v-if="teamConfig"
-        :config="teamConfig"
-        :issues="props.issues"
-      />
-    </NodeContent>
+      <span v-if="showIndicator" class="mr-0.5 flex shrink-0 items-center">
+        <Spinner v-if="isRunning" class="size-3.5 text-agent" />
+        <span
+          v-else-if="isFailed"
+          class="size-2 rounded-full bg-status-danger"
+          aria-hidden="true"
+        />
+        <TooltipProvider v-else-if="firstIssueMessage">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span class="flex">
+                <Icon
+                  name="hugeicons:alert-02"
+                  class="size-4 text-status-danger"
+                  role="img"
+                  :aria-label="firstIssueMessage"
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{{ firstIssueMessage }}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </span>
+    </div>
 
-    <!-- Each handle sits in the row of its label so it centres on it. The
-         trigger has no input; a condition's "false" gets its own row. -->
-    <div
-      class="relative flex items-center px-3 py-1 text-xs text-muted-foreground"
-    >
-      <template v-if="props.type !== 'trigger'">
-        <Handle type="target" :position="Position.Left" />
-        <span>{{ t('workflow.node.input') }}</span>
-      </template>
-      <span class="ml-auto">{{
-        isCondition ? t('workflow.branch.true') : t('workflow.node.output')
-      }}</span>
+    <template v-if="type === 'condition'">
       <Handle
+        id="true"
         type="source"
-        :position="Position.Right"
-        :id="isCondition ? 'true' : undefined"
+        :position="Position.Bottom"
+        :connectable="false"
+        class="pointer-events-none opacity-0"
       />
-    </div>
-    <div
-      v-if="isCondition"
-      class="relative flex items-center justify-end px-3 py-1 text-xs text-muted-foreground"
-    >
-      <span>{{ t('workflow.branch.false') }}</span>
-      <Handle type="source" :position="Position.Right" id="false" />
-    </div>
-  </Node>
+      <Handle
+        id="false"
+        type="source"
+        :position="Position.Bottom"
+        :connectable="false"
+        class="pointer-events-none opacity-0"
+      />
+    </template>
+    <Handle
+      v-else
+      type="source"
+      :position="Position.Bottom"
+      :connectable="false"
+      class="pointer-events-none opacity-0"
+    />
+  </div>
 </template>
