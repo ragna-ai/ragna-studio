@@ -5,7 +5,7 @@ import {
   isExecutionEquivalent,
   type WorkflowNode,
 } from '@repo/workflow';
-import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import Status from '~/components/status/Status.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';

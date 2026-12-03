@@ -3,7 +3,7 @@ import type { WorkflowNode } from '@repo/workflow';
 import MessageResponse from '~/components/ai-elements/message/MessageResponse.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import WorkflowRunToolCall from '~/features/workflow/components/panel/WorkflowRunToolCall.vue';
-import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
 import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';
 import { describeRunError } from '~/features/workflow/lib/run-error-words';

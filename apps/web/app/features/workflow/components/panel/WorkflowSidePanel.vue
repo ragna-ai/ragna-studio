@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanelSheet from '~/components/SidePanelSheet.vue';
+import SidePanelSheet from '~/components/side-panel/SidePanelSheet.vue';
 
 // Imports
 

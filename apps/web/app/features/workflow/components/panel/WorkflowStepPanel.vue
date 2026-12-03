@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowEdge, WorkflowNode } from '@repo/workflow';
-import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowAgentConfigForm from '~/features/workflow/components/config/WorkflowAgentConfigForm.vue';
 import WorkflowConditionConfigForm from '~/features/workflow/components/config/WorkflowConditionConfigForm.vue';
 import WorkflowTeamConfigForm from '~/features/workflow/components/config/WorkflowTeamConfigForm.vue';
