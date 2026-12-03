@@ -33,13 +33,14 @@ dependencies (vendor SDKs later) and is never imported by the web.
 packages/knowledge/src/
   core/        knowledge-base.service.ts, document.service.ts, ingestion.service.ts,
                retrieval.service.ts, outbox.service.ts, reconcile.service.ts
-  engine/      knowledge-engine.types.ts (the port), registry.ts
-  engines/
-    ragna/     ragna.engine.ts, chunker.ts, embedding-profiles.ts, search.ts
+  engine/      knowledge-engine.types.ts (the port), index.ts (registry)
+    ragna/     ragna-knowledge-engine.ts, chunker.ts, embedding-profiles.ts, search.ts
   index.ts
 ```
 
-Subpath exports: `.` (core), `./engines/ragna`. Later engines get their own subpath, so a ragna
+One `engine/` folder holds the port, the registry and one subfolder per adapter. Each adapter's
+main file is `<id>-knowledge-engine.ts` and exports `create<Id>KnowledgeEngine`. Subpath exports:
+`.` (core), `./engine/ragna`. Later engines get their own subpath, so a ragna
 installation never loads a vendor SDK. Tables and repositories stay in `@repo/database` as today.
 The search and read tools stay in `@repo/ai/tools` and call the core.
 
@@ -168,10 +169,17 @@ embeddings.
 
 **Search** (one SQL statement per query):
 
-- Vector: top 50 by cosine distance within the knowledge bases and active index version.
-- Full text: top 50 by `ts_rank` on the generated `search` column (`simple` configuration, since
-  files mix German and English).
-- Fuse with reciprocal rank fusion (k = 60), return the top `limit`.
+- Vector: the 50 nearest chunks by cosine distance, within the knowledge bases and the active index
+  version.
+- Full text: the 50 best chunks by `ts_rank` on the generated `search` column (`simple`
+  configuration, since files mix German and English).
+- Fuse both lists with reciprocal rank fusion (k = 60). Only the top `limit` (8) reach the agent.
+- The 50 per list are fusion candidates, never sent to the model. Depth lets a chunk that ranks low
+  in one list but high in the other still reach the top 8, which is the exact-term case. 50 follows
+  common practice (Azure AI Search feeds 50 vector matches to its reranker, Elastic's hybrid
+  examples use 50) and is the minimum a later reranker needs. The exact scan scores every chunk
+  anyway, so depth costs almost nothing. Both numbers are constants next to the search, tuned with
+  the eval set.
 - Exact scan, no vector index: one knowledge base holds at most a few thousand chunks.
 
 ## Retrieval and tools
@@ -222,7 +230,7 @@ One `db:generate` migration plus a one-off worker script:
 
 - **Axis:** the knowledge engine. Contract `KnowledgeEngine`.
 - **Known variants:** `ragna` (#517), `azure-ai-search` (#519), `aws-bedrock` (#520).
-- **Adding one:** an adapter in `engines/<id>/`, the id in `knowledgeEngineIdSchema`, its registry
+- **Adding one:** an adapter in `engine/<id>/`, the id in `knowledgeEngineIdSchema`, its registry
   entry, its config keys in `@repo/config`, a subpath export, and a run of the conformance suite.
   No caller changes.
 - **Inner axis:** embedding profiles in the ragna engine. Adding one is an enum value and a profile
