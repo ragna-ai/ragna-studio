@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { useGetWorkflowRuns } from '~/features/workflow/composables/useWorkflowApi';
 import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteDialog.vue';
 
 // Imports
