@@ -1,0 +1,245 @@
+# Knowledge bases phase 1: design
+
+> **Status: proposed** (2026-12-03). Issue #517. Requirements in [prd.md](./prd.md). Research in
+> [rag-chunking-research](../reference/rag-chunking-research-2026-12-03.md) and
+> [knowledge-providers-research](../reference/knowledge-providers-research-2026-12-03.md).
+
+## Overview
+
+Ports and adapters with a thick core and thin engine adapters.
+
+```
+apps/api, apps/worker, @repo/ai tools
+        │
+        ▼
+@repo/knowledge core ── knowledge bases, documents, outbox, ingestion state, pins, authorization
+        │  port: KnowledgeEngine
+        ▼
+ragna adapter (built) ── chunk, embed, Postgres hybrid search
+azure-ai-search, aws-bedrock (#519, #520, later)
+```
+
+- The core owns everything that behaves the same for every engine. It exists once.
+- An adapter only ingests, reports progress, removes and retrieves. It maps vendor types to ours.
+- Postgres is the system of record. Files stay in our storage. An engine holds a derived index that
+  can always be rebuilt from the files.
+
+## Package
+
+New server-only package `@repo/knowledge` (scaffold with `pnpm gen package`). It has its own
+dependencies (vendor SDKs later) and is never imported by the web.
+
+```
+packages/knowledge/src/
+  core/        knowledge-base.service.ts, document.service.ts, ingestion.service.ts,
+               retrieval.service.ts, outbox.service.ts, reconcile.service.ts
+  engine/      knowledge-engine.types.ts (the port), registry.ts
+  engines/
+    ragna/     ragna.engine.ts, chunker.ts, embedding-profiles.ts, search.ts
+  index.ts
+```
+
+Subpath exports: `.` (core), `./engines/ragna`. Later engines get their own subpath, so a ragna
+installation never loads a vendor SDK. Tables and repositories stay in `@repo/database` as today.
+The search and read tools stay in `@repo/ai/tools` and call the core.
+
+## Data model
+
+| Table                   | Columns (new or changed)                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `knowledge_bases`       | `id`, `workspace_id`, `name`, timestamps                                                                                                                                                         |
+| `agent_knowledge_bases` | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                                |
+| `knowledge_documents`   | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                        |
+| `knowledge_chunks`      | ragna engine only. `knowledge_base_id`, `document_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
+| `knowledge_outbox`      | `id`, `kind` (`ingest` or `remove`), `document_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
+
+- The two unique constraints hold one knowledge base per agent and one agent per knowledge base.
+  Sharing later drops `unique(knowledge_base_id)`. Several per agent drops `unique(agent_id)`.
+- Every agent gets its knowledge base on create, in the same transaction. Deleting the agent
+  deletes it, and the outbox removes its engine entries.
+- `agent_versions.knowledge_document_ids` stays as it is. The ids survive the rename.
+- Register every new table in `relations.ts`.
+- `embedding` has no fixed dimensions, so two index versions can live side by side. An HNSW index
+  later uses pgvector's expression and partial index per version
+  (`(embedding::vector(1024)) ... WHERE index_version = '...'`). Verify the Drizzle column type for
+  an unsized `vector` first; a small custom type is the fallback.
+
+## The port
+
+```ts
+interface KnowledgeEngine {
+  startIngest(input: IngestInput): Promise<IngestProgress>;
+  getIngestProgress(ref: EngineDocumentRef): Promise<IngestProgress>;
+  removeDocument(ref: EngineDocumentRef): Promise<void>;
+  listIndexedDocuments(knowledgeBaseId: string): Promise<IndexedDocument[]>;
+  retrieve(input: RetrieveInput): Promise<KnowledgePassage[]>;
+  readPassages(input: ReadPassagesInput): Promise<KnowledgePassage[]>;
+}
+
+interface IngestInput {
+  workspaceId: string;
+  knowledgeBaseId: string;
+  documentId: string;
+  name: string;
+  mimeType: string;
+  readFile: () => Promise<Buffer>;
+}
+
+type IngestProgress =
+  | { state: 'done'; engineRef: string }
+  | { state: 'running'; engineRef: string }
+  | { state: 'failed'; reason: string };
+
+interface RetrieveInput {
+  workspaceId: string;
+  knowledgeBaseIds: string[];
+  documentIds?: string[];
+  query: string;
+  limit: number;
+}
+
+interface KnowledgePassage {
+  documentId: string;
+  position: number;
+  content: string;
+  headingPath: string[];
+}
+```
+
+Rules every adapter follows (checked by the conformance suite):
+
+- **Idempotent by our ids.** Ingesting the same document twice replaces it. Removing a missing
+  document succeeds.
+- **Async for all.** `ragna` returns `done` from `startIngest`. Vendors return `running`, and the
+  core polls `getIngestProgress` with delayed jobs.
+- **Ranked order, no scores.** Scores are not comparable between engines.
+- **Filters narrow, they don't authorize.** See Retrieval.
+
+Registry: `knowledgeEngineIdSchema = z.enum(['ragna'])` and
+`Record<KnowledgeEngineId, (options) => KnowledgeEngine>`. `getKnowledgeEngine(organizationId)`
+reads `KNOWLEDGE_ENGINE` from `@repo/config` today; per-organization choice changes only this
+function.
+
+## Ingestion
+
+```
+API write ─ tx: document row + outbox row ─▶ relay ─▶ ingest job ─▶ engine.startIngest
+                                                         │ running: delayed job ─▶ getIngestProgress
+                                                         ▼ done
+                                              tx: status ready, engine_ref
+```
+
+- **Transactional outbox.** Upload, replace, retry and delete write the document change and an
+  outbox row in one transaction. The API relays right after commit (best effort). A worker cron
+  relays leftovers every 30 seconds. One job per document id, so retries never run twice at once.
+- **States:** `pending → ingesting → ready | failed`. The budget check (500k chars per file, 5M per
+  knowledge base) and the 25-file limit move from the agent to the knowledge base unchanged.
+- **Reconcile cron** (nightly): compares ready documents with `listIndexedDocuments` per knowledge
+  base. Missing entries are re-ingested, unknown entries removed.
+- `content_hash` skips the engine call when a retry or replace brings the same bytes.
+
+## Ragna engine
+
+**Chunker** (pure function, replaces `agent-context-chunker.ts`):
+
+1. Extraction already returns Markdown for every format (`toMarkdownBytes` in `@repo/media`).
+2. Split on headings first, carrying the heading path. Then paragraphs, then sentences, then a hard
+   split.
+3. Merge segments up to about 400 tokens (chars / 4 estimate, no tokenizer dependency).
+4. Overlap of about 15%, starting at a sentence boundary and joined with a line break.
+5. Embedded text is `heading path + content`. Stored `content` stays the plain passage.
+
+**Embedding profiles** (the one inner seam, all variants known):
+
+```ts
+embeddingProfileIdSchema = z.enum(['openai', 'azure-openai', 'mistral', 'openai-compatible']);
+```
+
+Each profile names provider, model, dimensions and optional query and document prefixes, so query
+and document embedding can differ. `openai-compatible` (Ollama, LM Studio, vLLM) reads model and
+dimensions from config. Config: `EMBEDDING_PROFILE` plus the provider's existing keys. An unknown
+profile fails config validation at start (US-5.3).
+
+**Index versions.** `index_version` = profile id + chunker version. Engine state holds the
+`active` and, during a switch, the `target` version. A switch re-ingests every document into the
+target while search keeps reading the active version. When all documents are done, target becomes
+active and old rows are deleted (US-5.2). This is ragna-internal: vendor engines manage their own
+embeddings.
+
+**Search** (one SQL statement per query):
+
+- Vector: top 50 by cosine distance within the knowledge bases and active index version.
+- Full text: top 50 by `ts_rank` on the generated `search` column (`simple` configuration, since
+  files mix German and English).
+- Fuse with reciprocal rank fusion (k = 60), return the top `limit`.
+- Exact scan, no vector index: one knowledge base holds at most a few thousand chunks.
+
+## Retrieval and tools
+
+`retrieveKnowledge({ scope, query })` in the core, one plain function with named steps:
+
+1. Resolve the scope: the agent's knowledge base, and for unattended runs the version's document
+   ids (US-4).
+2. `engine.retrieve(...)`.
+3. **Authorize:** drop every passage whose document is not ready, not in the scope or not in the
+   workspace, checked in one Postgres query. This is the security boundary.
+4. Merge neighbouring passages and remove overlap duplicates.
+
+Query rewriting, intent classification and reranking slot in before step 2 or after step 4. Each
+becomes a step in this function when the eval set shows the need. No stage abstraction until the
+second one exists.
+
+Tools in `@repo/ai/tools/knowledge.tools.ts`, added automatically in search mode, not a grant:
+
+| Tool              | Input                                                  | Output                                                  |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------- |
+| `searchKnowledge` | `{ query }`                                            | passages with document id, name, heading path, position |
+| `readKnowledge`   | `{ documentId, position, before, after }` (max 3 each) | the passages around it, same shape                      |
+
+- Flat `z.object` inputs. Output capped like every tool (#309).
+- `AgentToolContext.retrievalMode` becomes `knowledgeScope`: knowledge base ids and optional
+  pinned document ids. Task runs pass the approved version's ids. The model never sees them.
+- The inject-or-search threshold (30,000 chars) stays in `buildAgentInstructions`. The document
+  index in the prompt names `searchKnowledge`.
+- `searchContextDocuments` is removed. Chats that called it keep their history; the tool name only
+  appears in old messages.
+
+## Migration
+
+One `db:generate` migration plus a one-off worker script:
+
+1. Create `knowledge_bases` and `agent_knowledge_bases`. One knowledge base per agent, named after
+   the agent.
+2. Rename `agent_context_documents` to `knowledge_documents`, keep ids, fill `knowledge_base_id`
+   and `workspace_id`.
+3. Copy `agent_context_document_chunks` into `knowledge_chunks` as index version `legacy`, marked
+   active. Search works from the first minute.
+4. The script switches to the new index version (new chunker, heading paths). Search reads
+   `legacy` until the switch completes, then `legacy` rows are deleted.
+5. Drop `agent_context_document_chunks` in the next release.
+
+## Extension points
+
+- **Axis:** the knowledge engine. Contract `KnowledgeEngine`.
+- **Known variants:** `ragna` (#517), `azure-ai-search` (#519), `aws-bedrock` (#520).
+- **Adding one:** an adapter in `engines/<id>/`, the id in `knowledgeEngineIdSchema`, its registry
+  entry, its config keys in `@repo/config`, a subpath export, and a run of the conformance suite.
+  No caller changes.
+- **Inner axis:** embedding profiles in the ragna engine. Adding one is an enum value and a profile
+  entry.
+- **Fakes:** an in-memory engine that passes the conformance suite, for core and API tests. The
+  ragna engine runs the suite against real Postgres with a deterministic fake embedder.
+- **Packages considered:** LangChain and LlamaIndex retrievers abstract the index only, not
+  ingestion lifecycle or tenancy. Rejected. Vendor SDKs are chosen with the dependency-choice skill
+  in #519 and #520.
+- **Not abstracted:** retrieval steps (one function until a second optional step exists), the
+  chunker (one implementation), engine choice per organization (one function to change later).
+
+## Test layout
+
+- `apps/worker/test/knowledge/contract/`: conformance suite, run for the ragna engine and the fake.
+- `apps/worker/test/knowledge/`: chunker, ingestion, outbox relay, reconcile, index version switch,
+  migration script.
+- `apps/worker/test/knowledge/eval/`: the eval set (a few documents, 20 to 30 questions with known
+  answers, hit rate at top 8). Runs on demand, not in CI, since it calls a real embedding model.
+- `apps/api/test/agent/` and `apps/api/test/task/`: tools, scope, pins, authorization.

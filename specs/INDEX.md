@@ -29,6 +29,8 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
+| [Knowledge bases phase 1: design](./agent/517-knowledge-bases/design.md) | proposed (2026-12-03) |
+| [Knowledge bases phase 1: core, ragna engine, migration (PRD)](./agent/517-knowledge-bases/prd.md) | proposed (2026-12-03) |
 | [Copy message text as rich text (proposal)](./chat/copy-rich-text.md) | proposed, not implemented |
 | [Chat regenerate (PRD)](./chat/regenerate.md) | proposed |
 | [Release tooling](./ci-cd/release-tooling.md) | proposed (2026-09-27) |
