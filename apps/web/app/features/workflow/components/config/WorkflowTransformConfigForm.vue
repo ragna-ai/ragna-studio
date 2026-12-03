@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowNode } from '@repo/workflow';
-import WorkflowTemplateHint from '~/features/workflow/components/WorkflowTemplateHint.vue';
+import WorkflowTemplateField from '~/features/workflow/components/config/WorkflowTemplateField.vue';
 
 // Imports
 
@@ -9,20 +9,13 @@ import WorkflowTemplateHint from '~/features/workflow/components/WorkflowTemplat
 // narrowed node (and therefore its config) is guaranteed to be TransformConfig.
 defineProps<{
   node: Extract<WorkflowNode, { type: 'transform' }>;
+  previousStepName?: string;
 }>();
-
-// Composables
-const { t } = useI18n();
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div>
-      <Label class="mb-2 block text-sm font-medium">{{
-        t('workflow.transformConfig.templateLabel')
-      }}</Label>
-      <Textarea v-model="node.data.config.template" rows="6" />
-      <WorkflowTemplateHint class="mt-1" />
-    </div>
-  </div>
+  <WorkflowTemplateField
+    v-model="node.data.config.template"
+    :previous-step-name="previousStepName"
+  />
 </template>

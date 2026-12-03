@@ -974,12 +974,22 @@
       "instruction": "Anweisung"
     },
     "conditionConfig": {
-      "leftLabel": "Links",
-      "operatorLabel": "Operator",
-      "rightLabel": "Rechts",
-      "note": "Die beiden von diesem Knoten ausgehenden Kanten sind mit „true“ und „false“ beschriftet; verbinde jede mit dem Zweig, der ausgeführt werden soll."
+      "check": "Prüfung",
+      "checkHint": "Das Ergebnis des Schritts davor.",
+      "condition": "Bedingung",
+      "value": "Wert",
+      "valuePlaceholder": "z. B. ja",
+      "then": "Dann",
+      "yes": "Ja",
+      "no": "Nein",
+      "continueWith": "weiter mit {steps}",
+      "runEnds": "der Lauf endet"
     },
     "teamConfig": {
+      "mode": "Modus",
+      "modeDelegate": "Lead delegiert",
+      "modeRoundRobin": "Reihum",
+      "soon": "Bald",
       "lead": "Leitung",
       "leadIntro": "Die Leitung erhält diese Aufgabe und gibt Teile davon an die Mitglieder weiter.",
       "members": "Mitglieder",
@@ -993,9 +1003,6 @@
     },
     "toolConfig": {
       "selectTool": "Werkzeug auswählen"
-    },
-    "transformConfig": {
-      "templateLabel": "Vorlage"
     },
     "templateHint": "ist die Eingabe dieses Schritts, d. h. die Ausgabe des vorherigen Schritts (die Ausführungseingabe beim ersten Schritt).",
     "toolCallList": {
@@ -1076,6 +1083,17 @@
         "description": "Klicke auf Ausführen, um die erste zu starten. Jede Ausführung erscheint hier mit ihrem Ergebnis."
       },
       "loadFailed": "Die Ausführungen konnten nicht geladen werden."
+    },
+    "canvasSummary": {
+      "steps": "{count} Schritt | {count} Schritte",
+      "conditions": "{count} Bedingung | {count} Bedingungen"
+    },
+    "transform": {
+      "textLabel": "Text",
+      "insertInput": "Eingabe einfügen",
+      "input": "Eingabe",
+      "inputFrom": "Eingabe: {name}",
+      "hint": "Füge frühere Ergebnisse zusammen. Die Eingabe ist das Ergebnis des Schritts davor."
     }
   },
   "imagen": {

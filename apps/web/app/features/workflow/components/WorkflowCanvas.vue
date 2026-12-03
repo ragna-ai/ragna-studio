@@ -252,5 +252,6 @@ watch([layoutKey, () => props.selectedNodeId, () => props.panelOpen], () =>
       />
     </template>
     <WorkflowCanvasControls @fit-view="fit" />
+    <slot />
   </Canvas>
 </template>

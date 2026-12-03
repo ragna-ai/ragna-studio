@@ -6,6 +6,7 @@ import AgentMark from '~/features/agent/components/AgentMark.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { getAgentSlotLabel } from '~/features/workflow/lib/agent-slot';
+import { CONDITION_OPERATOR_WORD_KEYS } from '~/features/workflow/lib/condition-words';
 import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import {
   NODE_TYPE_LABEL_KEYS,
@@ -111,7 +112,7 @@ const summary = computed(() => {
       return 'operator' in config.value
         ? [
             t('workflow.nodeType.condition'),
-            t(`workflow.node.operator.${config.value.operator}`),
+            t(CONDITION_OPERATOR_WORD_KEYS[config.value.operator]),
           ].join(SUMMARY_SEPARATOR)
         : '';
     case 'transform':

@@ -53,6 +53,19 @@ function removeMember(index: number) {
 
 <template>
   <div class="flex flex-col gap-6 *:shrink-0">
+    <Tabs model-value="delegate" class="gap-2">
+      <Label>{{ t('workflow.teamConfig.mode') }}</Label>
+      <TabsList class="h-8 w-full">
+        <TabsTrigger value="delegate" class="flex-1">
+          {{ t('workflow.teamConfig.modeDelegate') }}
+        </TabsTrigger>
+        <TabsTrigger value="roundRobin" disabled class="flex-1 gap-2">
+          {{ t('workflow.teamConfig.modeRoundRobin') }}
+          <Badge variant="neutral">{{ t('workflow.teamConfig.soon') }}</Badge>
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+
     <section class="flex flex-col gap-4 *:shrink-0">
       <div>
         <h3 class="text-sm font-semibold">

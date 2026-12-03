@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { WorkflowNode } from '@repo/workflow';
+import type { WorkflowEdge, WorkflowNode } from '@repo/workflow';
 import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowAgentConfigForm from '~/features/workflow/components/config/WorkflowAgentConfigForm.vue';
 import WorkflowConditionConfigForm from '~/features/workflow/components/config/WorkflowConditionConfigForm.vue';
@@ -9,6 +9,10 @@ import WorkflowTransformConfigForm from '~/features/workflow/components/config/W
 import WorkflowTriggerConfigForm from '~/features/workflow/components/config/WorkflowTriggerConfigForm.vue';
 import WorkflowStepLastRun from '~/features/workflow/components/panel/WorkflowStepLastRun.vue';
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
+import {
+  findBranchTargets,
+  findPreviousStepName,
+} from '~/features/workflow/lib/step-neighbours';
 import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import { useLatestRunStep } from '~/features/workflow/composables/useLatestRunStep';
 import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
@@ -28,6 +32,9 @@ interface Props {
   issues: readonly WorkflowFieldIssue[];
   /** The workflow's schedule is paused; the trigger form explains it. */
   schedulePaused: boolean;
+  /** The whole graph, to name the steps before and after this one. */
+  nodes: readonly WorkflowNode[];
+  edges: readonly WorkflowEdge[];
   /** Position among the steps, without the trigger. */
   stepNumber: number;
 }
@@ -68,6 +75,10 @@ const panelTitle = computed(() =>
     ? describeTrigger(props.node.data.config, t, locale.value)
     : props.node.data.label,
 );
+const previousStepName = computed(() =>
+  findPreviousStepName(props, props.node.id),
+);
+const branchTargets = computed(() => findBranchTargets(props, props.node.id));
 const lastRunFailed = computed(() => lastRunStep.value?.status === 'failed');
 
 // Hooks
@@ -147,10 +158,13 @@ watch(
       <WorkflowConditionConfigForm
         v-else-if="node.type === 'condition'"
         :node="node"
+        :previous-step-name="previousStepName"
+        :branch-targets="branchTargets"
       />
       <WorkflowTransformConfigForm
         v-else-if="node.type === 'transform'"
         :node="node"
+        :previous-step-name="previousStepName"
       />
       <WorkflowTeamConfigForm
         v-else-if="node.type === 'team'"

@@ -29,7 +29,7 @@ const SWITCHES_PANEL_SELECTOR = '.vue-flow__node, [data-switches-panel]';
     :modal="modal"
     :auto-focus="false"
     close-on-outside-click
-    :keep-open-on-click-in="SWITCHES_PANEL_SELECTOR"
+    :keep-open-on-click-in="modal ? undefined : SWITCHES_PANEL_SELECTOR"
   >
     <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
       <slot :name="slotName" v-bind="slotProps ?? {}" />

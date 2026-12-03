@@ -17,6 +17,7 @@ import {
 import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
+import WorkflowCanvasSummary from '~/features/workflow/components/canvas/WorkflowCanvasSummary.vue';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
 import WorkflowTriggerList from '~/features/workflow/components/trigger/WorkflowTriggerList.vue';
 import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
@@ -203,14 +204,8 @@ const pendingRemovalName = computed(
     nodes.value.find((node) => node.id === pendingRemoval.value?.nodeId)?.data
       .label ?? '',
 );
-const isRemoveDialogOpen = computed({
-  get: () => pendingRemoval.value !== null,
-  set: (isOpen) => {
-    if (!isOpen) {
-      pendingRemoval.value = null;
-    }
-  },
-});
+// The plan outlives the dialog's close: the Remove button closes it before confirming.
+const isRemoveDialogOpen = ref(false);
 
 watch(selectedNode, (node) => {
   if (node) {
@@ -256,6 +251,7 @@ function requestRemoveSelectedStep() {
   );
   if (plan.branchStepIds.length > 0) {
     pendingRemoval.value = plan;
+    isRemoveDialogOpen.value = true;
     return;
   }
   applyRemoval(plan);
@@ -266,7 +262,6 @@ function confirmRemoval() {
     return;
   }
   applyRemoval(pendingRemoval.value);
-  pendingRemoval.value = null;
 }
 
 function applyRemoval(plan: RemoveStepPlan) {
@@ -475,7 +470,9 @@ useEventListener(window, 'beforeunload', (event) => {
         :panel-open="isPanelOpen"
         @select-node="selectedNodeId = $event"
         @add-step="addStep"
-      />
+      >
+        <WorkflowCanvasSummary :nodes="nodes" />
+      </WorkflowCanvas>
     </div>
 
     <WorkflowStepPanel
@@ -484,6 +481,8 @@ useEventListener(window, 'beforeunload', (event) => {
       :animated="!isSwitchingPanels"
       :workflow-id="workflow.id"
       :node="shownStepNode"
+      :nodes="nodes"
+      :edges="edges"
       :issues="validation.nodeIssues.get(shownStepNode.id) ?? []"
       :step-number="shownStepNumber"
       :schedule-paused="workflow.schedulePaused"
