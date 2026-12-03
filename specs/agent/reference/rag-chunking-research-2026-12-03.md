@@ -263,6 +263,35 @@ Guideline: 10 to 20% of the chunk size. Ours is about 13%. Overlap only bridges 
 It can't tell a chunk which document it belongs to, which is the bigger gap. Our overlap is a raw
 200-character slice (see the chunker details above).
 
+### How many candidates should hybrid search fuse? Isn't top 50 a lot?
+
+The 50 is not what the agent gets. Vector search and full-text search each propose their best
+candidates, reciprocal rank fusion merges the two lists, and only the top 8 reach the agent.
+
+Depth matters for fusion. A chunk that ranks 35th by meaning but 2nd by exact term should still win.
+With 20 candidates per list it never enters the fusion. That is the exact-term case (codes, names)
+hybrid search exists for.
+
+| Source                         | Candidates per search before fusion                                                                      | Final results     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------- |
+| Azure AI Search hybrid         | Text up to 1,000 (`maxTextRecallSize`). Vector `k`, set to 50 when the reranker is on                    | top 50 by default |
+| Elasticsearch RRF              | Default 10 (`rank_window_size`). Elastic's hybrid examples use 50; guidance: at least 2× the final count | `size`            |
+| Anthropic Contextual Retrieval | 150 before reranking                                                                                     | top 20            |
+
+- A reranker needs depth too: Azure's semantic ranker takes 50, Anthropic reranked 150.
+- For us, depth costs almost nothing: the exact scan scores every chunk anyway.
+- Decision for the design: 50 per list, top 8 to the agent, both constants tuned with the eval set.
+  An earlier draft lowered it to 20; that was a reaction, not best practice.
+- 8 is below Anthropic's 20 because `readKnowledge` lets the agent pull more context around a hit.
+
+### What should the ragna engine's files be called?
+
+`ragna.engine.ts` raises "what engine?". Options weighed: spell it out
+(`ragna-knowledge-engine.ts`), rename the id to `builtin`, or name it after its store (`postgres`,
+which undersells chunking and embedding). Chosen: the id stays `ragna`, every adapter's main file is
+`<id>-knowledge-engine.ts` and exports `create<Id>KnowledgeEngine`. One `engine/` folder holds the
+port, the registry and one subfolder per adapter.
+
 ## Sources
 
 - [LangChain text splitter source](https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/base.py)
@@ -283,3 +312,11 @@ It can't tell a chunk which document it belongs to, which is the bigger gap. Our
   [embedding models comparison (SurrealDB)](https://surrealdb.com/blog/embedding-models-comparison)
 - [MTEB leaderboard, November 2026 (modelmenu)](https://modelmenu.dev/benchmarks/mteb) and
   [best embedding models, November 2026 (Aight)](https://getaight.ai/blog/best-embedding-models/)
+- [Azure: hybrid search scoring (RRF)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking),
+  [hybrid query](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query) and
+  [vector query](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query)
+- [Elastic: retriever reference](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/retriever.html),
+  [linear retriever](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/linear-retriever)
+  and [hybrid search example](https://search-labs.elastic.co/search-labs/blog/articles/going-gopher-hunting-hybrid)
+- [Hybrid search in Elasticsearch with RRF (DEV)](https://dev.to/akshay_gupta/hybrid-search-in-elasticsearch-combining-bm25-and-knn-with-rrf-2k3e)
+  and [fusion methods compared (BigDataBoutique)](https://bigdataboutique.com/blog/hybrid-search-fusion-methods-compared)
