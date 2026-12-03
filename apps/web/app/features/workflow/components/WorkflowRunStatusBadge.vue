@@ -9,6 +9,7 @@ type Status = WorkflowRunStatus | WorkflowStepStatus;
 // Props
 const props = defineProps<{
   status: Status;
+  size?: BadgeVariants['size'];
 }>();
 
 const variantByStatus: Record<Status, BadgeVariants['variant']> = {
@@ -34,7 +35,7 @@ const label = computed(() => t(`workflow.status.${props.status}`));
 </script>
 
 <template>
-  <Badge :variant="variant" :dot="hasDot" :loading="isRunning">{{
+  <Badge :variant="variant" :size="size" :dot="hasDot" :loading="isRunning">{{
     label
   }}</Badge>
 </template>

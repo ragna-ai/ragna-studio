@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
+import { setTemplateInputLabel } from '@repo/editor';
 import { Textarea } from '~/components/ui/textarea';
 import { cn } from '~/lib/utils';
 import type { MarkdownFieldView } from './markdown-field-view';
@@ -20,6 +21,8 @@ export interface MarkdownEditorBoxProps {
   rootClass?: HTMLAttributes['class'];
   ariaLabelledby?: string;
   ariaLabel?: string;
+  /** Shows `{{input}}` as a chip with this text. */
+  inputLabel?: string;
 }
 
 // Props
@@ -29,6 +32,9 @@ const props = withDefaults(defineProps<MarkdownEditorBoxProps>(), {
 
 // Emits
 const emit = defineEmits<{ expand: []; escape: [] }>();
+
+const INPUT_CHIP_CLASS =
+  'inline-flex max-w-full items-center truncate rounded-sm bg-chip px-1.5 text-small align-baseline';
 
 // Refs
 const model = defineModel<string>({ required: true });
@@ -41,6 +47,10 @@ const controller = useRichTextEditor({
   profile: props.profile,
   placeholder: props.placeholder,
   attributes: editorAttributes(),
+  templateInput:
+    props.inputLabel === undefined
+      ? undefined
+      : { label: props.inputLabel, chipClass: INPUT_CHIP_CLASS },
   onUpdate: (markdown) => {
     lastEmittedValue = markdown;
     model.value = markdown;
@@ -85,6 +95,12 @@ watch([model, controller.editor], ([value, editor]) => {
   }
   lastEmittedValue = value;
   controller.setContent(value);
+});
+
+watch([() => props.inputLabel, controller.editor], ([label, editor]) => {
+  if (editor && label !== undefined) {
+    setTemplateInputLabel(editor, label);
+  }
 });
 
 // The hidden editor still receives raw edits; read-only keeps its slash menu from opening.

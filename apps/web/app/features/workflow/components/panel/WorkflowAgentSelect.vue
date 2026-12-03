@@ -25,6 +25,9 @@ const { t } = useI18n();
 
 // Computed
 const agents = computed(() => agentsData.value?.agents ?? []);
+const selectedAgent = computed(() =>
+  agents.value.find((agent) => agent.id === agentId.value),
+);
 </script>
 
 <template>
@@ -34,7 +37,17 @@ const agents = computed(() => agentsData.value?.agents ?? []);
         class="w-full"
         :aria-invalid="!!findFieldIssue(issues, field)"
       >
-        <SelectValue :placeholder="t('workflow.agentPicker.placeholder')" />
+        <span class="flex min-w-0 flex-1 items-center gap-2">
+          <AgentMark
+            v-if="selectedAgent"
+            :agent-id="selectedAgent.id"
+            :icon="selectedAgent.icon"
+            :tone="selectedAgent.tone"
+            :image-url="selectedAgent.imageUrl"
+            :size="20"
+          />
+          <SelectValue :placeholder="t('workflow.agentPicker.placeholder')" />
+        </span>
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="agent in agents" :key="agent.id" :value="agent.id">

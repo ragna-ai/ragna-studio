@@ -59,7 +59,7 @@ const iconName = computed(() => {
     return 'hugeicons:loading-03';
   }
   if (props.state === 'saved' && !props.hasUnpublishedChanges) {
-    return 'hugeicons:tick-02';
+    return 'hugeicons:checkmark-circle-02';
   }
   return 'hugeicons:alert-02';
 });

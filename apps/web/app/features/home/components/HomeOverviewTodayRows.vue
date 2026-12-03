@@ -10,11 +10,11 @@ interface HomeOverviewTodayRowsProps {
 
 defineProps<HomeOverviewTodayRowsProps>();
 
-const { localeProperties } = useI18n();
+const formatLocale = useFormatLocale();
 
 const timeFormatter = computed(
   () =>
-    new Intl.DateTimeFormat(localeProperties.value.language, {
+    new Intl.DateTimeFormat(formatLocale.value, {
       hour: '2-digit',
       minute: '2-digit',
     }),

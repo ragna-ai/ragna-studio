@@ -17,6 +17,7 @@ import {
 import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
+import { usePanelSwap } from '~/features/workflow/composables/usePanelSwap';
 import WorkflowCanvasSummary from '~/features/workflow/components/canvas/WorkflowCanvasSummary.vue';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
 import WorkflowTriggerList from '~/features/workflow/components/trigger/WorkflowTriggerList.vue';
@@ -85,9 +86,6 @@ const isSettingsOpen = ref(false);
 const pendingRemoval = ref<RemoveStepPlan | null>(null);
 // Kept after deselecting so the step panel still has content while it slides out.
 const lastSelectedNode = ref<WorkflowNode | null>(null);
-const isSwitchingPanels = ref(false);
-// The panel that stays mounted, also while it slides out after closing.
-const mountedPanel = ref<WorkflowPanelKind | null>(null);
 
 // The step, runs and settings panels share one slot; opening one replaces
 // the others.
@@ -134,6 +132,7 @@ const isChoosingTrigger = computed(
     nodes.value.length === 1 &&
     nodes.value[0]?.type === 'trigger',
 );
+const { mountedPanel, isSwitchingPanels } = usePanelSwap(activePanel);
 const isPanelOpen = computed(() => activePanel.value !== null);
 const shownStepNode = computed(
   () => selectedNode.value ?? lastSelectedNode.value,
@@ -210,15 +209,6 @@ const isRemoveDialogOpen = ref(false);
 watch(selectedNode, (node) => {
   if (node) {
     lastSelectedNode.value = node;
-  }
-});
-
-// Swapping one panel for another unmounts the old one at once, so nothing
-// slides out and back in.
-watch(activePanel, (panel, previousPanel) => {
-  isSwitchingPanels.value = panel !== null && previousPanel !== null;
-  if (panel) {
-    mountedPanel.value = panel;
   }
 });
 
@@ -447,7 +437,7 @@ useEventListener(window, 'beforeunload', (event) => {
 
     <div
       v-if="isChoosingTrigger"
-      class="flex size-full justify-center bg-canvas px-page pt-24"
+      class="flex size-full justify-center bg-surface-subtle px-page pt-24"
     >
       <Card class="h-fit w-120">
         <CardHeader>
@@ -457,7 +447,7 @@ useEventListener(window, 'beforeunload', (event) => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <WorkflowTriggerList @select="chooseTrigger" />
+          <WorkflowTriggerList :searchable="false" @select="chooseTrigger" />
         </CardContent>
       </Card>
     </div>

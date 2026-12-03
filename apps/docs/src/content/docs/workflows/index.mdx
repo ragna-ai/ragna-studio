@@ -69,7 +69,7 @@ Each step gets an input. This is the output of the previous step. The first step
 Write `{{input}}` in an instruction to insert that input. In the **Text** of a transform, press **Insert input** instead. An unknown placeholder becomes empty text.
 
 - **Agent**: the **Instruction** can use `{{input}}`. The field is a formatted editor, and the text reaches the model exactly as written, so `{{input}}` and tags such as `<rules>` stay unchanged. Press the **Markdown** toggle to edit the stored markdown directly. The text is limited to 30,000 characters, and a counter in the bottom right corner of the field shows the length.
-- **Transform**: the **Text** shows the input as a chip named after the step before, such as **Input: First agent**. Type around it, for example `Summary:` followed by the chip. The chip is stored as `{{input}}`.
+- **Transform**: the **Text** shows the input as a chip named after where it comes from: **Output of: First agent**, a list of steps when several feed this one, or **Run input** right after the trigger. Type around it, for example `Summary:` followed by the chip. The chip is stored as `{{input}}`.
 - **Condition**: the **Check** always looks at the input. It shows the same chip.
 
 The output of the last step is the output of the run. If the flow ends in several steps, the output lists each one.
@@ -78,7 +78,7 @@ The output of the last step is the output of the run. If the flow ends in severa
 
 A condition step looks at the result of the step before it. The panel has these parts:
 
-- **Check**: the input, shown as a chip such as **Input: First agent**. It is read-only.
+- **Check**: the input, shown as a chip such as **Output of: First agent**. It is read-only.
 - **Condition**: how to judge the input. The choices are **is empty**, **is not empty**, **contains**, **equals** and **does not equal**.
 - **Value**: the text to compare with. It appears for **contains**, **equals** and **does not equal**.
 - **Then**: two read-only lines. **Yes** and **No** each say which step the flow continues with, or that the run ends.

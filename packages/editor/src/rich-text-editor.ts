@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/vue-3';
 import { createRichTextEditorExtensions } from './kit';
 import { getEditorProfile, type EditorProfileId } from './profiles';
 import type { SlashCommandHandlers } from './slash-command';
+import type { TemplateInputOptions } from './template-input';
 import { getEnabledRuleExtensions } from './typing-rules';
 import { disableTextEscaping } from './verbatim-markdown';
 
@@ -25,6 +26,8 @@ export interface CreateRichTextEditorOptions {
   onLinkShortcut?: () => void;
   /** Attributes set once on the editable element, e.g. `aria-labelledby`. */
   attributes?: Record<string, string>;
+  /** Shows `{{input}}` as a chip, written back as `{{input}}`. */
+  templateInput?: TemplateInputOptions;
 }
 
 /**
@@ -43,6 +46,7 @@ export function createRichTextEditor(options: CreateRichTextEditorOptions): Edit
     smartTypography: profile.smartTypography,
     slashCommand: options.slashCommand,
     onLinkShortcut: options.onLinkShortcut,
+    templateInput: options.templateInput,
   });
   const enabledRules = getEnabledRuleExtensions(extensions, profile.markShortcuts);
   const editor = new Editor({

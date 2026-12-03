@@ -11,7 +11,7 @@ import WorkflowStepLastRun from '~/features/workflow/components/panel/WorkflowSt
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
 import {
   findBranchTargets,
-  findPreviousStepName,
+  describeInputSource,
 } from '~/features/workflow/lib/step-neighbours';
 import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import { useLatestRunStep } from '~/features/workflow/composables/useLatestRunStep';
@@ -52,7 +52,8 @@ const emit = defineEmits<{
 const activeTab = ref<StepTab>('setup');
 
 // Composables
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const formatLocale = useFormatLocale();
 const { step: lastRunStep, isLoading: isLoadingLastRun } = useLatestRunStep(
   () => props.workflowId,
   () => props.node.id,
@@ -72,12 +73,10 @@ const meta = computed(() =>
 // A trigger is named by what starts it, so its title is read-only.
 const panelTitle = computed(() =>
   props.node.type === 'trigger'
-    ? describeTrigger(props.node.data.config, t, locale.value)
+    ? describeTrigger(props.node.data.config, t, formatLocale.value)
     : props.node.data.label,
 );
-const previousStepName = computed(() =>
-  findPreviousStepName(props, props.node.id),
-);
+const inputSource = computed(() => describeInputSource(props, props.node.id));
 const branchTargets = computed(() => findBranchTargets(props, props.node.id));
 const lastRunFailed = computed(() => lastRunStep.value?.status === 'failed');
 
@@ -153,18 +152,19 @@ watch(
         v-else-if="node.type === 'agent'"
         :node="node"
         :issues="issues"
+        :input-source="inputSource"
       />
       <WorkflowToolConfigForm v-else-if="node.type === 'tool'" :node="node" />
       <WorkflowConditionConfigForm
         v-else-if="node.type === 'condition'"
         :node="node"
-        :previous-step-name="previousStepName"
+        :input-source="inputSource"
         :branch-targets="branchTargets"
       />
       <WorkflowTransformConfigForm
         v-else-if="node.type === 'transform'"
         :node="node"
-        :previous-step-name="previousStepName"
+        :input-source="inputSource"
       />
       <WorkflowTeamConfigForm
         v-else-if="node.type === 'team'"

@@ -10,11 +10,12 @@ interface HomeOverviewTaskRowsProps {
 
 defineProps<HomeOverviewTaskRowsProps>();
 
-const { t, localeProperties } = useI18n();
+const { t } = useI18n();
+const formatLocale = useFormatLocale();
 
 const dateFormatter = computed(
   () =>
-    new Intl.DateTimeFormat(localeProperties.value.language, {
+    new Intl.DateTimeFormat(formatLocale.value, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',

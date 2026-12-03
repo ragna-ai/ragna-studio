@@ -5,11 +5,13 @@ sidebar:
   order: 3
 ---
 
-Every run is recorded. A user can watch a run live, see what each node received and produced, and trace what an agent did along the way.
+Every run is recorded. A user can watch a run live, see what each step received and produced, and trace what an agent did along the way.
 
 ## Run history
 
-Click **Runs** in the top bar of the editor to open the list of runs in the side panel. Each run shows when it started, whether it was started by hand or on a schedule, how long it took and its status. A failed run also shows its error. Click a run to open it.
+Click **Runs** in the top bar, in the editor or in the run view, to open the list of runs in the side panel. Each run shows when it started, whether it was started by hand or on a schedule, how long it took and its status. A failed run also shows its error. The first words of the run input tell runs apart. Click a run to open it.
+
+In the run view, the run on screen is highlighted in the list. The canvas stays usable while the list is open. Click another run and the canvas shows that run's badges.
 
 | Status        | Meaning                                  |
 | ------------- | ---------------------------------------- |
@@ -23,30 +25,32 @@ A notification arrives when a run finishes: **Workflow completed** or **Workflow
 
 ## The run view
 
-Click a run to open it. The canvas shows the published version the run used, even if the workflow was edited since. Each node is colored by its status. Skipped nodes are shown as **Skipped**. They sit on a condition branch that did not run.
+Click a run to open it. The top bar reads **Workflows**, the workflow name (a link to the editor) and **Run of** with the date and time. On the right are **Runs** and, once the run is over, **Open editor**.
 
-The view also shows the run's **Input** and its output. If the run failed, it shows the **Error**.
+The canvas shows the published version the run used, even if the workflow was edited since. It cannot be edited, and it has no **+** buttons. Each step is colored by its status. Skipped steps are shown as **Skipped**. They sit on a condition branch that did not run. A chip at the top left shows the run's status, how it started (**By hand** or **On schedule**), when, and how long it took. While the run is going, the chip counts up, for example **running for 1 min 12 s**.
 
-Click a node to see:
+The side panel opens by itself when the run page opens. It shows the step that failed. Without a failed step it shows the step that is running, or else the last step that ran. If the panel is closed, it stays closed while the run updates. Opening another run from the list counts as a new visit.
 
-- **Input**: what the node received.
+Click a step to see its result in the side panel:
+
+- The status, when the step started and how long it took.
+- **Error**: why it failed, in words. Unknown errors show their raw message.
+- **Input**: what the step received.
 - **Output**: what it produced. Use **Copy output** to copy it.
-- **Error**: why it failed.
-- **This node has not run yet.** appears while a node is waiting.
+- **What the agent did**: the tool calls of an agent step (see below).
+- **This step didn't run.** appears for a step that never ran.
 
-Use the previous and next arrows to move between nodes.
+Use **Previous step** and **Next step**, or the arrow keys, to move between steps.
 
 ## Cancel a run
 
-While a run is pending or running, **Cancel run** stops it. The node that is already running finishes, but no further node starts.
+While a run is pending or running, **Cancel run** stops it. The step that is already running finishes, but no further step starts.
 
 ## Agent trace
 
-Agent and team nodes show an **Agent trace** in the node view. It lists the steps the agent took:
+Agent and team steps show **What the agent did** in the side panel. It lists every tool call in order, collapsed. Open a call to see its **Input**, **Output** and any **Error**. Text the agent wrote between the calls is shown in the same order.
 
-- **Step 1, Step 2, ...** with the token count for each step.
-- The tool calls made in the step, with their **Input**, **Output** and any **Error**.
-- For a team node: every delegation to a member, how long it took and the tokens used. Under it, **Member tool calls** lists what the member did.
+For a team step, the list also shows each delegation to a member. **Member tool calls** lists what the member did.
 
 Use the trace to find out why an agent gave an answer or which tool failed.
 

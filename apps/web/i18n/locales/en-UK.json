@@ -833,12 +833,10 @@
     },
     "run": {
       "title": "View workflow run",
-      "trigger": {
-        "manual": "Manual",
-        "schedule": "Scheduled"
-      },
-      "breadcrumbLabel": "Run",
+      "breadcrumb": "Run of {date}",
       "cancelRun": "Cancel run",
+      "openEditor": "Open editor",
+      "runningFor": "running for {duration}",
       "loading": "Loading run...",
       "loadError": "An error occurred while fetching the run."
     },
@@ -909,7 +907,8 @@
       "paused": {
         "title": "Schedule paused",
         "description": "The person who created this workflow can no longer run it, so no scheduled runs start."
-      }
+      },
+      "starts": "Starts"
     },
     "nodeType": {
       "trigger": "Trigger",
@@ -938,13 +937,6 @@
       "inputLabel": "Input",
       "inputHint": "Optional. The first step gets this text, for example a customer inquiry."
     },
-    "runStepDialog": {
-      "previousNode": "Previous node",
-      "nextNode": "Next node",
-      "notRunYet": "This node has not run yet.",
-      "agentTrace": "Agent trace",
-      "copyOutput": "Copy output"
-    },
     "branch": {
       "true": "true",
       "false": "false"
@@ -967,7 +959,13 @@
       "none": "No agent yet",
       "deleted": "Deleted agent"
     },
+    "agentTools": {
+      "edit": "Edit tools",
+      "label": "Tools",
+      "none": "No tools"
+    },
     "agentConfig": {
+      "placeholder": "Tell the agent what to do with it.",
       "instruction": "Instruction"
     },
     "conditionConfig": {
@@ -1002,13 +1000,6 @@
       "selectTool": "Select a tool"
     },
     "templateHint": "is this step's input, i.e. the previous step's output (the run input for the first step).",
-    "toolCallList": {
-      "memberToolCalls": "Member tool calls"
-    },
-    "trace": {
-      "step": "Step {number}",
-      "tokenCount": "{count} tokens"
-    },
     "schedulePaused": {
       "badge": "Schedule paused",
       "reason": "The author can no longer run this workflow."
@@ -1045,23 +1036,23 @@
       "empty": "No steps found",
       "agent": {
         "title": "Ask an agent",
-        "hint": "An agent works on the input"
+        "hint": "An agent does a task with its tools."
       },
       "team": {
         "title": "Agent team",
-        "hint": "A lead agent and its team work together"
+        "hint": "A lead agent splits the task among up to five agents."
       },
       "condition": {
         "title": "Check a condition",
-        "hint": "Continue on a Yes or a No path"
+        "hint": "Go one of two ways, e.g. if a field is empty."
       },
       "transform": {
         "title": "Combine results",
-        "hint": "Merge earlier results into one text"
+        "hint": "Put earlier results together with a template."
       },
       "approval": {
         "title": "Ask for approval",
-        "hint": "Soon. A person approves before the flow goes on."
+        "hint": "Soon. Waits until a person approves."
       },
       "after": "Add step after {name}",
       "atEnd": "Add step at the end",
@@ -1088,9 +1079,31 @@
     "transform": {
       "textLabel": "Text",
       "insertInput": "Insert input",
-      "input": "Input",
-      "inputFrom": "Input: {name}",
-      "hint": "Put earlier results together. The input is the result of the step before this one."
+      "inputFrom": "Output of: {name}",
+      "inputFromRun": "Run input",
+      "hint": "The next step gets this text, with the input filled in."
+    },
+    "runStep": {
+      "startedAt": "Started {time}",
+      "copyOutput": "Copy output",
+      "agentDid": "What the agent did",
+      "didNotRun": "This step didn't run.",
+      "previous": "Previous step",
+      "next": "Next step",
+      "toolDone": "Done",
+      "toolFailed": "Failed",
+      "error": {
+        "failedTitle": "This step failed",
+        "timeoutTitle": "The agent didn't finish in time",
+        "timeoutDescription": "It stopped at the step's time limit. Earlier steps are saved."
+      }
+    },
+    "trace": {
+      "step": "Step {number}",
+      "tokenCount": "{count} tokens"
+    },
+    "toolCallList": {
+      "memberToolCalls": "Member tool calls"
     }
   },
   "imagen": {

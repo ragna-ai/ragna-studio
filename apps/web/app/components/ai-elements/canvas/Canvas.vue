@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Background } from '@vue-flow/background';
 import type {
   ConnectionLineProps,
   EdgeProps,
@@ -44,8 +43,6 @@ function forwardSlotProps(slotProps: unknown) {
 
 <template>
   <VueFlow data-slot="canvas" v-bind="forwarded">
-    <Background />
-
     <!--
       Forward every slot passed to Canvas (default, connection-line, zoom-pane,
       and the dynamic `node-<type>` / `edge-<type>` slots VueFlow looks up by

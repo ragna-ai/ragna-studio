@@ -69,6 +69,7 @@ export function useRichTextEditor(
       autofocus: options.autofocus,
       attributes: options.attributes,
       onUpdate: options.onUpdate,
+      templateInput: options.templateInput,
       slashCommand,
       onLinkShortcut: openLinkFormIfApplicable,
     });

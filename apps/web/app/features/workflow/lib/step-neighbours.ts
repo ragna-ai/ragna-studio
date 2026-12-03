@@ -15,15 +15,40 @@ function nameOf(graph: GraphPart, nodeId: string): string[] {
   return node ? [node.data.label] : [];
 }
 
-/** The name of the one step that feeds this step. Several or none: undefined. */
-export function findPreviousStepName(
+/** Where a step's `{{input}}` comes from: the run input, or the output of these steps. */
+export type InputSource = { kind: 'run' } | { kind: 'steps'; names: string[] };
+
+/**
+ * Mirrors the engine: a step receives the outputs of the steps feeding it, looking through
+ * conditions. Without any step feeding it (right after the trigger), it receives the run input.
+ */
+export function describeInputSource(
   graph: GraphPart,
   nodeId: string,
-): string | undefined {
-  const names = graph.edges
-    .filter((edge) => edge.target === nodeId)
-    .flatMap((edge) => nameOf(graph, edge.source));
-  return names.length === 1 ? names[0] : undefined;
+): InputSource {
+  const feeders = new Set<string>();
+  const visited = new Set<string>();
+  const collect = (targetId: string) => {
+    if (visited.has(targetId)) return;
+    visited.add(targetId);
+    for (const edge of graph.edges.filter(
+      (candidate) => candidate.target === targetId,
+    )) {
+      const source = graph.nodes.find(
+        (candidate) => candidate.id === edge.source,
+      );
+      if (!source || source.type === 'trigger') continue;
+      if (source.type === 'condition') collect(source.id);
+      else feeders.add(source.id);
+    }
+  };
+  collect(nodeId);
+
+  const names = graph.nodes
+    .filter((node) => feeders.has(node.id))
+    .map((node) => node.data.label)
+    .filter((name, index, all) => all.indexOf(name) === index);
+  return names.length === 0 ? { kind: 'run' } : { kind: 'steps', names };
 }
 
 /** The names of the steps a condition continues with on each branch. */

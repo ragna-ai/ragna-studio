@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InputSource } from '~/features/workflow/lib/step-neighbours';
 import type { WorkflowNode } from '@repo/workflow';
 import WorkflowTemplateField from '~/features/workflow/components/config/WorkflowTemplateField.vue';
 
@@ -9,13 +10,13 @@ import WorkflowTemplateField from '~/features/workflow/components/config/Workflo
 // narrowed node (and therefore its config) is guaranteed to be TransformConfig.
 defineProps<{
   node: Extract<WorkflowNode, { type: 'transform' }>;
-  previousStepName?: string;
+  inputSource: InputSource;
 }>();
 </script>
 
 <template>
   <WorkflowTemplateField
     v-model="node.data.config.template"
-    :previous-step-name="previousStepName"
+    :input-source="inputSource"
   />
 </template>

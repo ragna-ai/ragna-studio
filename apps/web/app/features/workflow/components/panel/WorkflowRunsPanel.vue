@@ -2,8 +2,10 @@
 import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { useGetWorkflowRuns } from '~/features/workflow/composables/useWorkflowApi';
-import { formatDurationMs } from '~/features/workflow/lib/format-trace';
+import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';
+import { describeRunError } from '~/features/workflow/lib/run-error-words';
 import type { WorkflowRunListItem } from '~/features/workflow/types';
+import { cn } from '~/lib/utils';
 
 // Imports
 
@@ -12,17 +14,24 @@ interface Props {
   animated: boolean;
   workflowId: string;
   name: string;
+  /** Without the overlay the canvas stays usable, as in the run view. */
+  modal?: boolean;
+  /** The run the page shows; its row is highlighted. */
+  currentRunId?: string;
 }
 
 // Props
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  modal: true,
+  currentRunId: undefined,
+});
 
 // Emits
 const emit = defineEmits<{ (e: 'close'): void }>();
 
 // Composables
 const { data, isLoading, isError } = useGetWorkflowRuns(() => props.workflowId);
-const { formatDateTime } = useDateTimeFormat();
+const { formatShortDateTime } = useDateTimeFormat();
 const { t } = useI18n();
 
 // Computed
@@ -36,21 +45,33 @@ function describeRun(run: WorkflowRunListItem): string {
   }
   const durationMs =
     new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime();
-  return `${trigger} · ${formatDurationMs(durationMs)}`;
+  return `${trigger} · ${formatRunDuration(durationMs)}`;
+}
+
+/** The run's error in words; an error we can't explain shows its raw message. */
+function describeFailure(error: string): string {
+  const words = describeRunError(error);
+  return words.descriptionKey
+    ? t(words.titleKey)
+    : (words.rawMessage ?? t(words.titleKey));
 }
 </script>
 
 <template>
   <WorkflowSidePanel
-    :modal="true"
+    :modal="modal"
     :open="open"
     :animated="animated"
     :title="t('workflow.runs.title')"
-    body-class="gap-0 p-3"
+    body-class="gap-0 px-3 py-6"
     @update:open="(isOpen) => !isOpen && emit('close')"
   >
     <template #meta>
-      {{ t('workflow.runs.meta', { name, count: runs.length }, runs.length) }}
+      {{
+        runs.length === 0
+          ? name
+          : t('workflow.runs.meta', { name, count: runs.length }, runs.length)
+      }}
     </template>
 
     <template v-if="isLoading">
@@ -59,7 +80,7 @@ function describeRun(run: WorkflowRunListItem): string {
     <p v-else-if="isError" class="p-3 text-small text-muted-foreground">
       {{ t('workflow.runs.loadFailed') }}
     </p>
-    <div v-else-if="runs.length === 0" class="flex flex-col gap-1 p-3">
+    <div v-else-if="runs.length === 0" class="flex flex-col gap-1 px-3">
       <p class="text-small font-medium">{{ t('workflow.runs.empty.title') }}</p>
       <p class="text-small text-muted-foreground">
         {{ t('workflow.runs.empty.description') }}
@@ -67,17 +88,28 @@ function describeRun(run: WorkflowRunListItem): string {
     </div>
     <template v-else>
       <template v-for="(run, index) in runs" :key="run.id">
-        <Separator v-if="index > 0" class="my-0.5" />
+        <Separator v-if="index > 0" />
         <NuxtLinkLocale
           :to="`/workflow/${workflowId}/run/${run.id}`"
-          class="flex flex-col gap-1 rounded-md p-3 hover:bg-surface-subtle"
+          :aria-current="run.id === currentRunId ? 'page' : undefined"
+          :class="
+            cn(
+              'flex flex-col gap-0.5 rounded-md p-3 hover:bg-surface-subtle',
+              run.id === currentRunId && 'bg-surface-subtle',
+            )
+          "
         >
           <span class="flex items-center gap-2">
-            <span class="text-small">{{ formatDateTime(run.createdAt) }}</span>
+            <span
+              :class="
+                cn('text-small', run.id === currentRunId && 'font-medium')
+              "
+              >{{ formatShortDateTime(run.createdAt) }}</span
+            >
             <span class="flex-1 truncate text-small text-muted-foreground">
               {{ describeRun(run) }}
             </span>
-            <WorkflowRunStatusBadge :status="run.status" />
+            <WorkflowRunStatusBadge :status="run.status" size="sm" />
             <Icon
               name="hugeicons:arrow-right-01"
               class="size-4 shrink-0 text-icon"
@@ -93,7 +125,7 @@ function describeRun(run: WorkflowRunListItem): string {
             v-if="run.status === 'failed' && run.error"
             class="line-clamp-2 text-small text-status-danger-fg"
           >
-            {{ run.error }}
+            {{ describeFailure(run.error) }}
           </span>
         </NuxtLinkLocale>
       </template>

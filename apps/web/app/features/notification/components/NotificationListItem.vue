@@ -22,21 +22,19 @@ const emit = defineEmits<{
 }>();
 
 // Composables
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const formatLocale = useFormatLocale();
 
 // Computed
 const isUnread = computed(() => props.notification.readAt === null);
 const kind = computed(() => getNotificationKind(props.notification.type));
-const intlLocale = computed(() =>
-  locale.value === 'en' ? 'en-GB' : locale.value,
-);
 const timeLabel = computed(() => {
   const createdAt = new Date(props.notification.createdAt);
   const options: Intl.DateTimeFormatOptions =
     props.groupKey === 'earlier'
       ? { weekday: 'short', day: 'numeric', month: 'short' }
       : { hour: '2-digit', minute: '2-digit' };
-  return new Intl.DateTimeFormat(intlLocale.value, options).format(createdAt);
+  return new Intl.DateTimeFormat(formatLocale.value, options).format(createdAt);
 });
 </script>
 

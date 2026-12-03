@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Panel, useVueFlow } from '@vue-flow/core';
+import { useVueFlow } from '@vue-flow/core';
 
 // Emits
 const emit = defineEmits<{
@@ -15,7 +15,7 @@ const zoomPercent = computed(() => Math.round(viewport.value.zoom * 100));
 </script>
 
 <template>
-  <Panel position="bottom-left" class="m-6">
+  <div class="absolute bottom-6 left-6 z-10">
     <div
       class="flex h-9 items-center rounded-md border bg-background p-1 shadow-xs"
     >
@@ -52,5 +52,5 @@ const zoomPercent = computed(() => Math.round(viewport.value.zoom * 100));
         <Icon name="hugeicons:full-screen" />
       </Button>
     </div>
-  </Panel>
+  </div>
 </template>
