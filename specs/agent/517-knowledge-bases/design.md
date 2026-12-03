@@ -248,6 +248,27 @@ One `db:generate` migration plus a one-off worker script:
 - `apps/worker/test/knowledge/contract/`: conformance suite, run for the ragna engine and the fake.
 - `apps/worker/test/knowledge/`: chunker, ingestion, outbox relay, reconcile, index version switch,
   migration script.
-- `apps/worker/test/knowledge/eval/`: the eval set (a few documents, 20 to 30 questions with known
-  answers, hit rate at top 8). Runs on demand, not in CI, since it calls a real embedding model.
+- `apps/worker/test/knowledge/eval/`: the retrieval eval, see below.
 - `apps/api/test/agent/` and `apps/api/test/task/`: tools, scope, pins, authorization.
+
+## Retrieval eval
+
+Built first, before any pipeline change, so today's pipeline gives the baseline.
+
+- **Corpus:** 5 to 10 documents committed under `apps/worker/test/knowledge/eval/corpus/`. Only
+  texts we may redistribute: our own docs (`apps/docs`), public-domain or openly licensed texts.
+  German and English, with headings, at least one table, product codes and clause numbers.
+- **Questions:** 30 to 50 in `questions.json`, each `{ id, kind, question, answer }`. `kind` is
+  `paraphrase`, `exact-term`, `section` or `cross-language`. `answer` is a short text span from the
+  corpus.
+- **Hit:** a returned passage that contains the answer span (whitespace-normalised). Labels never
+  name chunk ids, so they stay valid when the chunker changes.
+- **Metrics:** hit rate at 8 and mean reciprocal rank, overall and per kind. Written as a JSON
+  report plus a short table on stdout.
+- **Runner:** ingests the corpus into a fresh knowledge base through the `KnowledgeEngine` port,
+  asks every question through `retrieve`, scores. The same runner later compares Azure and AWS.
+- **Baseline:** a throwaway `legacy` engine wraps today's chunker, embedding call and cosine search
+  behind the port, in memory. Its report is committed as `baseline.json`, then the wrapper is
+  deleted with the old code.
+- **Running it:** `pnpm --filter @repo/worker eval:knowledge`, behind an env flag, with a real
+  embedding key. Not in CI. A run costs cents.
