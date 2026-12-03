@@ -4,6 +4,7 @@ export * from './definition.schema';
 export * from './execution-equivalence';
 export * from './graph/edit';
 export * from './graph/layout';
+export * from './graph/main-path';
 export * from './resolve-template';
 export * from './schedule';
 export * from './schedule-choices';
