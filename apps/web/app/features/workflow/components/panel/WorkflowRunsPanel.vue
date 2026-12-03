@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
+import SidePanelLayout from '~/components/SidePanelLayout.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import { useGetWorkflowRuns } from '~/features/workflow/composables/useWorkflowApi';
 import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';
@@ -10,24 +10,16 @@ import { cn } from '~/lib/utils';
 // Imports
 
 interface Props {
-  open: boolean;
-  animated: boolean;
   workflowId: string;
   name: string;
-  /** Without the overlay the canvas stays usable, as in the run view. */
-  modal?: boolean;
   /** The run the page shows; its row is highlighted. */
   currentRunId?: string;
 }
 
 // Props
 const props = withDefaults(defineProps<Props>(), {
-  modal: true,
   currentRunId: undefined,
 });
-
-// Emits
-const emit = defineEmits<{ (e: 'close'): void }>();
 
 // Composables
 const { data, isLoading, isError } = useGetWorkflowRuns(() => props.workflowId);
@@ -58,13 +50,9 @@ function describeFailure(error: string): string {
 </script>
 
 <template>
-  <WorkflowSidePanel
-    :modal="modal"
-    :open="open"
-    :animated="animated"
+  <SidePanelLayout
     :title="t('workflow.runs.title')"
     body-class="gap-0 px-3 py-6"
-    @update:open="(isOpen) => !isOpen && emit('close')"
   >
     <template #meta>
       {{
@@ -130,5 +118,5 @@ function describeFailure(error: string): string {
         </NuxtLinkLocale>
       </template>
     </template>
-  </WorkflowSidePanel>
+  </SidePanelLayout>
 </template>

@@ -4,9 +4,6 @@ import SidePanelSheet from '~/components/SidePanelSheet.vue';
 // Imports
 
 interface Props {
-  title: string;
-  /** Off while the content swaps for another panel: no slide out and back in. */
-  animated: boolean;
   /** An overlay covers the editor and a click on it closes the panel. Without it the canvas stays usable. */
   modal: boolean;
 }
@@ -24,15 +21,11 @@ const SWITCHES_PANEL_SELECTOR = '.vue-flow__node, [data-switches-panel]';
 <template>
   <SidePanelSheet
     v-model:open="open"
-    :title="title"
-    :animated="animated"
     :modal="modal"
     :auto-focus="false"
     close-on-outside-click
     :keep-open-on-click-in="modal ? undefined : SWITCHES_PANEL_SELECTOR"
   >
-    <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
-      <slot :name="slotName" v-bind="slotProps ?? {}" />
-    </template>
+    <slot />
   </SidePanelSheet>
 </template>

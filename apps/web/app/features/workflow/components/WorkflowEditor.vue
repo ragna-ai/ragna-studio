@@ -17,12 +17,12 @@ import {
 import { nanoid } from 'nanoid';
 import { toast } from '~/lib/toast';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
-import { usePanelSwap } from '~/features/workflow/composables/usePanelSwap';
 import WorkflowCanvasSummary from '~/features/workflow/components/canvas/WorkflowCanvasSummary.vue';
 import WorkflowCanvas from '~/features/workflow/components/WorkflowCanvas.vue';
 import WorkflowTriggerList from '~/features/workflow/components/trigger/WorkflowTriggerList.vue';
 import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
 import WorkflowRemoveStepDialog from '~/features/workflow/components/panel/WorkflowRemoveStepDialog.vue';
+import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
 import WorkflowSettingsPanel, {
   type WorkflowSettingsValue,
@@ -53,7 +53,7 @@ interface Props {
 }
 
 type TriggerKind = TriggerConfig['kind'];
-type WorkflowPanelKind = 'step' | 'settings' | 'runs';
+type ModalPanelKind = 'settings' | 'runs';
 
 interface AddStepEvent {
   target: FlowInsertTarget;
@@ -81,18 +81,17 @@ const name = ref(props.workflow.name);
 const description = ref(props.workflow.description ?? '');
 const selectedNodeId = ref<string | null>(null);
 const isRunDialogOpen = ref(false);
-const isRunsOpen = ref(false);
-const isSettingsOpen = ref(false);
+// The last shown modal panel stays while the Sheet slides out.
+const modalPanel = ref<ModalPanelKind>('settings');
+const isModalPanelOpen = ref(false);
 const pendingRemoval = ref<RemoveStepPlan | null>(null);
 // Kept after deselecting so the step panel still has content while it slides out.
 const lastSelectedNode = ref<WorkflowNode | null>(null);
 
-// The step, runs and settings panels share one slot; opening one replaces
-// the others.
+// The step panel and the modal panels never show together.
 watch(selectedNodeId, (nodeId) => {
   if (nodeId) {
-    isSettingsOpen.value = false;
-    isRunsOpen.value = false;
+    isModalPanelOpen.value = false;
   }
 });
 
@@ -116,15 +115,6 @@ const crumbs = computed<PageCrumb[]>(() => [
 const selectedNode = computed(
   () => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null,
 );
-const activePanel = computed<WorkflowPanelKind | null>(() => {
-  if (selectedNode.value) {
-    return 'step';
-  }
-  if (isSettingsOpen.value) {
-    return 'settings';
-  }
-  return isRunsOpen.value ? 'runs' : null;
-});
 // A new workflow holds only its untouched trigger and asks what starts it.
 const isChoosingTrigger = computed(
   () =>
@@ -132,8 +122,9 @@ const isChoosingTrigger = computed(
     nodes.value.length === 1 &&
     nodes.value[0]?.type === 'trigger',
 );
-const { mountedPanel, isSwitchingPanels } = usePanelSwap(activePanel);
-const isPanelOpen = computed(() => activePanel.value !== null);
+const isPanelOpen = computed(
+  () => selectedNode.value !== null || isModalPanelOpen.value,
+);
 const shownStepNode = computed(
   () => selectedNode.value ?? lastSelectedNode.value,
 );
@@ -277,14 +268,14 @@ function chooseTrigger(kind: TriggerKind) {
 
 function openSettings() {
   selectedNodeId.value = null;
-  isRunsOpen.value = false;
-  isSettingsOpen.value = true;
+  modalPanel.value = 'settings';
+  isModalPanelOpen.value = true;
 }
 
 function openRuns() {
   selectedNodeId.value = null;
-  isSettingsOpen.value = false;
-  isRunsOpen.value = true;
+  modalPanel.value = 'runs';
+  isModalPanelOpen.value = true;
 }
 
 async function saveWorkflowSettings(value: WorkflowSettingsValue) {
@@ -300,7 +291,7 @@ async function saveWorkflowSettings(value: WorkflowSettingsValue) {
   }
   name.value = value.name;
   description.value = value.description;
-  isSettingsOpen.value = false;
+  isModalPanelOpen.value = false;
 }
 
 function showBlockingMessage() {
@@ -465,38 +456,33 @@ useEventListener(window, 'beforeunload', (event) => {
       </WorkflowCanvas>
     </div>
 
-    <WorkflowStepPanel
-      v-if="mountedPanel === 'step' && shownStepNode"
-      :open="activePanel === 'step'"
-      :animated="!isSwitchingPanels"
-      :workflow-id="workflow.id"
-      :node="shownStepNode"
-      :nodes="nodes"
-      :edges="edges"
-      :issues="validation.nodeIssues.get(shownStepNode.id) ?? []"
-      :step-number="shownStepNumber"
-      :schedule-paused="workflow.schedulePaused"
-      @remove="requestRemoveSelectedStep"
-      @close="selectedNodeId = null"
-    />
-    <WorkflowSettingsPanel
-      v-if="mountedPanel === 'settings'"
-      :open="activePanel === 'settings'"
-      :animated="!isSwitchingPanels"
-      :name="name"
-      :description="description"
-      :is-saving="isSavingSettings"
-      @save="saveWorkflowSettings"
-      @close="isSettingsOpen = false"
-    />
-    <WorkflowRunsPanel
-      v-if="mountedPanel === 'runs'"
-      :open="activePanel === 'runs'"
-      :animated="!isSwitchingPanels"
-      :workflow-id="workflow.id"
-      :name="name"
-      @close="isRunsOpen = false"
-    />
+    <WorkflowSidePanel
+      :open="selectedNode !== null"
+      :modal="false"
+      @update:open="(isOpen) => !isOpen && (selectedNodeId = null)"
+    >
+      <WorkflowStepPanel
+        v-if="shownStepNode"
+        :workflow-id="workflow.id"
+        :node="shownStepNode"
+        :nodes="nodes"
+        :edges="edges"
+        :issues="validation.nodeIssues.get(shownStepNode.id) ?? []"
+        :step-number="shownStepNumber"
+        :schedule-paused="workflow.schedulePaused"
+        @remove="requestRemoveSelectedStep"
+      />
+    </WorkflowSidePanel>
+    <WorkflowSidePanel v-model:open="isModalPanelOpen" modal>
+      <WorkflowSettingsPanel
+        v-if="modalPanel === 'settings'"
+        :name="name"
+        :description="description"
+        :is-saving="isSavingSettings"
+        @save="saveWorkflowSettings"
+      />
+      <WorkflowRunsPanel v-else :workflow-id="workflow.id" :name="name" />
+    </WorkflowSidePanel>
 
     <WorkflowRemoveStepDialog
       v-model:open="isRemoveDialogOpen"

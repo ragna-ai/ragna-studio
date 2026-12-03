@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
+import SidePanelLayout from '~/components/SidePanelLayout.vue';
 
 // Imports
 
@@ -9,8 +9,6 @@ export interface WorkflowSettingsValue {
 }
 
 interface Props {
-  open: boolean;
-  animated: boolean;
   name: string;
   description: string;
   isSaving: boolean;
@@ -22,7 +20,6 @@ const props = defineProps<Props>();
 // Emits
 const emit = defineEmits<{
   (e: 'save', value: WorkflowSettingsValue): void;
-  (e: 'close'): void;
 }>();
 
 // Refs
@@ -45,19 +42,6 @@ const hasChanges = computed(
 );
 const canSave = computed(() => trimmedName.value !== '' && hasChanges.value);
 
-// Hooks
-// Every opening starts from the saved values, so a closed panel never keeps edits.
-watch(
-  () => props.open,
-  (isOpen) => {
-    if (!isOpen) {
-      return;
-    }
-    nameDraft.value = props.name;
-    descriptionDraft.value = props.description;
-  },
-);
-
 // Functions
 function save() {
   if (!canSave.value) {
@@ -71,13 +55,7 @@ function save() {
 </script>
 
 <template>
-  <WorkflowSidePanel
-    :modal="true"
-    :open="open"
-    :animated="animated"
-    :title="t('workflow.editor.settingsTitle')"
-    @update:open="(isOpen) => !isOpen && emit('close')"
-  >
+  <SidePanelLayout :title="t('workflow.editor.settingsTitle')">
     <template #meta>{{ name }}</template>
 
     <form :id="formId" class="flex flex-col gap-6" @submit.prevent="save">
@@ -112,5 +90,5 @@ function save() {
         {{ t('common.save') }}
       </Button>
     </template>
-  </WorkflowSidePanel>
+  </SidePanelLayout>
 </template>

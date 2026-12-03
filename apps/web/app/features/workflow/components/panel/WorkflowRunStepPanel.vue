@@ -3,7 +3,7 @@ import type { WorkflowNode } from '@repo/workflow';
 import MessageResponse from '~/components/ai-elements/message/MessageResponse.vue';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
 import WorkflowRunToolCall from '~/features/workflow/components/panel/WorkflowRunToolCall.vue';
-import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
+import SidePanelLayout from '~/components/SidePanelLayout.vue';
 import WorkflowStepMark from '~/features/workflow/components/panel/WorkflowStepMark.vue';
 import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';
 import { describeRunError } from '~/features/workflow/lib/run-error-words';
@@ -18,19 +18,12 @@ interface Props {
   /** The run definition's nodes in canvas reading order; previous and next walk this list. */
   nodes: readonly WorkflowNode[];
   stepByNodeId: ReadonlyMap<string, WorkflowRunStep>;
-  /** False while another panel takes this one's place. */
-  animated: boolean;
 }
 
 const TEXT_FIELD_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
 
 // Props
 const props = defineProps<Props>();
-
-// Emits
-const emit = defineEmits<{
-  (e: 'close'): void;
-}>();
 
 // Refs
 const nodeId = defineModel<string | null>('nodeId', { default: null });
@@ -115,13 +108,7 @@ useEventListener(document, 'keydown', onKeydown);
 </script>
 
 <template>
-  <WorkflowSidePanel
-    :open="open"
-    :modal="false"
-    :animated="animated"
-    :title="title"
-    @update:open="(isOpen) => !isOpen && emit('close')"
-  >
+  <SidePanelLayout :title="title">
     <template #header-start>
       <WorkflowStepMark v-if="node" :node="node" />
     </template>
@@ -218,5 +205,5 @@ useEventListener(document, 'keydown', onKeydown);
         {{ t('workflow.runStep.next') }}
       </Button>
     </template>
-  </WorkflowSidePanel>
+  </SidePanelLayout>
 </template>
