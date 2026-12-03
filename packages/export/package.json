@@ -19,7 +19,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "docx": "9.16.1",
+    "docx": "9.16.2",
     "marked": "18.3.0",
     "pdfmake": "0.3.15",
     "write-excel-file": "4.1.1"
