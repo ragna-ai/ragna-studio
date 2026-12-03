@@ -950,6 +950,7 @@
       "pickAgent": "Agent wählen",
       "transformSummary": "Ergebnisse kombinieren",
       "teamSummary": "Agent-Team · {count} Agent | Agent-Team · {count} Agents",
+      "operatorWithValue": "{operator} „{value}“",
       "operator": {
         "equals": "ist gleich",
         "notEquals": "ist nicht gleich",
@@ -968,6 +969,12 @@
       "allRuns": "Alle Läufe",
       "changed": "Geändert",
       "failedLastRun": "Letzter Lauf fehlgeschlagen",
+      "branchFailed": "Letzter Lauf fehlgeschlagen: {step}",
+      "endsHere": "Endet hier",
+      "moreRows": "{count} weiterer Schritt · Editor öffnen | {count} weitere Schritte · Editor öffnen",
+      "moreSteps": "+{count} Schritt | +{count} Schritte",
+      "nestedConditions": "+{count} Bedingung | +{count} Bedingungen",
+      "runFailure": "{step}: {title}",
       "more": "Mehr",
       "nextRun": "Nächster Lauf",
       "nextRunPaused": "Pausiert",
@@ -1040,8 +1047,9 @@
       }
     },
     "remove": {
-      "title": "„{name}“ und den Schritt im Nein-Zweig ({names}) entfernen? | „{name}“ und die {count} Schritte im Nein-Zweig ({names}) entfernen?",
-      "description": "Die Schritte im Nein-Zweig werden mit der Bedingung entfernt.",
+      "title": "„{name}“ und den Nein-Zweig entfernen?",
+      "description": "Damit wird auch der Schritt im Nein-Zweig entfernt: {names}. | Damit werden auch die {count} Schritte im Nein-Zweig entfernt: {names}.",
+      "quotedName": "„{name}“",
       "confirm": "Entfernen"
     },
     "canvas": {
@@ -1128,7 +1136,7 @@
     },
     "settings": {
       "descriptionHint": "Wird in der Liste unter dem Namen angezeigt.",
-      "dates": "Erstellt {created}, zuletzt geändert {changed}.",
+      "dates": "Erstellt {created} · geändert {changed}",
       "delete": "Workflow löschen"
     },
     "delete": {

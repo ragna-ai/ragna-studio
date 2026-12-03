@@ -2,7 +2,7 @@ import { useDebounceFn, useEventListener } from '@vueuse/core';
 import type { WorkflowDefinition } from '@repo/workflow';
 import { useUpdateWorkflow } from '~/features/workflow/composables/useWorkflowApi';
 
-const AUTOSAVE_DELAY_MS = 800;
+export const AUTOSAVE_DELAY_MS = 800;
 
 export type WorkflowSaveState = 'saved' | 'saving' | 'failed' | 'blocked';
 

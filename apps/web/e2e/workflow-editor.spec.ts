@@ -25,7 +25,7 @@ test('shows the name and Draft in the top bar', async ({ page, request }) => {
   await page.goto(`/workflow/${workflowId}`);
 
   await expect(page.getByRole('banner')).toContainText(name);
-  await expect(page.getByRole('banner')).toContainText('Draft');
+  await expect(page.getByText('Draft', { exact: true })).toBeVisible();
 });
 
 test('adds a step from the plus and removes it again', async ({
@@ -159,7 +159,8 @@ async function saveSettings(
   if (fields.description !== undefined) {
     await panel.getByLabel('Description').fill(fields.description);
   }
-  await panel.getByRole('button', { name: 'Save' }).click();
+  await expect(panel.getByText('Saved', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 }
 
@@ -182,21 +183,67 @@ test('saves a rename while a step still needs attention', async ({
   await expect(page.getByRole('banner')).toContainText(newName);
 });
 
-test('discards the settings when the panel is closed without saving', async ({
+test('saves a pending settings edit when the panel is closed', async ({
   page,
   request,
 }) => {
-  const name = uniqueName('Kept workflow');
-  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Flushed workflow'),
+  );
+  const newName = uniqueName('Flushed rename');
   await page.goto(`/workflow/${workflowId}`);
   await page.getByRole('button', { name: 'Workflow settings' }).click();
   const panel = page.getByRole('dialog');
-  await panel.getByLabel('Name').fill('Never saved');
+  await panel.getByLabel('Name').fill(newName);
 
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await page.reload();
 
+  await expect(page.getByRole('banner')).toContainText(newName);
+});
+
+test('autosaves the settings after typing stops', async ({ page, request }) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Autosave workflow'),
+  );
+  const newName = uniqueName('Autosaved rename');
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Name').fill(newName);
+
+  await expect(panel.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(page.locator('header')).toContainText(newName);
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText(newName);
+});
+
+test('shows an error for an empty name and restores the saved name on close', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Named workflow');
+  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Name').fill('');
+
+  await expect(panel.getByText('Name is required.')).toBeVisible();
+  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(2);
+  await expect(page.locator('header')).toContainText(name);
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.getByText('Not saved', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue(name);
+  await expect(page.getByText('Name is required.')).toHaveCount(0);
+
+  await page.reload();
   await expect(page.getByRole('banner')).toContainText(name);
 });
 
@@ -333,6 +380,7 @@ test('counts the steps and conditions in the canvas chip', async ({
 
   await page.getByRole('button', { name: 'Add step at the end' }).click();
   await page.getByRole('option', { name: /Check a condition/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 
   await expect(
     page.getByText('2 steps · 1 condition', { exact: true }),
@@ -496,7 +544,7 @@ test('deletes the workflow from its settings and returns to the list', async ({
   await page.getByRole('button', { name: 'Workflow settings' }).click();
   const panel = page.getByRole('dialog');
   await expect(panel).toContainText('Shown under the name in the list.');
-  await expect(panel).toContainText(/Created .*, last changed /);
+  await expect(panel).toContainText(/Created .* · changed /);
 
   await panel.getByRole('button', { name: 'Delete workflow' }).click();
   const confirm = page.getByRole('alertdialog');
@@ -521,4 +569,29 @@ test('opens the runs panel from the runs query and drops it', async ({
 
   await expect(page.getByRole('dialog')).toContainText('Runs');
   await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+});
+
+test('Enter right after Escape leaves the closed panel alone', async ({
+  page,
+  request,
+}) => {
+  const workflowId = await seedTriggerAndAgentWorkflow(
+    request,
+    uniqueName('Escape then Enter workflow'),
+  );
+  const newName = uniqueName('Escape then Enter rename');
+  await page.goto(`/workflow/${workflowId}`);
+  await page.getByRole('button', { name: 'Workflow settings' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('Name').fill(newName);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Workflow settings' }),
+  ).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText(newName);
 });

@@ -28,7 +28,7 @@ The list has one row per workflow. The columns are:
 | **Next run** | The next scheduled start. It shows **Paused** when the schedule is paused, and a dash otherwise. |
 | **Agents**   | The agents of the published version. Up to three are shown, then the number of the others.       |
 
-Click a row to open the detail panel on the right. It shows the status, the trigger, the next run, the steps and the recent runs. The row stays highlighted while its panel is open. Click another row to switch the panel. Click **Open editor** in the panel, or choose **Edit** in the row menu, to open the editor. The row menu also holds **Delete**.
+Click a row to open the detail panel on the right. It shows the status, the trigger, the next run, the steps and the recent runs. The steps list the main path without numbers. A condition shows its rule and two lines below it, **Yes** and **No**, each with the names of its steps. A long branch shows its first step and **+N steps**, a condition inside a branch shows **+1 condition**, and a branch without steps shows **Ends here**. A step that failed in the last run is named on its line. Long workflows stop after about eight rows with a link to the editor. A failed run in the recent runs names the step that failed, for the latest run. The row stays highlighted while its panel is open. Click another row to switch the panel. Click **Open editor** in the panel, or choose **Edit** in the row menu, to open the editor. The row menu also holds **Delete**.
 
 A workflow with a schedule also shows when it runs (see [Triggers and schedules](/workflows/triggers)).
 
@@ -65,7 +65,7 @@ Click a step to open its panel on the right. The canvas stays usable, and clicki
 
 An agent step has two fields: **Agent** and **Instruction**. Team steps keep a **Prompt** field.
 
-Only one panel is open at a time. **Runs** and the gear in the top bar open in the same place and replace the step panel. The gear opens **Workflow settings**: the name, the description and, below them, when the workflow was created and last changed. The settings are not saved as the user types. **Save** stores them. Closing the panel with **Esc**, the close button or a click outside discards the changes.
+Only one panel is open at a time. **Runs** and the gear in the top bar open in the same place and replace the step panel. The gear opens **Workflow settings**: the name, the description and, below them, when the workflow was created and last changed. The settings save on their own, a moment after typing stops and when the panel closes. The footer shows **Saving…**, **Saved** or **Not saved**. A workflow needs a name: with an empty name the field shows an error and nothing is saved until you enter one.
 
 ## Delete a workflow
 
@@ -107,7 +107,7 @@ A workflow created earlier can check other text. The panel then shows that text 
 
 ## Save, publish and run
 
-Edits are saved on their own, a moment after the last change, and when the browser window loses focus. There is no **Save** button. The top bar shows the status of the workflow: **Active** when a version is published, **Draft** when not. Next to it, one note shows the state of the draft:
+Edits are saved on their own, a moment after the last change, and when the browser window loses focus. There is no **Save** button. The pill at the top left of the canvas shows the status of the workflow: **Active** when a version is published, **Draft** when not. Next to the step count, one note shows the state of the draft:
 
 - **Saving…** while the draft is being saved.
 - **Not saved** with **Retry** when saving failed.
@@ -115,7 +115,7 @@ Edits are saved on their own, a moment after the last change, and when the brows
 - **Unpublished changes** when the saved draft differs from the published version.
 - **Saved** when the draft is saved and equals the published version.
 
-The note is hidden while a panel is open. Leaving the editor with changes that are not saved asks for confirmation first.
+On a narrow window the note shrinks to its icon. Leaving the editor with changes that are not saved asks for confirmation first.
 
 Runs always use the published version. Click **Publish** to make the draft the live version. Publishing saves the draft first.
 
@@ -127,7 +127,7 @@ When the draft has unpublished changes, the dialog warns that a run uses the las
 
 ## Why can't I publish?
 
-**Publish** and **Publish and run** check the workflow first. A step with a problem is marked on the canvas, and its panel opens with the reason next to the field. A message names the number of steps that need attention. While a step has a problem, the steps are not saved. **Save** in the workflow settings still works.
+**Publish** and **Publish and run** check the workflow first. A step with a problem is marked on the canvas, and its panel opens with the reason next to the field. A message names the number of steps that need attention. While a step has a problem, the steps are not saved. The workflow settings still save.
 
 Common causes:
 

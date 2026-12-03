@@ -10,7 +10,7 @@ interface Props {
 }
 
 // Props
-defineProps<Props>();
+const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{ (e: 'confirm'): void }>();
@@ -20,6 +20,13 @@ const open = defineModel<boolean>('open', { required: true });
 
 // Composables
 const { t } = useI18n();
+
+// Computed
+const quotedNames = computed(() =>
+  props.branchStepNames
+    .map((name) => t('workflow.remove.quotedName', { name }))
+    .join(', '),
+);
 </script>
 
 <template>
@@ -27,19 +34,16 @@ const { t } = useI18n();
     <AlertDialogContent>
       <AlertDialogHeader>
         <AlertDialogTitle>
+          {{ t('workflow.remove.title', { name: conditionName }) }}
+        </AlertDialogTitle>
+        <AlertDialogDescription>
           {{
             t(
-              'workflow.remove.title',
-              {
-                name: conditionName,
-                names: branchStepNames.join(', '),
-              },
+              'workflow.remove.description',
+              { names: quotedNames },
               branchStepNames.length,
             )
           }}
-        </AlertDialogTitle>
-        <AlertDialogDescription class="sr-only">
-          {{ t('workflow.remove.description') }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

@@ -59,6 +59,56 @@ async function seedWorkflow(request: APIRequestContext, name: string) {
   expect(response.ok()).toBe(true);
 }
 
+async function seedBranchingWorkflow(request: APIRequestContext, name: string) {
+  const response = await request.post(
+    `${API_URL}/workspace/${readWorkspaceId()}/workflow`,
+    {
+      data: {
+        name,
+        definition: {
+          nodes: [
+            {
+              id: 'trigger-1',
+              type: 'trigger',
+              position: { x: 0, y: 0 },
+              data: { label: 'Start', config: { kind: 'manual' } },
+            },
+            {
+              id: 'condition-1',
+              type: 'condition',
+              position: { x: 0, y: 100 },
+              data: {
+                label: 'Check terms',
+                config: {
+                  left: '{{input}}',
+                  operator: 'contains',
+                  right: 'Invoice',
+                },
+              },
+            },
+            {
+              id: 'transform-1',
+              type: 'transform',
+              position: { x: 0, y: 200 },
+              data: { label: 'Tidy up', config: { template: '{{input}}' } },
+            },
+          ],
+          edges: [
+            { id: 'edge-1', source: 'trigger-1', target: 'condition-1' },
+            {
+              id: 'edge-2',
+              source: 'condition-1',
+              target: 'transform-1',
+              sourceHandle: 'true',
+            },
+          ],
+        },
+      },
+    },
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
 async function openRowMenu(page: Page, rowText: string) {
   const row = page.getByRole('row').filter({ hasText: rowText });
   await row.getByRole('button', { name: 'Actions' }).click();
@@ -202,4 +252,26 @@ test('opens the new workflow dialog from the old create URL', async ({
     page.getByRole('dialog', { name: 'New workflow' }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/workflow$/);
+});
+
+test('summarises a decision with a Yes and a No line and no step numbers', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Branching workflow');
+  await seedBranchingWorkflow(request, name);
+  await page.goto('/workflow');
+
+  await page.getByRole('row').filter({ hasText: name }).click();
+  const panel = page.getByRole('dialog');
+
+  await expect(panel.getByText('Check terms')).toBeVisible();
+  await expect(panel.getByText('Condition · contains “Invoice”')).toBeVisible();
+  const branches = panel.getByTestId('quick-view-branch');
+  await expect(branches).toHaveCount(2);
+  await expect(branches.nth(0)).toContainText('Yes');
+  await expect(branches.nth(0)).toContainText('Tidy up');
+  await expect(branches.nth(1)).toContainText('No');
+  await expect(branches.nth(1)).toContainText('Ends here');
+  await expect(panel.getByTestId('quick-view-row')).toHaveCount(1);
 });

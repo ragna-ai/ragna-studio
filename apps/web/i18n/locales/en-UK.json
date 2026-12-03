@@ -947,6 +947,7 @@
       "pickAgent": "Pick an agent",
       "transformSummary": "Combine results",
       "teamSummary": "Agent team · {count} agent | Agent team · {count} agents",
+      "operatorWithValue": "{operator} “{value}”",
       "operator": {
         "equals": "equals",
         "notEquals": "does not equal",
@@ -965,6 +966,12 @@
       "allRuns": "All runs",
       "changed": "Changed",
       "failedLastRun": "Failed last run",
+      "branchFailed": "Failed last run: {step}",
+      "endsHere": "Ends here",
+      "moreRows": "{count} more step · Open editor | {count} more steps · Open editor",
+      "moreSteps": "+{count} step | +{count} steps",
+      "nestedConditions": "+{count} condition | +{count} conditions",
+      "runFailure": "{step}: {title}",
       "more": "More",
       "nextRun": "Next run",
       "nextRunPaused": "Paused",
@@ -1037,8 +1044,9 @@
       }
     },
     "remove": {
-      "title": "Remove “{name}” and the step on its No branch ({names})? | Remove “{name}” and the {count} steps on its No branch ({names})?",
-      "description": "The steps on the No branch are removed with the condition.",
+      "title": "Remove “{name}” and its No branch?",
+      "description": "This also removes the step on the No branch: {names}. | This also removes the {count} steps on the No branch: {names}.",
+      "quotedName": "“{name}”",
       "confirm": "Remove"
     },
     "canvas": {
@@ -1125,7 +1133,7 @@
     },
     "settings": {
       "descriptionHint": "Shown under the name in the list.",
-      "dates": "Created {created}, last changed {changed}.",
+      "dates": "Created {created} · changed {changed}",
       "delete": "Delete workflow"
     },
     "delete": {
