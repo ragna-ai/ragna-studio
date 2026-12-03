@@ -24,9 +24,7 @@ import WorkflowTopBar from '~/features/workflow/components/WorkflowTopBar.vue';
 import WorkflowRemoveStepDialog from '~/features/workflow/components/panel/WorkflowRemoveStepDialog.vue';
 import WorkflowSidePanel from '~/features/workflow/components/panel/WorkflowSidePanel.vue';
 import WorkflowRunsPanel from '~/features/workflow/components/panel/WorkflowRunsPanel.vue';
-import WorkflowSettingsPanel, {
-  type WorkflowSettingsValue,
-} from '~/features/workflow/components/panel/WorkflowSettingsPanel.vue';
+import WorkflowSettingsPanel from '~/features/workflow/components/panel/WorkflowSettingsPanel.vue';
 import WorkflowStepPanel from '~/features/workflow/components/panel/WorkflowStepPanel.vue';
 import WorkflowRunDialog from '~/features/workflow/components/WorkflowRunDialog.vue';
 import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
@@ -34,9 +32,9 @@ import {
   useDeleteWorkflow,
   useGetWorkflowRuns,
   usePublishWorkflow,
-  useUpdateWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
 import { useWorkflowAutosave } from '~/features/workflow/composables/useWorkflowAutosave';
+import { useWorkflowSettingsAutosave } from '~/features/workflow/composables/useWorkflowSettingsAutosave';
 import { createWorkflowNode } from '~/features/workflow/lib/default-node';
 import { createTriggerConfig } from '~/features/workflow/lib/trigger-defaults';
 import { toWorkflowDefinition } from '~/features/workflow/lib/serialize-definition';
@@ -79,8 +77,6 @@ const nodes = ref<WorkflowNode[]>(
 const edges = ref<WorkflowEdge[]>(
   structuredClone(toRaw(props.workflow.definition.edges)),
 );
-const name = ref(props.workflow.name);
-const description = ref(props.workflow.description ?? '');
 const selectedNodeId = ref<string | null>(null);
 const isRunDialogOpen = ref(false);
 // The last shown modal panel stays while the Sheet slides out.
@@ -100,8 +96,6 @@ watch(selectedNodeId, (nodeId) => {
 });
 
 // Composables
-const { mutateAsync: saveSettings, isPending: isSavingSettings } =
-  useUpdateWorkflow();
 const { mutateAsync: publishWorkflow, isPending: isPublishing } =
   usePublishWorkflow();
 const { mutateAsync: deleteWorkflow } = useDeleteWorkflow();
@@ -111,11 +105,6 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { confirm } = useConfirmDialog();
-
-const crumbs = computed<PageCrumb[]>(() => [
-  { label: t('workflow.list.title'), to: '/workflow' },
-  { label: name.value },
-]);
 
 // Computed
 const selectedNode = computed(
@@ -162,6 +151,36 @@ const {
   () => validation.value.canSave,
 );
 
+const {
+  savedName: name,
+  nameDraft,
+  descriptionDraft,
+  state: settingsSaveState,
+  hasUnsavedChanges: hasUnsavedSettings,
+  restoreEmptyName,
+  saveNow: saveSettingsNow,
+} = useWorkflowSettingsAutosave(
+  () => props.workflow.id,
+  { name: props.workflow.name, description: props.workflow.description ?? '' },
+  () => !isDeleted.value,
+);
+
+const crumbs = computed<PageCrumb[]>(() => [
+  { label: t('workflow.list.title'), to: '/workflow' },
+  { label: name.value },
+]);
+const isSettingsPanelShown = computed(
+  () => isModalPanelOpen.value && modalPanel.value === 'settings',
+);
+// The pill has room for one save state: a settings problem wins over the canvas.
+const pillSaveState = computed(() =>
+  settingsSaveState.value === 'saved'
+    ? saveState.value
+    : settingsSaveState.value,
+);
+const isSettingsNameMissing = computed(
+  () => settingsSaveState.value === 'blocked',
+);
 const statusTone = computed(() => {
   if (props.workflow.schedulePaused) {
     return 'warn';
@@ -284,22 +303,6 @@ function openRuns() {
   isModalPanelOpen.value = true;
 }
 
-async function saveWorkflowSettings(value: WorkflowSettingsValue) {
-  try {
-    await saveSettings({
-      workflowId: props.workflow.id,
-      name: value.name,
-      description: value.description,
-    });
-  } catch {
-    // The mutation already surfaced a toast; the panel stays open.
-    return;
-  }
-  name.value = value.name;
-  description.value = value.description;
-  isModalPanelOpen.value = false;
-}
-
 async function deleteThisWorkflow() {
   try {
     await deleteWorkflow(props.workflow.id);
@@ -332,6 +335,10 @@ function showWhyBlocked() {
 
 /** A problem without a step to open (the workflow as a whole) is explained in a toast. */
 function showWhyNotSaved() {
+  if (isSettingsNameMissing.value) {
+    openSettings();
+    return;
+  }
   if (!selectFirstInvalidStep()) {
     showBlockingMessage();
   }
@@ -366,6 +373,14 @@ async function confirmLeaving(): Promise<boolean> {
   });
 }
 
+// Closing the settings panel, or switching away from it, saves a pending edit and drops an empty name.
+watch(isSettingsPanelShown, (isShown) => {
+  if (!isShown) {
+    restoreEmptyName();
+    saveSettingsNow();
+  }
+});
+
 // Hooks
 // `?runs=1` opens the runs panel (the detail panel's "All runs" link), then the flag is dropped.
 onMounted(() => {
@@ -380,12 +395,15 @@ onBeforeRouteLeave(async () => {
   if (isDeleted.value) {
     return true;
   }
-  const isSaved = await saveNow();
-  return isSaved || (await confirmLeaving());
+  const [isCanvasSaved, areSettingsSaved] = await Promise.all([
+    saveNow(),
+    saveSettingsNow(),
+  ]);
+  return (isCanvasSaved && areSettingsSaved) || (await confirmLeaving());
 });
 
 useEventListener(window, 'beforeunload', (event) => {
-  if (hasUnsavedChanges.value) {
+  if (hasUnsavedChanges.value || hasUnsavedSettings.value) {
     event.preventDefault();
   }
 });
@@ -395,17 +413,6 @@ useEventListener(window, 'beforeunload', (event) => {
   <PagePanel fill>
     <template #header>
       <WorkflowTopBar :crumbs="crumbs">
-        <template #centre>
-          <Status :tone="statusTone" :label="statusLabel" />
-          <WorkflowSaveStatus
-            v-if="!isChoosingTrigger"
-            :state="saveState"
-            :has-unpublished-changes="hasUnpublishedChanges"
-            :steps-needing-attention="validation.nodeIssues.size"
-            @retry="saveNow"
-            @show-invalid-step="showWhyNotSaved"
-          />
-        </template>
         <template #right>
           <TooltipProvider>
             <Tooltip>
@@ -481,7 +488,25 @@ useEventListener(window, 'beforeunload', (event) => {
         @select-node="selectedNodeId = $event"
         @add-step="addStep"
       >
-        <WorkflowCanvasSummary :nodes="nodes" />
+        <WorkflowCanvasSummary
+          :nodes="nodes"
+          :status-tone="statusTone"
+          :status-label="statusLabel"
+          :panel-open="isPanelOpen"
+        >
+          <WorkflowSaveStatus
+            :state="pillSaveState"
+            :has-unpublished-changes="hasUnpublishedChanges"
+            :steps-needing-attention="validation.nodeIssues.size"
+            :blocked-detail="
+              isSettingsNameMissing ? t('common.nameRequired') : undefined
+            "
+            @retry="
+              settingsSaveState === 'failed' ? saveSettingsNow() : saveNow()
+            "
+            @show-invalid-step="showWhyNotSaved"
+          />
+        </WorkflowCanvasSummary>
       </WorkflowCanvas>
     </div>
 
@@ -505,13 +530,14 @@ useEventListener(window, 'beforeunload', (event) => {
     <WorkflowSidePanel v-model:open="isModalPanelOpen" modal>
       <WorkflowSettingsPanel
         v-if="modalPanel === 'settings'"
-        :name="name"
-        :description="description"
-        :is-saving="isSavingSettings"
+        v-model:name="nameDraft"
+        v-model:description="descriptionDraft"
+        :saved-name="name"
+        :save-state="settingsSaveState"
         :run-count="runsData?.runs.length"
         :created-at="workflow.createdAt"
         :updated-at="workflow.updatedAt"
-        @save="saveWorkflowSettings"
+        @retry="saveSettingsNow"
         @delete="deleteThisWorkflow"
       />
       <WorkflowRunsPanel v-else :workflow-id="workflow.id" :name="name" />

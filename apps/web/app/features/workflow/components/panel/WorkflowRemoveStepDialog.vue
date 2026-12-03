@@ -10,7 +10,7 @@ interface Props {
 }
 
 // Props
-defineProps<Props>();
+const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{ (e: 'confirm'): void }>();
@@ -20,6 +20,13 @@ const open = defineModel<boolean>('open', { required: true });
 
 // Composables
 const { t } = useI18n();
+
+// Computed
+const quotedNames = computed(() =>
+  props.branchStepNames
+    .map((name) => t('workflow.remove.quotedName', { name }))
+    .join(', '),
+);
 </script>
 
 <template>
@@ -33,7 +40,7 @@ const { t } = useI18n();
           {{
             t(
               'workflow.remove.description',
-              { names: branchStepNames.join(', ') },
+              { names: quotedNames },
               branchStepNames.length,
             )
           }}

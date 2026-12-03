@@ -1038,7 +1038,8 @@
     },
     "remove": {
       "title": "Remove “{name}” and its No branch?",
-      "description": "This step on the No branch is removed too: {names}. | These {count} steps on the No branch are removed too: {names}.",
+      "description": "This also removes the step on the No branch: {names}. | This also removes the {count} steps on the No branch: {names}.",
+      "quotedName": "“{name}”",
       "confirm": "Remove"
     },
     "canvas": {

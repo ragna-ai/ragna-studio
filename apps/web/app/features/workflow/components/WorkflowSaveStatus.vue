@@ -8,10 +8,17 @@ interface Props {
   hasUnpublishedChanges: boolean;
   /** Steps with a problem; the steps are not saved while there are any. */
   stepsNeedingAttention: number;
+  /** Explains a `blocked` state that isn't about steps, e.g. an empty name. */
+  blockedDetail?: string;
+  /** Keep the text next to the icon at every width. The top bar drops it when space is short. */
+  alwaysShowText?: boolean;
 }
 
 // Props
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  blockedDetail: undefined,
+  alwaysShowText: false,
+});
 
 // Emits
 const emit = defineEmits<{
@@ -23,14 +30,16 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 // Computed
-const detail = computed(() =>
-  props.stepsNeedingAttention > 0
-    ? t(
-        'workflow.editor.stepsNeedAttention',
-        { count: props.stepsNeedingAttention },
-        props.stepsNeedingAttention,
-      )
-    : t('workflow.editor.workflowNeedsAttention'),
+const detail = computed(
+  () =>
+    props.blockedDetail ??
+    (props.stepsNeedingAttention > 0
+      ? t(
+          'workflow.editor.stepsNeedAttention',
+          { count: props.stepsNeedingAttention },
+          props.stepsNeedingAttention,
+        )
+      : t('workflow.editor.workflowNeedsAttention')),
 );
 // The bar shows the short text; the tooltip and the accessible name carry the rest.
 const label = computed(() => {
@@ -72,8 +81,14 @@ const toneClass = computed(() => {
   }
   return 'text-muted-foreground';
 });
-// Under lg the bar keeps the icon; the tooltip carries the text.
-const textClass = 'truncate max-lg:sr-only';
+// One threshold for every label, sized for the longest (German) one: the text shows in full or
+// drops to the icon, never an ellipsis. The tooltip keeps the text. The pill is the container
+// (see WorkflowCanvasSummary).
+const textClass = computed(() =>
+  props.alwaysShowText
+    ? 'truncate'
+    : 'whitespace-nowrap max-lg:sr-only @max-[17.5rem]/pill:sr-only',
+);
 </script>
 
 <template>
@@ -104,7 +119,9 @@ const textClass = 'truncate max-lg:sr-only';
             <span :class="textClass">{{ label }}</span>
           </span>
         </TooltipTrigger>
-        <TooltipContent>{{ tooltipText }}</TooltipContent>
+        <TooltipContent side="bottom" :side-offset="4">{{
+          tooltipText
+        }}</TooltipContent>
       </Tooltip>
       <Button
         v-if="state === 'failed'"

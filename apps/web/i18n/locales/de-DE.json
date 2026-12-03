@@ -1041,7 +1041,8 @@
     },
     "remove": {
       "title": "„{name}“ und den Nein-Zweig entfernen?",
-      "description": "Dieser Schritt im Nein-Zweig wird mit entfernt: {names}. | Diese {count} Schritte im Nein-Zweig werden mit entfernt: {names}.",
+      "description": "Damit wird auch der Schritt im Nein-Zweig entfernt: {names}. | Damit werden auch die {count} Schritte im Nein-Zweig entfernt: {names}.",
+      "quotedName": "„{name}“",
       "confirm": "Entfernen"
     },
     "canvas": {

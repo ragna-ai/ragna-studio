@@ -9,6 +9,20 @@ function isInSection(path: string): boolean {
   return route.path === path || route.path.startsWith(`${path}/`);
 }
 
+const isTooltipOpen = ref(false);
+const isLastCrumbTruncated = ref(false);
+
+// The full name only helps when the text is cut off.
+function checkTruncation(event: Event) {
+  const element = event.currentTarget;
+  isLastCrumbTruncated.value =
+    element instanceof HTMLElement && element.scrollWidth > element.clientWidth;
+}
+
+function updateTooltipOpen(isOpen: boolean) {
+  isTooltipOpen.value = isOpen && isLastCrumbTruncated.value;
+}
+
 const shownCrumbs = computed<PageCrumb[]>(() => {
   const pageCrumbs = (props.crumbs ?? []).filter((crumb) => crumb.label !== '');
   if (pageCrumbs.length > 0) return pageCrumbs;
@@ -22,12 +36,20 @@ const shownCrumbs = computed<PageCrumb[]>(() => {
     <BreadcrumbList class="flex-nowrap gap-1 text-body sm:gap-1">
       <template v-for="(crumb, index) in shownCrumbs" :key="index">
         <BreadcrumbItem class="min-w-0 not-last:shrink-0">
-          <BreadcrumbPage
-            v-if="index === shownCrumbs.length - 1"
-            class="truncate font-medium text-foreground"
-          >
-            {{ crumb.label }}
-          </BreadcrumbPage>
+          <TooltipProvider v-if="index === shownCrumbs.length - 1">
+            <Tooltip :open="isTooltipOpen" @update:open="updateTooltipOpen">
+              <TooltipTrigger as-child>
+                <BreadcrumbPage
+                  @pointerenter="checkTruncation"
+                  @focus="checkTruncation"
+                  class="block max-w-80 min-w-0 truncate font-medium text-foreground"
+                >
+                  {{ crumb.label }}
+                </BreadcrumbPage>
+              </TooltipTrigger>
+              <TooltipContent>{{ crumb.label }}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <BreadcrumbLink
             v-else-if="crumb.to"
             as-child
