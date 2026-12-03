@@ -37,7 +37,7 @@ Click a step to see its result in the side panel:
 - **Error**: why it failed, in words. Unknown errors show their raw message.
 - **Input**: what the step received.
 - **Output**: what it produced. Use **Copy output** to copy it.
-- **What the agent did**: the tool calls of an agent step (see below).
+- **Tools the agent used**: the tool calls of an agent step (see below).
 - **This step didn't run.** appears for a step that never ran.
 
 Use **Previous step** and **Next step**, or the arrow keys, to move between steps.
@@ -48,7 +48,7 @@ While a run is pending or running, **Cancel run** stops it. The step that is alr
 
 ## Agent trace
 
-Agent and team steps show **What the agent did** in the side panel. It lists every tool call in order, collapsed. Open a call to see its **Input**, **Output** and any **Error**. Text the agent wrote between the calls is shown in the same order.
+Agent and team steps show **Tools the agent used** in the side panel. It lists every tool call in order, collapsed. Open a call to see its **Input**, **Output** and any **Error**. A step without tool calls shows no such section.
 
 For a team step, the list also shows each delegation to a member. **Member tool calls** lists what the member did.
 

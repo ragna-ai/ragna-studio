@@ -27,7 +27,7 @@ export interface CanvasViewport {
 
 /** Space between the content and the canvas edges, in px: the chip row sits above the content. */
 const FIT_SIDE_PADDING = 24;
-const FIT_TOP_PADDING = 64;
+const FIT_TOP_PADDING = 104;
 const FIT_BOTTOM_PADDING = 24;
 const FIT_MAX_ZOOM = 1;
 const REVEAL_MARGIN = 24;

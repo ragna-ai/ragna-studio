@@ -62,6 +62,7 @@ export async function seedAgent(request: APIRequestContext): Promise<string> {
 export async function seedTriggerAndAgentWorkflow(
   request: APIRequestContext,
   name: string,
+  trigger: Record<string, unknown> = { kind: 'manual' },
 ): Promise<string> {
   const agentId = await seedAgent(request);
   const response = await request.post(
@@ -75,7 +76,7 @@ export async function seedTriggerAndAgentWorkflow(
               id: 'trigger-1',
               type: 'trigger',
               position: { x: 0, y: 0 },
-              data: { label: 'Start', config: { kind: 'manual' } },
+              data: { label: 'Start', config: trigger },
             },
             {
               id: 'agent-1',

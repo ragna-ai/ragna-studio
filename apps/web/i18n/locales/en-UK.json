@@ -780,7 +780,6 @@
       "title": "Workflows",
       "subtitle": "Automate multi-step tasks with agents, tools, and conditions.",
       "newWorkflow": "New workflow",
-      "scheduled": "Scheduled: {cron} ({timezone})",
       "empty": "No workflows yet.",
       "loadError": {
         "title": "Workflows couldn't be loaded",
@@ -788,14 +787,17 @@
       },
       "emptyDescription": "Create a workflow to automate multi-step tasks.",
       "status": {
-        "published": "Published",
         "draft": "Draft"
       },
-      "deleteConfirm": {
-        "title": "Delete workflow",
-        "message": "Are you sure you want to delete this workflow?"
+      "count": "No workflows | {count} workflow | {count} workflows",
+      "columns": {
+        "workflow": "Workflow",
+        "schedule": "Schedule",
+        "nextRun": "Next run",
+        "agents": "Agents"
       },
-      "count": "No workflows | {count} workflow | {count} workflows"
+      "notScheduled": "Not scheduled",
+      "paused": "Paused"
     },
     "create": {
       "title": "New workflow",
@@ -959,6 +961,22 @@
       "none": "No agent yet",
       "deleted": "Deleted agent"
     },
+    "detail": {
+      "allRuns": "All runs",
+      "changed": "Changed",
+      "failedLastRun": "Failed last run",
+      "more": "More",
+      "nextRun": "Next run",
+      "nextRunPaused": "Paused",
+      "openEditor": "Open editor",
+      "recentRuns": "Recent runs",
+      "runNow": "Run now",
+      "status": "Status",
+      "statusActive": "Active",
+      "statusDraft": "Draft",
+      "steps": "Steps",
+      "trigger": "Trigger"
+    },
     "agentTools": {
       "edit": "Edit tools",
       "label": "Tools",
@@ -1086,7 +1104,7 @@
     "runStep": {
       "startedAt": "Started {time}",
       "copyOutput": "Copy output",
-      "agentDid": "What the agent did",
+      "toolsUsed": "Tools the agent used",
       "didNotRun": "This step didn't run.",
       "previous": "Previous step",
       "next": "Next step",
@@ -1095,7 +1113,7 @@
       "error": {
         "failedTitle": "This step failed",
         "timeoutTitle": "The agent didn't finish in time",
-        "timeoutDescription": "It stopped at the step's time limit. Earlier steps are saved."
+        "timeoutDescription": "The time limit for this step was reached. The results of the earlier steps are kept."
       }
     },
     "trace": {
@@ -1104,6 +1122,17 @@
     },
     "toolCallList": {
       "memberToolCalls": "Member tool calls"
+    },
+    "settings": {
+      "descriptionHint": "Shown under the name in the list.",
+      "dates": "Created {created}, last changed {changed}.",
+      "delete": "Delete workflow"
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "description": "The workflow is deleted. This can't be undone. | The workflow and its run are deleted. This can't be undone. | The workflow and its {count} runs are deleted. This can't be undone.",
+      "descriptionUnknown": "The workflow and its runs are deleted. This can't be undone.",
+      "confirm": "Delete workflow"
     }
   },
   "imagen": {

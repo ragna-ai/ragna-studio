@@ -16,7 +16,21 @@ A workflow is a chain of steps that RAGNA Studio runs automatically. Each step i
 4. Click **Create**. The editor opens and asks **How should this workflow start?**
 5. Pick what starts the workflow. The trigger panel opens on the right. The trigger can be changed later (see [Triggers and schedules](/workflows/triggers)).
 
-The list shows each workflow as **Draft** or **Published**. A workflow with a schedule also shows when it runs (see [Triggers and schedules](/workflows/triggers)).
+## The workflow list
+
+The list has one row per workflow. The columns are:
+
+| Column       | Shows                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| **Workflow** | The name and, under it, the description.                                                         |
+| **Status**   | **Active** when a version is published, **Draft** when not.                                      |
+| **Schedule** | What starts the published version, in words. A draft shows **Not scheduled**.                    |
+| **Next run** | The next scheduled start. It shows **Paused** when the schedule is paused, and a dash otherwise. |
+| **Agents**   | The agents of the published version. Up to three are shown, then the number of the others.       |
+
+Click a row to open the detail panel on the right. It shows the status, the trigger, the next run, the steps and the recent runs. The row stays highlighted while its panel is open. Click another row to switch the panel. Click **Open editor** in the panel, or choose **Edit** in the row menu, to open the editor. The row menu also holds **Delete**.
+
+A workflow with a schedule also shows when it runs (see [Triggers and schedules](/workflows/triggers)).
 
 ## Add steps
 
@@ -51,7 +65,11 @@ Click a step to open its panel on the right. The canvas stays usable, and clicki
 
 An agent step has two fields: **Agent** and **Instruction**. Team steps keep a **Prompt** field.
 
-Only one panel is open at a time. **Runs** and the gear in the top bar open in the same place and replace the step panel. The gear opens **Workflow settings** (name and description). They are not saved as the user types. **Save** stores them. Closing the panel with **Esc**, the close button or a click outside discards the changes.
+Only one panel is open at a time. **Runs** and the gear in the top bar open in the same place and replace the step panel. The gear opens **Workflow settings**: the name, the description and, below them, when the workflow was created and last changed. The settings are not saved as the user types. **Save** stores them. Closing the panel with **Esc**, the close button or a click outside discards the changes.
+
+## Delete a workflow
+
+Open **Workflow settings** and click **Delete workflow**, or choose **Delete** in the row menu of the list. A confirmation names the workflow. Click **Delete workflow** to confirm. The workflow and all of its runs are deleted. This cannot be undone. After deleting from the editor, the list opens.
 
 ## Remove a step
 

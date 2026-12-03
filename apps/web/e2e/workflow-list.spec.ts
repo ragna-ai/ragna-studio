@@ -7,6 +7,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { STORAGE_STATE_PATH } from '../playwright.config';
+import { seedTriggerAndAgentWorkflow } from './workflow-helpers';
 
 const API_URL = 'http://localhost:3110';
 
@@ -63,7 +64,47 @@ async function openRowMenu(page: Page, rowText: string) {
   await row.getByRole('button', { name: 'Actions' }).click();
 }
 
-test('lists a workflow and opens it from its row', async ({
+async function publish(request: APIRequestContext, workflowId: string) {
+  const response = await request.post(
+    `${API_URL}/workspace/${readWorkspaceId()}/workflow/${workflowId}/publish`,
+  );
+  expect(response.ok(), await response.text()).toBe(true);
+}
+
+test('shows what starts a workflow and when it runs next', async ({
+  page,
+  request,
+}) => {
+  const draftName = uniqueName('Draft workflow');
+  await seedWorkflow(request, draftName);
+  const scheduledName = uniqueName('Scheduled workflow');
+  const scheduledId = await seedTriggerAndAgentWorkflow(
+    request,
+    scheduledName,
+    { kind: 'schedule', cron: '0 9 * * 1', timezone: 'Europe/Berlin' },
+  );
+  await publish(request, scheduledId);
+  await page.goto('/workflow');
+
+  const headers = page.getByRole('columnheader');
+  await expect(headers).toContainText([
+    'Workflow',
+    'Status',
+    'Schedule',
+    'Next run',
+    'Agents',
+  ]);
+  const draft = page.getByRole('row').filter({ hasText: draftName });
+  await expect(draft).toContainText('Draft');
+  await expect(draft).toContainText('Not scheduled');
+  const scheduled = page.getByRole('row').filter({ hasText: scheduledName });
+  await expect(scheduled).toContainText('Active');
+  await expect(scheduled).toContainText('Every Monday at 09:00');
+  await expect(draft).not.toContainText('When you click Run');
+  await expect(scheduled).not.toContainText('Not scheduled');
+});
+
+test('opens the detail panel from a row and the editor from there', async ({
   page,
   request,
 }) => {
@@ -72,24 +113,54 @@ test('lists a workflow and opens it from its row', async ({
   await page.goto('/workflow');
 
   await page.getByRole('row').filter({ hasText: name }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toContainText(name);
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveClass(
+    /bg-surface-subtle/,
+  );
+
+  await panel.getByRole('link', { name: 'Open editor' }).click();
 
   await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+});
+
+test('opens the runs panel from the detail panel', async ({
+  page,
+  request,
+}) => {
+  const name = uniqueName('Runs listed workflow');
+  const workflowId = await seedTriggerAndAgentWorkflow(request, name);
+  await publish(request, workflowId);
+  const run = await request.post(
+    `${API_URL}/workspace/${readWorkspaceId()}/workflow/${workflowId}/run`,
+    { data: { input: 'Hello' } },
+  );
+  expect(run.ok()).toBe(true);
+  await page.goto('/workflow');
+
+  await page.getByRole('row').filter({ hasText: name }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: /All runs/ })
+    .click();
+
+  await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+  await expect(page.getByRole('dialog')).toContainText('Runs');
 });
 
 test('deletes a workflow after confirming', async ({ page, request }) => {
   const name = uniqueName('Doomed workflow');
   await seedWorkflow(request, name);
   await page.goto('/workflow');
-  await expect(page.getByRole('link', { name })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: name })).toBeVisible();
 
   await openRowMenu(page, name);
   await page.getByRole('menuitem', { name: 'Delete' }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete' })
-    .click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText(`Delete “${name}”?`);
+  await dialog.getByRole('button', { name: 'Delete workflow' }).click();
 
-  await expect(page.getByRole('link', { name })).toHaveCount(0);
+  await expect(page.getByRole('row').filter({ hasText: name })).toHaveCount(0);
 });
 
 test('creates a workflow in a dialog and picks its trigger', async ({

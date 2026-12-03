@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SidePanelLayout from '~/components/SidePanelLayout.vue';
+import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteDialog.vue';
 
 // Imports
 
@@ -12,6 +13,10 @@ interface Props {
   name: string;
   description: string;
   isSaving: boolean;
+  /** Counts the runs the delete dialog names; unknown until the runs are loaded. */
+  runCount?: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // Props
@@ -20,6 +25,7 @@ const props = defineProps<Props>();
 // Emits
 const emit = defineEmits<{
   (e: 'save', value: WorkflowSettingsValue): void;
+  (e: 'delete'): void;
 }>();
 
 // Refs
@@ -28,9 +34,11 @@ const descriptionDraft = ref(props.description);
 const nameFieldId = useId();
 const descriptionFieldId = useId();
 const formId = useId();
+const isDeleteOpen = ref(false);
 
 // Composables
 const { t } = useI18n();
+const { formatShortDateTime } = useDateTimeFormat();
 
 // Computed
 const trimmedName = computed(() => nameDraft.value.trim());
@@ -73,13 +81,31 @@ function save() {
         <Textarea
           :id="descriptionFieldId"
           v-model="descriptionDraft"
-          class="min-h-24"
+          class="h-20 resize-none"
           :placeholder="t('common.descriptionPlaceholder')"
         />
+        <p class="text-small text-muted-foreground">
+          {{ t('workflow.settings.descriptionHint') }}
+        </p>
       </div>
+      <p class="text-small text-muted-foreground">
+        {{
+          t('workflow.settings.dates', {
+            created: formatShortDateTime(createdAt),
+            changed: formatShortDateTime(updatedAt),
+          })
+        }}
+      </p>
     </form>
 
     <template #footer>
+      <Button
+        variant="ghost"
+        leading-icon="hugeicons:delete-02"
+        @click="isDeleteOpen = true"
+      >
+        {{ t('workflow.settings.delete') }}
+      </Button>
       <Button
         type="submit"
         :form="formId"
@@ -91,4 +117,10 @@ function save() {
       </Button>
     </template>
   </SidePanelLayout>
+  <WorkflowDeleteDialog
+    v-model:open="isDeleteOpen"
+    :name="name"
+    :run-count="runCount"
+    @confirm="emit('delete')"
+  />
 </template>

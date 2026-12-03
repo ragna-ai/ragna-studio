@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkflowStepStatus } from '@repo/workflow';
+import MessageResponse from '~/components/ai-elements/message/MessageResponse.vue';
 import type { BadgeVariants } from '~/components/ui/badge';
 import Spinner from '~/components/ui/spinner/Spinner.vue';
 import type { WorkflowRunStep } from '~/features/workflow/types';
@@ -28,7 +29,7 @@ const STATUSES_WITH_DOT: readonly WorkflowStepStatus[] = [
 ];
 
 // Composables
-const { formatDateTime } = useDateTimeFormat();
+const { formatShortDateTime } = useDateTimeFormat();
 const { t } = useI18n();
 </script>
 
@@ -53,7 +54,7 @@ const { t } = useI18n();
       <span v-if="step.startedAt" class="text-small text-muted-foreground">
         {{
           t('workflow.panel.lastRun.startedAt', {
-            time: formatDateTime(step.startedAt),
+            time: formatShortDateTime(step.startedAt),
           })
         }}
       </span>
@@ -66,9 +67,9 @@ const { t } = useI18n();
     <div v-if="step.output" class="space-y-2">
       <Label>{{ t('workflow.panel.lastRun.output') }}</Label>
       <div
-        class="max-h-[40vh] overflow-y-auto rounded-md border bg-surface-subtle px-3 py-2.5 text-small whitespace-pre-wrap"
+        class="max-h-[40vh] overflow-y-auto rounded-md border bg-surface-subtle px-3 py-2.5 text-small"
       >
-        {{ step.output }}
+        <MessageResponse :content="step.output" class="text-small" />
       </div>
     </div>
   </template>
