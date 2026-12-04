@@ -35,6 +35,7 @@
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/integrations": "workspace:*",
+    "@repo/knowledge": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/media": "workspace:*",
     "@repo/queue": "workspace:*",

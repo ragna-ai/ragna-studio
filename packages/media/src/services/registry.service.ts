@@ -2,8 +2,8 @@
 //
 // The media type registry:
 // one table keyed by MediaKind carrying everything that used
-// to live in two separate sniffers (sniffChatMediaKind,
-// sniffAgentContextDocumentKind). The registry is data, consumers are
+// to live in two separate sniffers (a chat one and a knowledge file one).
+// The registry is data, consumers are
 // declarations: every caller passes an `accept` list (normally IMAGE_KINDS,
 // DOCUMENT_KINDS, or a combination) instead of hand-rolling its own
 // accepted-type logic.

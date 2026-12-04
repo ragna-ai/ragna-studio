@@ -3,6 +3,7 @@ import { logger } from '@repo/logger';
 import { queueHealthCheck, shutdown, startCronJobs } from '@repo/queue';
 import { registerCronJobs } from './crons';
 import { registerJobProcessors } from './processors';
+import { enqueueKnowledgeIndexSwitchIfNeeded } from './services/knowledge-index-switch.service';
 import { reconcileSchedules } from './workflow/reconcile-schedules';
 
 async function main() {
@@ -18,6 +19,7 @@ async function main() {
 
   // Register job processors
   registerJobProcessors();
+  await enqueueKnowledgeIndexSwitchIfNeeded();
 
   // Reconcile per-workflow schedule job schedulers against the DB. Must run
   // after processors are registered so the schedule worker/queue exist.

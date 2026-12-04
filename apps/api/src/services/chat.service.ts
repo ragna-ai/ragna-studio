@@ -726,7 +726,7 @@ export async function runChatStream(
       attachmentsByMediaId,
     );
     const validModelMessages = await convertToModelMessages(modelFacingMessages);
-    const { instructions, retrievalMode } = await buildAgentInstructions({
+    const { instructions, knowledgeScope } = await buildAgentInstructions({
       agentId: agent.id,
       workspaceId: agent.workspaceId,
       toolIds: agent.toolGrants.map((grant) => grant.id),
@@ -793,7 +793,7 @@ export async function runChatStream(
           userId,
           agentId: agent.id,
           workspaceId: userChat.workspaceId,
-          retrievalMode,
+          knowledgeScope,
         });
 
         const toolApproval = buildCloudDriveToolApproval(tools);

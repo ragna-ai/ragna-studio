@@ -9,6 +9,7 @@ import {
   startTaskRun,
   db,
 } from '@repo/database';
+import { knowledgeFile } from '@repo/database/schema';
 import type { SeededAuthenticatedUser } from '@repo/testing';
 import { seedAuthenticatedUser, seedCreditAccount, seedTokenPricedAiModel } from '@repo/testing';
 
@@ -21,6 +22,13 @@ export interface SeedTaskRunParams {
   /** Who starts the run. Defaults to the seeded user. */
   startedByUserId?: string;
   user?: SeededAuthenticatedUser;
+  /** Ready knowledge files that exist when the agent is approved, so the version records them. */
+  knowledgeFilesAtApproval?: KnowledgeFileSeed[];
+}
+
+export interface KnowledgeFileSeed {
+  name: string;
+  text: string;
 }
 
 export interface SeededTaskRun {
@@ -53,6 +61,9 @@ export async function seedQueuedTaskRun(params: SeedTaskRunParams = {}): Promise
     systemPrompt: 'Work the task.',
     toolGrants: params.toolGrants ?? [],
   });
+  for (const file of params.knowledgeFilesAtApproval ?? []) {
+    await addReadyKnowledgeFile({ workspaceId, agentId: agent.id, ...file });
+  }
   const approval = await approveAgent({
     agentId: agent.id,
     workspaceId,
@@ -129,4 +140,35 @@ export async function loadCommentsOfTask(taskId: string) {
     where: { taskId },
     orderBy: { createdAt: 'asc' },
   });
+}
+
+export interface AddReadyKnowledgeFileInput extends KnowledgeFileSeed {
+  workspaceId: string;
+  agentId: string;
+}
+
+/** A ready file in the agent's knowledge base. Returns its id. */
+export async function addReadyKnowledgeFile({
+  workspaceId,
+  agentId,
+  name,
+  text,
+}: AddReadyKnowledgeFileInput): Promise<string> {
+  const link = await db.query.agentKnowledgeBase.findFirst({ where: { agentId } });
+  if (!link) throw new Error('The agent has no knowledge base');
+  const [row] = await db
+    .insert(knowledgeFile)
+    .values({
+      workspaceId,
+      knowledgeBaseId: link.knowledgeBaseId,
+      name,
+      storageKey: `knowledge/${crypto.randomUUID()}`,
+      mimeType: 'text/markdown',
+      fileSize: text.length,
+      status: 'ready',
+      extractedText: text,
+    })
+    .returning({ id: knowledgeFile.id });
+  if (!row) throw new Error('Failed to seed the knowledge file');
+  return row.id;
 }

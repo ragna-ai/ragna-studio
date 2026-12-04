@@ -76,7 +76,7 @@ Tests are grouped by domain folder, one folder per feature area:
   runs the real LinkedIn publisher against the vendor HTTP fake (assert on
   `vendorRequestsTo(LINKEDIN_ENDPOINTS...)`); a server error on the create
   request proves the failure path marks the post `failed`.
-- `test/agent-context-document/` — upload/rename/retry/delete for an
+- `test/knowledge-file/` — upload/rename/retry/delete for an
   agent's context documents. Every document is created via a real R2
   upload, faked the same way `test/imagegen/`'s reference-upload is.
 - `test/mcp/` — the MCP server (specs/mcp/prd.md): `mcp-endpoint.test.ts`
@@ -244,7 +244,7 @@ into the next test in the file.
 Lives in `@repo/testing` rather than app-local so `apps/worker`'s future
 test suite can register the same fakes: its gen-video processor calls
 `runGenVideo` (`@repo/ai`, hits the provider-level video model mock), and its
-agent-context-document processor calls `extractDocumentText`
+knowledge-file processor calls `extractDocumentText`
 (`@repo/storage`).
 
 ## Production code touched

@@ -377,8 +377,11 @@
       "moveTask": {
         "label": "Move Task"
       },
-      "searchContextDocuments": {
-        "label": "Search Context"
+      "searchKnowledge": {
+        "label": "Search Knowledge"
+      },
+      "readKnowledge": {
+        "label": "Read Knowledge"
       },
       "google-drive": {
         "label": "Google Drive",
@@ -501,6 +504,7 @@
       },
       "status": {
         "pending": "Indexing",
+        "ingesting": "Indexing",
         "ready": "Indexed",
         "failed": "Failed"
       }

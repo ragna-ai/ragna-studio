@@ -1,7 +1,5 @@
 import { defineRelations } from 'drizzle-orm';
 import { account } from './account.schema';
-import { agentContextDocumentChunk } from './agent-context-document-chunk.schema';
-import { agentContextDocument } from './agent-context-document.schema';
 import { agent, agentTemplate, agentVersion } from './agent.schema';
 import { aiModel } from './aimodel.schema';
 import { chat, chatMessage } from './chat.schema';
@@ -22,6 +20,10 @@ import { genImage, genImageReference } from './genimage.schema';
 import { genVideo } from './genvideo.schema';
 import { integrationConnection, integrationOauthState } from './integration.schema';
 import { chatAttachment, media } from './media.schema';
+import { agentKnowledgeBase, knowledgeBase } from './knowledge-base.schema';
+import { knowledgeFile } from './knowledge-file.schema';
+import { jobOutbox } from './job-outbox.schema';
+import { knowledgeChunk, knowledgeIndexVersion } from './knowledge-index.schema';
 import { mcpConnection, mcpSettings, mcpToolCall } from './mcp.schema';
 import { agentMemory } from './memory.schema';
 import { notification } from './notification.schema';
@@ -63,8 +65,12 @@ const schema = {
   agentTemplate,
   agentVersion,
   agentMemory,
-  agentContextDocument,
-  agentContextDocumentChunk,
+  agentKnowledgeBase,
+  knowledgeBase,
+  knowledgeFile,
+  knowledgeChunk,
+  jobOutbox,
+  knowledgeIndexVersion,
   chat,
   chatMessage,
   creditAccount,
@@ -401,8 +407,11 @@ export const relations = defineRelations(schema, (r) => ({
     versions: r.many.agentVersion({ alias: 'agentVersions' }),
     chats: r.many.chat(),
     memory: r.one.agentMemory(),
-    contextDocuments: r.many.agentContextDocument(),
-    contextDocumentChunks: r.many.agentContextDocumentChunk(),
+    knowledgeBaseLink: r.one.agentKnowledgeBase({
+      from: r.agent.id,
+      to: r.agentKnowledgeBase.agentId,
+      optional: true,
+    }),
     documents: r.many.document(),
     // Reverse of email_accounts.defaultAgentId.
     defaultForEmailAccounts: r.many.emailAccount(),
@@ -415,26 +424,54 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
-  agentContextDocument: {
+  agentKnowledgeBase: {
     agent: r.one.agent({
-      from: r.agentContextDocument.agentId,
+      from: r.agentKnowledgeBase.agentId,
       to: r.agent.id,
       optional: false,
     }),
-    chunks: r.many.agentContextDocumentChunk(),
-  },
-  agentContextDocumentChunk: {
-    document: r.one.agentContextDocument({
-      from: r.agentContextDocumentChunk.documentId,
-      to: r.agentContextDocument.id,
-      optional: false,
-    }),
-    agent: r.one.agent({
-      from: r.agentContextDocumentChunk.agentId,
-      to: r.agent.id,
+    knowledgeBase: r.one.knowledgeBase({
+      from: r.agentKnowledgeBase.knowledgeBaseId,
+      to: r.knowledgeBase.id,
       optional: false,
     }),
   },
+  knowledgeBase: {
+    workspace: r.one.workspace({
+      from: r.knowledgeBase.workspaceId,
+      to: r.workspace.id,
+      optional: false,
+    }),
+    agentLink: r.one.agentKnowledgeBase({
+      from: r.knowledgeBase.id,
+      to: r.agentKnowledgeBase.knowledgeBaseId,
+      optional: true,
+    }),
+    files: r.many.knowledgeFile(),
+    chunks: r.many.knowledgeChunk(),
+  },
+  knowledgeFile: {
+    knowledgeBase: r.one.knowledgeBase({
+      from: r.knowledgeFile.knowledgeBaseId,
+      to: r.knowledgeBase.id,
+      optional: false,
+    }),
+    chunks: r.many.knowledgeChunk(),
+  },
+  knowledgeChunk: {
+    knowledgeBase: r.one.knowledgeBase({
+      from: r.knowledgeChunk.knowledgeBaseId,
+      to: r.knowledgeBase.id,
+      optional: false,
+    }),
+    file: r.one.knowledgeFile({
+      from: r.knowledgeChunk.fileId,
+      to: r.knowledgeFile.id,
+      optional: false,
+    }),
+  },
+  jobOutbox: {},
+  knowledgeIndexVersion: {},
   agentTemplate: {
     aiModel: r.one.aiModel({
       from: r.agentTemplate.aiModelId,

@@ -4,6 +4,8 @@ import { addCronJob } from '@repo/queue';
 
 import { cleanupProcessor } from './cleanup.cron';
 import { emailSyncCronProcessor } from './email-sync.cron';
+import { knowledgeReconcileProcessor } from './knowledge-reconcile.cron';
+import { outboxRelayProcessor } from './outbox.cron';
 import { mediaSweepProcessor } from './media-sweep.cron';
 import { mediaTextExtractionSweepProcessor } from './media-text-extraction-sweep.cron';
 import { purgeProcessor } from './purge.cron';
@@ -59,6 +61,18 @@ export function registerCronJobs() {
     name: 'purge',
     processor: purgeProcessor,
     schedule: { pattern: '0 3 * * *' }, // Daily at 3 AM
+  });
+
+  addCronJob({
+    name: 'outbox-relay',
+    processor: outboxRelayProcessor,
+    schedule: { every: 30_000 }, // Every 30 seconds
+  });
+
+  addCronJob({
+    name: 'knowledge-reconcile',
+    processor: knowledgeReconcileProcessor,
+    schedule: { pattern: '0 4 * * *' }, // Daily at 4 AM
   });
 
   logger.info('Cron jobs registered');

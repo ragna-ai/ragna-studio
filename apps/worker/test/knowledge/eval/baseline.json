@@ -1,0 +1,1135 @@
+{
+  "engineId": "legacy",
+  "embeddingModelId": "text-embedding-3-small",
+  "inputsHash": "ad9d2fb72397b2326a76f3a57c8a11cd62f3335affbbd24ebf1e5bc7f249c19f",
+  "limit": 8,
+  "overall": {
+    "questions": 100,
+    "hitAtLimit": 0.85,
+    "recallAtLimit": 0.85,
+    "mrrAtLimit": 0.609857142857143,
+    "averageCharsReturned": 11506
+  },
+  "byKind": {
+    "cross-language": {
+      "questions": 50,
+      "hitAtLimit": 0.82,
+      "recallAtLimit": 0.82,
+      "mrrAtLimit": 0.5357142857142856,
+      "averageCharsReturned": 11430.78
+    },
+    "exact-term": {
+      "questions": 16,
+      "hitAtLimit": 0.9375,
+      "recallAtLimit": 0.9375,
+      "mrrAtLimit": 0.6770833333333333,
+      "averageCharsReturned": 11611.9375
+    },
+    "paraphrase": {
+      "questions": 22,
+      "hitAtLimit": 0.7727272727272727,
+      "recallAtLimit": 0.7727272727272727,
+      "mrrAtLimit": 0.5696969696969698,
+      "averageCharsReturned": 11620.454545454546
+    },
+    "section": {
+      "questions": 12,
+      "hitAtLimit": 1,
+      "recallAtLimit": 1,
+      "mrrAtLimit": 0.9027777777777777,
+      "averageCharsReturned": 11468.333333333334
+    }
+  },
+  "byLanguagePair": {
+    "de→de": {
+      "questions": 25,
+      "hitAtLimit": 0.84,
+      "recallAtLimit": 0.84,
+      "mrrAtLimit": 0.6433333333333333,
+      "averageCharsReturned": 12007.56
+    },
+    "de→en": {
+      "questions": 25,
+      "hitAtLimit": 0.72,
+      "recallAtLimit": 0.72,
+      "mrrAtLimit": 0.5257142857142858,
+      "averageCharsReturned": 11333.2
+    },
+    "en→de": {
+      "questions": 25,
+      "hitAtLimit": 0.92,
+      "recallAtLimit": 0.92,
+      "mrrAtLimit": 0.5457142857142857,
+      "averageCharsReturned": 11528.36
+    },
+    "en→en": {
+      "questions": 25,
+      "hitAtLimit": 0.92,
+      "recallAtLimit": 0.92,
+      "mrrAtLimit": 0.7246666666666667,
+      "averageCharsReturned": 11154.88
+    }
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12174,
+      "topPassages": []
+    },
+    {
+      "id": "q02",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11359,
+      "topPassages": [
+        "sskey stop working. Users then sign in with their provider and add new passkeys.\n\n## Secrets\n\nThe installer generates these on the first run:\n\n- `BETTER_AUTH_SECRET`\n- `DB_PASSWORD`\n- `REDIS_PASSWORD`To set one by hand, use `openssl rand -hex 32`. Use hex: `DB_PASSWORD` becomes part of the database ",
+        " to read tokens written before a key rotation.                                                                                 |\n\nSee [Configuration](/self-hosting/configuration#secrets).\n\n## Database| Variable             | Default     | Meaning                                                      ",
+        "he self-host compose override sets `6379` for the containers.  |\n| `REDIS_PASSWORD`      |                 | `changeme`              | The installer generates a random value.                         |## Secrets\n\n| Variable             | Default | Meaning                                              "
+      ]
+    },
+    {
+      "id": "q03",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.2,
+      "charsReturned": 10627,
+      "topPassages": []
+    },
+    {
+      "id": "q04",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 10634,
+      "topPassages": [
+        "n use, with the access level of tools that have one. Knowledge files and data the agent reads can change without a new approval. The approver is responsible for the agent's actions in unattended runs.Before unlocking, a dialog shows how many workflows use the agent and how many open tasks are assign",
+        "*Unlock**                              | Opens the configuration for edits again.                                                       | The user who locked it, or a user of the same rank or above. |An approved version can only be unlocked by a user who may also revoke the approval. The lock action",
+        "ments\n\n**New document** inside an open folder files the document in that folder. At the top level the document is in no folder. You can still pick another folder in the dialog.\n\n## Sharing with agentsTurn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents"
+      ]
+    },
+    {
+      "id": "q05",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12837,
+      "topPassages": []
+    },
+    {
+      "id": "q06",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 12435,
+      "topPassages": []
+    },
+    {
+      "id": "q07",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10227,
+      "topPassages": []
+    },
+    {
+      "id": "q08",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10668,
+      "topPassages": []
+    },
+    {
+      "id": "q09",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11990,
+      "topPassages": []
+    },
+    {
+      "id": "q10",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 11235,
+      "topPassages": []
+    },
+    {
+      "id": "q11",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 10464,
+      "topPassages": []
+    },
+    {
+      "id": "q12",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12339,
+      "topPassages": []
+    },
+    {
+      "id": "q13",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11788,
+      "topPassages": []
+    },
+    {
+      "id": "q14",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12345,
+      "topPassages": []
+    },
+    {
+      "id": "q15",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11846,
+      "topPassages": [
+        "ugend- und Auszubildendenvertretung, eine Bordvertretung oder ein Seebetriebsrat nicht gewählt, besteht der Kündigungsschutz nach Satz 1 vom Zeitpunkt der Einladung oder Antragstellung an drei Monate.(3b) Die Kündigung eines Arbeitnehmers, der Vorbereitungshandlungen zur Errichtung eines Betriebsrat",
+        "# Nachweisgesetz\n\n## § 1 Anwendungsbereich\n\nDieses Gesetz gilt für alle Arbeitnehmer. Praktikanten, die gemäß § 22 Absatz 1 des Mindestlohngesetzes als Arbeitnehmer gelten, sind Arbeitnehmer im Sinne dieses Gesetzes.\n\n## § 2 Nachweispflicht\n\n(1) Der Arbeitgeber hat die wesentlichen Vertragsbedingung",
+        "beschränkungen zulassen, soweit die Abweichungen aus zwingenden Gründen erforderlich sind und die größtmögliche Sicherheit und der bestmögliche Gesundheitsschutz der Arbeitnehmer gewährleistet werden.(4) Werden Ausnahmen nach Absatz 1 oder 2 zugelassen, darf die Arbeitszeit 48 Stunden wöchentlich im"
+      ]
+    },
+    {
+      "id": "q16",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 12154,
+      "topPassages": []
+    },
+    {
+      "id": "q17",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11774,
+      "topPassages": [
+        "ie auskunftspflichtige Person ist darauf hinzuweisen.\n\n(5) Der Arbeitgeber hat die in Absatz 3 genannten Unterlagen mindestens bis zum Ablauf von zwei Jahren nach der letzten Eintragung aufzubewahren.(6) Die mit der Überwachung beauftragten Personen der Aufsichtsbehörde dürfen die ihnen bei ihrer Üb",
+        "tarbeit\n\n(1) Der Arbeitgeber darf eine schwangere oder stillende Frau nicht zwischen 20 Uhr und 6 Uhr beschäftigen. Er darf sie bis 22 Uhr beschäftigen, wenn die Voraussetzungen des § 28 erfüllt sind.(2) Die Ausbildungsstelle darf eine schwangere oder stillende Frau im Sinne von § 1 Absatz 2 Satz 2 ",
+        "hmen haben wie die übrigen Arbeitnehmer.\n\n## § 7 Abweichende Regelungen\n\n(1) In einem Tarifvertrag oder auf Grund eines Tarifvertrags in einer Betriebs- oder Dienstvereinbarung kann zugelassen werden,- 1. abweichend von § 3\n  - a) die Arbeitszeit über zehn Stunden werktäglich zu verlängern, wenn in "
+      ]
+    },
+    {
+      "id": "q18",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12247,
+      "topPassages": []
+    },
+    {
+      "id": "q19",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12055,
+      "topPassages": []
+    },
+    {
+      "id": "q20",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12423,
+      "topPassages": []
+    },
+    {
+      "id": "q21",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12060,
+      "topPassages": []
+    },
+    {
+      "id": "q22",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12071,
+      "topPassages": []
+    },
+    {
+      "id": "q23",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12232,
+      "topPassages": []
+    },
+    {
+      "id": "q24",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11384,
+      "topPassages": []
+    },
+    {
+      "id": "q25",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12830,
+      "topPassages": []
+    },
+    {
+      "id": "q26",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11479,
+      "topPassages": []
+    },
+    {
+      "id": "q27",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 12136,
+      "topPassages": []
+    },
+    {
+      "id": "q28",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12327,
+      "topPassages": [
+        "n Entgeltausfall eintreten. Freistellungszeiten sind weder vor- noch nachzuarbeiten. Sie werden nicht auf Ruhepausen angerechnet, die im Arbeitszeitgesetz oder in anderen Vorschriften festgelegt sind.(2) Der Auftraggeber oder Zwischenmeister hat einer in Heimarbeit beschäftigten Frau und der ihr Gle",
+        "ezeit in der ersten Hälfte eines Kalenderjahrs aus dem Arbeitsverhältnis ausscheidet.\n\n(2) Bruchteile von Urlaubstagen, die mindestens einen halben Tag ergeben, sind auf volle Urlaubstage aufzurunden.(3) Hat der Arbeitnehmer im Falle des Absatzes 1 Buchstabe c bereits Urlaub über den ihm zustehenden",
+        "ndung mit einer aufgrund des § 17 des Vierten Buches Sozialgesetzbuch erlassenen Verordnung bestimmt wird. Für Frauen im Sinne von § 1 Absatz 2 Satz 2 gilt als Arbeitsentgelt ihre jeweilige Vergütung.(6) Eine Entbindung ist eine Lebend- oder eine Totgeburt. Die Regelungen zur Entbindung finden im Fa"
+      ]
+    },
+    {
+      "id": "q29",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 11285,
+      "topPassages": []
+    },
+    {
+      "id": "q30",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12171,
+      "topPassages": []
+    },
+    {
+      "id": "q31",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 10880,
+      "topPassages": []
+    },
+    {
+      "id": "q32",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12071,
+      "topPassages": []
+    },
+    {
+      "id": "q33",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11295,
+      "topPassages": []
+    },
+    {
+      "id": "q34",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 11384,
+      "topPassages": []
+    },
+    {
+      "id": "q35",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11317,
+      "topPassages": []
+    },
+    {
+      "id": "q36",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11267,
+      "topPassages": []
+    },
+    {
+      "id": "q37",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12666,
+      "topPassages": [
+        "nsarbeiten beschäftigt werden, wenn die infolge der Unterbrechung der Produktion nach Absatz 1 Nr. 14 zulässigen Arbeiten den Einsatz von mehr Arbeitnehmern als bei durchgehender Produktion erfordern.(3) Abweichend von § 9 dürfen Arbeitnehmer an Sonn- und Feiertagen in Bäckereien und Konditoreien fü",
+        " Sonn- und Feiertagen mit Arbeiten beschäftigt werden, die aus chemischen, biologischen, technischen oder physikalischen Gründen einen ununterbrochenen Fortgang auch an Sonn- und Feiertagen erfordern.(5) Die Aufsichtsbehörde hat abweichend von § 9 die Beschäftigung von Arbeitnehmern an Sonn- und Fei",
+        "eugnissen, deren Ersterscheinungstag am Montag oder am Tag nach einem Feiertag liegt,\n- 9.\n\nbei Messen, Ausstellungen und Märkten im Sinne des Titels IV der Gewerbeordnung sowie bei Volksfesten,\n- 10.in Verkehrsbetrieben sowie beim Transport und Kommissionieren von leichtverderblichen Waren im Sinne"
+      ]
+    },
+    {
+      "id": "q38",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11361,
+      "topPassages": []
+    },
+    {
+      "id": "q39",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12808,
+      "topPassages": []
+    },
+    {
+      "id": "q40",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11325,
+      "topPassages": []
+    },
+    {
+      "id": "q41",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11398,
+      "topPassages": []
+    },
+    {
+      "id": "q42",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 10975,
+      "topPassages": []
+    },
+    {
+      "id": "q43",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11897,
+      "topPassages": []
+    },
+    {
+      "id": "q44",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11309,
+      "topPassages": [
+        " für die Weiterleitung bestimmt werden. Die weitergeleiteten Angaben dürfen nur zur Erfüllung der in der Zuständigkeit der Behörden nach § 21 Abs. 1 liegenden Arbeitsschutzaufgaben verarbeitet werden.(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit z",
+        "egen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 4 des Schwarzarbeitsbekämpfungsgesetzes die Einsicht in eine dort genannte Unterlage nicht, nicht richtig oder nicht rechtzeitig ermöglicht,\n- 6.entgegen § 16 Absatz 1 Satz 1, Absatz 2 Satz 1 oder Absatz 3 Satz 1 eine Anmeldung nicht, nicht rich",
+        "## § 9 Besondere Gefahren\n\n(1) Der Arbeitgeber hat Maßnahmen zu treffen, damit nur Beschäftigte Zugang zu besonders gefährlichen Arbeitsbereichen haben, die zuvor geeignete Anweisungen erhalten haben.(2) Der Arbeitgeber hat Vorkehrungen zu treffen, daß alle Beschäftigten, die einer unmittelbaren erh"
+      ]
+    },
+    {
+      "id": "q45",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12256,
+      "topPassages": []
+    },
+    {
+      "id": "q46",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 11727,
+      "topPassages": []
+    },
+    {
+      "id": "q47",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 11616,
+      "topPassages": []
+    },
+    {
+      "id": "q48",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11746,
+      "topPassages": []
+    },
+    {
+      "id": "q49",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12316,
+      "topPassages": [
+        " für die Weiterleitung bestimmt werden. Die weitergeleiteten Angaben dürfen nur zur Erfüllung der in der Zuständigkeit der Behörden nach § 21 Abs. 1 liegenden Arbeitsschutzaufgaben verarbeitet werden.(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit z",
+        "rührt. Der Arbeitgeber kann die in Satz 1 genannten Aufgaben auch selbst wahrnehmen, wenn er über die nach Satz 2 erforderliche Ausbildung und Ausrüstung verfügt.\n\n## § 11 Arbeitsmedizinische VorsorgeDer Arbeitgeber hat den Beschäftigten auf ihren Wunsch unbeschadet der Pflichten aus anderen Rechtsv",
+        " Auskunft aus dem Wettbewerbsregisters an.\n\n(5) Vor der Entscheidung über den Ausschluss ist die Bewerberin oder der Bewerber zu hören.\n\n## § 20 Pflichten des Arbeitgebers zur Zahlung des MindestlohnsArbeitgeber mit Sitz im In- oder Ausland sind verpflichtet, ihren im Inland beschäftigten Arbeitnehm"
+      ]
+    },
+    {
+      "id": "q50",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 9930,
+      "topPassages": [
+        "er Tätigkeiten zu berücksichtigen, ob die Beschäftigten befähigt sind, die für die Sicherheit und den Gesundheitsschutz bei der Aufgabenerfüllung zu beachtenden Bestimmungen und Maßnahmen einzuhalten.## § 8 Zusammenarbeit mehrerer Arbeitgeber\n\n(1) Werden Beschäftigte mehrerer Arbeitgeber an einem Ar",
+        " für die Weiterleitung bestimmt werden. Die weitergeleiteten Angaben dürfen nur zur Erfüllung der in der Zuständigkeit der Behörden nach § 21 Abs. 1 liegenden Arbeitsschutzaufgaben verarbeitet werden.(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit z",
+        "to publish posts and needs the connections redirect URI instead, see [Connections](/self-hosting/optional-providers#connections).\n\n### Microsoft (Entra ID)\n\nTwo extra settings in the app registration:- **Optional claim `xms_edov`:** under Token configuration, add it to the ID token. Entra sends no s"
+      ]
+    },
+    {
+      "id": "q51",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 12907,
+      "topPassages": []
+    },
+    {
+      "id": "q52",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10543,
+      "topPassages": []
+    },
+    {
+      "id": "q53",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 9439,
+      "topPassages": []
+    },
+    {
+      "id": "q54",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12170,
+      "topPassages": []
+    },
+    {
+      "id": "q55",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10976,
+      "topPassages": []
+    },
+    {
+      "id": "q56",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11875,
+      "topPassages": []
+    },
+    {
+      "id": "q57",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11604,
+      "topPassages": []
+    },
+    {
+      "id": "q58",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10727,
+      "topPassages": []
+    },
+    {
+      "id": "q59",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10569,
+      "topPassages": []
+    },
+    {
+      "id": "q60",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10665,
+      "topPassages": []
+    },
+    {
+      "id": "q61",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10481,
+      "topPassages": []
+    },
+    {
+      "id": "q62",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10472,
+      "topPassages": []
+    },
+    {
+      "id": "q63",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11172,
+      "topPassages": []
+    },
+    {
+      "id": "q64",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10951,
+      "topPassages": []
+    },
+    {
+      "id": "q65",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11278,
+      "topPassages": []
+    },
+    {
+      "id": "q66",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11697,
+      "topPassages": []
+    },
+    {
+      "id": "q67",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10994,
+      "topPassages": []
+    },
+    {
+      "id": "q68",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10540,
+      "topPassages": []
+    },
+    {
+      "id": "q69",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10504,
+      "topPassages": []
+    },
+    {
+      "id": "q70",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10397,
+      "topPassages": []
+    },
+    {
+      "id": "q71",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12156,
+      "topPassages": []
+    },
+    {
+      "id": "q72",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11191,
+      "topPassages": []
+    },
+    {
+      "id": "q73",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12143,
+      "topPassages": [
+        "rund ihrer Arbeitszeitgestaltung normalerweise Nachtarbeit in Wechselschicht zu leisten haben oder\n- 2. Nachtarbeit an mindestens 48 Tagen im Kalenderjahr leisten.\n\n## § 3 Arbeitszeit der ArbeitnehmerDie werktägliche Arbeitszeit der Arbeitnehmer darf acht Stunden nicht überschreiten. Sie kann auf bi",
+        "usnahmen im Rahmen des Absatzes 1, 2 oder 2a durch die Aufsichtsbehörde bewilligt werden, wenn dies aus betrieblichen Gründen erforderlich ist und die Gesundheit der Arbeitnehmer nicht gefährdet wird.(6) Die Bundesregierung kann durch Rechtsverordnung mit Zustimmung des Bundesrates Ausnahmen im Rahm",
+        "hmen haben wie die übrigen Arbeitnehmer.\n\n## § 7 Abweichende Regelungen\n\n(1) In einem Tarifvertrag oder auf Grund eines Tarifvertrags in einer Betriebs- oder Dienstvereinbarung kann zugelassen werden,- 1. abweichend von § 3\n  - a) die Arbeitszeit über zehn Stunden werktäglich zu verlängern, wenn in "
+      ]
+    },
+    {
+      "id": "q74",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12251,
+      "topPassages": []
+    },
+    {
+      "id": "q75",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12542,
+      "topPassages": []
+    },
+    {
+      "id": "q76",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11580,
+      "topPassages": []
+    },
+    {
+      "id": "q77",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11497,
+      "topPassages": [
+        "end. Die Zustimmung erfolgt im Einvernehmen mit dem Bundesministerium für Arbeit und Soziales und dem Bundesministerium für Gesundheit.\n\n(3) Zu den Aufgaben des Ausschusses für Mutterschutz gehört es,- 1. Art, Ausmaß und Dauer der möglichen unverantwortbaren Gefährdungen einer schwangeren oder still",
+        " Angaben zur Erfüllung von Unterrichtungspflichten aus internationalen Übereinkommen oder Rechtsakten der Europäischen Union, soweit sie den Mutterschutz betreffen.\n\n## § 30 Ausschuss für Mutterschutz(1) Beim Bundesministerium für Familie, Senioren, Frauen und Jugend wird ein Ausschuss für Muttersch",
+        "mpo keine unverantwortbare Gefährdung für die schwangere oder stillende Frau oder für ihr Kind darstellen, und\n- 9. Einzelheiten zu Art und Umfang der Dokumentation und Information nach § 14 anordnen.Die schwangere oder stillende Frau kann ihre Erklärung nach Satz 2 Nummer 1 Buchstabe a jederzeit mi"
+      ]
+    },
+    {
+      "id": "q78",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11523,
+      "topPassages": []
+    },
+    {
+      "id": "q79",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 12366,
+      "topPassages": []
+    },
+    {
+      "id": "q80",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12590,
+      "topPassages": []
+    },
+    {
+      "id": "q81",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 10245,
+      "topPassages": []
+    },
+    {
+      "id": "q82",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11053,
+      "topPassages": []
+    },
+    {
+      "id": "q83",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11669,
+      "topPassages": []
+    },
+    {
+      "id": "q84",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12322,
+      "topPassages": [
+        "usnahmen im Rahmen des Absatzes 1, 2 oder 2a durch die Aufsichtsbehörde bewilligt werden, wenn dies aus betrieblichen Gründen erforderlich ist und die Gesundheit der Arbeitnehmer nicht gefährdet wird.(6) Die Bundesregierung kann durch Rechtsverordnung mit Zustimmung des Bundesrates Ausnahmen im Rahm",
+        "ässigkeit ausgeschlossen werden, die wegen eines Verstoßes nach § 21 Absatz 1 Nummer 1 bis 10, 12 und 13 oder Absatz 2 mit einer Geldbuße von wenigstens zweitausendfünfhundert Euro belegt worden sind.(2) Die für die Verfolgung oder Ahndung der Ordnungswidrigkeiten nach § 21 Absatz 1 Nummer 1 bis 10,",
+        " vor, wenn der Arbeitgeber die Organisationsentscheidung getroffen hat, diesen zu schaffen oder einen unbesetzten Arbeitsplatz neu zu besetzen.\n\n## § 9a Zeitlich begrenzte Verringerung der Arbeitszeit(1) Ein Arbeitnehmer, dessen Arbeitsverhältnis länger als sechs Monate bestanden hat, kann verlangen"
+      ]
+    },
+    {
+      "id": "q85",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12250,
+      "topPassages": [
+        "t der Tätigkeiten vorzunehmen. Bei gleichartigen Arbeitsbedingungen ist die Beurteilung eines Arbeitsplatzes oder einer Tätigkeit ausreichend.\n\n(3) Eine Gefährdung kann sich insbesondere ergeben durch- 1. die Gestaltung und die Einrichtung der Arbeitsstätte und des Arbeitsplatzes,\n- 2. physikalische",
+        " Verlangen die Unterlagen nach Satz 1 außerhalb der mit dem Binnenmarkt-Informationssystem verbundenen elektronischen Schnittstelle als Schriftstück oder in einem elektronischen Format zu übermitteln.(3) Das Bundesministerium für Arbeit und Soziales kann durch Rechtsverordnung ohne Zustimmung des Bu",
+        "egen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 4 des Schwarzarbeitsbekämpfungsgesetzes die Einsicht in eine dort genannte Unterlage nicht, nicht richtig oder nicht rechtzeitig ermöglicht,\n- 6.entgegen § 16 Absatz 1 Satz 1, Absatz 2 Satz 1 oder Absatz 3 Satz 1 eine Anmeldung nicht, nicht rich"
+      ]
+    },
+    {
+      "id": "q86",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10181,
+      "topPassages": []
+    },
+    {
+      "id": "q87",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 10917,
+      "topPassages": [
+        " 20 MB is not downloaded.\n- Text over 100,000 characters is cut, and the agent is told it was cut.\n- Other file types are not read. The agent gets a message that says why.\n\n## What the agent can writeAgents set to **Read and write** create and update plain text, Markdown or CSV files. They can only ",
+        "egen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 4 des Schwarzarbeitsbekämpfungsgesetzes die Einsicht in eine dort genannte Unterlage nicht, nicht richtig oder nicht rechtzeitig ermöglicht,\n- 6.entgegen § 16 Absatz 1 Satz 1, Absatz 2 Satz 1 oder Absatz 3 Satz 1 eine Anmeldung nicht, nicht rich",
+        "\nTo fix it, click the marked step and pick an agent in the panel. The draft is saved again on its own.\n\nPublishing also needs exactly one trigger and no loops. A message explains which rule is broken.Workflows that call agents use the configured AI models. On a self-hosted install the model\nprovider"
+      ]
+    },
+    {
+      "id": "q88",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10014,
+      "topPassages": []
+    },
+    {
+      "id": "q89",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12343,
+      "topPassages": []
+    },
+    {
+      "id": "q90",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11072,
+      "topPassages": [
+        "tz 3 gilt entsprechend.\n\n(4) Das Bundesministerium der Finanzen kann durch Rechtsverordnung im Einvernehmen mit dem Bundesministerium für Arbeit und Soziales ohne Zustimmung des Bundesrates bestimmen,- 1. dass, auf welche Weise und unter welchen technischen und organisatorischen Voraussetzungen eine",
+        "nn durch Rechtsverordnung ohne Zustimmung des Bundesrates die zuständige Behörde nach Absatz 1 Satz 1, Absatz 2 Satz 1 und Absatz 3 Satz 1 bestimmen.\n\n## § 17 Erstellen und Bereithalten von Dokumenten(1) Ein Arbeitgeber, der Arbeitnehmerinnen und Arbeitnehmer nach § 8 Absatz 1 des Vierten Buches Soz",
+        "# Documents\n\nDocuments are rich text notes that live in a workspace. Every user with access to the workspace can open them. Agents can read and edit them too.\n\nOpen **Documents** in the sidebar. Choose **New document**, enter a title (or keep **Untitled document**) and optionally pick a folder. See "
+      ]
+    },
+    {
+      "id": "q91",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11295,
+      "topPassages": []
+    },
+    {
+      "id": "q92",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11884,
+      "topPassages": []
+    },
+    {
+      "id": "q93",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 11725,
+      "topPassages": []
+    },
+    {
+      "id": "q94",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 11321,
+      "topPassages": []
+    },
+    {
+      "id": "q95",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12180,
+      "topPassages": []
+    },
+    {
+      "id": "q96",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12180,
+      "topPassages": []
+    },
+    {
+      "id": "q97",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 9906,
+      "topPassages": []
+    },
+    {
+      "id": "q98",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 10507,
+      "topPassages": []
+    },
+    {
+      "id": "q99",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11405,
+      "topPassages": []
+    },
+    {
+      "id": "q100",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11191,
+      "topPassages": []
+    }
+  ]
+}

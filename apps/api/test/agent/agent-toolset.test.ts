@@ -1,11 +1,13 @@
 import { buildAgentToolset, type AgentToolGrant } from '@repo/ai';
+import type { KnowledgeScope } from '@repo/knowledge';
 import { describe, expect, test } from 'bun:test';
 import * as z from 'zod';
 
+const SEARCH_SCOPE: KnowledgeScope = { workspaceId: 'workspace-1', knowledgeBaseIds: ['base-1'] };
 const toolContext = { userId: 'user-1', agentId: 'agent-1', workspaceId: 'workspace-1' };
 
-function toolNamesFor(grants: AgentToolGrant[], retrievalMode = false): string[] {
-  const tools = buildAgentToolset(grants, { ...toolContext, retrievalMode });
+function toolNamesFor(grants: AgentToolGrant[], knowledgeScope?: KnowledgeScope): string[] {
+  const tools = buildAgentToolset(grants, { ...toolContext, knowledgeScope });
   return Object.keys(tools).sort();
 }
 
@@ -61,8 +63,8 @@ describe('AI SDK tool names per agent tool grant', () => {
     expect(toolNamesFor([grant])).toEqual(expectedNames);
   });
 
-  test('retrieval mode adds the context search tool without a grant', () => {
-    expect(toolNamesFor([], true)).toEqual(['searchContextDocuments']);
+  test('search mode adds the knowledge tools without a grant', () => {
+    expect(toolNamesFor([], SEARCH_SCOPE)).toEqual(['readKnowledge', 'searchKnowledge']);
   });
 
   test('no grants give no tools', () => {
@@ -101,7 +103,7 @@ function objectsAllowingUnknownKeys(node: unknown, path: string): string[] {
 }
 
 describe('declared tool output shapes', () => {
-  const tools = buildAgentToolset(ALL_GRANTS, { ...toolContext, retrievalMode: true });
+  const tools = buildAgentToolset(ALL_GRANTS, { ...toolContext, knowledgeScope: SEARCH_SCOPE });
 
   test.each(Object.keys(tools).sort())(
     '%s rejects unknown output fields at every level',

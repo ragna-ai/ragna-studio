@@ -202,7 +202,7 @@ async function resolveLead(
     throw new Error(`Agent "${leadAgentId}" not found in this workspace`);
   }
   const lead = withAiModel(agentRecord);
-  const { instructions, retrievalMode } = await buildAgentInstructions({
+  const { instructions, knowledgeScope } = await buildAgentInstructions({
     agentId: leadAgentId,
     workspaceId: ctx.workspaceId,
     toolIds: lead.toolGrants.map((grant) => grant.id),
@@ -228,7 +228,7 @@ async function resolveLead(
       // calls the generation service directly instead of going through the
       // queue-awaiting facade.
       runsInWorker: true,
-      retrievalMode,
+      knowledgeScope,
     }),
     modelSettings: toModelSettings(lead.settings),
     aiModelId: lead.aiModelId,

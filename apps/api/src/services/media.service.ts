@@ -64,7 +64,7 @@ type ChatAttachmentValidation = SniffedMedia | { error: string };
 /**
  * Validates one uploaded chat attachment: size, non-empty, and type by
  * content sniffing (never the client-sent `file.type`), mirroring
- * agent-context-document.service.ts's `validateAgentContextDocumentFile`.
+ * knowledge-file.service.ts's `validateKnowledgeFileFile`.
  */
 function validateChatAttachmentFile({
   filename,
@@ -248,7 +248,7 @@ export interface UploadChatAttachmentsResponse {
  * [POST] /workspace/:workspaceId/chat/:chatId/attachments
  * Validates, stores, and links one or more files to a chat. Validation is
  * all-or-nothing: the first invalid file rejects the whole batch and
- * nothing is stored (mirrors uploadAgentContextDocuments).
+ * nothing is stored (mirrors uploadKnowledgeFiles).
  */
 export async function uploadChatAttachments({
   userId,

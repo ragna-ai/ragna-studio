@@ -1,4 +1,4 @@
-export * from './agent-context-document.schema';
+export * from './knowledge-file.schema';
 export * from './agent.schema';
 export * from './chat.schema';
 export * from './dataset.schema';

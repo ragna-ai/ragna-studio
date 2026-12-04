@@ -33,6 +33,7 @@
     "@repo/database": "workspace:*",
     "@repo/export": "workspace:*",
     "@repo/integrations": "workspace:*",
+    "@repo/knowledge": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/mail": "workspace:*",
     "@repo/media": "workspace:*",

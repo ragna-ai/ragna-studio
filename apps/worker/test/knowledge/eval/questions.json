@@ -1,0 +1,823 @@
+[
+  {
+    "id": "q01",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "session cookies across frontend and API subdomains",
+    "answers": ["`COOKIE_DOMAIN` is the parent domain."]
+  },
+  {
+    "id": "q02",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "linked accounts after rotating encryption secret",
+    "answers": [
+      "A new key makes every stored connection unreadable, so users have to connect again."
+    ]
+  },
+  {
+    "id": "q03",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "login allowlist left blank",
+    "answers": ["An empty value allows every user."]
+  },
+  {
+    "id": "q04",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "attachments visible to an agent",
+    "answers": ["the agent gets only a list of document names and sizes."]
+  },
+  {
+    "id": "q05",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "huge upload text length limit",
+    "answers": ["Very long documents are cut off after 500,000 characters."]
+  },
+  {
+    "id": "q06",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "app features missing without object storage",
+    "answers": [
+      "Without it, RAGNA Studio runs, but file uploads and image/video generation don't work."
+    ]
+  },
+  {
+    "id": "q07",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "BROWSER_IDLE_CLOSE_AFTER",
+    "answers": ["Close the idle browser after this long without scrapes."]
+  },
+  {
+    "id": "q08",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "MCP_REFRESH_TOKEN_TTL_SECONDS",
+    "answers": ["Refresh token lifetime (30 days)"]
+  },
+  {
+    "id": "q09",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "CHAT_TITLE_MODEL default",
+    "answers": ["`claude-haiku-4-5`"]
+  },
+  {
+    "id": "q10",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "xms_edov claim",
+    "answers": ["Entra sends no standard `email_verified` claim."]
+  },
+  {
+    "id": "q11",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "pnpm key:generate --force",
+    "answers": ["keeps an existing key unless `--force` is passed"]
+  },
+  {
+    "id": "q12",
+    "kind": "section",
+    "language": "en",
+    "question": "which variables must be set together with S3_ENDPOINT",
+    "answers": [
+      "Setting `S3_ENDPOINT` requires `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_IMAGES_BUCKET_NAME`, `S3_DOCUMENTS_BUCKET_NAME` and `MEDIA_URL`.",
+      "The installer refuses to start until all of them are set."
+    ]
+  },
+  {
+    "id": "q13",
+    "kind": "section",
+    "language": "en",
+    "question": "startup checks for APP_KEY and APP_PREVIOUS_KEYS",
+    "answers": [
+      "`APP_KEY` not set: they start and log a warning.",
+      "`APP_KEY` malformed: they refuse to start and log an error.",
+      "An entry in `APP_PREVIOUS_KEYS` malformed: they start, log its position and ignore it."
+    ]
+  },
+  {
+    "id": "q14",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Lohn vom Chef bei Grippe wie lange",
+    "answers": [
+      "hat er Anspruch auf Entgeltfortzahlung im Krankheitsfall durch den Arbeitgeber für die Zeit der Arbeitsunfähigkeit bis zur Dauer von sechs Wochen"
+    ]
+  },
+  {
+    "id": "q15",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Attest für Chef ab wann",
+    "answers": [
+      "Dauert die Arbeitsunfähigkeit länger als drei Kalendertage, hat der Arbeitnehmer eine ärztliche Bescheinigung über das Bestehen der Arbeitsunfähigkeit sowie deren voraussichtliche Dauer spätestens an dem darauffolgenden Arbeitstag vorzulegen."
+    ]
+  },
+  {
+    "id": "q16",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "garantierte freie Wochenenden pro Kalenderjahr",
+    "answers": ["Mindestens 15 Sonntage im Jahr müssen beschäftigungsfrei bleiben."]
+  },
+  {
+    "id": "q17",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Arbeit zwischen 23 und 6 Uhr Definition",
+    "answers": [
+      "Nachtzeit im Sinne dieses Gesetzes ist die Zeit von 23 bis 6 Uhr, in Bäckereien und Konditoreien die Zeit von 22 bis 5 Uhr."
+    ]
+  },
+  {
+    "id": "q18",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Ferientage zurückbekommen bei Grippe",
+    "answers": [
+      "Erkrankt ein Arbeitnehmer während des Urlaubs, so werden die durch ärztliches Zeugnis nachgewiesenen Tage der Arbeitsunfähigkeit auf den Jahresurlaub nicht angerechnet."
+    ]
+  },
+  {
+    "id": "q19",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Essen und Ausruhen bei langen Schichten Dauer",
+    "answers": [
+      "im voraus feststehende Ruhepausen von mindestens 30 Minuten bei einer Arbeitszeit von mehr als sechs bis zu neun Stunden und 45 Minuten bei einer Arbeitszeit von mehr als neun Stunden insgesamt zu unterbrechen"
+    ]
+  },
+  {
+    "id": "q20",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 3 BUrlG Mindesturlaub Werktage",
+    "answers": ["Der Urlaub beträgt jährlich mindestens 24 Werktage."]
+  },
+  {
+    "id": "q21",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 5 ArbZG ununterbrochene Ruhezeit",
+    "answers": [
+      "Die Arbeitnehmer müssen nach Beendigung der täglichen Arbeitszeit eine ununterbrochene Ruhezeit von mindestens elf Stunden haben."
+    ]
+  },
+  {
+    "id": "q22",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "Urlaubsentgelt dreizehn Wochen",
+    "answers": [
+      "durchschnittlichen Arbeitsverdienst, das der Arbeitnehmer in den letzten dreizehn Wochen vor dem Beginn des Urlaubs erhalten hat"
+    ]
+  },
+  {
+    "id": "q23",
+    "kind": "section",
+    "language": "de",
+    "question": "Urlaub ins nächste Jahr übertragen",
+    "answers": [
+      "Eine Übertragung des Urlaubs auf das nächste Kalenderjahr ist nur statthaft, wenn dringende betriebliche oder in der Person des Arbeitnehmers liegende Gründe dies rechtfertigen.",
+      "Im Fall der Übertragung muß der Urlaub in den ersten drei Monaten des folgenden Kalenderjahrs gewährt und genommen werden."
+    ]
+  },
+  {
+    "id": "q24",
+    "kind": "section",
+    "language": "de",
+    "question": "Rechte von Nachtarbeitnehmern",
+    "answers": [
+      "Nachtarbeitnehmer sind berechtigt, sich vor Beginn der Beschäftigung und danach in regelmäßigen Zeitabständen von nicht weniger als drei Jahren arbeitsmedizinisch untersuchen zu lassen.",
+      "Der Arbeitgeber hat den Nachtarbeitnehmer auf dessen Verlangen auf einen für ihn geeigneten Tagesarbeitsplatz umzusetzen",
+      "eine angemessene Zahl bezahlter freier Tage oder einen angemessenen Zuschlag auf das ihm hierfür zustehende Bruttoarbeitsentgelt zu gewähren"
+    ]
+  },
+  {
+    "id": "q25",
+    "kind": "section",
+    "language": "de",
+    "question": "Ersatzruhetag nach Sonntagsarbeit oder Feiertagsarbeit",
+    "answers": [
+      "Werden Arbeitnehmer an einem Sonntag beschäftigt, müssen sie einen Ersatzruhetag haben, der innerhalb eines den Beschäftigungstag einschließenden Zeitraums von zwei Wochen zu gewähren ist.",
+      "Werden Arbeitnehmer an einem auf einen Werktag fallenden Feiertag beschäftigt, müssen sie einen Ersatzruhetag haben, der innerhalb eines den Beschäftigungstag einschließenden Zeitraums von acht Wochen zu gewähren ist."
+    ]
+  },
+  {
+    "id": "q26",
+    "kind": "section",
+    "language": "de",
+    "question": "Aufzeichnungspflicht des Arbeitgebers bei Mehrarbeit",
+    "answers": [
+      "Der Arbeitgeber ist verpflichtet, die über die werktägliche Arbeitszeit des § 3 Satz 1 hinausgehende Arbeitszeit der Arbeitnehmer aufzuzeichnen",
+      "Die Nachweise sind mindestens zwei Jahre aufzubewahren."
+    ]
+  },
+  {
+    "id": "q27",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "daily working time limit",
+    "answers": [
+      "Die werktägliche Arbeitszeit der Arbeitnehmer darf acht Stunden nicht überschreiten."
+    ]
+  },
+  {
+    "id": "q28",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "waiting period before full leave entitlement",
+    "answers": [
+      "Der volle Urlaubsanspruch wird erstmalig nach sechsmonatigem Bestehen des Arbeitsverhältnisses erworben."
+    ]
+  },
+  {
+    "id": "q29",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "dismissal because of illness and sick pay",
+    "answers": [
+      "Der Anspruch auf Fortzahlung des Arbeitsentgelts wird nicht dadurch berührt, daß der Arbeitgeber das Arbeitsverhältnis aus Anlaß der Arbeitsunfähigkeit kündigt."
+    ]
+  },
+  {
+    "id": "q30",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "maximum hours without a break",
+    "answers": [
+      "Länger als sechs Stunden hintereinander dürfen Arbeitnehmer nicht ohne Ruhepause beschäftigt werden."
+    ]
+  },
+  {
+    "id": "q31",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "is pay due on public holidays",
+    "answers": [
+      "hat der Arbeitgeber dem Arbeitnehmer das Arbeitsentgelt zu zahlen, das er ohne den Arbeitsausfall erhalten hätte"
+    ]
+  },
+  {
+    "id": "q32",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "vacation already taken with a previous employer",
+    "answers": [
+      "Der Anspruch auf Urlaub besteht nicht, soweit dem Arbeitnehmer für das laufende Kalenderjahr bereits von einem früheren Arbeitgeber Urlaub gewährt worden ist."
+    ]
+  },
+  {
+    "id": "q33",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "payout of unused vacation when employment ends",
+    "answers": [
+      "Kann der Urlaub wegen Beendigung des Arbeitsverhältnisses ganz oder teilweise nicht mehr gewährt werden, so ist er abzugelten."
+    ]
+  },
+  {
+    "id": "q34",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "who counts as a night worker",
+    "answers": ["Nachtarbeit an mindestens 48 Tagen im Kalenderjahr leisten."]
+  },
+  {
+    "id": "q35",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "sick pay again for the same illness",
+    "answers": [
+      "er vor der erneuten Arbeitsunfähigkeit mindestens sechs Monate nicht infolge derselben Krankheit arbeitsunfähig war"
+    ]
+  },
+  {
+    "id": "q36",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "how long must overtime records be kept",
+    "answers": ["Die Nachweise sind mindestens zwei Jahre aufzubewahren."]
+  },
+  {
+    "id": "q37",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "may employees work on Sundays",
+    "answers": [
+      "Arbeitnehmer dürfen an Sonn- und gesetzlichen Feiertagen von 0 bis 24 Uhr nicht beschäftigt werden."
+    ]
+  },
+  {
+    "id": "q38",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "can a collective agreement deviate from the vacation law",
+    "answers": [
+      "Von den vorstehenden Vorschriften mit Ausnahme der §§ 1, 2 und 3 Abs. 1 kann in Tarifverträgen abgewichen werden."
+    ]
+  },
+  {
+    "id": "q39",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Port der API",
+    "answers": ["Port the API listens on."]
+  },
+  {
+    "id": "q40",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "maximale Länge Hintergrundwissen Textfeld",
+    "answers": ["The field is limited to 30,000 characters."]
+  },
+  {
+    "id": "q41",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "welche Dateitypen können als Wissen hochgeladen werden",
+    "answers": ["The supported types are PDF, DOCX, PPTX, XLSX, CSV, TXT and MD."]
+  },
+  {
+    "id": "q42",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "wie viele Dokumente pro Agent",
+    "answers": ["An agent holds up to 25 documents."]
+  },
+  {
+    "id": "q43",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "BETTER_AUTH_SECRET ändern Folgen",
+    "answers": ["Stored OAuth tokens become unreadable."]
+  },
+  {
+    "id": "q44",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Secret von Hand erzeugen",
+    "answers": ["To set one by hand, use `openssl rand -hex 32`."]
+  },
+  {
+    "id": "q45",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "parallele Browserseiten",
+    "answers": ["Parallel browser pages"]
+  },
+  {
+    "id": "q46",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Redirect-URI für Verbindungen",
+    "answers": ["https://api.example.com/integration/oauth/callback"]
+  },
+  {
+    "id": "q47",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "welche Buckets anlegen",
+    "answers": ["Create two buckets: one for images and one for documents."]
+  },
+  {
+    "id": "q48",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Lebensdauer des Access Tokens beim MCP-Server",
+    "answers": ["Access token lifetime"]
+  },
+  {
+    "id": "q49",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Agent liest bei kleinem Wissen alles",
+    "answers": ["the full text of all ready documents goes into every chat."]
+  },
+  {
+    "id": "q50",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "private Microsoft-Konten erlauben Tenant",
+    "answers": ["`common` to allow personal accounts"]
+  },
+  {
+    "id": "q51",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Arbeitsverbot vor Geburtstermin",
+    "answers": [
+      "Der Arbeitgeber darf eine schwangere Frau in den letzten sechs Wochen vor der Entbindung nicht beschäftigen"
+    ]
+  },
+  {
+    "id": "q52",
+    "kind": "section",
+    "language": "de",
+    "question": "Kündigungsschutzklage Frist und verspätete Klage",
+    "answers": [
+      "muss er innerhalb von drei Wochen nach Zugang der schriftlichen Kündigung Klage beim Arbeitsgericht auf Feststellung erheben",
+      "so ist auf seinen Antrag die Klage nachträglich zuzulassen."
+    ]
+  },
+  {
+    "id": "q53",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "shared notes for teammates using same agent",
+    "answers": ["Memory is per agent, not per user."]
+  },
+  {
+    "id": "q54",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "redirect_uri_mismatch",
+    "answers": ["The redirect URI in the OAuth client doesn't match."]
+  },
+  {
+    "id": "q55",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "minimum hourly wage amount",
+    "answers": [
+      "Die Höhe des Mindestlohns beträgt ab dem 1. Oktober 2022 brutto 12 Euro je Zeitstunde."
+    ]
+  },
+  {
+    "id": "q56",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "fixed-term contract without objective reason maximum duration",
+    "answers": [
+      "Die kalendermäßige Befristung eines Arbeitsvertrages ohne Vorliegen eines sachlichen Grundes ist bis zur Dauer von zwei Jahren zulässig"
+    ]
+  },
+  {
+    "id": "q57",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "protection period after childbirth",
+    "answers": [
+      "Der Arbeitgeber darf eine Frau bis zum Ablauf von acht Wochen nach der Entbindung nicht beschäftigen"
+    ]
+  },
+  {
+    "id": "q58",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Gedächtnis des Agenten leeren",
+    "answers": ["To clear memory, delete all the text and save."]
+  },
+  {
+    "id": "q59",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Docker läuft nicht Installer Fehler",
+    "answers": ["Start Docker Desktop, or the Docker service on Linux."]
+  },
+  {
+    "id": "q60",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Nutzer kann sich nicht anmelden obwohl Konto existiert",
+    "answers": ["`ALLOWED_LOGIN_EMAILS` is set and doesn't contain their address."]
+  },
+  {
+    "id": "q61",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Agent exceeds time or step limit—what happens?",
+    "answers": [
+      "A run that hits the time or step limit fails, and retries share the run's time limit."
+    ]
+  },
+  {
+    "id": "q62",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Will deleting a folder delete its documents?",
+    "answers": ["Deleting a folder does not delete its documents. They move to the top level."]
+  },
+  {
+    "id": "q63",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Where do empty cells go when sorting?",
+    "answers": ["Empty values always sort last, in both directions."]
+  },
+  {
+    "id": "q64",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Does my dataset view change everyone else's?",
+    "answers": ["They do not change what other users see, and they do not move to another browser."]
+  },
+  {
+    "id": "q65",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Stop the run to edit this task.",
+    "answers": ["Stop the run to edit this task."]
+  },
+  {
+    "id": "q66",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Clear sort and filters to move rows",
+    "answers": ["Clear sort and filters to move rows"]
+  },
+  {
+    "id": "q67",
+    "kind": "section",
+    "language": "en",
+    "question": "limits for files attached to a task",
+    "answers": ["10 MB per file.", "PNG, JPEG, WebP, PDF, DOCX, PPTX, XLSX, CSV, TXT and Markdown."]
+  },
+  {
+    "id": "q68",
+    "kind": "section",
+    "language": "en",
+    "question": "who closes a task after the agent is done",
+    "answers": [
+      "The agent never moves a task to **Done**.",
+      "A user reviews the result and closes the task.",
+      "If a user moved the task during the run, the task stays where the user put it."
+    ]
+  },
+  {
+    "id": "q69",
+    "kind": "section",
+    "language": "en",
+    "question": "when does a dataset write from an agent fail",
+    "answers": [
+      "the row refers to a column that does not exist,",
+      "a number column gets text,",
+      "a select column gets a value that is not in its options."
+    ]
+  },
+  {
+    "id": "q70",
+    "kind": "section",
+    "language": "en",
+    "question": "ways to stop task runs",
+    "answers": [
+      "**Stop** in the side panel stops the run of that task.",
+      "**Stop all runs** on the tasks page stops every run in the workspace."
+    ]
+  },
+  {
+    "id": "q71",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Darf ich eine Stelle nur in Vollzeit ausschreiben?",
+    "answers": [
+      "Der Arbeitgeber hat einen Arbeitsplatz, den er öffentlich oder innerhalb des Betriebes ausschreibt, auch als Teilzeitarbeitsplatz auszuschreiben, wenn sich der Arbeitsplatz hierfür eignet."
+    ]
+  },
+  {
+    "id": "q72",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Werden die Mitglieder der Mindestlohnkommission dafür bezahlt?",
+    "answers": ["Die Tätigkeit der Mitglieder der Mindestlohnkommission ist ehrenamtlich."]
+  },
+  {
+    "id": "q73",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Stillpausen bei der Arbeit: wie oft, wie lange?",
+    "answers": [
+      "mindestens aber zweimal täglich für eine halbe Stunde oder einmal täglich für eine Stunde."
+    ]
+  },
+  {
+    "id": "q74",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Zu welchen Uhrzeiten dürfen Schwangere nicht arbeiten?",
+    "answers": [
+      "Der Arbeitgeber darf eine schwangere oder stillende Frau nicht zwischen 20 Uhr und 6 Uhr beschäftigen."
+    ]
+  },
+  {
+    "id": "q75",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 12 ArbSchG Unterweisung",
+    "answers": [
+      "Der Arbeitgeber hat die Beschäftigten über Sicherheit und Gesundheitsschutz bei der Arbeit während ihrer Arbeitszeit ausreichend und angemessen zu unterweisen."
+    ]
+  },
+  {
+    "id": "q76",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "Geldbuße bis zu fünfhunderttausend Euro",
+    "answers": [
+      "Die Ordnungswidrigkeit kann in den Fällen des Absatzes 1 Nummer 13 und des Absatzes 2 mit einer Geldbuße bis zu fünfhunderttausend Euro"
+    ]
+  },
+  {
+    "id": "q77",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 10 MuSchG Pflicht entfällt veröffentlichte Regel Ausschuss für Mutterschutz",
+    "answers": [
+      "Die Verpflichtung des Arbeitgebers nach Satz 1 entfällt, wenn gemäß einer zu diesem Zweck nach § 30 Absatz 4 veröffentlichten Regel oder Erkenntnis des Ausschusses für Mutterschutz"
+    ]
+  },
+  {
+    "id": "q78",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 10 Abs. 1 MiLoG beschlussfähig",
+    "answers": [
+      "Die Mindestlohnkommission ist beschlussfähig, wenn mindestens die Hälfte ihrer stimmberechtigten Mitglieder anwesend ist."
+    ]
+  },
+  {
+    "id": "q79",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 25 ArbSchG Geldbuße fünftausend Euro",
+    "answers": [
+      "mit einer Geldbuße bis zu fünftausend Euro, in den Fällen des Absatzes 1 Nr. 2 Buchstabe a mit einer Geldbuße bis zu dreißigtausend Euro geahndet werden."
+    ]
+  },
+  {
+    "id": "q80",
+    "kind": "section",
+    "language": "de",
+    "question": "Höchstarbeitszeit und Ruhezeit für Schwangere",
+    "answers": [
+      "über achteinhalb Stunden täglich oder über 90 Stunden in der Doppelwoche hinaus zu leisten hat.",
+      "Der Arbeitgeber muss der schwangeren oder stillenden Frau nach Beendigung der täglichen Arbeitszeit eine ununterbrochene Ruhezeit von mindestens elf Stunden gewähren."
+    ]
+  },
+  {
+    "id": "q81",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Wie werden Dokumente gespeichert?",
+    "answers": ["Documents are stored as Markdown."]
+  },
+  {
+    "id": "q82",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "wie viele Zeilen darf ein Datensatz haben",
+    "answers": ["A dataset holds up to 1,000 rows."]
+  },
+  {
+    "id": "q83",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "maximale Spaltenanzahl Dataset",
+    "answers": ["A dataset can have up to 20 columns."]
+  },
+  {
+    "id": "q84",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Kommentare pro Aufgabe Limit",
+    "answers": ["A task holds up to 100 comments, and one comment up to 10,000 characters."]
+  },
+  {
+    "id": "q85",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Unteraufgaben verschachteln",
+    "answers": ["Subtasks go one level deep: a subtask cannot have subtasks of its own."]
+  },
+  {
+    "id": "q86",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Workflow ohne Agent speichern",
+    "answers": ["A workflow cannot be saved with an agent step that has no agent."]
+  },
+  {
+    "id": "q87",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Live-Updates kommen nicht an",
+    "answers": ["The reverse proxy doesn't pass WebSocket upgrades to the API"]
+  },
+  {
+    "id": "q88",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Shell im Container zum Debuggen fehlt",
+    "answers": [
+      "The `migrate`, `frontend`, `backend` and `worker` images have no shell and no package manager."
+    ]
+  },
+  {
+    "id": "q89",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Ordner in Ordnern verschachteln",
+    "answers": ["Folders are flat. They cannot contain other folders."]
+  },
+  {
+    "id": "q90",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "zwei Nutzer bearbeiten dasselbe Dokument",
+    "answers": ["Only one user should edit a document at a time."]
+  },
+  {
+    "id": "q91",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "how often is the minimum wage commission reappointed",
+    "answers": ["Die Mindestlohnkommission wird alle fünf Jahre neu berufen."]
+  },
+  {
+    "id": "q92",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "fee for missing written contract terms",
+    "answers": [
+      "Die Ordnungswidrigkeit kann mit einer Geldbuße bis zu zweitausend Euro geahndet werden."
+    ]
+  },
+  {
+    "id": "q93",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "fixed-term contract must be in writing",
+    "answers": [
+      "Die Befristung eines Arbeitsvertrages bedarf zu ihrer Wirksamkeit der Schriftform."
+    ]
+  },
+  {
+    "id": "q94",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "invalid fixed term becomes permanent contract",
+    "answers": [
+      "Ist die Befristung rechtsunwirksam, so gilt der befristete Arbeitsvertrag als auf unbestimmte Zeit geschlossen"
+    ]
+  },
+  {
+    "id": "q95",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "dismissal for refusing to switch between full-time and part-time",
+    "answers": [
+      "Die Kündigung eines Arbeitsverhältnisses wegen der Weigerung eines Arbeitnehmers, von einem Vollzeit- in ein Teilzeitarbeitsverhältnis oder umgekehrt zu wechseln, ist unwirksam."
+    ]
+  },
+  {
+    "id": "q96",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "written contract terms for interns",
+    "answers": [
+      "Wer einen Praktikanten einstellt, hat unverzüglich nach Abschluss des Praktikumsvertrages, spätestens vor Aufnahme der Praktikantentätigkeit, die wesentlichen Vertragsbedingungen schriftlich niederzulegen"
+    ]
+  },
+  {
+    "id": "q97",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "dismissing a works council member",
+    "answers": [
+      "Die Kündigung eines Mitglieds eines Betriebsrats, einer Jugend- und Auszubildendenvertretung, einer Bordvertretung oder eines Seebetriebsrats ist unzulässig"
+    ]
+  },
+  {
+    "id": "q98",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "object to dismissal at the works council deadline",
+    "answers": [
+      "so kann er binnen einer Woche nach der Kündigung Einspruch beim Betriebsrat einlegen."
+    ]
+  },
+  {
+    "id": "q99",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "are minors without training covered by minimum wage",
+    "answers": [
+      "Personen im Sinne von § 2 Absatz 1 und 2 des Jugendarbeitsschutzgesetzes ohne abgeschlossene Berufsausbildung gelten nicht als Arbeitnehmerinnen und Arbeitnehmer im Sinne dieses Gesetzes."
+    ]
+  },
+  {
+    "id": "q100",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "how often does the minimum wage commission decide on adjustments",
+    "answers": [
+      "Danach hat die Mindestlohnkommission alle zwei Jahre über Anpassungen der Höhe des Mindestlohns zu beschließen."
+    ]
+  }
+]

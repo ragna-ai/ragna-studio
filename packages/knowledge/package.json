@@ -1,0 +1,43 @@
+{
+  "name": "@repo/knowledge",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Knowledge bases: core, retrieval and the KnowledgeEngine port (server only)",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./engine/ragna": "./dist/engine/ragna/index.mjs",
+    "./testing": "./dist/testing/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/mistral": "^4.0.92",
+    "@ai-sdk/openai": "^4.0.126",
+    "@ai-sdk/openai-compatible": "^3.0.97",
+    "@repo/config": "workspace:*",
+    "@repo/database": "workspace:*",
+    "@repo/logger": "workspace:*",
+    "@repo/media": "workspace:*",
+    "@repo/queue": "workspace:*",
+    "@repo/storage": "workspace:*",
+    "@repo/utils": "workspace:*",
+    "ai": "catalog:",
+    "chunkdown": "^3.6.2",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@repo/ts-config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
+  }
+}

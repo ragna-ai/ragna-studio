@@ -324,6 +324,7 @@ async function runAgent({
     workspaceId: run.workspaceId,
     userId,
     config: run.agentVersion.config,
+    pinnedKnowledgeFileIds: run.agentVersion.knowledgeDocumentIds,
     prompt,
     charge: {
       feature: 'task',

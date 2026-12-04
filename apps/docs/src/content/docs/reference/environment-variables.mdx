@@ -126,6 +126,19 @@ Set at least one chat provider. Each `*_API_BASE_URL` is optional and overrides 
 | `CHAT_TITLE_MODEL_PROVIDER` | `anthropic`        | Provider that names new chats |
 | `CHAT_TITLE_MODEL`          | `claude-haiku-4-5` | Model that names new chats    |
 
+## Knowledge search
+
+| Variable                 | Default         | Meaning                                                                                                 |
+| ------------------------ | --------------- | ------------------------------------------------------------------------------------------------------- |
+| `KNOWLEDGE_ENGINE`       | `ragna`         | Search engine for knowledge. `ragna` is the only value.                                                 |
+| `EMBEDDING_PROFILE`      | `openai`        | `openai`, `mistral` or `openai-compatible`. Any other value keeps the API and the worker from starting. |
+| `EMBEDDING_MODEL`        | Profile default | Embedding model. Required for `openai-compatible`.                                                      |
+| `EMBEDDING_DIMENSIONS`   | Profile default | Vector size of the model. Required for `openai-compatible`.                                             |
+| `EMBEDDING_API_BASE_URL` |                 | Base URL of the embedding API. Required for `openai-compatible`, unused by the other profiles.          |
+| `EMBEDDING_API_KEY`      |                 | Key for the embedding API. Optional, used only by `openai-compatible`.                                  |
+
+Changing the profile, model or dimensions re-indexes all documents once. See [Configuration](/self-hosting/configuration#knowledge-search).
+
 ## Web search and browser
 
 | Variable                     | Default                            | Meaning                                                                                                   |

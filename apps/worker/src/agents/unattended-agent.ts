@@ -41,6 +41,8 @@ export interface UnattendedAgentRun {
   userId: string;
   /** The configuration to run, never read from the live agent row by the runner. */
   config: AgentVersionConfig;
+  /** The files the run may use. Absent for live use of the whole knowledge base. */
+  pinnedKnowledgeFileIds?: readonly string[];
   prompt: string;
   charge: UsageCharge;
   maxSteps: number;
@@ -149,13 +151,14 @@ export async function runAgentUnattended(
 
   const spendState = await gateCreditSpend({ workspaceId, pricing: aiModel.pricing });
 
-  const { instructions, retrievalMode } = await buildAgentInstructions({
+  const { instructions, knowledgeScope } = await buildAgentInstructions({
     agentId,
     workspaceId,
     toolIds: agentConfig.toolGrants.map((grant) => grant.id),
     systemPrompt: agentConfig.systemPrompt,
     context: agentConfig.context,
     defaultDatasetId: agentConfig.defaultDatasetId,
+    pinnedKnowledgeFileIds: input.pinnedKnowledgeFileIds,
   });
 
   const toolContext = {
@@ -164,7 +167,7 @@ export async function runAgentUnattended(
     workspaceId,
     // The run is already in the worker, so media tools render inline instead of queueing.
     runsInWorker: true,
-    retrievalMode,
+    knowledgeScope,
     inTaskRun: input.inTaskRun,
   };
   const extraDefinitions = input.extraToolDefinitions ?? [];

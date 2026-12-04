@@ -159,7 +159,11 @@ export interface AgentMemoryResponse {
 
 export type UpdateAgentMemoryRequest = AgentMemory;
 
-export type AgentContextDocumentStatus = 'pending' | 'ready' | 'failed';
+export type AgentContextDocumentStatus =
+  | 'pending'
+  | 'ingesting'
+  | 'ready'
+  | 'failed';
 
 export interface AgentContextDocument {
   id: string;

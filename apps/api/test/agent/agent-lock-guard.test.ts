@@ -9,7 +9,7 @@ import {
   sql,
   upsertMemory,
 } from '@repo/database';
-import { agentContextDocument, aiModel } from '@repo/database/schema';
+import { knowledgeFile, aiModel } from '@repo/database/schema';
 import { resetProviderMocks, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -203,17 +203,20 @@ describe('knowledge files and the lock', () => {
     agentId: string,
     status: 'pending' | 'ready' | 'failed',
   ): Promise<string> {
+    const link = await db.query.agentKnowledgeBase.findFirst({ where: { agentId } });
+    if (!link) throw new Error('agent has no knowledge base');
     const [row] = await db
-      .insert(agentContextDocument)
+      .insert(knowledgeFile)
       .values({
-        agentId,
+        workspaceId: link.workspaceId,
+        knowledgeBaseId: link.knowledgeBaseId,
         name: 'notes.txt',
         storageKey: `agents/${agentId}/notes`,
         mimeType: 'text/plain',
         fileSize: 5,
         status,
       })
-      .returning({ id: agentContextDocument.id });
+      .returning({ id: knowledgeFile.id });
     return row?.id ?? '';
   }
 
@@ -283,7 +286,11 @@ describe('knowledge files and the lock', () => {
     for (const response of responses) {
       await expectProblem(response, StatusCodes.CONFLICT, 'agent-locked');
     }
-    expect(await db.query.agentContextDocument.findMany({ where: { agentId } })).toHaveLength(1);
+    expect(
+      await db.query.knowledgeFile.findMany({
+        where: { knowledgeBase: { agentLink: { agentId } } },
+      }),
+    ).toHaveLength(1);
   });
 
   test('a locked agent refuses renaming a knowledge file', async () => {
@@ -298,7 +305,7 @@ describe('knowledge files and the lock', () => {
     });
 
     await expectProblem(response, StatusCodes.CONFLICT, 'agent-locked');
-    const stored = await db.query.agentContextDocument.findFirst({ where: { id: documentId } });
+    const stored = await db.query.knowledgeFile.findFirst({ where: { id: documentId } });
     expect(stored?.name).toBe('notes.txt');
   });
 });

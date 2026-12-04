@@ -1,5 +1,3 @@
-export * from './agent-context-document-chunk.repo';
-export * from './agent-context-document.repo';
 export * from './agent-template.repo';
 export * from './agent-version.repo';
 export * from './agent.repo';
@@ -19,6 +17,10 @@ export * from './folder.repo';
 export * from './gen-image.repo';
 export * from './gen-video.repo';
 export * from './integration-connection.repo';
+export * from './knowledge-base.repo';
+export * from './knowledge-chunk.repo';
+export * from './knowledge-file.repo';
+export * from './job-outbox.repo';
 export * from './mcp.repo';
 export * from './media.repo';
 export * from './memory.repo';
