@@ -1,0 +1,687 @@
+{
+  "engineId": "ragna",
+  "embeddingModelId": "text-embedding-3-small",
+  "inputsHash": "b8ae98e0ddcd0ff6e66f1b1a37513d0d96ba8540e9ad5a6ec6909f0b75fbcbc1",
+  "limit": 8,
+  "overall": {
+    "questions": 60,
+    "hitAtLimit": 0.95,
+    "recallAtLimit": 0.95,
+    "mrrAtLimit": 0.7307142857142855,
+    "averageCharsReturned": 7110.866666666667
+  },
+  "byKind": {
+    "cross-language": {
+      "questions": 30,
+      "hitAtLimit": 0.9666666666666667,
+      "recallAtLimit": 0.9666666666666667,
+      "mrrAtLimit": 0.7297619047619048,
+      "averageCharsReturned": 7329.766666666666
+    },
+    "exact-term": {
+      "questions": 9,
+      "hitAtLimit": 1,
+      "recallAtLimit": 1,
+      "mrrAtLimit": 1,
+      "averageCharsReturned": 6512.444444444444
+    },
+    "paraphrase": {
+      "questions": 14,
+      "hitAtLimit": 0.8571428571428571,
+      "recallAtLimit": 0.8571428571428571,
+      "mrrAtLimit": 0.5202380952380953,
+      "averageCharsReturned": 6710.428571428572
+    },
+    "section": {
+      "questions": 7,
+      "hitAtLimit": 1,
+      "recallAtLimit": 1,
+      "mrrAtLimit": 0.8095238095238094,
+      "averageCharsReturned": 7743
+    }
+  },
+  "byLanguagePair": {
+    "de→de": {
+      "questions": 15,
+      "hitAtLimit": 1,
+      "recallAtLimit": 1,
+      "mrrAtLimit": 0.7438888888888889,
+      "averageCharsReturned": 7569.4
+    },
+    "de→en": {
+      "questions": 15,
+      "hitAtLimit": 0.9333333333333333,
+      "recallAtLimit": 0.9333333333333333,
+      "mrrAtLimit": 0.75,
+      "averageCharsReturned": 7249.133333333333
+    },
+    "en→de": {
+      "questions": 15,
+      "hitAtLimit": 1,
+      "recallAtLimit": 1,
+      "mrrAtLimit": 0.7095238095238096,
+      "averageCharsReturned": 7410.4
+    },
+    "en→en": {
+      "questions": 15,
+      "hitAtLimit": 0.8666666666666667,
+      "recallAtLimit": 0.8666666666666667,
+      "mrrAtLimit": 0.7194444444444446,
+      "averageCharsReturned": 6214.533333333334
+    }
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7551,
+      "topPassages": []
+    },
+    {
+      "id": "q02",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 5805,
+      "topPassages": [
+        "The installer generates these on the first run:\n\n- `BETTER_AUTH_SECRET`\n- `DB_PASSWORD`\n- `REDIS_PASSWORD`\n\nTo set one by hand, use `openssl rand -hex 32`. Use hex: `DB_PASSWORD` becomes part of the database URL, so characters like `/` break the connection. Provider credentials come from the provide",
+        "| Variable             | Default | Meaning                                                                                                                                                           |\n| -------------------- | ------- | ------------------------------------------------------------------",
+        "Never generate the key at container start: each restart or replica would get a different one. To rotate the key, set the new value as `APP_KEY` and move the old one to `APP_PREVIOUS_KEYS`. Existing connections keep working.\nThe API and the worker check both variables when they start:\n\n- `APP_KEY` no"
+      ]
+    },
+    {
+      "id": "q03",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5860,
+      "topPassages": []
+    },
+    {
+      "id": "q04",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 4993,
+      "topPassages": [
+        "Choose the plus button in the message box and then **Add files**, or drop files onto the chat. Images and documents can be attached.\n\n| Kind      | Types                               |\n| --------- | ----------------------------------- |\n| Images    | PNG, JPG, JPEG, WEBP                |\n| Document",
+        "Turn on the **Tasks** tool in an agent. It can then list, read, create, update and move tasks in the workspace. It can also assign agents, attach existing labels, add comments and read the text of attachments. A just uploaded attachment is readable once its text is extracted. Until then, the agent i",
+        "Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).\n\nDocuments are not added to a chat automatic"
+      ]
+    },
+    {
+      "id": "q05",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.125,
+      "charsReturned": 6288,
+      "topPassages": []
+    },
+    {
+      "id": "q06",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 5312,
+      "topPassages": []
+    },
+    {
+      "id": "q07",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6440,
+      "topPassages": []
+    },
+    {
+      "id": "q08",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5378,
+      "topPassages": []
+    },
+    {
+      "id": "q09",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7645,
+      "topPassages": []
+    },
+    {
+      "id": "q10",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4925,
+      "topPassages": []
+    },
+    {
+      "id": "q11",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7141,
+      "topPassages": []
+    },
+    {
+      "id": "q12",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7699,
+      "topPassages": []
+    },
+    {
+      "id": "q13",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 8090,
+      "topPassages": []
+    },
+    {
+      "id": "q14",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8032,
+      "topPassages": []
+    },
+    {
+      "id": "q15",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.2,
+      "charsReturned": 9795,
+      "topPassages": []
+    },
+    {
+      "id": "q16",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 4883,
+      "topPassages": []
+    },
+    {
+      "id": "q17",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8070,
+      "topPassages": []
+    },
+    {
+      "id": "q18",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 6943,
+      "topPassages": []
+    },
+    {
+      "id": "q19",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8557,
+      "topPassages": []
+    },
+    {
+      "id": "q20",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5400,
+      "topPassages": []
+    },
+    {
+      "id": "q21",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7964,
+      "topPassages": []
+    },
+    {
+      "id": "q22",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6943,
+      "topPassages": []
+    },
+    {
+      "id": "q23",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4847,
+      "topPassages": []
+    },
+    {
+      "id": "q24",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7984,
+      "topPassages": []
+    },
+    {
+      "id": "q25",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8429,
+      "topPassages": []
+    },
+    {
+      "id": "q26",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 9674,
+      "topPassages": []
+    },
+    {
+      "id": "q27",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8742,
+      "topPassages": []
+    },
+    {
+      "id": "q28",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6937,
+      "topPassages": []
+    },
+    {
+      "id": "q29",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 6285,
+      "topPassages": []
+    },
+    {
+      "id": "q30",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7589,
+      "topPassages": []
+    },
+    {
+      "id": "q31",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8539,
+      "topPassages": []
+    },
+    {
+      "id": "q32",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4805,
+      "topPassages": []
+    },
+    {
+      "id": "q33",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 4922,
+      "topPassages": []
+    },
+    {
+      "id": "q34",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 7995,
+      "topPassages": []
+    },
+    {
+      "id": "q35",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6793,
+      "topPassages": []
+    },
+    {
+      "id": "q36",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 9378,
+      "topPassages": []
+    },
+    {
+      "id": "q37",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 8979,
+      "topPassages": []
+    },
+    {
+      "id": "q38",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8799,
+      "topPassages": []
+    },
+    {
+      "id": "q39",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7873,
+      "topPassages": []
+    },
+    {
+      "id": "q40",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7010,
+      "topPassages": []
+    },
+    {
+      "id": "q41",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7432,
+      "topPassages": []
+    },
+    {
+      "id": "q42",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 8004,
+      "topPassages": []
+    },
+    {
+      "id": "q43",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 7965,
+      "topPassages": []
+    },
+    {
+      "id": "q44",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8296,
+      "topPassages": [
+        "Die weitergeleiteten Angaben dürfen nur zur Erfüllung der in der Zuständigkeit der Behörden nach § 21 Abs. 1 liegenden Arbeitsschutzaufgaben verarbeitet werden.\n(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit zur Kenntnis gelangenden Geschäfts- und ",
+        "die Art und der zeitliche Umfang ihrer Beschäftigung,\n- 3. die Entgelte, die an sie gezahlt worden sind,\n- 4. die Ergebnisse der Beurteilung der Arbeitsbedingungen nach § 10 und\n- 5. alle sonstigen nach Absatz 2 erforderlichen Angaben.\n(4) Die auskunftspflichtige Person kann die Auskunft auf solche ",
+        "(1) Ordnungswidrig handelt, wer vorsätzlich oder fahrlässig\n\n- 1. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 1 des Schwarzarbeitsbekämpfungsgesetzes eine Prüfung nicht duldet oder bei einer Prüfung nicht mitwirkt,\n- 2. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 2 des "
+      ]
+    },
+    {
+      "id": "q45",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 7060,
+      "topPassages": []
+    },
+    {
+      "id": "q46",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5357,
+      "topPassages": []
+    },
+    {
+      "id": "q47",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 9003,
+      "topPassages": []
+    },
+    {
+      "id": "q48",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6536,
+      "topPassages": []
+    },
+    {
+      "id": "q49",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8604,
+      "topPassages": []
+    },
+    {
+      "id": "q50",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7387,
+      "topPassages": []
+    },
+    {
+      "id": "q51",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.125,
+      "charsReturned": 8542,
+      "topPassages": []
+    },
+    {
+      "id": "q52",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7478,
+      "topPassages": []
+    },
+    {
+      "id": "q53",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 3315,
+      "topPassages": []
+    },
+    {
+      "id": "q54",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6776,
+      "topPassages": []
+    },
+    {
+      "id": "q55",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7682,
+      "topPassages": []
+    },
+    {
+      "id": "q56",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 7167,
+      "topPassages": []
+    },
+    {
+      "id": "q57",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6544,
+      "topPassages": []
+    },
+    {
+      "id": "q58",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 3450,
+      "topPassages": []
+    },
+    {
+      "id": "q59",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6544,
+      "topPassages": []
+    },
+    {
+      "id": "q60",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8216,
+      "topPassages": []
+    }
+  ]
+}

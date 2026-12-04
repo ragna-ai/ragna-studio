@@ -1,4 +1,4 @@
-import { and, asc, cosineDistance, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, between, cosineDistance, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
 import type { NewKnowledgeChunk } from '../schema';
 import { knowledgeChunk, knowledgeFile } from '../schema';
@@ -135,4 +135,191 @@ export async function getReadyKnowledgeFileMeta({
     .orderBy(asc(knowledgeFile.createdAt));
 
   return rows;
+}
+
+export interface EngineChunkInput {
+  chunkIndex: number;
+  headingPath: string[];
+  content: string;
+  embedding: number[];
+}
+
+export interface ReplaceFileChunksInIndexVersionInput {
+  fileId: string;
+  knowledgeBaseId: string;
+  indexVersion: string;
+  chunks: EngineChunkInput[];
+}
+
+/** Replaces the file's chunks in one index version. Chunks of other versions stay. */
+export async function replaceKnowledgeFileChunksInIndexVersion({
+  fileId,
+  knowledgeBaseId,
+  indexVersion,
+  chunks,
+}: ReplaceFileChunksInIndexVersionInput): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(knowledgeChunk)
+      .where(and(eq(knowledgeChunk.fileId, fileId), eq(knowledgeChunk.indexVersion, indexVersion)));
+    if (chunks.length === 0) return;
+
+    const records: NewKnowledgeChunk[] = chunks.map((chunk) => ({
+      fileId,
+      knowledgeBaseId,
+      indexVersion,
+      chunkIndex: chunk.chunkIndex,
+      headingPath: chunk.headingPath,
+      content: chunk.content,
+      embedding: chunk.embedding,
+    }));
+    await tx.insert(knowledgeChunk).values(records);
+  });
+}
+
+export interface KnowledgePassageRow {
+  fileId: string;
+  chunkIndex: number;
+  headingPath: string[];
+  content: string;
+}
+
+export interface HybridSearchInput {
+  knowledgeBaseIds: string[];
+  fileIds?: string[];
+  indexVersion: string;
+  queryText: string;
+  queryEmbedding: number[];
+  limit: number;
+}
+
+const VECTOR_CANDIDATES = 50;
+const FULL_TEXT_CANDIDATES = 50;
+const RECIPROCAL_RANK_FUSION_K = 60;
+
+interface HybridSearchRow {
+  file_id: string;
+  chunk_index: number;
+  heading_path: string[];
+  content: string;
+}
+
+/**
+ * One statement: the nearest chunks by cosine distance and the best by full-text rank, fused by
+ * reciprocal rank. Exact scan. Callers authorise the scope, this only narrows.
+ */
+export async function hybridSearchKnowledgeChunks({
+  knowledgeBaseIds,
+  fileIds,
+  indexVersion,
+  queryText,
+  queryEmbedding,
+  limit,
+}: HybridSearchInput): Promise<KnowledgePassageRow[]> {
+  if (knowledgeBaseIds.length === 0 || fileIds?.length === 0) return [];
+
+  const idList = (ids: string[]) =>
+    sql.join(
+      ids.map((id) => sql`${id}`),
+      sql`, `,
+    );
+  const fileFilter = fileIds ? sql`AND file_id IN (${idList(fileIds)})` : sql``;
+  const vector = JSON.stringify(queryEmbedding);
+
+  const result = await db.execute<HybridSearchRow>(sql`
+    WITH scoped AS (
+      SELECT id, file_id, chunk_index, heading_path, content, embedding, search
+      FROM knowledge_chunks
+      WHERE knowledge_base_id IN (${idList(knowledgeBaseIds)})
+        AND index_version = ${indexVersion}
+        ${fileFilter}
+    ),
+    vector_ranked AS (
+      SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ${vector}::vector) AS rank
+      FROM scoped
+      ORDER BY embedding <=> ${vector}::vector
+      LIMIT ${VECTOR_CANDIDATES}
+    ),
+    text_ranked AS (
+      SELECT scoped.id, ROW_NUMBER() OVER (ORDER BY ts_rank(scoped.search, query.value) DESC) AS rank
+      FROM scoped, plainto_tsquery('simple', ${queryText}) AS query(value)
+      WHERE scoped.search @@ query.value
+      ORDER BY ts_rank(scoped.search, query.value) DESC
+      LIMIT ${FULL_TEXT_CANDIDATES}
+    ),
+    fused AS (
+      SELECT id, SUM(1.0 / (${RECIPROCAL_RANK_FUSION_K} + rank)) AS score
+      FROM (SELECT id, rank FROM vector_ranked UNION ALL SELECT id, rank FROM text_ranked) AS ranked
+      GROUP BY id
+    )
+    SELECT scoped.file_id, scoped.chunk_index, scoped.heading_path, scoped.content
+    FROM fused
+    JOIN scoped ON scoped.id = fused.id
+    ORDER BY fused.score DESC, scoped.file_id, scoped.chunk_index
+    LIMIT ${limit}
+  `);
+
+  return result.rows.map((row) => ({
+    fileId: row.file_id,
+    chunkIndex: row.chunk_index,
+    headingPath: row.heading_path,
+    content: row.content,
+  }));
+}
+
+export interface ListFileChunksInRangeInput {
+  knowledgeBaseIds: string[];
+  fileId: string;
+  indexVersion: string;
+  fromChunkIndex: number;
+  toChunkIndex: number;
+}
+
+/** Chunks of one file between two positions, in reading order. */
+export async function listKnowledgeChunksInRange({
+  knowledgeBaseIds,
+  fileId,
+  indexVersion,
+  fromChunkIndex,
+  toChunkIndex,
+}: ListFileChunksInRangeInput): Promise<KnowledgePassageRow[]> {
+  if (knowledgeBaseIds.length === 0) return [];
+
+  return db
+    .select({
+      fileId: knowledgeChunk.fileId,
+      chunkIndex: knowledgeChunk.chunkIndex,
+      headingPath: knowledgeChunk.headingPath,
+      content: knowledgeChunk.content,
+    })
+    .from(knowledgeChunk)
+    .where(
+      and(
+        inArray(knowledgeChunk.knowledgeBaseId, knowledgeBaseIds),
+        eq(knowledgeChunk.fileId, fileId),
+        eq(knowledgeChunk.indexVersion, indexVersion),
+        between(knowledgeChunk.chunkIndex, fromChunkIndex, toChunkIndex),
+      ),
+    )
+    .orderBy(asc(knowledgeChunk.chunkIndex));
+}
+
+/** Ids of the files that have chunks in an index version, optionally of one knowledge base. */
+export async function listFileIdsInKnowledgeIndexVersion({
+  indexVersion,
+  knowledgeBaseId,
+}: {
+  indexVersion: string;
+  knowledgeBaseId?: string;
+}): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ fileId: knowledgeChunk.fileId })
+    .from(knowledgeChunk)
+    .where(
+      and(
+        eq(knowledgeChunk.indexVersion, indexVersion),
+        knowledgeBaseId ? eq(knowledgeChunk.knowledgeBaseId, knowledgeBaseId) : undefined,
+      ),
+    );
+  return rows.map((row) => row.fileId);
 }

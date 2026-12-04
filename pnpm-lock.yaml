@@ -869,6 +869,28 @@ importers:
         version: 6.0.3
 
   packages/knowledge:
+    dependencies:
+      '@ai-sdk/mistral':
+        specifier: ^4.0.91
+        version: 4.0.91(zod@4.6.7)
+      '@ai-sdk/openai':
+        specifier: ^4.0.125
+        version: 4.0.125(zod@4.6.7)
+      '@ai-sdk/openai-compatible':
+        specifier: ^3.0.96
+        version: 3.0.96(zod@4.6.7)
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
+      ai:
+        specifier: 'catalog:'
+        version: 7.0.183(zod@4.6.7)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@repo/ts-config':
         specifier: workspace:*

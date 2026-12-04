@@ -8,6 +8,8 @@ export interface IngestInput {
   name: string;
   mimeType: string;
   readFile: () => Promise<Buffer>;
+  /** The text the core already extracted, as Markdown. */
+  readText: () => Promise<string>;
 }
 
 export type IngestProgress =

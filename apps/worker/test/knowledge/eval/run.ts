@@ -1,6 +1,7 @@
 import { embedQuery, embedTexts } from '@repo/ai';
 import { config } from '@repo/config';
 import type { KnowledgeEngine } from '@repo/knowledge';
+import { createRagnaKnowledgeEngine } from '@repo/knowledge/engine/ragna';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -13,16 +14,24 @@ import { formatComparison, formatMisses, formatSummaryTable } from './format-rep
 import { LEGACY_EMBEDDING_MODEL_ID, LEGACY_ENGINE_ID, createLegacyEngine } from './legacy-engine';
 import { buildReport, scoreQuestion } from './metrics';
 import { languagePairOf } from './spans';
+import { createTestDatabaseScope, type EvalScope } from './test-database-scope';
 
 interface EngineChoice {
   embeddingModelId: string;
   create: (embedder: Embedder) => KnowledgeEngine;
+  /** The engine keeps its index in the test database: run needs real workspace and file rows. */
+  needsTestDatabase?: boolean;
 }
 
 const CACHE_FILE = join(import.meta.dir, '.cache', 'embeddings.jsonl');
 
 const ENGINES: Record<string, EngineChoice> = {
   [LEGACY_ENGINE_ID]: { embeddingModelId: LEGACY_EMBEDDING_MODEL_ID, create: createLegacyEngine },
+  ragna: {
+    embeddingModelId: LEGACY_EMBEDDING_MODEL_ID,
+    create: (embedder) => createRagnaKnowledgeEngine({ embedder }),
+    needsTestDatabase: true,
+  },
 };
 
 async function runQuestions(
@@ -30,12 +39,13 @@ async function runQuestions(
   engine: KnowledgeEngine,
   inputs: EvalInputs,
   embeddingModelId: string,
+  scope: EvalScope | null,
 ): Promise<EvalReport> {
-  const workspaceId = randomUUID();
-  const knowledgeBaseId = randomUUID();
+  const workspaceId = scope?.workspaceId ?? randomUUID();
+  const knowledgeBaseId = scope?.knowledgeBaseId ?? randomUUID();
 
   for (const document of inputs.documents) {
-    const fileId = randomUUID();
+    const fileId = scope ? await scope.createFileId(document.file) : randomUUID();
     const progress = await engine.startIngest({
       workspaceId,
       knowledgeBaseId,
@@ -43,6 +53,7 @@ async function runQuestions(
       name: document.file,
       mimeType: 'text/markdown',
       readFile: async () => Buffer.from(document.text, 'utf8'),
+      readText: async () => document.text,
     });
     if (progress.state !== 'done') {
       throw new Error(`Ingest of ${document.file} did not finish: ${JSON.stringify(progress)}`);
@@ -118,12 +129,19 @@ async function main(): Promise<void> {
     inner: { embedTexts, embedQuery },
     enabled: !values['no-cache'],
   });
-  const report = await runQuestions(
-    values.engine,
-    engineChoice.create(embedder),
-    inputs,
-    engineChoice.embeddingModelId,
-  );
+  const scope = engineChoice.needsTestDatabase ? await createTestDatabaseScope() : null;
+  let report: EvalReport;
+  try {
+    report = await runQuestions(
+      values.engine,
+      engineChoice.create(embedder),
+      inputs,
+      engineChoice.embeddingModelId,
+      scope,
+    );
+  } finally {
+    await scope?.cleanup();
+  }
 
   const corpusChars = inputs.documents.reduce((total, document) => total + document.text.length, 0);
   console.log(`corpus: ${inputs.documents.length} documents, ${corpusChars} characters\n`);
@@ -142,7 +160,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });

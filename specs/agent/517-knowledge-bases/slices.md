@@ -37,8 +37,8 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
   profiles, hybrid search SQL, index versions), the in-memory fake engine, the conformance suite in
   `apps/worker/test/knowledge/contract/`, `EMBEDDING_PROFILE` and `KNOWLEDGE_ENGINE` in
   `@repo/config`, the `ragna` option in the eval runner.
-- **Delivers:** US-2.1, US-3.1, US-3.2 (conformance), US-5.1, US-5.2 (index switch), US-5.3
-  (config). An eval run of `ragna` compared against `baseline.json`.
+- **Delivers:** US-2.1, US-3.1, US-3.2 (conformance), US-5.1, US-5.3 (config). Index version
+  primitives (write to a version, read the active one, promote); the re-ingest run is S6. An eval run of `ragna` compared against `baseline.json`.
 - **Shared resources:** owns the `@repo/knowledge` and `@repo/config` rebuilds.
 
 ## S4 Ingestion and outbox
@@ -67,6 +67,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
 - **Owns:** the start-up check that moves an installation from `legacy` to the configured index
   version (design "Migration" step 4, reuses the S3 switch), `apps/docs` pages `agents/knowledge.mdx` and the self-hosting
   configuration page, the final eval report.
-- **Delivers:** search keeps working during the switch on a real upgrade; docs for citations,
+- **Delivers:** US-5.2: the re-ingest run into the target version and its promotion; search keeps
+  working during the switch on a real upgrade; docs for citations,
   exact-term search and embedding profiles.
 - **Shared resources:** runs the full API and worker suites and the eval.

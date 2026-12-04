@@ -1,7 +1,11 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { config as dotenvConfig } from 'dotenv';
-import { ConfigService } from './services/config.service';
+import {
+  ConfigService,
+  EMBEDDING_PROFILE_IDS,
+  KNOWLEDGE_ENGINE_IDS,
+} from './services/config.service';
 
 // Walk up from cwd to the monorepo root, marked by pnpm-workspace.yaml. turbo/pnpm
 // always launch each app's dev script with cwd set to that app's own directory, so
@@ -30,5 +34,5 @@ if (process.env.NODE_ENV !== 'production') {
   dotenvConfig({ path: envFiles.map((file) => resolve(rootDir, file)), quiet: true });
 }
 
-export { ConfigService };
+export { ConfigService, EMBEDDING_PROFILE_IDS, KNOWLEDGE_ENGINE_IDS };
 export const config = new ConfigService();

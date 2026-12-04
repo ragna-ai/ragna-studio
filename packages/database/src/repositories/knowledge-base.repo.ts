@@ -1,7 +1,12 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../db';
 import type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
-import { agentKnowledgeBase, knowledgeBase } from '../schema';
+import {
+  agentKnowledgeBase,
+  knowledgeBase,
+  knowledgeChunk,
+  knowledgeIndexVersion,
+} from '../schema';
 
 export type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
 
@@ -62,4 +67,51 @@ export async function deleteKnowledgeBaseOfAgent(
 export async function getActiveKnowledgeIndexVersion(): Promise<KnowledgeIndexVersion | null> {
   const active = await db.query.knowledgeIndexVersion.findFirst({ where: { state: 'active' } });
   return active ?? null;
+}
+
+/**
+ * Returns the index version with this id. A missing one is created: `active` when search has no
+ * version yet (first install), `target` while another version is active.
+ */
+export async function ensureKnowledgeIndexVersion(id: string): Promise<KnowledgeIndexVersion> {
+  const existing = await db.query.knowledgeIndexVersion.findFirst({ where: { id } });
+  if (existing) return existing;
+
+  const active = await getActiveKnowledgeIndexVersion();
+  await db
+    .insert(knowledgeIndexVersion)
+    .values({ id, state: active ? 'target' : 'active' })
+    .onConflictDoNothing();
+
+  const created = await db.query.knowledgeIndexVersion.findFirst({ where: { id } });
+  if (!created) throw new Error(`Failed to create knowledge index version ${id}`);
+  return created;
+}
+
+/** The version being built beside the active one, or null outside a switch. */
+export async function getTargetKnowledgeIndexVersion(): Promise<KnowledgeIndexVersion | null> {
+  const target = await db.query.knowledgeIndexVersion.findFirst({ where: { state: 'target' } });
+  return target ?? null;
+}
+
+/** Makes the target version active. The old active version is retired and its chunks deleted. */
+export async function promoteTargetKnowledgeIndexVersion(): Promise<void> {
+  await db.transaction(async (tx) => {
+    const target = await tx.query.knowledgeIndexVersion.findFirst({ where: { state: 'target' } });
+    if (!target) throw new Error('There is no target knowledge index version to promote');
+
+    const active = await tx.query.knowledgeIndexVersion.findFirst({ where: { state: 'active' } });
+    if (active) {
+      await tx
+        .update(knowledgeIndexVersion)
+        .set({ state: 'retired' })
+        .where(eq(knowledgeIndexVersion.id, active.id));
+      await tx.delete(knowledgeChunk).where(eq(knowledgeChunk.indexVersion, active.id));
+    }
+
+    await tx
+      .update(knowledgeIndexVersion)
+      .set({ state: 'active' })
+      .where(eq(knowledgeIndexVersion.id, target.id));
+  });
 }

@@ -88,6 +88,7 @@ interface IngestInput {
   name: string;
   mimeType: string;
   readFile: () => Promise<Buffer>;
+  readText: () => Promise<string>;
 }
 
 type IngestProgress =
@@ -164,19 +165,27 @@ API write ─ tx: document row + outbox row ─▶ relay ─▶ ingest job ─�
 **Embedding profiles** (the one inner seam, all variants known):
 
 ```ts
-embeddingProfileIdSchema = z.enum(['openai', 'azure-openai', 'mistral', 'openai-compatible']);
+embeddingProfileIdSchema = z.enum(['openai', 'mistral', 'openai-compatible']);
 ```
+
+`openai-compatible` also covers Azure OpenAI through its OpenAI-compatible v1 endpoint, so no Azure
+SDK is added now. `@repo/knowledge` calls the AI SDK providers itself and never imports `@repo/ai`:
+the tools in `@repo/ai` import `@repo/knowledge`, so the other direction would be a cycle.
+`readText` gives the engine the text the core already extracted (the core needs it for the
+inject-or-search threshold and the budgets). Vendor engines use `readFile`.
 
 Each profile names provider, model, dimensions and optional query and document prefixes, so query
 and document embedding can differ. `openai-compatible` (Ollama, LM Studio, vLLM) reads model and
 dimensions from config. Config: `EMBEDDING_PROFILE` plus the provider's existing keys. An unknown
 profile fails config validation at start (US-5.3).
 
-**Index versions.** `index_version` = profile id + chunker version. Engine state holds the
+**Index versions.** `index_version` = profile id, model, dimensions and chunker version (for
+example `openai:text-embedding-3-small:1536:c2`). Engine state holds the
 `active` and, during a switch, the `target` version. A switch re-ingests every document into the
 target while search keeps reading the active version. When all documents are done, target becomes
 active and old rows are deleted (US-5.2). This is ragna-internal: vendor engines manage their own
-embeddings.
+embeddings. A file uploaded during a switch is written to the target version only, so it becomes
+searchable when the switch completes.
 
 **Search** (one SQL statement per query):
 
