@@ -19,6 +19,7 @@
     "start": "bun dist/index.mjs",
     "check-types": "tsc --noEmit && tsc --noEmit -p test",
     "test": "bun test",
+    "eval:knowledge": "bun test/knowledge/eval/run.ts",
     "test:setup": "pnpm --filter @repo/testing test:setup"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/integrations": "workspace:*",
+    "@repo/knowledge": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/mail": "workspace:*",
     "@repo/media": "workspace:*",

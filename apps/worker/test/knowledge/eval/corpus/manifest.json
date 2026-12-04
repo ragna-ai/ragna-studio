@@ -1,0 +1,158 @@
+[
+  {
+    "file": "bundesurlaubsgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/burlg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "arbeitszeitgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/arbzg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "entgeltfortzahlungsgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/entgfg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "self-hosting-configuration.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/self-hosting/configuration.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "agent-knowledge.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/agents/knowledge.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "environment-variables.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/reference/environment-variables.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "optional-providers.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/self-hosting/optional-providers.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "storage.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/self-hosting/storage.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "arbeitsschutzgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/arbschg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "kuendigungsschutzgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/kschg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "mindestlohngesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/milog/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "mutterschutzgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/muschg_2018/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "nachweisgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/nachwg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "teilzeit-befristungsgesetz.md",
+    "language": "de",
+    "sourceUrl": "https://www.gesetze-im-internet.de/tzbfg/",
+    "license": "Public domain, official work (\u00a7 5 UrhG)"
+  },
+  {
+    "file": "agents-overview.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/agents/index.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "agent-chat.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/agents/chat.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "agent-tools.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/agents/tools.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "agent-memory.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/agents/memory.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "workflows.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/workflows/index.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "tasks.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/content/tasks.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "datasets.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/content/datasets.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "documents.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/content/documents.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "email-integration.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/integrations/email.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "mcp-server.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/integrations/mcp.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "cloud-drive.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/integrations/cloud-drive.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "troubleshooting.md",
+    "language": "en",
+    "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/self-hosting/troubleshooting.mdx",
+    "license": "AGPL-3.0-only (RAGNA Studio)"
+  }
+]

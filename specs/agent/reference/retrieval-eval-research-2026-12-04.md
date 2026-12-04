@@ -92,8 +92,9 @@ usual floor to tell retrieval methods apart.
 - Agents often answer without reading what they found: in one study of 12,000 runs, 617 of 1,000
   multi-hop questions got zero read calls. An enterprise study found the same hit rate for agentic
   and plain RAG but less grounded answers from the agent.
-- Agent runs vary between runs; multi-run evaluation is needed there. Retrieval alone is
-  deterministic for fixed embeddings, one run is enough.
+- Agent runs vary between runs; multi-run evaluation is needed there. Retrieval varies far less,
+  but hosted embeddings are not bit-stable: our first baseline moved `mrr@8` by 0.003 between two
+  runs with nothing changed. Caching embeddings makes a retrieval re-run identical.
 - **For us:** phase 1 is retrieval only. Answer checks (searched before answering, read around
   the hit, cited source holds the span) belong in the tool-use eval #310, or in phase 2 #518 for
   answer-only mode. Citation correctness can reuse the span labels, no judge needed.
@@ -132,7 +133,7 @@ names (`hit@8`, `recall@8`, `mrr@8`) so numbers read like Ragas and BEIR results
 - **Compare, don't threshold:** not in CI, so no hard gate. A pipeline change ships when the paired
   test shows no significant drop overall and the per-kind or per-language drops are explained.
 - **Cost:** ingesting 5 to 10 documents and embedding 50 to 100 queries costs cents per run.
-- **#310:** separate suites with the same conventions (env flag, real model key, JSON report).
+- **#310:** separate suites with the same conventions (explicit script, real model key, JSON report).
   The knowledge cases of the tool-use eval reuse this corpus and its span labels.
 
 ## Sources

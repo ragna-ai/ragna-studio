@@ -48,6 +48,7 @@ and webbrowser run on **Bun**. Every package states its purpose in the `descript
 | Schema, migrations, repositories               | `@repo/database` (Drizzle ORM on PostgreSQL, `snake_case` columns)                                     |
 | Sign-in, sessions, OAuth provider              | `@repo/auth` (better-auth; `@repo/auth/server` and `@repo/auth/client`)                                |
 | AI models, agent tools, usage                  | `@repo/ai` (Vercel AI SDK)                                                                             |
+| Knowledge bases, retrieval engines             | `@repo/knowledge` (server only: core, `KnowledgeEngine` port, ragna engine)                            |
 | Vendor connections and connectors              | `@repo/integrations`, `@repo/mail` (mail templates and providers)                                      |
 | Files and media                                | `@repo/storage` (S3-compatible), `@repo/media`, `@repo/media-transform` (worker only), `@repo/export`  |
 | Rich-text editor                               | `@repo/editor` (Tiptap v3)                                                                             |

@@ -106,6 +106,13 @@ interface KnowledgePassage {
   content: string;
   headingPath: string[];
 }
+
+type EngineFileRef = string;
+
+interface IndexedFile {
+  fileId: string;
+  engineRef: EngineFileRef;
+}
 ```
 
 Rules every adapter follows (checked by the conformance suite):
@@ -215,7 +222,7 @@ Tools in `@repo/ai/tools/knowledge.tools.ts`, added automatically in search mode
 
 ## Migration
 
-One `db:generate` migration plus a one-off worker script:
+One `db:generate` migration, then the index switch:
 
 1. Create `knowledge_bases` and `agent_knowledge_bases`. One knowledge base per agent, named after
    the agent.
@@ -223,8 +230,10 @@ One `db:generate` migration plus a one-off worker script:
    and `workspace_id`.
 3. Copy `agent_context_document_chunks` into `knowledge_chunks` as index version `legacy`, marked
    active. Search works from the first minute.
-4. The script switches to the new index version (new chunker, heading paths). Search reads
-   `legacy` until the switch completes, then `legacy` rows are deleted.
+4. On start, the worker sees that the configured index version differs from the active one
+   (`legacy`) and starts the switch from "Index versions". No manual step and no extra script:
+   the upgrade is the same path as an embedding profile change (US-5.2). Search reads `legacy`
+   until the switch completes, then `legacy` rows are deleted.
 5. Drop `agent_context_document_chunks` in the next release.
 
 ## Extension points
@@ -257,12 +266,14 @@ One `db:generate` migration plus a one-off worker script:
 Built first, before any pipeline change, so today's pipeline gives the baseline. Research and
 sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-research-2026-12-04.md).
 
-- **Corpus:** 5 to 10 documents committed under `apps/worker/test/knowledge/eval/corpus/`, with a
+- **Corpus:** 26 documents, about 400k characters (all of `apps/docs` is about 220k), committed under `apps/worker/test/knowledge/eval/corpus/`, with a
   `manifest.json` naming each file's language. Only texts we may redistribute: English from our own
   docs (`apps/docs`), German from federal laws (official works, § 5 UrhG). Separate documents per
   language, never translations of each other. Headings, at least one table, product codes and
-  clause numbers.
-- **Questions:** 50 in `questions.json`, each `{ id, kind, language, question, answers }`. `kind`
+  clause numbers. Same-topic distractors (several labour laws, many docs pages), so 8 passages are
+  a small share of the corpus as in a real knowledge base. With 8 documents and about 70 chunks,
+  today's pipeline already reached `hit@8` 0.98.
+- **Questions:** 60 in `questions.json`, each `{ id, kind, language, question, answers }`. `kind`
   is `paraphrase`, `exact-term`, `section` or `cross-language`. `answers` lists one or more short
   text spans (one sentence at most); `section` questions may need several. Balanced over DE to DE,
   EN to EN, DE to EN and EN to DE. A model may draft them; a person rewrites every `paraphrase`
@@ -272,7 +283,8 @@ sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-res
   ids, so they stay valid when the chunker changes. The runner stops on load when a span is not
   found exactly once in the corpus.
 - **Metrics:** `hit@8` (primary), `recall@8` over all spans of a question, `mrr@8`, and characters
-  returned per question as a cost guard. Overall, per kind and per language pair.
+  returned per question as a cost guard. Overall, per kind and per language pair. `mrr@8` is read
+  next to `hit@8`: today's pipeline often finds the passage but ranks it low.
 - **Report:** JSON plus a short table on stdout. It holds per-question results, the embedding model
   id and a hash of corpus and questions. Every miss prints the top passages, so a person can add a
   valid second span instead of blaming the retriever.
@@ -287,8 +299,11 @@ sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-res
 - **Baseline:** a throwaway `legacy` engine wraps today's chunker, embedding call and cosine search
   behind the port, in memory. Its report is committed as `baseline.json`, then the wrapper is
   deleted with the old code.
-- **Running it:** `pnpm --filter @repo/worker eval:knowledge`, behind an env flag, with a real
-  embedding key. Not in CI. Retrieval is deterministic for fixed embeddings, so one run is enough.
-  A run costs cents.
+- **Running it:** `pnpm --filter @repo/worker eval:knowledge`, with a real embedding key. The
+  script is the opt-in; not in CI. A run costs cents.
+- **Embedding cache:** embeddings are cached on disk by model id and text (gitignored). OpenAI
+  embeddings jitter slightly between calls (`mrr@8` moved by 0.003 with nothing changed), so
+  without the cache a borderline question could flip on its own. With it, a re-run of unchanged
+  inputs is identical and free. `--no-cache` bypasses it.
 - **Not here:** answer checks (searched before answering, read around the hit, cited source holds
   the span). They join the tool-use eval #310 and reuse this corpus and its spans.

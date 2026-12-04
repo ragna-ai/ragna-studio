@@ -449,6 +449,9 @@ importers:
       '@repo/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
+      '@repo/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@repo/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -851,6 +854,21 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      '@repo/ts-config':
+        specifier: workspace:*
+        version: link:../ts-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(@volar/typescript@2.4.31(typescript@6.0.3))(@vue/language-core@3.3.14)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  packages/knowledge:
     devDependencies:
       '@repo/ts-config':
         specifier: workspace:*
