@@ -10,14 +10,17 @@ import {
   getMemoryByAgentId,
   getReadyKnowledgeFileMeta,
   getReadyKnowledgeFilesForPrompt,
+  getReadyPinnedKnowledgeFilesForPrompt,
+  listKnowledgeBaseIdsOfAgent,
 } from '@repo/database';
+import type { KnowledgeScope } from '@repo/knowledge';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import type { ModelMessage, SystemModelMessage } from 'ai';
 
 // Above this total of ready document chars, buildAgentInstructions stops
 // injecting full document text and switches to retrieval mode: a document
-// index in the prompt plus the searchContextDocuments tool.
+// index in the prompt plus the searchKnowledge tool.
 export const AGENT_CONTEXT_INJECTION_THRESHOLD = 30_000;
 
 type BuildInstructionsInput = {
@@ -28,6 +31,8 @@ type BuildInstructionsInput = {
   context: string | null;
   /** Soft pin, null/undefined = no pin. */
   defaultDatasetId?: string | null;
+  /** The files an approved run may use. Absent for live use of the whole knowledge base. */
+  pinnedKnowledgeFileIds?: readonly string[];
   /** Default true. False for runs without tool calling: skips the pinned dataset and the document index. */
   toolCalling?: boolean;
 };
@@ -118,9 +123,14 @@ function buildPinnedDatasetBlock(pinnedDataset: Dataset | undefined): string | u
  * @param agentId The ID of the agent.
  * @returns The agent's ready documents, oldest first, or an empty array.
  */
-async function loadAgentReadyDocuments(agentId: string): Promise<KnowledgeFileForPrompt[]> {
+async function loadAgentReadyDocuments(
+  agentId: string,
+  pinnedFileIds: string[] | undefined,
+): Promise<KnowledgeFileForPrompt[]> {
   const { data: documents, error } = await tryCatch(() =>
-    getReadyKnowledgeFilesForPrompt({ agentId }),
+    pinnedFileIds
+      ? getReadyPinnedKnowledgeFilesForPrompt({ agentId, fileIds: pinnedFileIds })
+      : getReadyKnowledgeFilesForPrompt({ agentId }),
   );
 
   if (error !== null) {
@@ -134,7 +144,8 @@ async function loadAgentReadyDocuments(agentId: string): Promise<KnowledgeFileFo
 export interface AgentContextLoadResult {
   documents: KnowledgeFileForPrompt[];
   documentIndex: KnowledgeFileMeta[] | undefined;
-  retrievalMode: boolean;
+  /** Set when the documents are too large to inject and the agent searches them. */
+  knowledgeScope: KnowledgeScope | undefined;
 }
 
 /**
@@ -144,31 +155,45 @@ export interface AgentContextLoadResult {
  *  - at or below the injection threshold, the full documents are loaded and
  *    injected exactly as in Phase 2;
  *  - above it, no document text is loaded; the caller renders a document
- *    index instead and wires the searchContextDocuments tool.
+ *    index instead and returns the scope the search tools need.
+ * With pinned file ids, both modes see only those files.
  * Degrades the same way memory does: a meta lookup failure logs a warning
  * and falls back to no documents and no tool.
  * @param agentId The ID of the agent.
- * @returns The documents (or index) to render, and whether retrieval mode applies.
+ * @param workspaceId The workspace of the agent.
+ * @param pinnedFileIds The files the run may use, if pinned.
+ * @returns The documents (or index) to render, and the search scope when search mode applies.
  */
-async function loadAgentContext(agentId: string): Promise<AgentContextLoadResult> {
-  const { data: meta, error } = await tryCatch(() => getReadyKnowledgeFileMeta({ agentId }));
+async function loadAgentContext(
+  agentId: string,
+  workspaceId: string,
+  pinnedFileIds: string[] | undefined,
+): Promise<AgentContextLoadResult> {
+  const { data: meta, error } = await tryCatch(() =>
+    getReadyKnowledgeFileMeta({ agentId, fileIds: pinnedFileIds }),
+  );
 
   if (error !== null || meta === null) {
     logger.warn('Failed to load agent document meta', error);
-    return { documents: [], documentIndex: undefined, retrievalMode: false };
+    return { documents: [], documentIndex: undefined, knowledgeScope: undefined };
   }
 
   const totalChars = meta.reduce((sum, document) => sum + document.charCount, 0);
 
   if (totalChars <= AGENT_CONTEXT_INJECTION_THRESHOLD) {
     return {
-      documents: await loadAgentReadyDocuments(agentId),
+      documents: await loadAgentReadyDocuments(agentId, pinnedFileIds),
       documentIndex: undefined,
-      retrievalMode: false,
+      knowledgeScope: undefined,
     };
   }
 
-  return { documents: [], documentIndex: meta, retrievalMode: true };
+  const knowledgeBaseIds = await listKnowledgeBaseIdsOfAgent(agentId);
+  return {
+    documents: [],
+    documentIndex: meta,
+    knowledgeScope: { workspaceId, knowledgeBaseIds, fileIds: pinnedFileIds },
+  };
 }
 
 function buildDocumentEntry(document: KnowledgeFileForPrompt): string {
@@ -182,14 +207,14 @@ function buildDocumentIndexEntry(document: KnowledgeFileMeta): string {
 /**
  * Builds the `<document_index>` block rendered in place of full document
  * text once the agent is above the injection threshold: names and sizes
- * only, so the model knows what to search for with searchContextDocuments.
+ * only, so the model knows what to search for with searchKnowledge.
  * @param documentIndex The agent's ready-document meta, oldest first.
  * @returns The document index block as a string.
  */
 function buildDocumentIndexBlock(documentIndex: KnowledgeFileMeta[]): string {
   const entries = documentIndex.map(buildDocumentIndexEntry).join('\n');
 
-  return `<document_index>\nThe following documents are available. They are not included here; search them with the searchContextDocuments tool whenever they might be relevant.\n\n${entries}\n</document_index>`;
+  return `<document_index>\nThe following documents are available. They are not included here; search them with the searchKnowledge tool whenever they might be relevant.\n\n${entries}\n</document_index>`;
 }
 
 /**
@@ -263,13 +288,14 @@ function buildInstructions(
 
 export interface AgentInstructionsResult {
   instructions: string;
-  retrievalMode: boolean;
+  /** Set in search mode: pass it to `buildAgentToolset`. */
+  knowledgeScope: KnowledgeScope | undefined;
 }
 
 /**
  * Builds the agent's instructions by combining the system prompt, context, documents (or document index), memory content, and pinned dataset.
  * @param payload The input object containing agentId, workspaceId, toolIds, systemPrompt, context, and defaultDatasetId.
- * @returns The combined instructions, and whether retrieval mode applies.
+ * @returns The combined instructions, and the search scope when search mode applies.
  */
 export async function buildAgentInstructions({
   agentId,
@@ -278,16 +304,17 @@ export async function buildAgentInstructions({
   systemPrompt,
   context,
   defaultDatasetId,
+  pinnedKnowledgeFileIds,
   toolCalling = true,
 }: BuildInstructionsInput): Promise<AgentInstructionsResult> {
   const [memoryContent, loadedContext, pinnedDataset] = await Promise.all([
     loadAgentMemoryContent(agentId, toolIds),
-    loadAgentContext(agentId),
+    loadAgentContext(agentId, workspaceId, pinnedKnowledgeFileIds && [...pinnedKnowledgeFileIds]),
     toolCalling ? loadPinnedDataset(workspaceId, toolIds, defaultDatasetId) : undefined,
   ]);
   const agentContext = toolCalling
     ? loadedContext
-    : { ...loadedContext, documentIndex: undefined, retrievalMode: false };
+    : { ...loadedContext, documentIndex: undefined, knowledgeScope: undefined };
 
   const instructions = buildInstructions(
     systemPrompt,
@@ -298,7 +325,7 @@ export async function buildAgentInstructions({
     pinnedDataset,
   );
 
-  return { instructions, retrievalMode: agentContext.retrievalMode };
+  return { instructions, knowledgeScope: agentContext.knowledgeScope };
 }
 
 /**

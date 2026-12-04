@@ -17,7 +17,7 @@
 // context by `apps/api/test/preload.ts`, also covers `@repo/ai`'s own
 // `queue.genImages()/.genVideo().add(...)` calls (imagen/videogen
 // services), resolved through apps/api's own node_modules tree, not just
-// apps/api's direct `@repo/queue` imports (workflow, agent-context-document).
+// apps/api's direct `@repo/queue` imports (workflow, knowledge-ingestion).
 //
 // Constants and DTOs stay real via the spread below: they're pure, no I/O.
 //
@@ -121,7 +121,7 @@ type QueueMockOverrides = {
     onboarding: () => ReturnType<typeof fakeQueue>;
     notification: () => ReturnType<typeof fakeQueue>;
     workflow: () => ReturnType<typeof fakeQueue>;
-    agentContextDocument: () => ReturnType<typeof fakeQueue>;
+    knowledgeIngestion: () => ReturnType<typeof fakeQueue>;
     agentImage: () => ReturnType<typeof fakeQueue>;
     genVideo: () => ReturnType<typeof fakeQueue>;
     genImages: () => ReturnType<typeof fakeQueue>;
@@ -153,7 +153,7 @@ export const queueModuleMock: Omit<typeof queuePackage, keyof QueueMockOverrides
     onboarding: () => fakeQueue(queuePackage.ONBOARDINGS_QUEUE),
     notification: () => fakeQueue(queuePackage.NOTIFICATIONS_QUEUE),
     workflow: () => fakeQueue(queuePackage.WORKFLOWS_QUEUE),
-    agentContextDocument: () => fakeQueue(queuePackage.AGENT_CONTEXT_DOCUMENTS_QUEUE),
+    knowledgeIngestion: () => fakeQueue(queuePackage.KNOWLEDGE_INGESTION_QUEUE),
     agentImage: () => fakeQueue(queuePackage.AGENT_IMAGE_QUEUE),
     genVideo: () => fakeQueue(queuePackage.GEN_VIDEOS_QUEUE),
     genImages: () => fakeQueue(queuePackage.GEN_IMAGES_QUEUE),

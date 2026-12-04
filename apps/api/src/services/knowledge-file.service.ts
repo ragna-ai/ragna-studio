@@ -3,15 +3,18 @@ import { config } from '@repo/config';
 import type { Agent, KnowledgeFile, KnowledgeFileStatus } from '@repo/database';
 import {
   AgentLockedError,
-  createKnowledgeFiles,
-  deleteKnowledgeFileById,
-  deleteKnowledgeChunksByFileId,
   getAgentByIdAndWorkspaceId,
   getKnowledgeFileByIdAndAgentId,
   getKnowledgeFilesByAgentId,
-  updateKnowledgeFile,
   updateKnowledgeFileWhileUnlocked,
 } from '@repo/database';
+import {
+  addKnowledgeFiles,
+  deleteKnowledgeFile as deleteKnowledgeFileAndIndex,
+  hasRoomForKnowledgeFiles,
+  MAX_FILES_PER_KNOWLEDGE_BASE,
+  reingestKnowledgeFile,
+} from '@repo/knowledge';
 import { logger } from '@repo/logger';
 import {
   DOCUMENT_KINDS,
@@ -19,11 +22,6 @@ import {
   sniffMediaKind,
   type MediaKind,
 } from '@repo/media';
-import {
-  EXTRACT_AGENT_CONTEXT_DOCUMENT_JOB,
-  extractAgentContextDocumentJobSchema,
-  queue,
-} from '@repo/queue';
 import { deleteObjects, uploadObjectBuffer } from '@repo/storage';
 import { createPrimaryId, tryCatch } from '@repo/utils';
 import { randomUUID } from 'node:crypto';
@@ -38,8 +36,6 @@ import {
   MAX_UPLOAD_FILE_BYTES,
   MAX_UPLOAD_FILE_MB,
 } from '../utils/upload-limits';
-
-const MAX_AGENT_CONTEXT_DOCUMENTS_PER_AGENT = 25;
 
 type KnowledgeFileValidation = { kind: MediaKind; mimeType: string } | { error: string };
 
@@ -150,20 +146,6 @@ export async function deleteKnowledgeFilesForAgent({
   }
 }
 
-/**
- * Deletes a document's chunks. Best-effort, mirroring
- * `deleteKnowledgeFileObjects`: hygiene only (the ready-join already
- * hides a non-ready document's chunks from search), so a failure here must
- * never block the retry/replace action that triggered it.
- */
-async function deleteKnowledgeFileChunks(documentId: string): Promise<void> {
-  const { error } = await tryCatch(() => deleteKnowledgeChunksByFileId({ fileId: documentId }));
-
-  if (error !== null) {
-    logger.error(`Failed to delete chunks for agent document ${documentId}`, error);
-  }
-}
-
 /** Loads an agent scoped to its workspace, throwing the appropriate HTTP
  * exception if it doesn't exist there. Shared by every function below that
  * needs to resolve the agent before touching a document. Callers rely on
@@ -230,44 +212,6 @@ async function loadOwnedDocument({
   }
 
   return document;
-}
-
-/**
- * Enqueues extraction for one document. Best-effort: a queueing failure
- * (e.g. Redis is down) marks the document 'failed' with a clear message
- * instead of leaving it stuck 'pending' forever with no job behind it. The
- * user can retry once queueing recovers.
- */
-async function enqueueKnowledgeFileExtraction({
-  documentId,
-  agentId,
-}: {
-  documentId: string;
-  agentId: string;
-}): Promise<void> {
-  const { error } = await tryCatch(() =>
-    queue
-      .agentContextDocument()
-      .add(
-        EXTRACT_AGENT_CONTEXT_DOCUMENT_JOB,
-        extractAgentContextDocumentJobSchema.parse({ documentId }),
-      ),
-  );
-
-  if (error === null) {
-    return;
-  }
-
-  logger.error(`Failed to enqueue extraction for agent document ${documentId}`, error);
-
-  await tryCatch(() =>
-    updateKnowledgeFile({
-      id: documentId,
-      agentId,
-      status: 'failed',
-      errorMessage: 'Failed to enqueue extraction',
-    }),
-  );
 }
 
 export interface KnowledgeFileResponse {
@@ -387,9 +331,14 @@ export async function uploadKnowledgeFiles({
     throw new InternalServerErrorException('Failed to load existing documents');
   }
 
-  if (existingDocuments.length + files.length > MAX_AGENT_CONTEXT_DOCUMENTS_PER_AGENT) {
+  if (
+    !hasRoomForKnowledgeFiles({
+      existingFileCount: existingDocuments.length,
+      newFileCount: files.length,
+    })
+  ) {
     throw new BadRequestException(
-      `An agent can have at most ${MAX_AGENT_CONTEXT_DOCUMENTS_PER_AGENT} documents`,
+      `An agent can have at most ${MAX_FILES_PER_KNOWLEDGE_BASE} documents`,
     );
   }
 
@@ -433,7 +382,7 @@ export async function uploadKnowledgeFiles({
   }
 
   const { error: createError, data: createdDocuments } = await tryCatch(() =>
-    createKnowledgeFiles(
+    addKnowledgeFiles(
       uploads.map((upload) => ({
         id: upload.documentId,
         agentId: agent.id,
@@ -451,10 +400,6 @@ export async function uploadKnowledgeFiles({
   if (createError !== null || !createdDocuments) {
     logger.error('Failed to save agent documents', createError);
     throw new InternalServerErrorException('Failed to save documents');
-  }
-
-  for (const document of createdDocuments) {
-    await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
   }
 
   return createdDocuments.map(toDocumentResponse);
@@ -508,13 +453,10 @@ export async function replaceKnowledgeFileFile({
   }
 
   const { error: updateError, data: updated } = await tryCatch(() =>
-    updateKnowledgeFileWhileUnlocked({
+    reingestKnowledgeFile({
       id: document.id,
       agentId: agent.id,
-      storageKey,
-      mimeType: validation.mimeType,
-      fileSize: file.size,
-      status: 'pending',
+      replacement: { storageKey, mimeType: validation.mimeType, fileSize: file.size },
     }),
   );
 
@@ -525,16 +467,9 @@ export async function replaceKnowledgeFileFile({
     throw new InternalServerErrorException('Failed to replace document');
   }
 
-  // Hygiene: the ready-join already hides a pending document's old chunks
-  // from search, but this drops them outright instead of leaving them for
-  // the next successful extraction's transaction to replace.
-  await deleteKnowledgeFileChunks(document.id);
-
   // Only delete the previous object once the row safely points at the new
   // one, and only that one key: other documents are untouched.
   await deleteKnowledgeFileObjects([document.storageKey]);
-
-  await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
 
   return toDocumentResponse(updated);
 }
@@ -574,7 +509,7 @@ export async function renameKnowledgeFile({
 
 /**
  * [POST] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/retry
- * Re-enqueues extraction for a failed document, without re-uploading.
+ * Re-queues ingestion for a failed document, without re-uploading.
  * Covers transient worker errors and budget failures after the user
  * removed or shrank other documents.
  */
@@ -596,12 +531,7 @@ export async function retryKnowledgeFile({
   }
 
   const { error, data: updated } = await tryCatch(() =>
-    updateKnowledgeFileWhileUnlocked({
-      id: document.id,
-      agentId: agent.id,
-      status: 'pending',
-      errorMessage: null,
-    }),
+    reingestKnowledgeFile({ id: document.id, agentId: agent.id }),
   );
 
   throwIfAgentLocked(error);
@@ -610,8 +540,6 @@ export async function retryKnowledgeFile({
     logger.error('Failed to reset agent document for retry', error);
     throw new InternalServerErrorException('Failed to retry document');
   }
-
-  await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
 
   return toDocumentResponse(updated);
 }
@@ -634,7 +562,7 @@ export async function deleteKnowledgeFile({
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
 
   const { error } = await tryCatch(() =>
-    deleteKnowledgeFileById({ id: document.id, agentId: agent.id }),
+    deleteKnowledgeFileAndIndex({ id: document.id, agentId: agent.id }),
   );
   throwIfAgentLocked(error);
   if (error !== null) {

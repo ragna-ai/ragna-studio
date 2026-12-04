@@ -1,12 +1,13 @@
 import type { StoredAgentToolGrant } from '@repo/database/schema';
 import { logger } from '@repo/logger';
 import type { ToolSet, UIMessageStreamWriter } from 'ai';
-import { searchContextDocumentsToolDefinition } from './agent-context.tool';
+import type { KnowledgeEngine, KnowledgeScope } from '@repo/knowledge';
 import { agentToolGrantSchema, type AgentToolGrant, type AgentToolId } from './agent-tool-catalog';
 import { cloudDriveToolDefinitions } from './cloud-drive.tools';
 import { datasetToolDefinitions } from './dataset.tools';
 import { documentToolDefinitions } from './document.tools';
 import { imageGenToolDefinition } from './image-gen.tool';
+import { knowledgeToolDefinitions } from './knowledge.tools';
 import { linkedinDraftToolDefinition } from './linkedin-draft.tool';
 import { memoryToolDefinition } from './memory.tool';
 import { taskToolDefinitions } from './task.tools';
@@ -23,9 +24,13 @@ export interface AgentToolContext {
   // True when the caller already runs in the worker process (workflow
   // executors). Video and image tools then run inline instead of queueing.
   runsInWorker?: boolean;
-  // Set when buildAgentInstructions decides the context needs retrieval.
-  // Not part of the agent's own tool grants.
-  retrievalMode?: boolean;
+  /**
+   * Set when buildAgentInstructions decides the knowledge needs search. Gives the search tools
+   * without a grant. The model never sees the ids in it.
+   */
+  knowledgeScope?: KnowledgeScope;
+  /** Replaces the installation's knowledge engine. Tests pass an in-memory one. */
+  knowledgeEngine?: KnowledgeEngine;
   /** True while the agent works a task run: task tools then refuse to create tasks. */
   inTaskRun?: boolean;
   /** The chat stream. Absent in workflows, which have no chat UI. */
@@ -88,8 +93,8 @@ export function buildAgentToolset(
   ctx: AgentToolContext,
 ): ToolSet {
   const definitions = listGrantedToolDefinitions(storedGrants, ctx);
-  const retrievalDefinitions = ctx.retrievalMode
-    ? [searchContextDocumentsToolDefinition({ agentId: ctx.agentId })]
+  const retrievalDefinitions = ctx.knowledgeScope
+    ? knowledgeToolDefinitions({ scope: ctx.knowledgeScope, engine: ctx.knowledgeEngine })
     : [];
 
   return toAgentTools([...definitions, ...retrievalDefinitions], {

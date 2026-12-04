@@ -6,7 +6,7 @@
 Order: S1, then S2, then S3, then S4 and S5 in parallel, then S6. Each later slice starts from the
 merged result of the earlier ones on `feat/517-knowledge-bases`.
 
-## S1 Retrieval eval (running)
+## S1 Retrieval eval (done)
 
 - **Owns:** `apps/worker/test/knowledge/eval/**`, `packages/knowledge` scaffold with only
   `engine/knowledge-engine.types.ts`, the `eval:knowledge` script.

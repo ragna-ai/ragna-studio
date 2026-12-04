@@ -1,5 +1,4 @@
 import {
-  AGENT_CONTEXT_DOCUMENTS_QUEUE,
   AGENT_IMAGE_QUEUE,
   EMAIL_CLASSIFY_QUEUE,
   EMAIL_DRAFT_QUEUE,
@@ -7,6 +6,7 @@ import {
   EMAILS_QUEUE,
   GEN_IMAGES_QUEUE,
   GEN_VIDEOS_QUEUE,
+  KNOWLEDGE_INGESTION_QUEUE,
   MEDIA_TEXT_EXTRACTION_QUEUE,
   NOTIFICATIONS_QUEUE,
   ONBOARDINGS_QUEUE,
@@ -38,7 +38,7 @@ export const queue = {
   onboarding: () => getOrCreateQueue({ name: ONBOARDINGS_QUEUE }),
   notification: () => getOrCreateQueue({ name: NOTIFICATIONS_QUEUE }),
   workflow: () => getOrCreateQueue({ name: WORKFLOWS_QUEUE }),
-  agentContextDocument: () => getOrCreateQueue({ name: AGENT_CONTEXT_DOCUMENTS_QUEUE }),
+  knowledgeIngestion: () => getOrCreateQueue({ name: KNOWLEDGE_INGESTION_QUEUE }),
   agentImage: () => getOrCreateQueue({ name: AGENT_IMAGE_QUEUE }),
   genVideo: () => getOrCreateQueue({ name: GEN_VIDEOS_QUEUE }),
   genImages: () => getOrCreateQueue({ name: GEN_IMAGES_QUEUE }),

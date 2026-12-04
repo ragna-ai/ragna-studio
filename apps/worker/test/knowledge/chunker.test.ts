@@ -1,8 +1,7 @@
 import { CHUNKER_VERSION, chunkMarkdown } from '@repo/knowledge/engine/ragna';
 import { describe, expect, test } from 'bun:test';
 
-const MAX_CHUNK_CHARS = 1_600;
-const MAX_OVERLAP_CHARS = 240;
+const MAX_CHUNK_CHARS = 2_000;
 
 function sentences(count: number, prefix: string): string {
   return Array.from(
@@ -29,24 +28,46 @@ describe('chunkMarkdown', () => {
   test('carries the heading path of nested headings', () => {
     const markdown = [
       '# Guide',
-      'Intro text.',
+      sentences(30, 'Intro'),
       '## Setup',
-      'Install it.',
+      sentences(30, 'Setup'),
       '### Linux',
-      'Use apt.',
+      sentences(30, 'Linux'),
       '## Usage',
-      'Run it.',
-    ].join('\n');
+      sentences(30, 'Usage'),
+    ].join('\n\n');
 
     const chunks = chunkMarkdown(markdown);
 
-    expect(chunks.map((chunk) => chunk.headingPath)).toEqual([
-      ['Guide'],
-      ['Guide', 'Setup'],
-      ['Guide', 'Setup', 'Linux'],
-      ['Guide', 'Usage'],
-    ]);
-    expect(chunks[2]?.content).toBe('Use apt.');
+    const paths = chunks.map((chunk) => chunk.headingPath);
+    expect(paths).toContainEqual(['Guide']);
+    expect(paths).toContainEqual(['Guide', 'Setup']);
+    expect(paths).toContainEqual(['Guide', 'Setup', 'Linux']);
+    expect(paths).toContainEqual(['Guide', 'Usage']);
+    const linux = chunks.find((chunk) => chunk.headingPath.join('/') === 'Guide/Setup/Linux');
+    expect(linux?.content.startsWith('Linux sentence number 0')).toBe(true);
+  });
+
+  test('strips a closing hash sequence from a heading', () => {
+    const chunks = chunkMarkdown('# Setup #\nBody.');
+
+    expect(chunks[0]?.headingPath).toEqual(['Setup']);
+  });
+
+  test('keeps a hash that is part of the heading text', () => {
+    const chunks = chunkMarkdown('# C#\nBody.');
+
+    expect(chunks[0]?.headingPath).toEqual(['C#']);
+  });
+
+  test('parses a heading line with a long run of spaces in linear time', () => {
+    const line = `#${' '.repeat(50_000)}x${' '.repeat(50_000)}!`;
+    const startedAt = performance.now();
+
+    const chunks = chunkMarkdown(`${line}\nBody.`);
+
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+    expect(chunks.map((chunk) => chunk.content).join(' ')).toContain('Body.');
   });
 
   test('does not read a hash line inside a code fence as a heading', () => {
@@ -57,12 +78,26 @@ describe('chunkMarkdown', () => {
   });
 
   test('keeps a table that fits in one chunk', () => {
-    const table = '| Code | Name |\n| --- | --- |\n| AB-1 | Alpha |\n| AB-2 | Beta |';
+    const table = '| Code | Name |\n| - | - |\n| AB-1 | Alpha |\n| AB-2 | Beta |';
 
     const chunks = chunkMarkdown(`## Parts\nIntro.\n\n${table}\n\nOutro.`);
 
     expect(chunks).toHaveLength(1);
     expect(chunks[0]?.content).toContain(table);
+  });
+
+  test('repeats the header row when a long table is split', () => {
+    const rows = Array.from(
+      { length: 120 },
+      (_, index) => `| AB-${index} | Part number ${index} |`,
+    );
+
+    const chunks = chunkMarkdown(`## Parts\n\n| Code | Name |\n| --- | --- |\n${rows.join('\n')}`);
+
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks) {
+      expect(chunk.content).toContain('| Code | Name |');
+    }
   });
 
   test('splits a long section into chunks within the size limit', () => {
@@ -72,29 +107,17 @@ describe('chunkMarkdown', () => {
 
     expect(chunks.length).toBeGreaterThan(1);
     for (const chunk of chunks) {
-      expect(chunk.content.length).toBeLessThanOrEqual(MAX_CHUNK_CHARS + MAX_OVERLAP_CHARS);
+      expect(chunk.content.length).toBeLessThanOrEqual(MAX_CHUNK_CHARS);
       expect(chunk.headingPath).toEqual(['Long']);
     }
   });
 
-  test('starts the next chunk with whole sentences of the previous one', () => {
-    const chunks = chunkMarkdown(`# Long\n${sentences(60, 'Q')}`);
-
-    expect(chunks.length).toBeGreaterThan(1);
-    const [first, second] = chunks;
-    const overlap = second?.content.split('\n')[0] ?? '';
-    expect(overlap.length).toBeGreaterThan(0);
-    expect(overlap.length).toBeLessThanOrEqual(MAX_OVERLAP_CHARS);
-    expect(first?.content.endsWith(overlap)).toBe(true);
-    expect(overlap.startsWith('Q sentence number')).toBe(true);
-  });
-
-  test('hard splits a single run of text without sentence ends', () => {
+  test('splits a single run of text without sentence ends', () => {
     const chunks = chunkMarkdown('x'.repeat(5_000));
 
     expect(chunks.length).toBeGreaterThan(2);
     for (const chunk of chunks) {
-      expect(chunk.content.length).toBeLessThanOrEqual(MAX_CHUNK_CHARS + MAX_OVERLAP_CHARS);
+      expect(chunk.content.length).toBeLessThanOrEqual(MAX_CHUNK_CHARS);
     }
   });
 

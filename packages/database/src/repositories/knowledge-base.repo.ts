@@ -5,8 +5,11 @@ import {
   agentKnowledgeBase,
   knowledgeBase,
   knowledgeChunk,
+  knowledgeFile,
   knowledgeIndexVersion,
+  workspace,
 } from '../schema';
+import { insertKnowledgeOutboxEntries } from './knowledge-outbox.repo';
 
 export type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
 
@@ -48,7 +51,10 @@ export async function createKnowledgeBaseForAgent(
   return createdBase;
 }
 
-/** Deletes the agent's knowledge base. Its files and chunks cascade. Runs inside the agent's transaction. */
+/**
+ * Deletes the agent's knowledge base. Its files and chunks cascade, so each file first gets a
+ * `remove` outbox entry that outlives them. Runs inside the agent's transaction.
+ */
 export async function deleteKnowledgeBaseOfAgent(
   tx: KnowledgeBaseTransaction,
   { agentId, workspaceId }: AgentKnowledgeBaseScope,
@@ -60,7 +66,35 @@ export async function deleteKnowledgeBaseOfAgent(
       and(eq(agentKnowledgeBase.agentId, agentId), eq(agentKnowledgeBase.workspaceId, workspaceId)),
     );
 
+  const files = await tx
+    .select({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId })
+    .from(knowledgeFile)
+    .where(inArray(knowledgeFile.knowledgeBaseId, agentKnowledgeBaseIds));
+  await insertKnowledgeOutboxEntries(
+    tx,
+    files.map((file) => ({
+      kind: 'remove' as const,
+      fileId: file.id,
+      knowledgeBaseId: file.knowledgeBaseId,
+    })),
+  );
+
   await tx.delete(knowledgeBase).where(inArray(knowledgeBase.id, agentKnowledgeBaseIds));
+}
+
+export interface KnowledgeBaseWithOrganizationId {
+  id: string;
+  organizationId: string;
+}
+
+/** Every knowledge base with the organization that picks its engine. For the reconcile run. */
+export async function listKnowledgeBasesWithOrganizationId(): Promise<
+  KnowledgeBaseWithOrganizationId[]
+> {
+  return db
+    .select({ id: knowledgeBase.id, organizationId: workspace.organizationId })
+    .from(knowledgeBase)
+    .innerJoin(workspace, eq(workspace.id, knowledgeBase.workspaceId));
 }
 
 /** The version search reads. Null before the first migration has run. */

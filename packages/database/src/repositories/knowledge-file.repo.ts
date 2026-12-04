@@ -1,9 +1,10 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { KnowledgeFile, NewKnowledgeFile } from '../schema';
-import { agent, agentKnowledgeBase, knowledgeFile } from '../schema';
+import { agent, agentKnowledgeBase, knowledgeFile, workspace } from '../schema';
 import { knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
+import { insertKnowledgeOutboxEntries } from './knowledge-outbox.repo';
 
 export type { KnowledgeFile, KnowledgeFileStatus, NewKnowledgeFile } from '../schema';
 
@@ -36,6 +37,7 @@ async function withUnlockedAgent<Result>(
 }
 
 // Every record of one batch belongs to the same agent: they come from one upload.
+// Each file gets its `ingest` outbox entry in the same transaction.
 export async function createKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
 ): Promise<KnowledgeFile[]> {
@@ -57,7 +59,16 @@ export async function createKnowledgeFiles(
     }
 
     const values = records.map(({ agentId: _agentId, ...fields }) => ({ ...fields, ...link }));
-    return tx.insert(knowledgeFile).values(values).returning();
+    const created = await tx.insert(knowledgeFile).values(values).returning();
+    await insertKnowledgeOutboxEntries(
+      tx,
+      created.map((file) => ({
+        kind: 'ingest' as const,
+        fileId: file.id,
+        knowledgeBaseId: file.knowledgeBaseId,
+      })),
+    );
+    return created;
   });
 }
 
@@ -113,47 +124,9 @@ export async function getKnowledgeFileById({
   return found ? { ...found.file, agentId: found.agentId } : null;
 }
 
-type UpdateKnowledgeFileFields = Partial<
-  Pick<
-    NewKnowledgeFile,
-    | 'name'
-    | 'storageKey'
-    | 'mimeType'
-    | 'fileSize'
-    | 'status'
-    | 'extractedText'
-    | 'isTruncated'
-    | 'errorMessage'
-  >
->;
+type UpdateKnowledgeFileFields = Pick<NewKnowledgeFile, 'name'>;
 
-// `agentId` is always required in the WHERE clause, even though every caller
-// has already loaded the row once to check ownership, so a mistaken id from
-// one agent can never overwrite a file belonging to another.
-// Not guarded by the agent lock: the extraction worker writes status through it.
-export async function updateKnowledgeFile({
-  id,
-  agentId,
-  ...fields
-}: {
-  id: string;
-  agentId: string;
-} & UpdateKnowledgeFileFields): Promise<KnowledgeFile | null> {
-  const [updated] = await db
-    .update(knowledgeFile)
-    .set(fields)
-    .where(
-      and(
-        eq(knowledgeFile.id, id),
-        inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
-      ),
-    )
-    .returning();
-
-  return updated ?? null;
-}
-
-/** Same as `updateKnowledgeFile`, for a user's replace or retry: refused on a locked agent. */
+/** Renames a file for a user: refused on a locked agent. */
 export async function updateKnowledgeFileWhileUnlocked({
   id,
   agentId,
@@ -178,6 +151,7 @@ export async function updateKnowledgeFileWhileUnlocked({
   });
 }
 
+/** Deletes the row and writes the `remove` outbox entry for its engine index in the same transaction. */
 export async function deleteKnowledgeFileById({
   id,
   agentId,
@@ -186,14 +160,207 @@ export async function deleteKnowledgeFileById({
   agentId: string;
 }): Promise<void> {
   await withUnlockedAgent(agentId, async (tx) => {
-    await tx
+    const deleted = await tx
       .delete(knowledgeFile)
       .where(
         and(
           eq(knowledgeFile.id, id),
           inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(tx, agentId)),
         ),
+      )
+      .returning({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId });
+
+    await insertKnowledgeOutboxEntries(
+      tx,
+      deleted.map((file) => ({
+        kind: 'remove' as const,
+        fileId: file.id,
+        knowledgeBaseId: file.knowledgeBaseId,
+      })),
+    );
+  });
+}
+
+type ReplacementFields = Partial<Pick<NewKnowledgeFile, 'storageKey' | 'mimeType' | 'fileSize'>>;
+
+/**
+ * Sends a file through ingestion again (replace or retry): back to 'pending' with any new bytes,
+ * plus its `ingest` outbox entry in the same transaction. Refused on a locked agent.
+ */
+export async function resetKnowledgeFileForIngestion({
+  id,
+  agentId,
+  ...replacement
+}: {
+  id: string;
+  agentId: string;
+} & ReplacementFields): Promise<KnowledgeFile | null> {
+  return withUnlockedAgent(agentId, async (tx) => {
+    const [updated] = await tx
+      .update(knowledgeFile)
+      .set({
+        storageKey: replacement.storageKey,
+        mimeType: replacement.mimeType,
+        fileSize: replacement.fileSize,
+        status: 'pending',
+        errorMessage: null,
+      })
+      .where(
+        and(
+          eq(knowledgeFile.id, id),
+          inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(tx, agentId)),
+        ),
+      )
+      .returning();
+
+    if (updated) {
+      await insertKnowledgeOutboxEntries(tx, [
+        { kind: 'ingest', fileId: updated.id, knowledgeBaseId: updated.knowledgeBaseId },
+      ]);
+    }
+    return updated ?? null;
+  });
+}
+
+export interface KnowledgeFileForIngestion extends KnowledgeFile {
+  organizationId: string;
+}
+
+/** Plain lookup by id for the ingestion worker, with the organization that picks the engine. */
+export async function getKnowledgeFileForIngestion({
+  id,
+}: {
+  id: string;
+}): Promise<KnowledgeFileForIngestion | null> {
+  const [found] = await db
+    .select({ file: knowledgeFile, organizationId: workspace.organizationId })
+    .from(knowledgeFile)
+    .innerJoin(workspace, eq(workspace.id, knowledgeFile.workspaceId))
+    .where(eq(knowledgeFile.id, id));
+
+  return found ? { ...found.file, organizationId: found.organizationId } : null;
+}
+
+/** Characters of extracted text the ready files of a knowledge base hold, not counting one file. */
+export async function sumReadyKnowledgeFileChars({
+  knowledgeBaseId,
+  excludeFileId,
+}: {
+  knowledgeBaseId: string;
+  excludeFileId: string;
+}): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`coalesce(sum(length(${knowledgeFile.extractedText})), 0)::int` })
+    .from(knowledgeFile)
+    .where(
+      and(
+        eq(knowledgeFile.knowledgeBaseId, knowledgeBaseId),
+        eq(knowledgeFile.status, 'ready'),
+        ne(knowledgeFile.id, excludeFileId),
+      ),
+    );
+  return row?.total ?? 0;
+}
+
+export interface KnowledgeFileIngestState {
+  status: KnowledgeFile['status'];
+  extractedText?: string | null;
+  isTruncated?: boolean;
+  errorMessage?: string | null;
+  contentHash?: string | null;
+  engine?: string | null;
+  engineRef?: string | null;
+}
+
+/**
+ * Writes what ingestion learned about a file, only while the file still points at the bytes that
+ * were ingested. A replace that landed meanwhile keeps its 'pending' status and gets a fresh
+ * `ingest` outbox entry, because the one job per file may have dropped its own. Returns false then.
+ */
+export async function updateKnowledgeFileIngestState({
+  id,
+  storageKey,
+  state,
+}: {
+  id: string;
+  storageKey: string;
+  state: KnowledgeFileIngestState;
+}): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(knowledgeFile)
+      .set(state)
+      .where(and(eq(knowledgeFile.id, id), eq(knowledgeFile.storageKey, storageKey)))
+      .returning({ id: knowledgeFile.id });
+    if (updated) return true;
+
+    const [current] = await tx
+      .select({ knowledgeBaseId: knowledgeFile.knowledgeBaseId })
+      .from(knowledgeFile)
+      .where(eq(knowledgeFile.id, id));
+    if (current) {
+      await insertKnowledgeOutboxEntries(tx, [
+        { kind: 'ingest', fileId: id, knowledgeBaseId: current.knowledgeBaseId },
+      ]);
+    }
+    return false;
+  });
+}
+
+export interface KnowledgeBaseFileRef {
+  id: string;
+  knowledgeBaseId: string;
+}
+
+export async function listReadyKnowledgeFileRefs(): Promise<KnowledgeBaseFileRef[]> {
+  return db
+    .select({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId })
+    .from(knowledgeFile)
+    .where(eq(knowledgeFile.status, 'ready'));
+}
+
+/** The subset of these ids that still has a file row, whatever its status. */
+export async function filterExistingKnowledgeFileIds({
+  ids,
+}: {
+  ids: string[];
+}): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: knowledgeFile.id })
+    .from(knowledgeFile)
+    .where(inArray(knowledgeFile.id, ids));
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Puts files back to 'pending' and writes their `ingest` outbox entries. Clears the content hash,
+ * since the engine lost the file and an unchanged-bytes shortcut would skip the re-index.
+ */
+export async function queueKnowledgeFilesForReingestion({
+  files,
+}: {
+  files: KnowledgeBaseFileRef[];
+}): Promise<void> {
+  if (files.length === 0) return;
+  await db.transaction(async (tx) => {
+    await tx
+      .update(knowledgeFile)
+      .set({ status: 'pending', contentHash: null })
+      .where(
+        inArray(
+          knowledgeFile.id,
+          files.map((file) => file.id),
+        ),
       );
+    await insertKnowledgeOutboxEntries(
+      tx,
+      files.map((file) => ({
+        kind: 'ingest' as const,
+        fileId: file.id,
+        knowledgeBaseId: file.knowledgeBaseId,
+      })),
+    );
   });
 }
 

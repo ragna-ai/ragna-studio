@@ -116,9 +116,14 @@ export interface KnowledgeFileMeta {
 // the text it might not even use.
 export async function getReadyKnowledgeFileMeta({
   agentId,
+  fileIds,
 }: {
   agentId: string;
+  /** Only these files, when the run is pinned to approved ones. */
+  fileIds?: string[];
 }): Promise<KnowledgeFileMeta[]> {
+  if (fileIds?.length === 0) return [];
+
   const rows = await db
     .select({
       id: knowledgeFile.id,
@@ -130,11 +135,88 @@ export async function getReadyKnowledgeFileMeta({
       and(
         inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
         eq(knowledgeFile.status, 'ready'),
+        fileIds ? inArray(knowledgeFile.id, fileIds) : undefined,
       ),
     )
     .orderBy(asc(knowledgeFile.createdAt));
 
   return rows;
+}
+
+export interface PinnedKnowledgeFilesInput {
+  agentId: string;
+  fileIds: string[];
+}
+
+/** The ready files of the agent's knowledge base among these ids, oldest first, with their text. */
+export async function getReadyPinnedKnowledgeFilesForPrompt({
+  agentId,
+  fileIds,
+}: PinnedKnowledgeFilesInput): Promise<{ name: string; extractedText: string }[]> {
+  if (fileIds.length === 0) return [];
+
+  const rows = await db
+    .select({ name: knowledgeFile.name, extractedText: knowledgeFile.extractedText })
+    .from(knowledgeFile)
+    .where(
+      and(
+        inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
+        eq(knowledgeFile.status, 'ready'),
+        inArray(knowledgeFile.id, fileIds),
+      ),
+    )
+    .orderBy(asc(knowledgeFile.createdAt));
+
+  return rows
+    .filter((row): row is { name: string; extractedText: string } => row.extractedText !== null)
+    .map((row) => ({ name: row.name, extractedText: row.extractedText }));
+}
+
+/** Ids of the knowledge bases the agent owns. */
+export async function listKnowledgeBaseIdsOfAgent(agentId: string): Promise<string[]> {
+  const rows = await knowledgeBaseIdsOfAgent(db, agentId);
+  return rows.map((row) => row.id);
+}
+
+export interface AuthorizeKnowledgeFilesInput {
+  workspaceId: string;
+  knowledgeBaseIds: string[];
+  /** When set, only these files are allowed. */
+  pinnedFileIds?: string[];
+  /** The files an engine returned passages for. */
+  candidateFileIds: string[];
+}
+
+export interface AuthorizedKnowledgeFile {
+  id: string;
+  name: string;
+}
+
+/**
+ * The candidate files a search may show: ready, in the workspace, in one of the knowledge bases and
+ * among the pinned files when there are any. The security boundary of retrieval: engine filters only narrow.
+ */
+export async function listAuthorizedKnowledgeFiles({
+  workspaceId,
+  knowledgeBaseIds,
+  pinnedFileIds,
+  candidateFileIds,
+}: AuthorizeKnowledgeFilesInput): Promise<AuthorizedKnowledgeFile[]> {
+  if (candidateFileIds.length === 0 || knowledgeBaseIds.length === 0) return [];
+  if (pinnedFileIds?.length === 0) return [];
+
+  return db
+    .select({ id: knowledgeFile.id, name: knowledgeFile.name })
+    .from(knowledgeFile)
+    .where(
+      and(
+        inArray(knowledgeFile.id, candidateFileIds),
+        eq(knowledgeFile.workspaceId, workspaceId),
+        inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIds),
+        eq(knowledgeFile.status, 'ready'),
+        pinnedFileIds ? inArray(knowledgeFile.id, pinnedFileIds) : undefined,
+      ),
+    );
 }
 
 export interface EngineChunkInput {

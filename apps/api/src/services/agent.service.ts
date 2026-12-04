@@ -17,6 +17,7 @@ import {
   updateAgent,
   upsertMemoryWhileUnlocked,
 } from '@repo/database';
+import { relayKnowledgeOutbox } from '@repo/knowledge';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
 import { tryCatch } from '@repo/utils';
@@ -373,6 +374,8 @@ export async function deleteAgentForWorkspace({
     logger.error('Failed to delete agent', error);
     throw new InternalServerErrorException('Failed to delete agent');
   }
+
+  await relayKnowledgeOutbox();
 
   if (agentRecord.imageMediaId) {
     await deleteMediaIfUnreferenced({ mediaIds: [agentRecord.imageMediaId] });

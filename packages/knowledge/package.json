@@ -25,7 +25,13 @@
     "@ai-sdk/openai-compatible": "^3.0.96",
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
+    "@repo/logger": "workspace:*",
+    "@repo/media": "workspace:*",
+    "@repo/queue": "workspace:*",
+    "@repo/storage": "workspace:*",
+    "@repo/utils": "workspace:*",
     "ai": "catalog:",
+    "chunkdown": "^3.6.2",
     "zod": "catalog:"
   },
   "devDependencies": {

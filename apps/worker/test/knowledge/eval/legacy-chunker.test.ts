@@ -4,7 +4,7 @@ import {
   CHUNK_OVERLAP_CHARS,
   CHUNK_TARGET_CHARS,
   chunkText,
-} from '../../src/processors/agent-context-chunker';
+} from './legacy-chunker';
 
 describe('chunkText', () => {
   test('empty and whitespace-only input yields no chunks', () => {

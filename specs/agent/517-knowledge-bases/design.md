@@ -153,13 +153,16 @@ API write ─ tx: document row + outbox row ─▶ relay ─▶ ingest job ─�
 
 ## Ragna engine
 
-**Chunker** (pure function, replaces `agent-context-chunker.ts`):
+**Chunker** (`chunkMarkdown()`, replaces `agent-context-chunker.ts`). Why `chunkdown` and what lost:
+[chunker-library-choice-2026-12-04.md](../reference/chunker-library-choice-2026-12-04.md).
 
 1. Extraction already returns Markdown for every format (`toMarkdownBytes` in `@repo/media`).
-2. Split on headings first, carrying the heading path. Then paragraphs, then sentences, then a hard
-   split.
-3. Merge segments up to about 400 tokens (chars / 4 estimate, no tokenizer dependency).
-4. Overlap of about 15%, starting at a sentence boundary and joined with a line break.
+2. `chunkdown` parses the Markdown into a tree and splits top-down: whole sections where they fit,
+   children of a section that is too big, scored boundaries inside a single oversized node.
+3. Target about 400 tokens, with `maxOverflowRatio` 1.5 to keep whole units. No overlap; the core
+   merges adjacent passages instead.
+4. One passage per heading section: the adapter splits packed chunks at inner headings. Heading
+   path = `chunkdown`'s breadcrumbs plus the section's own heading chain.
 5. Embedded text is `heading path + content`. Stored `content` stays the plain passage.
 
 **Embedding profiles** (the one inner seam, all variants known):
@@ -260,8 +263,12 @@ One `db:generate` migration, then the index switch:
 - **Fakes:** an in-memory engine that passes the conformance suite, for core and API tests. The
   ragna engine runs the suite against real Postgres with a deterministic fake embedder.
 - **Packages considered:** LangChain and LlamaIndex retrievers abstract the index only, not
-  ingestion lifecycle or tenancy. Rejected. Vendor SDKs are chosen with the dependency-choice skill
+  ingestion lifecycle or tenancy. Rejected. For chunking, `chunkdown` was picked over LangChain's splitters,
+  `@chonkiejs/core` and our own parser (see the chunker note). Vendor SDKs are chosen with the dependency-choice skill
   in #519 and #520.
+- **Per-organization engines later:** a `remove` job runs after the knowledge base may be gone,
+  so it can't look up the organization. It uses the installation's engine today. Choosing engines
+  per organization needs an organization id on `knowledge_outbox` rows first.
 - **Not abstracted:** retrieval steps (one function until a second optional step exists), the
   chunker (one implementation), engine choice per organization (one function to change later).
 

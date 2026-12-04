@@ -10,7 +10,7 @@ import type {
   RetrieveInput,
 } from '@repo/knowledge';
 import type { Embedder } from './embedding-cache';
-import { chunkText } from '../../../src/processors/agent-context-chunker';
+import { chunkText } from './legacy-chunker';
 
 export const LEGACY_ENGINE_ID = 'legacy';
 export const LEGACY_EMBEDDING_MODEL_ID = EMBEDDING_MODEL_ID;

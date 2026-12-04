@@ -7,67 +7,67 @@
     "questions": 60,
     "hitAtLimit": 0.95,
     "recallAtLimit": 0.95,
-    "mrrAtLimit": 0.7307142857142855,
-    "averageCharsReturned": 7110.866666666667
+    "mrrAtLimit": 0.751845238095238,
+    "averageCharsReturned": 6620.95
   },
   "byKind": {
     "cross-language": {
       "questions": 30,
       "hitAtLimit": 0.9666666666666667,
       "recallAtLimit": 0.9666666666666667,
-      "mrrAtLimit": 0.7297619047619048,
-      "averageCharsReturned": 7329.766666666666
+      "mrrAtLimit": 0.7567460317460317,
+      "averageCharsReturned": 6950.566666666667
     },
     "exact-term": {
       "questions": 9,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
       "mrrAtLimit": 1,
-      "averageCharsReturned": 6512.444444444444
+      "averageCharsReturned": 5952.666666666667
     },
     "paraphrase": {
       "questions": 14,
       "hitAtLimit": 0.8571428571428571,
       "recallAtLimit": 0.8571428571428571,
-      "mrrAtLimit": 0.5202380952380953,
-      "averageCharsReturned": 6710.428571428572
+      "mrrAtLimit": 0.5291666666666667,
+      "averageCharsReturned": 6208.642857142857
     },
     "section": {
       "questions": 7,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
-      "mrrAtLimit": 0.8095238095238094,
-      "averageCharsReturned": 7743
+      "mrrAtLimit": 0.8571428571428571,
+      "averageCharsReturned": 6892.142857142857
     }
   },
   "byLanguagePair": {
     "de→de": {
       "questions": 15,
-      "hitAtLimit": 1,
-      "recallAtLimit": 1,
-      "mrrAtLimit": 0.7438888888888889,
-      "averageCharsReturned": 7569.4
+      "hitAtLimit": 0.9333333333333333,
+      "recallAtLimit": 0.9333333333333333,
+      "mrrAtLimit": 0.7466666666666666,
+      "averageCharsReturned": 7228.4
     },
     "de→en": {
       "questions": 15,
       "hitAtLimit": 0.9333333333333333,
       "recallAtLimit": 0.9333333333333333,
-      "mrrAtLimit": 0.75,
-      "averageCharsReturned": 7249.133333333333
+      "mrrAtLimit": 0.7761904761904762,
+      "averageCharsReturned": 6540.6
     },
     "en→de": {
       "questions": 15,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
-      "mrrAtLimit": 0.7095238095238096,
-      "averageCharsReturned": 7410.4
+      "mrrAtLimit": 0.7373015873015873,
+      "averageCharsReturned": 7360.533333333334
     },
     "en→en": {
       "questions": 15,
-      "hitAtLimit": 0.8666666666666667,
-      "recallAtLimit": 0.8666666666666667,
-      "mrrAtLimit": 0.7194444444444446,
-      "averageCharsReturned": 6214.533333333334
+      "hitAtLimit": 0.9333333333333333,
+      "recallAtLimit": 0.9333333333333333,
+      "mrrAtLimit": 0.7472222222222221,
+      "averageCharsReturned": 5354.266666666666
     }
   },
   "questions": [
@@ -78,22 +78,18 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7551,
+      "charsReturned": 5829,
       "topPassages": []
     },
     {
       "id": "q02",
       "kind": "paraphrase",
       "languagePair": "en→en",
-      "hit": false,
-      "recall": 0,
-      "reciprocalRank": 0,
-      "charsReturned": 5805,
-      "topPassages": [
-        "The installer generates these on the first run:\n\n- `BETTER_AUTH_SECRET`\n- `DB_PASSWORD`\n- `REDIS_PASSWORD`\n\nTo set one by hand, use `openssl rand -hex 32`. Use hex: `DB_PASSWORD` becomes part of the database URL, so characters like `/` break the connection. Provider credentials come from the provide",
-        "| Variable             | Default | Meaning                                                                                                                                                           |\n| -------------------- | ------- | ------------------------------------------------------------------",
-        "Never generate the key at container start: each restart or replica would get a different one. To rotate the key, set the new value as `APP_KEY` and move the old one to `APP_PREVIOUS_KEYS`. Existing connections keep working.\nThe API and the worker check both variables when they start:\n\n- `APP_KEY` no"
-      ]
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 5540,
+      "topPassages": []
     },
     {
       "id": "q03",
@@ -102,7 +98,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 5860,
+      "charsReturned": 3961,
       "topPassages": []
     },
     {
@@ -112,9 +108,9 @@
       "hit": false,
       "recall": 0,
       "reciprocalRank": 0,
-      "charsReturned": 4993,
+      "charsReturned": 4449,
       "topPassages": [
-        "Choose the plus button in the message box and then **Add files**, or drop files onto the chat. Images and documents can be attached.\n\n| Kind      | Types                               |\n| --------- | ----------------------------------- |\n| Images    | PNG, JPG, JPEG, WEBP                |\n| Document",
+        "Choose the plus button in the message box and then **Add files**, or drop files onto the chat. Images and documents can be attached.\n\n| Kind | Types |\n| - | - |\n| Images | PNG, JPG, JPEG, WEBP |\n| Documents | PDF, DOCX, PPTX, XLSX, CSV, TXT, MD |\n\nEach file can be up to 10 MB. Files that are too lar",
         "Turn on the **Tasks** tool in an agent. It can then list, read, create, update and move tasks in the workspace. It can also assign agents, attach existing labels, add comments and read the text of attachments. A just uploaded attachment is readable once its text is extracted. Until then, the agent i",
         "Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).\n\nDocuments are not added to a chat automatic"
       ]
@@ -126,7 +122,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.125,
-      "charsReturned": 6288,
+      "charsReturned": 5030,
       "topPassages": []
     },
     {
@@ -135,8 +131,8 @@
       "languagePair": "en→en",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 5312,
+      "reciprocalRank": 0.25,
+      "charsReturned": 5179,
       "topPassages": []
     },
     {
@@ -146,7 +142,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6440,
+      "charsReturned": 4161,
       "topPassages": []
     },
     {
@@ -156,7 +152,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 5378,
+      "charsReturned": 5294,
       "topPassages": []
     },
     {
@@ -166,7 +162,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7645,
+      "charsReturned": 7171,
       "topPassages": []
     },
     {
@@ -176,7 +172,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 4925,
+      "charsReturned": 6225,
       "topPassages": []
     },
     {
@@ -186,7 +182,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7141,
+      "charsReturned": 6096,
       "topPassages": []
     },
     {
@@ -196,7 +192,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7699,
+      "charsReturned": 4799,
       "topPassages": []
     },
     {
@@ -205,8 +201,8 @@
       "languagePair": "en→en",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 8090,
+      "reciprocalRank": 0.5,
+      "charsReturned": 7236,
       "topPassages": []
     },
     {
@@ -216,7 +212,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8032,
+      "charsReturned": 7876,
       "topPassages": []
     },
     {
@@ -226,7 +222,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.2,
-      "charsReturned": 9795,
+      "charsReturned": 9606,
       "topPassages": []
     },
     {
@@ -246,7 +242,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8070,
+      "charsReturned": 7749,
       "topPassages": []
     },
     {
@@ -256,7 +252,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 6943,
+      "charsReturned": 5734,
       "topPassages": []
     },
     {
@@ -266,7 +262,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8557,
+      "charsReturned": 9419,
       "topPassages": []
     },
     {
@@ -276,7 +272,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 5400,
+      "charsReturned": 5604,
       "topPassages": []
     },
     {
@@ -286,7 +282,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7964,
+      "charsReturned": 7257,
       "topPassages": []
     },
     {
@@ -296,7 +292,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6943,
+      "charsReturned": 5737,
       "topPassages": []
     },
     {
@@ -316,7 +312,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7984,
+      "charsReturned": 7775,
       "topPassages": []
     },
     {
@@ -326,7 +322,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8429,
+      "charsReturned": 6836,
       "topPassages": []
     },
     {
@@ -335,8 +331,8 @@
       "languagePair": "de→de",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 9674,
+      "reciprocalRank": 0.5,
+      "charsReturned": 10456,
       "topPassages": []
     },
     {
@@ -346,7 +342,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8742,
+      "charsReturned": 7300,
       "topPassages": []
     },
     {
@@ -356,7 +352,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6937,
+      "charsReturned": 6790,
       "topPassages": []
     },
     {
@@ -365,8 +361,8 @@
       "languagePair": "en→de",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 6285,
+      "reciprocalRank": 0.25,
+      "charsReturned": 6254,
       "topPassages": []
     },
     {
@@ -376,7 +372,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7589,
+      "charsReturned": 6805,
       "topPassages": []
     },
     {
@@ -386,7 +382,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8539,
+      "charsReturned": 7691,
       "topPassages": []
     },
     {
@@ -416,7 +412,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.5,
-      "charsReturned": 7995,
+      "charsReturned": 9492,
       "topPassages": []
     },
     {
@@ -426,7 +422,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6793,
+      "charsReturned": 6674,
       "topPassages": []
     },
     {
@@ -435,8 +431,8 @@
       "languagePair": "en→de",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.3333333333333333,
-      "charsReturned": 9378,
+      "reciprocalRank": 0.5,
+      "charsReturned": 10908,
       "topPassages": []
     },
     {
@@ -446,7 +442,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.14285714285714285,
-      "charsReturned": 8979,
+      "charsReturned": 6912,
       "topPassages": []
     },
     {
@@ -456,7 +452,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8799,
+      "charsReturned": 9048,
       "topPassages": []
     },
     {
@@ -466,7 +462,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7873,
+      "charsReturned": 5742,
       "topPassages": []
     },
     {
@@ -476,7 +472,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7010,
+      "charsReturned": 5955,
       "topPassages": []
     },
     {
@@ -486,7 +482,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7432,
+      "charsReturned": 7448,
       "topPassages": []
     },
     {
@@ -495,8 +491,8 @@
       "languagePair": "de→en",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.25,
-      "charsReturned": 8004,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 7580,
       "topPassages": []
     },
     {
@@ -506,7 +502,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.5,
-      "charsReturned": 7965,
+      "charsReturned": 6252,
       "topPassages": []
     },
     {
@@ -516,11 +512,11 @@
       "hit": false,
       "recall": 0,
       "reciprocalRank": 0,
-      "charsReturned": 8296,
+      "charsReturned": 7425,
       "topPassages": [
-        "Die weitergeleiteten Angaben dürfen nur zur Erfüllung der in der Zuständigkeit der Behörden nach § 21 Abs. 1 liegenden Arbeitsschutzaufgaben verarbeitet werden.\n(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit zur Kenntnis gelangenden Geschäfts- und ",
-        "die Art und der zeitliche Umfang ihrer Beschäftigung,\n- 3. die Entgelte, die an sie gezahlt worden sind,\n- 4. die Ergebnisse der Beurteilung der Arbeitsbedingungen nach § 10 und\n- 5. alle sonstigen nach Absatz 2 erforderlichen Angaben.\n(4) Die auskunftspflichtige Person kann die Auskunft auf solche ",
-        "(1) Ordnungswidrig handelt, wer vorsätzlich oder fahrlässig\n\n- 1. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 1 des Schwarzarbeitsbekämpfungsgesetzes eine Prüfung nicht duldet oder bei einer Prüfung nicht mitwirkt,\n- 2. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 2 des "
+        "(2) Die mit der Überwachung beauftragten Personen dürfen die ihnen bei ihrer Überwachungstätigkeit zur Kenntnis gelangenden Geschäfts- und Betriebsgeheimnisse nur in den gesetzlich geregelten Fällen oder zur Verfolgung von Gesetzwidrigkeiten oder zur Erfüllung von gesetzlich geregelten Aufgaben zum ",
+        "(4) Die auskunftspflichtige Person kann die Auskunft auf solche Fragen oder die Vorlage derjenigen Unterlagen verweigern, deren Beantwortung oder Vorlage sie selbst oder einen ihrer in § 383 Absatz 1 Nummer 1 bis 3 der Zivilprozessordung bezeichneten Angehörigen der Gefahr der Verfolgung wegen einer",
+        "* 1. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 1 des Schwarzarbeitsbekämpfungsgesetzes eine Prüfung nicht duldet oder bei einer Prüfung nicht mitwirkt,\n* 2. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 2 des Schwarzarbeitsbekämpfungsgesetzes das Betreten eines Grundstü"
       ]
     },
     {
@@ -529,8 +525,8 @@
       "languagePair": "de→en",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.5,
-      "charsReturned": 7060,
+      "reciprocalRank": 1,
+      "charsReturned": 4646,
       "topPassages": []
     },
     {
@@ -540,7 +536,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 5357,
+      "charsReturned": 5863,
       "topPassages": []
     },
     {
@@ -550,7 +546,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.5,
-      "charsReturned": 9003,
+      "charsReturned": 6962,
       "topPassages": []
     },
     {
@@ -560,7 +556,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6536,
+      "charsReturned": 6930,
       "topPassages": []
     },
     {
@@ -570,7 +566,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8604,
+      "charsReturned": 8408,
       "topPassages": []
     },
     {
@@ -580,18 +576,22 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7387,
+      "charsReturned": 6403,
       "topPassages": []
     },
     {
       "id": "q51",
       "kind": "paraphrase",
       "languagePair": "de→de",
-      "hit": true,
-      "recall": 1,
-      "reciprocalRank": 0.125,
-      "charsReturned": 8542,
-      "topPassages": []
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8351,
+      "topPassages": [
+        "(1) Der Arbeitgeber darf eine schwangere Frau nicht beschäftigen, soweit nach einem ärztlichen Zeugnis ihre Gesundheit oder die ihres Kindes bei Fortdauer der Beschäftigung gefährdet ist.\n\n(2) Der Arbeitgeber darf eine Frau, die nach einem ärztlichen Zeugnis in den ersten Monaten nach der Entbindung",
+        "(1) Der Arbeitgeber darf eine schwangere oder stillende Frau nicht an Sonn- und Feiertagen beschäftigen. Er darf sie an Sonn- und Feiertagen nur dann beschäftigen, wenn\n\n* 1. sich die Frau dazu ausdrücklich bereit erklärt,\n* 2. eine Ausnahme vom allgemeinen Verbot der Arbeit an Sonn- und Feiertagen ",
+        "(3) Die Ausbildungsstelle darf eine Frau im Sinne von § 1 Absatz 2 Satz 2 Nummer 8 bereits in der Schutzfrist nach der Entbindung im Rahmen der schulischen oder hochschulischen Ausbildung tätig werden lassen, wenn die Frau dies ausdrücklich gegenüber ihrer Ausbildungsstelle verlangt. Die Frau kann i"
+      ]
     },
     {
       "id": "q52",
@@ -600,7 +600,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7478,
+      "charsReturned": 6296,
       "topPassages": []
     },
     {
@@ -620,7 +620,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6776,
+      "charsReturned": 6029,
       "topPassages": []
     },
     {
@@ -630,7 +630,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 7682,
+      "charsReturned": 6993,
       "topPassages": []
     },
     {
@@ -639,8 +639,8 @@
       "languagePair": "en→de",
       "hit": true,
       "recall": 1,
-      "reciprocalRank": 0.16666666666666666,
-      "charsReturned": 7167,
+      "reciprocalRank": 0.5,
+      "charsReturned": 7720,
       "topPassages": []
     },
     {
@@ -650,7 +650,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6544,
+      "charsReturned": 8094,
       "topPassages": []
     },
     {
@@ -660,7 +660,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 0.5,
-      "charsReturned": 3450,
+      "charsReturned": 3262,
       "topPassages": []
     },
     {
@@ -670,7 +670,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 6544,
+      "charsReturned": 4982,
       "topPassages": []
     },
     {
@@ -680,7 +680,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 8216,
+      "charsReturned": 10251,
       "topPassages": []
     }
   ]

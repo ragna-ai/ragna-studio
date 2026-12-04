@@ -97,6 +97,9 @@ importers:
       '@repo/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
+      '@repo/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@repo/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -534,6 +537,9 @@ importers:
       '@repo/integrations':
         specifier: workspace:*
         version: link:../integrations
+      '@repo/knowledge':
+        specifier: workspace:*
+        version: link:../knowledge
       '@repo/logger':
         specifier: workspace:*
         version: link:../logger
@@ -885,9 +891,27 @@ importers:
       '@repo/database':
         specifier: workspace:*
         version: link:../database
+      '@repo/logger':
+        specifier: workspace:*
+        version: link:../logger
+      '@repo/media':
+        specifier: workspace:*
+        version: link:../media
+      '@repo/queue':
+        specifier: workspace:*
+        version: link:../queue
+      '@repo/storage':
+        specifier: workspace:*
+        version: link:../storage
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../utils
       ai:
         specifier: 'catalog:'
         version: 7.0.183(zod@4.6.7)
+      chunkdown:
+        specifier: ^3.6.2
+        version: 3.6.2(supports-color@10.2.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -6392,6 +6416,9 @@ packages:
     peerDependencies:
       devtools-protocol: '*'
 
+  chunkdown@3.6.2:
+    resolution: {integrity: sha512-L7rPjF9dWCLE5EVl0WuOkgPUCm8p+Hd+97Lf564gF34F0o1DtkTZsbXFFP17yR/2zVkhZzaeRKxYKbCyi4tkqA==}
+
   ci-info@4.5.0:
     resolution: {integrity: sha512-d1uM8k5UZEyPza1n/MG3ko8nKupKN0KJpFsipgPcgaCCvV+IqIfJ+NzTjetlLM+UcXZx3+cLrNr76+eAO7G1Mw==}
     engines: {node: '>=8'}
@@ -8298,6 +8325,9 @@ packages:
 
   mdast-util-gfm@3.1.0:
     resolution: {integrity: sha512-0ulfdQOM3ysHhCJ1p06l0b0VKlhU0wuQs3thxZQagjcjPrlFRqY215uZGHHJan9GEAXd9MbfPjFJz+qMkVR6zQ==}
+
+  mdast-util-heading-range@4.0.0:
+    resolution: {integrity: sha512-9qadnTU+W0MR69yITfUr/52eoVXcqUpFhN1ThjGSn59KGOdxgaOr4Nx4swa60SaXEq8/tjQZcq2sVPp2yJMNCA==}
 
   mdast-util-math@3.0.0:
     resolution: {integrity: sha512-Tl9GBNeG/AhJnQM221bJR2HPvLOSnLE/T9cJI9tlc6zwQk2nPk/4f0cHkOdEixQPC/j8UtKDdITswvLAy1OZ1w==}
@@ -16207,6 +16237,18 @@ snapshots:
       mitt: 3.0.1
       zod: 4.6.7
 
+  chunkdown@3.6.2(supports-color@10.2.2):
+    dependencies:
+      mdast-util-from-markdown: 2.1.0(supports-color@10.2.2)
+      mdast-util-gfm: 3.1.0(supports-color@10.2.2)
+      mdast-util-heading-range: 4.0.0
+      mdast-util-to-markdown: 2.2.3
+      mdast-util-to-string: 4.0.0
+      micromark-extension-gfm: 3.0.0
+      unist-util-visit: 5.2.0
+    transitivePeerDependencies:
+      - supports-color
+
   ci-info@4.5.0: {}
 
   citty@0.1.6:
@@ -18075,6 +18117,13 @@ snapshots:
       mdast-util-to-markdown: 2.2.3
     transitivePeerDependencies:
       - supports-color
+
+  mdast-util-heading-range@4.0.0:
+    dependencies:
+      '@types/mdast': 4.0.4
+      '@types/unist': 3.0.3
+      devlop: 1.1.0
+      mdast-util-to-string: 4.0.0
 
   mdast-util-math@3.0.0(supports-color@10.2.2):
     dependencies:
