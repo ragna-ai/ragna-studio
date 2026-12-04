@@ -1,10 +1,10 @@
 import {
   expect,
-  test,
   type BrowserContext,
   type Page,
   type Route,
 } from '@playwright/test';
+import { test } from './fixtures';
 import {
   PROBLEM_TITLES,
   problemDetailsSchema,

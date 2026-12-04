@@ -1,33 +1,13 @@
-import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import { test } from './fixtures';
 import { z } from 'zod';
-import { STORAGE_STATE_PATH } from '../playwright.config';
+import { readWorkspaceId } from './worker-accounts';
 
 const API_URL = 'http://localhost:3110';
 
-const storageStateSchema = z.object({
-  origins: z.array(
-    z.object({
-      localStorage: z.array(z.object({ name: z.string(), value: z.string() })),
-    }),
-  ),
-});
 const modelsResponseSchema = z.object({
   models: z.array(z.object({ id: z.string() })),
 });
-
-function readWorkspaceId(): string {
-  const state = storageStateSchema.parse(
-    JSON.parse(readFileSync(STORAGE_STATE_PATH, 'utf8')),
-  );
-  const entry = state.origins
-    .flatMap((origin) => origin.localStorage)
-    .find((item) => item.name === 'workspace-scope');
-  if (!entry) {
-    throw new Error('workspace-scope missing in storage state');
-  }
-  return entry.value;
-}
 
 test('shows the no-match state for an unknown search and restores the list on clear', async ({
   page,

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { MEMBER_STORAGE_STATE_PATH } from '../playwright.config';
+import { expect, type Page } from '@playwright/test';
+import { test } from './fixtures';
 
 const INTEGRATION_ERROR_QUERY_PARAM = 'integration_error';
 const PRIVATE_WORKSPACE_TITLE = 'Mail lives in your private workspace';
@@ -124,7 +124,11 @@ test.describe('as organization owner', () => {
 });
 
 test.describe('as organization member', () => {
-  test.use({ storageState: MEMBER_STORAGE_STATE_PATH });
+  test.use({
+    storageState: async ({ workerAccounts }, use) => {
+      await use(workerAccounts.member);
+    },
+  });
 
   test('hides the management sections', async ({ page }) => {
     await page.goto('/settings/profile');
