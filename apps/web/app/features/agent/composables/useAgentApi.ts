@@ -238,8 +238,8 @@ export const AGENT_CONTEXT_DOCUMENT_MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const AGENT_CONTEXT_DOCUMENT_ACCEPT =
   '.pdf,.docx,.pptx,.xlsx,.csv,.txt,.md';
 
-// While any listed document is still 'pending', poll for its terminal
-// status. 'failed' is terminal and doesn't poll.
+// While any listed document is still 'pending' or 'ingesting', poll for its
+// terminal status. 'failed' is terminal and doesn't poll.
 const AGENT_CONTEXT_DOCUMENT_POLL_INTERVAL_MS = 2000;
 
 function contextDocumentBasePath(
@@ -265,7 +265,8 @@ export function useGetAgentContextDocuments(agentId: MaybeRefOrGetter<string>) {
     enabled: () => !!toValue(workspaceId) && !!toValue(agentId),
     refetchInterval: (query) => {
       const hasPendingDocument = query.state.data?.documents.some(
-        (document) => document.status === 'pending',
+        (document) =>
+          document.status === 'pending' || document.status === 'ingesting',
       );
       return hasPendingDocument
         ? AGENT_CONTEXT_DOCUMENT_POLL_INTERVAL_MS

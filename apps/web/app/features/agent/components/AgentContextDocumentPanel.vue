@@ -21,6 +21,7 @@ import Status, { type StatusTone } from '~/components/status/Status.vue';
 const STATUS_TONE: Record<AgentContextDocumentStatus, StatusTone> = {
   ready: 'ok',
   pending: 'pending',
+  ingesting: 'pending',
   failed: 'danger',
 };
 

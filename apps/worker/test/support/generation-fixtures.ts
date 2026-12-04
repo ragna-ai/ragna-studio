@@ -5,6 +5,7 @@ import {
   createGenVideoRecord,
 } from '@repo/database';
 import type { KnowledgeFile, GenImage, GenVideo } from '@repo/database';
+import { toKnowledgeIngestJob } from '@repo/knowledge';
 import { seedAuthenticatedUser, seedTokenPricedAiModel } from '@repo/testing';
 
 export interface SeedGenImageBatchParams {
@@ -104,15 +105,18 @@ export async function seedAgentWithPendingDocument({
     aiModelId,
     systemPrompt: 'You are helpful.',
   });
-  const [document] = await createKnowledgeFiles([
-    {
-      agentId: agent.id,
-      name: 'notes.txt',
-      storageKey: `agent-context/${crypto.randomUUID()}`,
-      mimeType,
-      fileSize,
-    },
-  ]);
+  const [document] = await createKnowledgeFiles(
+    [
+      {
+        agentId: agent.id,
+        name: 'notes.txt',
+        storageKey: `agent-context/${crypto.randomUUID()}`,
+        mimeType,
+        fileSize,
+      },
+    ],
+    toKnowledgeIngestJob,
+  );
   if (!document) throw new Error('Failed to seed agent context document');
   return { agentId: agent.id, document };
 }
@@ -126,15 +130,18 @@ export async function seedReadyDocument({
   agentId,
   extractedTextLength,
 }: SeedReadyDocumentParams): Promise<void> {
-  await createKnowledgeFiles([
-    {
-      agentId,
-      name: 'existing.txt',
-      storageKey: `agent-context/${crypto.randomUUID()}`,
-      mimeType: 'text/plain',
-      fileSize: extractedTextLength,
-      status: 'ready',
-      extractedText: 'x'.repeat(extractedTextLength),
-    },
-  ]);
+  await createKnowledgeFiles(
+    [
+      {
+        agentId,
+        name: 'existing.txt',
+        storageKey: `agent-context/${crypto.randomUUID()}`,
+        mimeType: 'text/plain',
+        fileSize: extractedTextLength,
+        status: 'ready',
+        extractedText: 'x'.repeat(extractedTextLength),
+      },
+    ],
+    toKnowledgeIngestJob,
+  );
 }

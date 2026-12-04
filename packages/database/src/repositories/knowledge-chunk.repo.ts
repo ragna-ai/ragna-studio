@@ -6,55 +6,6 @@ import { getActiveKnowledgeIndexVersion, knowledgeBaseIdsOfAgent } from './knowl
 
 export type { KnowledgeChunk, NewKnowledgeChunk } from '../schema';
 
-/** The index version the current chunker and embedder write. Search reads it once it is active. */
-export const LEGACY_INDEX_VERSION = 'legacy';
-
-export interface ReplaceKnowledgeFileChunksInput {
-  fileId: string;
-  knowledgeBaseId: string;
-  extractedText: string;
-  isTruncated: boolean;
-  chunks: { chunkIndex: number; content: string; embedding: number[] }[];
-}
-
-// Runs as a single transaction so a `ready` file always has its chunks
-// in place: the file row and its chunks flip together, never one
-// without the other.
-export async function replaceKnowledgeFileChunksAndMarkReady({
-  fileId,
-  knowledgeBaseId,
-  extractedText,
-  isTruncated,
-  chunks,
-}: ReplaceKnowledgeFileChunksInput): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx.delete(knowledgeChunk).where(eq(knowledgeChunk.fileId, fileId));
-
-    if (chunks.length > 0) {
-      const records: NewKnowledgeChunk[] = chunks.map((chunk) => ({
-        fileId,
-        knowledgeBaseId,
-        indexVersion: LEGACY_INDEX_VERSION,
-        chunkIndex: chunk.chunkIndex,
-        content: chunk.content,
-        embedding: chunk.embedding,
-      }));
-
-      await tx.insert(knowledgeChunk).values(records);
-    }
-
-    await tx
-      .update(knowledgeFile)
-      .set({
-        status: 'ready',
-        extractedText,
-        isTruncated,
-        errorMessage: null,
-      })
-      .where(eq(knowledgeFile.id, fileId));
-  });
-}
-
 export async function deleteKnowledgeChunksByFileId({ fileId }: { fileId: string }): Promise<void> {
   await db.delete(knowledgeChunk).where(eq(knowledgeChunk.fileId, fileId));
 }
@@ -231,20 +182,40 @@ export interface ReplaceFileChunksInIndexVersionInput {
   knowledgeBaseId: string;
   indexVersion: string;
   chunks: EngineChunkInput[];
+  /** Writes only while the file is `ready` with this storage key, else it writes nothing. */
+  onlyIfReadyWithStorageKey?: string;
 }
 
-/** Replaces the file's chunks in one index version. Chunks of other versions stay. */
+/**
+ * Replaces the file's chunks in one index version. Chunks of other versions stay. Returns false
+ * when the storage key guard found the file changed: the row stays locked until the write ends.
+ */
 export async function replaceKnowledgeFileChunksInIndexVersion({
   fileId,
   knowledgeBaseId,
   indexVersion,
   chunks,
-}: ReplaceFileChunksInIndexVersionInput): Promise<void> {
-  await db.transaction(async (tx) => {
+  onlyIfReadyWithStorageKey,
+}: ReplaceFileChunksInIndexVersionInput): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    if (onlyIfReadyWithStorageKey !== undefined) {
+      const [unchanged] = await tx
+        .select({ id: knowledgeFile.id })
+        .from(knowledgeFile)
+        .where(
+          and(
+            eq(knowledgeFile.id, fileId),
+            eq(knowledgeFile.status, 'ready'),
+            eq(knowledgeFile.storageKey, onlyIfReadyWithStorageKey),
+          ),
+        )
+        .for('update');
+      if (!unchanged) return false;
+    }
     await tx
       .delete(knowledgeChunk)
       .where(and(eq(knowledgeChunk.fileId, fileId), eq(knowledgeChunk.indexVersion, indexVersion)));
-    if (chunks.length === 0) return;
+    if (chunks.length === 0) return true;
 
     const records: NewKnowledgeChunk[] = chunks.map((chunk) => ({
       fileId,
@@ -256,6 +227,7 @@ export async function replaceKnowledgeFileChunksInIndexVersion({
       embedding: chunk.embedding,
     }));
     await tx.insert(knowledgeChunk).values(records);
+    return true;
   });
 }
 

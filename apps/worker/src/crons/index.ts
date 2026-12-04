@@ -4,10 +4,8 @@ import { addCronJob } from '@repo/queue';
 
 import { cleanupProcessor } from './cleanup.cron';
 import { emailSyncCronProcessor } from './email-sync.cron';
-import {
-  knowledgeOutboxRelayProcessor,
-  knowledgeReconcileProcessor,
-} from './knowledge-outbox.cron';
+import { knowledgeReconcileProcessor } from './knowledge-reconcile.cron';
+import { outboxRelayProcessor } from './outbox.cron';
 import { mediaSweepProcessor } from './media-sweep.cron';
 import { mediaTextExtractionSweepProcessor } from './media-text-extraction-sweep.cron';
 import { purgeProcessor } from './purge.cron';
@@ -66,8 +64,8 @@ export function registerCronJobs() {
   });
 
   addCronJob({
-    name: 'knowledge-outbox-relay',
-    processor: knowledgeOutboxRelayProcessor,
+    name: 'outbox-relay',
+    processor: outboxRelayProcessor,
     schedule: { every: 30_000 }, // Every 30 seconds
   });
 

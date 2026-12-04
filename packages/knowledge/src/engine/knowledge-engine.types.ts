@@ -10,6 +10,8 @@ export interface IngestInput {
   readFile: () => Promise<Buffer>;
   /** The text the core already extracted, as Markdown. */
   readText: () => Promise<string>;
+  /** Aborts the engine work on this file. */
+  signal?: AbortSignal;
 }
 
 export type IngestProgress =

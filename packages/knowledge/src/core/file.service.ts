@@ -4,14 +4,15 @@ import {
   deleteKnowledgeFileById,
   resetKnowledgeFileForIngestion,
 } from '@repo/database';
-import { relayKnowledgeOutbox } from './outbox.service';
+import { relayOutbox } from '@repo/queue';
+import { toKnowledgeIngestJob, toKnowledgeRemoveJob } from './knowledge-jobs';
 
 /** Stores new files as 'pending' and queues their ingestion. */
 export async function addKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
 ): Promise<KnowledgeFile[]> {
-  const files = await createKnowledgeFiles(records);
-  await relayKnowledgeOutbox();
+  const files = await createKnowledgeFiles(records, toKnowledgeIngestJob);
+  await relayOutbox();
   return files;
 }
 
@@ -31,11 +32,12 @@ export async function reingestKnowledgeFile({
   const file = await resetKnowledgeFileForIngestion({
     id,
     agentId,
+    toIngestJob: toKnowledgeIngestJob,
     storageKey: replacement?.storageKey,
     mimeType: replacement?.mimeType,
     fileSize: replacement?.fileSize,
   });
-  await relayKnowledgeOutbox();
+  await relayOutbox();
   return file;
 }
 
@@ -47,6 +49,6 @@ export async function deleteKnowledgeFile({
   id: string;
   agentId: string;
 }): Promise<void> {
-  await deleteKnowledgeFileById({ id, agentId });
-  await relayKnowledgeOutbox();
+  await deleteKnowledgeFileById({ id, agentId, toRemoveJob: toKnowledgeRemoveJob });
+  await relayOutbox();
 }

@@ -1,5 +1,6 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { db } from '../db';
+import { insertOutboxJobs, type OutboxJob } from './job-outbox.repo';
 import type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
 import {
   agentKnowledgeBase,
@@ -9,7 +10,6 @@ import {
   knowledgeIndexVersion,
   workspace,
 } from '../schema';
-import { insertKnowledgeOutboxEntries } from './knowledge-outbox.repo';
 
 export type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
 
@@ -23,6 +23,12 @@ export function knowledgeBaseIdsOfAgent(executor: KnowledgeBaseExecutor, agentId
     .select({ id: agentKnowledgeBase.knowledgeBaseId })
     .from(agentKnowledgeBase)
     .where(eq(agentKnowledgeBase.agentId, agentId));
+}
+
+/** The part of a deleted file a `remove` job needs. */
+export interface KnowledgeFileRemoval {
+  id: string;
+  knowledgeBaseId: string;
 }
 
 export interface AgentKnowledgeBaseScope {
@@ -58,6 +64,7 @@ export async function createKnowledgeBaseForAgent(
 export async function deleteKnowledgeBaseOfAgent(
   tx: KnowledgeBaseTransaction,
   { agentId, workspaceId }: AgentKnowledgeBaseScope,
+  toRemoveJob: (file: KnowledgeFileRemoval) => OutboxJob,
 ): Promise<void> {
   const agentKnowledgeBaseIds = tx
     .select({ id: agentKnowledgeBase.knowledgeBaseId })
@@ -70,14 +77,7 @@ export async function deleteKnowledgeBaseOfAgent(
     .select({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId })
     .from(knowledgeFile)
     .where(inArray(knowledgeFile.knowledgeBaseId, agentKnowledgeBaseIds));
-  await insertKnowledgeOutboxEntries(
-    tx,
-    files.map((file) => ({
-      kind: 'remove' as const,
-      fileId: file.id,
-      knowledgeBaseId: file.knowledgeBaseId,
-    })),
-  );
+  await insertOutboxJobs(tx, files.map(toRemoveJob));
 
   await tx.delete(knowledgeBase).where(inArray(knowledgeBase.id, agentKnowledgeBaseIds));
 }
@@ -147,5 +147,21 @@ export async function promoteTargetKnowledgeIndexVersion(): Promise<void> {
       .update(knowledgeIndexVersion)
       .set({ state: 'active' })
       .where(eq(knowledgeIndexVersion.id, target.id));
+  });
+}
+
+/** Retires every target version except this one and deletes its chunks. For a profile changed twice. */
+export async function retireStaleTargetKnowledgeIndexVersions(keepId: string): Promise<string[]> {
+  return db.transaction(async (tx) => {
+    const stale = await tx
+      .update(knowledgeIndexVersion)
+      .set({ state: 'retired' })
+      .where(and(eq(knowledgeIndexVersion.state, 'target'), ne(knowledgeIndexVersion.id, keepId)))
+      .returning({ id: knowledgeIndexVersion.id });
+    const staleIds = stale.map((version) => version.id);
+    if (staleIds.length > 0) {
+      await tx.delete(knowledgeChunk).where(inArray(knowledgeChunk.indexVersion, staleIds));
+    }
+    return staleIds;
   });
 }

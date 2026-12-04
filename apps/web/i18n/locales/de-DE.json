@@ -406,8 +406,11 @@
       "moveTask": {
         "label": "Aufgabe verschieben"
       },
-      "searchContextDocuments": {
-        "label": "Kontext durchsuchen"
+      "searchKnowledge": {
+        "label": "Wissen durchsuchen"
+      },
+      "readKnowledge": {
+        "label": "Wissen lesen"
       }
     },
     "mark": {
@@ -501,6 +504,7 @@
       },
       "status": {
         "pending": "Wird indexiert",
+        "ingesting": "Wird indexiert",
         "ready": "Indexiert",
         "failed": "Fehlgeschlagen"
       }

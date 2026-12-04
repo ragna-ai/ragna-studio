@@ -17,7 +17,6 @@ import {
   updateAgent,
   upsertMemoryWhileUnlocked,
 } from '@repo/database';
-import { relayKnowledgeOutbox } from '@repo/knowledge';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
 import { tryCatch } from '@repo/utils';
@@ -28,6 +27,8 @@ import {
 } from '../exceptions';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 import { toAgentMarkResponse } from '../utils/agent-mark';
+import { toKnowledgeRemoveJob } from '@repo/knowledge';
+import { relayOutbox } from '@repo/queue';
 import { deleteKnowledgeFilesForAgent } from './knowledge-file.service';
 import {
   resolveAgentLockActions,
@@ -366,7 +367,13 @@ export async function deleteAgentForWorkspace({
 
   await deleteKnowledgeFilesForAgent({ agentId: agentRecord.id });
 
-  const { error } = await tryCatch(() => deleteAgentById({ agentId: agentRecord.id, workspaceId }));
+  const { error } = await tryCatch(() =>
+    deleteAgentById({
+      agentId: agentRecord.id,
+      workspaceId,
+      toKnowledgeRemoveJob,
+    }),
+  );
   if (error instanceof AgentLockedError) {
     throw new AgentLockedException();
   }
@@ -375,7 +382,7 @@ export async function deleteAgentForWorkspace({
     throw new InternalServerErrorException('Failed to delete agent');
   }
 
-  await relayKnowledgeOutbox();
+  await relayOutbox();
 
   if (agentRecord.imageMediaId) {
     await deleteMediaIfUnreferenced({ mediaIds: [agentRecord.imageMediaId] });

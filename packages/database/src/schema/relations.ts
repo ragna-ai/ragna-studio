@@ -22,7 +22,8 @@ import { integrationConnection, integrationOauthState } from './integration.sche
 import { chatAttachment, media } from './media.schema';
 import { agentKnowledgeBase, knowledgeBase } from './knowledge-base.schema';
 import { knowledgeFile } from './knowledge-file.schema';
-import { knowledgeChunk, knowledgeIndexVersion, knowledgeOutbox } from './knowledge-index.schema';
+import { jobOutbox } from './job-outbox.schema';
+import { knowledgeChunk, knowledgeIndexVersion } from './knowledge-index.schema';
 import { mcpConnection, mcpSettings, mcpToolCall } from './mcp.schema';
 import { agentMemory } from './memory.schema';
 import { notification } from './notification.schema';
@@ -68,7 +69,7 @@ const schema = {
   knowledgeBase,
   knowledgeFile,
   knowledgeChunk,
-  knowledgeOutbox,
+  jobOutbox,
   knowledgeIndexVersion,
   chat,
   chatMessage,
@@ -469,7 +470,7 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
-  knowledgeOutbox: {},
+  jobOutbox: {},
   knowledgeIndexVersion: {},
   agentTemplate: {
     aiModel: r.one.aiModel({

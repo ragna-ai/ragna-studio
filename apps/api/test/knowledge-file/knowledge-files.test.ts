@@ -1,7 +1,8 @@
 import { db, sql } from '@repo/database';
-import { knowledgeBase, knowledgeFile, knowledgeOutbox } from '@repo/database/schema';
+import { jobOutbox, knowledgeBase, knowledgeFile } from '@repo/database/schema';
 import {
   queueAddBulkMock,
+  queueAddMock,
   resetProviderMocks,
   seedAuthenticatedUser,
   seedTokenPricedAiModel,
@@ -306,8 +307,8 @@ function relayedJobs() {
 function outboxEntriesFor(fileId: string) {
   return db
     .select()
-    .from(knowledgeOutbox)
-    .where(sql`${knowledgeOutbox.fileId} = ${fileId}`);
+    .from(jobOutbox)
+    .where(sql`${jobOutbox.data}->>'fileId' = ${fileId}`);
 }
 
 describe('knowledge file outbox', () => {
@@ -329,14 +330,14 @@ describe('knowledge file outbox', () => {
 
     const entries = await outboxEntriesFor(fileId);
     expect(entries).toHaveLength(1);
-    expect(entries[0]?.kind).toBe('ingest');
-    expect(entries[0]?.attempts).toBe(1);
-    expect(entries[0]?.processedAt).not.toBeNull();
+    expect(entries[0]?.jobName).toBe('ingest-knowledge-file');
+    expect(entries[0]?.attempts).toBe(0);
+    expect(entries[0]?.sentAt).not.toBeNull();
     expect(relayedJobs()).toEqual([
       {
         name: 'ingest-knowledge-file',
         data: { fileId },
-        opts: { deduplication: { id: `ingest:${fileId}` } },
+        opts: { deduplication: { id: `ingest:${fileId}` }, jobId: `outbox-${entries[0]?.id}` },
       },
     ]);
   });
@@ -344,6 +345,7 @@ describe('knowledge file outbox', () => {
   test('a relay failure keeps the entry unprocessed and the upload still succeeds', async () => {
     const { workspaceId, agentId, cookieHeader } = await seedAgent();
     queueAddBulkMock.mockImplementationOnce(() => Promise.reject(new Error('redis down')));
+    queueAddMock.mockImplementationOnce(() => Promise.reject(new Error('redis down')));
 
     const { status, documents } = await uploadDocument(
       cookieHeader,
@@ -355,8 +357,9 @@ describe('knowledge file outbox', () => {
     expect(status).toBe(StatusCodes.CREATED);
     const entries = await outboxEntriesFor(documents[0]?.id ?? '');
     expect(entries).toHaveLength(1);
-    expect(entries[0]?.processedAt).toBeNull();
+    expect(entries[0]?.sentAt).toBeNull();
     expect(entries[0]?.attempts).toBe(1);
+    expect(entries[0]?.lastError).toBe('redis down');
   });
 
   test('retrying a failed file writes a new ingest entry and puts it back to pending', async () => {
@@ -382,7 +385,10 @@ describe('knowledge file outbox', () => {
     expect(body.document.status).toBe('pending');
     expect(body.document.errorMessage).toBeNull();
     const entries = await outboxEntriesFor(fileId);
-    expect(entries.map((entry) => entry.kind)).toEqual(['ingest', 'ingest']);
+    expect(entries.map((entry) => entry.jobName)).toEqual([
+      'ingest-knowledge-file',
+      'ingest-knowledge-file',
+    ]);
     expect(relayedJobs()).toHaveLength(2);
   });
 
@@ -437,9 +443,11 @@ describe('knowledge file outbox', () => {
         .from(knowledgeFile)
         .where(sql`${knowledgeFile.id} = ${fileId}`),
     ).toEqual([]);
-    const removeEntry = (await outboxEntriesFor(fileId)).find((entry) => entry.kind === 'remove');
-    expect(removeEntry?.knowledgeBaseId).toBe(created?.knowledgeBaseId);
-    expect(removeEntry?.processedAt).not.toBeNull();
+    const removeEntry = (await outboxEntriesFor(fileId)).find(
+      (entry) => entry.jobName === 'remove-knowledge-file',
+    );
+    expect(removeEntry?.data).toEqual({ fileId, knowledgeBaseId: created?.knowledgeBaseId });
+    expect(removeEntry?.sentAt).not.toBeNull();
     expect(relayedJobs().map((job) => job.name)).toEqual([
       'ingest-knowledge-file',
       'remove-knowledge-file',
@@ -462,8 +470,8 @@ describe('knowledge file outbox', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const kinds = (await outboxEntriesFor(fileId)).map((entry) => entry.kind);
-    expect(kinds).toEqual(['ingest', 'remove']);
+    const jobNames = (await outboxEntriesFor(fileId)).map((entry) => entry.jobName);
+    expect(jobNames).toEqual(['ingest-knowledge-file', 'remove-knowledge-file']);
     expect(relayedJobs().map((job) => job.name)).toContain('remove-knowledge-file');
   });
 });

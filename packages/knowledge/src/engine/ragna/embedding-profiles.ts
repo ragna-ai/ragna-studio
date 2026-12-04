@@ -58,11 +58,15 @@ function createEmbeddingModel(profile: EmbeddingProfile): EmbeddingModel {
 export function createProfileEmbedder(profile: EmbeddingProfile): Embedder {
   const model = createEmbeddingModel(profile);
   return {
-    async embedTexts(texts) {
-      return embedInBatches(texts, async (batch) => {
-        const result = await embedMany({ model, values: batch });
-        return result.embeddings;
-      });
+    async embedTexts(texts, signal) {
+      return embedInBatches(
+        texts,
+        async (batch) => {
+          const result = await embedMany({ model, values: batch, abortSignal: signal });
+          return result.embeddings;
+        },
+        signal,
+      );
     },
     async embedQuery(text) {
       const result = await embed({ model, value: text });

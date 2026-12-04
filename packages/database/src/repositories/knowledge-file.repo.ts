@@ -1,10 +1,10 @@
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, lt, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { KnowledgeFile, NewKnowledgeFile } from '../schema';
-import { agent, agentKnowledgeBase, knowledgeFile, workspace } from '../schema';
-import { knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
-import { insertKnowledgeOutboxEntries } from './knowledge-outbox.repo';
+import { agent, agentKnowledgeBase, knowledgeChunk, knowledgeFile, workspace } from '../schema';
+import { insertOutboxJobs, type OutboxJob } from './job-outbox.repo';
+import { knowledgeBaseIdsOfAgent, type KnowledgeFileRemoval } from './knowledge-base.repo';
 
 export type { KnowledgeFile, KnowledgeFileStatus, NewKnowledgeFile } from '../schema';
 
@@ -40,6 +40,7 @@ async function withUnlockedAgent<Result>(
 // Each file gets its `ingest` outbox entry in the same transaction.
 export async function createKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
+  toIngestJob: (file: KnowledgeFile) => OutboxJob,
 ): Promise<KnowledgeFile[]> {
   const [firstRecord] = records;
   if (!firstRecord) {
@@ -60,14 +61,7 @@ export async function createKnowledgeFiles(
 
     const values = records.map(({ agentId: _agentId, ...fields }) => ({ ...fields, ...link }));
     const created = await tx.insert(knowledgeFile).values(values).returning();
-    await insertKnowledgeOutboxEntries(
-      tx,
-      created.map((file) => ({
-        kind: 'ingest' as const,
-        fileId: file.id,
-        knowledgeBaseId: file.knowledgeBaseId,
-      })),
-    );
+    await insertOutboxJobs(tx, created.map(toIngestJob));
     return created;
   });
 }
@@ -155,9 +149,11 @@ export async function updateKnowledgeFileWhileUnlocked({
 export async function deleteKnowledgeFileById({
   id,
   agentId,
+  toRemoveJob,
 }: {
   id: string;
   agentId: string;
+  toRemoveJob: (file: KnowledgeFileRemoval) => OutboxJob;
 }): Promise<void> {
   await withUnlockedAgent(agentId, async (tx) => {
     const deleted = await tx
@@ -170,14 +166,7 @@ export async function deleteKnowledgeFileById({
       )
       .returning({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId });
 
-    await insertKnowledgeOutboxEntries(
-      tx,
-      deleted.map((file) => ({
-        kind: 'remove' as const,
-        fileId: file.id,
-        knowledgeBaseId: file.knowledgeBaseId,
-      })),
-    );
+    await insertOutboxJobs(tx, deleted.map(toRemoveJob));
   });
 }
 
@@ -190,10 +179,12 @@ type ReplacementFields = Partial<Pick<NewKnowledgeFile, 'storageKey' | 'mimeType
 export async function resetKnowledgeFileForIngestion({
   id,
   agentId,
+  toIngestJob,
   ...replacement
 }: {
   id: string;
   agentId: string;
+  toIngestJob: (file: KnowledgeFile) => OutboxJob;
 } & ReplacementFields): Promise<KnowledgeFile | null> {
   return withUnlockedAgent(agentId, async (tx) => {
     const [updated] = await tx
@@ -214,9 +205,7 @@ export async function resetKnowledgeFileForIngestion({
       .returning();
 
     if (updated) {
-      await insertKnowledgeOutboxEntries(tx, [
-        { kind: 'ingest', fileId: updated.id, knowledgeBaseId: updated.knowledgeBaseId },
-      ]);
+      await insertOutboxJobs(tx, [toIngestJob(updated)]);
     }
     return updated ?? null;
   });
@@ -281,10 +270,13 @@ export async function updateKnowledgeFileIngestState({
   id,
   storageKey,
   state,
+  ingestJob,
 }: {
   id: string;
   storageKey: string;
   state: KnowledgeFileIngestState;
+  /** Queued when a replace landed meanwhile. */
+  ingestJob: OutboxJob;
 }): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [updated] = await tx
@@ -299,12 +291,27 @@ export async function updateKnowledgeFileIngestState({
       .from(knowledgeFile)
       .where(eq(knowledgeFile.id, id));
     if (current) {
-      await insertKnowledgeOutboxEntries(tx, [
-        { kind: 'ingest', fileId: id, knowledgeBaseId: current.knowledgeBaseId },
-      ]);
+      await insertOutboxJobs(tx, [ingestJob]);
     }
     return false;
   });
+}
+
+/** Files that have been `pending` or `ingesting` since before `before`: their job was lost. */
+export async function listStuckKnowledgeFileRefs({
+  before,
+}: {
+  before: Date;
+}): Promise<KnowledgeBaseFileRef[]> {
+  return db
+    .select({ id: knowledgeFile.id, knowledgeBaseId: knowledgeFile.knowledgeBaseId })
+    .from(knowledgeFile)
+    .where(
+      and(
+        inArray(knowledgeFile.status, ['pending', 'ingesting']),
+        lt(knowledgeFile.updatedAt, before),
+      ),
+    );
 }
 
 export interface KnowledgeBaseFileRef {
@@ -339,8 +346,10 @@ export async function filterExistingKnowledgeFileIds({
  */
 export async function queueKnowledgeFilesForReingestion({
   files,
+  toIngestJob,
 }: {
   files: KnowledgeBaseFileRef[];
+  toIngestJob: (file: KnowledgeBaseFileRef) => OutboxJob;
 }): Promise<void> {
   if (files.length === 0) return;
   await db.transaction(async (tx) => {
@@ -353,14 +362,7 @@ export async function queueKnowledgeFilesForReingestion({
           files.map((file) => file.id),
         ),
       );
-    await insertKnowledgeOutboxEntries(
-      tx,
-      files.map((file) => ({
-        kind: 'ingest' as const,
-        fileId: file.id,
-        knowledgeBaseId: file.knowledgeBaseId,
-      })),
-    );
+    await insertOutboxJobs(tx, files.map(toIngestJob));
   });
 }
 
@@ -390,4 +392,86 @@ export async function getReadyKnowledgeFilesForPrompt({
   return rows
     .filter((row): row is { name: string; extractedText: string } => row.extractedText !== null)
     .map((row) => ({ name: row.name, extractedText: row.extractedText }));
+}
+
+export interface KnowledgeFileToIndex {
+  id: string;
+  knowledgeBaseId: string;
+  storageKey: string;
+  extractedText: string;
+}
+
+/** Ready files with text that have no chunk in this index version. Blank text yields no chunk. */
+function readyFilesMissingFromIndexVersion(indexVersion: string) {
+  return and(
+    eq(knowledgeFile.status, 'ready'),
+    sql`btrim(coalesce(${knowledgeFile.extractedText}, '')) <> ''`,
+    notExists(
+      db
+        .select({ one: sql`1` })
+        .from(knowledgeChunk)
+        .where(
+          and(
+            eq(knowledgeChunk.fileId, knowledgeFile.id),
+            eq(knowledgeChunk.indexVersion, indexVersion),
+          ),
+        ),
+    ),
+  );
+}
+
+export interface ListReadyFilesMissingFromIndexVersionInput {
+  indexVersion: string;
+  /** Keyset cursor: only files with a greater id, so a file that fails once is not fetched again. */
+  afterFileId?: string;
+  limit: number;
+}
+
+/** One batch of the files a new index version still has to cover, in id order. */
+export async function listReadyKnowledgeFilesMissingFromIndexVersion({
+  indexVersion,
+  afterFileId,
+  limit,
+}: ListReadyFilesMissingFromIndexVersionInput): Promise<KnowledgeFileToIndex[]> {
+  const rows = await db
+    .select({
+      id: knowledgeFile.id,
+      knowledgeBaseId: knowledgeFile.knowledgeBaseId,
+      storageKey: knowledgeFile.storageKey,
+      extractedText: knowledgeFile.extractedText,
+    })
+    .from(knowledgeFile)
+    .where(
+      and(
+        readyFilesMissingFromIndexVersion(indexVersion),
+        afterFileId ? gt(knowledgeFile.id, afterFileId) : undefined,
+      ),
+    )
+    .orderBy(asc(knowledgeFile.id))
+    .limit(limit);
+
+  return rows.flatMap((row) =>
+    row.extractedText === null ? [] : [{ ...row, extractedText: row.extractedText }],
+  );
+}
+
+export async function countReadyKnowledgeFilesMissingFromIndexVersion({
+  indexVersion,
+}: {
+  indexVersion: string;
+}): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(knowledgeFile)
+    .where(readyFilesMissingFromIndexVersion(indexVersion));
+  return row?.total ?? 0;
+}
+
+/** Files still on their way to `ready` or `failed`: an index switch waits for them. */
+export async function countInFlightKnowledgeFiles(): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(knowledgeFile)
+    .where(inArray(knowledgeFile.status, ['pending', 'ingesting']));
+  return row?.total ?? 0;
 }

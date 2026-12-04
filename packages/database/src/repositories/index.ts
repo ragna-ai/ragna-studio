@@ -20,7 +20,7 @@ export * from './integration-connection.repo';
 export * from './knowledge-base.repo';
 export * from './knowledge-chunk.repo';
 export * from './knowledge-file.repo';
-export * from './knowledge-outbox.repo';
+export * from './job-outbox.repo';
 export * from './mcp.repo';
 export * from './media.repo';
 export * from './memory.repo';

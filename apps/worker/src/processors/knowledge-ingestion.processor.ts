@@ -20,13 +20,14 @@ import {
 export async function processKnowledgeIngestionJob(
   job: ProcessorJob,
   deps?: EngineDeps,
+  signal?: AbortSignal,
 ): Promise<ProcessorSuccess> {
   logger.info(`Processing knowledge ingestion jobId: ${job.id} name: ${job.name}`);
 
   switch (job.name) {
     case INGEST_KNOWLEDGE_FILE_JOB: {
       const { fileId } = ingestKnowledgeFileJobSchema.parse(job.data);
-      await ingestKnowledgeFile(fileId, deps);
+      await ingestKnowledgeFile(fileId, deps, { signal });
       break;
     }
     case CHECK_KNOWLEDGE_INGEST_PROGRESS_JOB: {
@@ -50,7 +51,7 @@ export async function processKnowledgeIngestionJob(
 export function registerKnowledgeIngestionJobProcessor(): Worker<any, any, string> {
   const knowledgeIngestionWorker = createWorker({
     name: KNOWLEDGE_INGESTION_QUEUE,
-    processor: (job) => processKnowledgeIngestionJob(job),
+    processor: (job, _token, signal) => processKnowledgeIngestionJob(job, undefined, signal),
   });
 
   knowledgeIngestionWorker.on('ready', () => {

@@ -11,8 +11,10 @@ import { extractText, getMediaKindByMimeType } from '@repo/media';
 import { buildCheckKnowledgeIngestProgressJob, queue } from '@repo/queue';
 import { downloadObjectBuffer } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
+import { withDeadline } from '../deadline';
 import { getKnowledgeEngine } from '../engine/knowledge-engine-registry';
 import type { IngestProgress, KnowledgeEngine } from '../engine/knowledge-engine.types';
+import { toKnowledgeIngestJob } from './knowledge-jobs';
 import { MAX_KNOWLEDGE_BASE_CHARS, MAX_KNOWLEDGE_FILE_CHARS } from './knowledge-base.service';
 
 const BUDGET_EXCEEDED_ERROR = 'agent context budget exceeded, remove or shrink other documents';
@@ -23,6 +25,12 @@ const ENGINE_FAILED_ERROR = 'Failed to generate embeddings for the document';
 
 export interface EngineDeps {
   getEngine: (organizationId: string) => KnowledgeEngine;
+}
+
+export interface IngestOptions {
+  /** The job's signal, e.g. worker shutdown. */
+  signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 export const defaultEngineDeps: EngineDeps = { getEngine: getKnowledgeEngine };
@@ -49,7 +57,12 @@ async function writeState(
   file: KnowledgeFileForIngestion,
   state: KnowledgeFileIngestState,
 ): Promise<boolean> {
-  return updateKnowledgeFileIngestState({ id: file.id, storageKey: file.storageKey, state });
+  return updateKnowledgeFileIngestState({
+    id: file.id,
+    storageKey: file.storageKey,
+    state,
+    ingestJob: toKnowledgeIngestJob(file),
+  });
 }
 
 function markFailed(file: KnowledgeFileForIngestion, errorMessage: string): Promise<boolean> {
@@ -104,6 +117,7 @@ function isUnchanged(file: KnowledgeFileForIngestion, contentHash: string): bool
 export async function ingestKnowledgeFile(
   fileId: string,
   deps: EngineDeps = defaultEngineDeps,
+  { signal, timeoutMs }: IngestOptions = {},
 ): Promise<void> {
   const file = await getKnowledgeFileForIngestion({ id: fileId });
   if (!file) {
@@ -161,6 +175,7 @@ export async function ingestKnowledgeFile(
       mimeType: file.mimeType,
       readFile: async () => buffer,
       readText: async () => extractedText,
+      signal: withDeadline(signal, timeoutMs),
     }),
   );
 

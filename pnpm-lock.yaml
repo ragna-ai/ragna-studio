@@ -1067,6 +1067,9 @@ importers:
       '@repo/config':
         specifier: workspace:*
         version: link:../config
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
       '@repo/logger':
         specifier: workspace:*
         version: link:../logger

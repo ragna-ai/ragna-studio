@@ -6,6 +6,7 @@ import {
   deleteReadNotificationsOlderThan,
 } from '@repo/database';
 import { logger } from '@repo/logger';
+import { cleanupJobOutbox } from '@repo/queue';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
@@ -29,6 +30,8 @@ export async function cleanupProcessor() {
   await runCleanupStep('MCP tool calls', () =>
     deleteMcpToolCallsOlderThan({ date: ninetyDaysAgo }),
   );
+
+  await runCleanupStep('sent outbox jobs', cleanupJobOutbox);
 
   logger.info('Cleanup cron job completed');
 }

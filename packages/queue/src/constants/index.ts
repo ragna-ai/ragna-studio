@@ -7,6 +7,7 @@ export const NOTIFICATIONS_QUEUE = 'notifications-queue';
 export const WORKFLOWS_QUEUE = 'workflows-queue';
 export const WORKFLOW_SCHEDULES_QUEUE = 'workflow-schedules-queue';
 export const KNOWLEDGE_INGESTION_QUEUE = 'knowledge-ingestion-queue';
+export const KNOWLEDGE_INDEX_SWITCH_QUEUE = 'knowledge-index-switch-queue';
 export const AGENT_IMAGE_QUEUE = 'agent-image-queue';
 export const GEN_VIDEOS_QUEUE = 'gen-videos-queue';
 export const GEN_IMAGES_QUEUE = 'gen-images-queue';
@@ -17,6 +18,27 @@ export const PURGE_QUEUE = 'purge-queue';
 export const VISIBLE_WATERMARK_QUEUE = 'visible-watermark';
 export const MEDIA_TEXT_EXTRACTION_QUEUE = 'media-text-extraction-queue';
 export const TASK_RUNS_QUEUE = 'task-runs-queue';
+
+export const QUEUE_NAMES = [
+  ONBOARDINGS_QUEUE,
+  EMAILS_QUEUE,
+  NOTIFICATIONS_QUEUE,
+  WORKFLOWS_QUEUE,
+  WORKFLOW_SCHEDULES_QUEUE,
+  KNOWLEDGE_INGESTION_QUEUE,
+  KNOWLEDGE_INDEX_SWITCH_QUEUE,
+  AGENT_IMAGE_QUEUE,
+  GEN_VIDEOS_QUEUE,
+  GEN_IMAGES_QUEUE,
+  EMAIL_SYNC_QUEUE,
+  EMAIL_CLASSIFY_QUEUE,
+  EMAIL_DRAFT_QUEUE,
+  PURGE_QUEUE,
+  VISIBLE_WATERMARK_QUEUE,
+  MEDIA_TEXT_EXTRACTION_QUEUE,
+  TASK_RUNS_QUEUE,
+] as const;
+export type QueueName = (typeof QUEUE_NAMES)[number];
 
 // The set of notification kinds and the data payload each one carries. This is
 // the single source of truth: adding a new notification scenario is one entry

@@ -6,6 +6,7 @@ import { registerEmailDraftJobProcessor } from './email-draft.processor';
 import { registerEmailSyncJobProcessor } from './email-sync.processor';
 import { registerGenImagesJobProcessor } from './gen-images.processor';
 import { registerGenVideoJobProcessor } from './gen-video.processor';
+import { registerKnowledgeIndexSwitchJobProcessor } from './knowledge-index-switch.processor';
 import { registerKnowledgeIngestionJobProcessor } from './knowledge-ingestion.processor';
 import { registerMediaTextExtractionJobProcessor } from './media-text-extraction.processor';
 import { registerNotificationJobProcessor } from './notification.processor';
@@ -23,6 +24,7 @@ export function registerJobProcessors() {
   registerWorkflowJobProcessor();
   registerWorkflowScheduleJobProcessor();
   registerKnowledgeIngestionJobProcessor();
+  registerKnowledgeIndexSwitchJobProcessor();
   registerAgentImageJobProcessor();
   registerGenVideoJobProcessor();
   registerGenImagesJobProcessor();

@@ -1,12 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { primaryIdColumn, timestamps } from './common.schema';
 import { tsvector, unsizedVector } from './knowledge-column-types';
 import { knowledgeBase } from './knowledge-base.schema';
 import { knowledgeFile } from './knowledge-file.schema';
 
 export type KnowledgeIndexVersionState = 'active' | 'target' | 'retired';
-export type KnowledgeOutboxKind = 'ingest' | 'remove';
 
 // KNOWLEDGE INDEX VERSION
 // Embedding profile plus chunker version, e.g. `openai-small@2`. Search reads the `active`
@@ -67,22 +66,3 @@ export const knowledgeChunk = pgTable(
 
 export type KnowledgeChunk = typeof knowledgeChunk.$inferSelect;
 export type NewKnowledgeChunk = typeof knowledgeChunk.$inferInsert;
-
-// KNOWLEDGE OUTBOX
-// Work to send to the engine, written in the same transaction as the change. No foreign keys:
-// a `remove` entry outlives the file and knowledge base it names.
-export const knowledgeOutbox = pgTable(
-  'knowledge_outbox',
-  {
-    id: primaryIdColumn,
-    kind: text('kind').notNull().$type<KnowledgeOutboxKind>(),
-    fileId: text('file_id').notNull(),
-    knowledgeBaseId: text('knowledge_base_id').notNull(),
-    attempts: integer('attempts').notNull().default(0),
-    processedAt: timestamp('processed_at', { precision: 3 }),
-    createdAt: timestamps.createdAt,
-  },
-  (table) => [index('knowledgeOutbox_processedAt_idx').on(table.processedAt)],
-);
-
-export type KnowledgeOutboxEntry = typeof knowledgeOutbox.$inferSelect;

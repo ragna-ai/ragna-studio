@@ -47,9 +47,11 @@ export interface FakeBulkJob {
   opts?: unknown;
 }
 
-export const queueAddBulkMock = mock((jobs: FakeBulkJob[]) =>
-  Promise.all(jobs.map((job) => defaultQueueAddImpl(job.name))),
-);
+function defaultQueueAddBulkImpl(jobs: FakeBulkJob[]) {
+  return Promise.all(jobs.map((job) => defaultQueueAddImpl(job.name)));
+}
+
+export const queueAddBulkMock = mock(defaultQueueAddBulkImpl);
 
 /** BullMQ's answer for a job id it doesn't know. Tests set other states per job id. */
 const UNKNOWN_JOB_STATE = 'unknown';
@@ -99,7 +101,8 @@ export function resetQueueMock(): void {
   addCronJobMock.mockClear();
   queueAddMock.mockReset();
   queueAddMock.mockImplementation(defaultQueueAddImpl);
-  queueAddBulkMock.mockClear();
+  queueAddBulkMock.mockReset();
+  queueAddBulkMock.mockImplementation(defaultQueueAddBulkImpl);
   queueGetJobStateMock.mockReset();
   queueGetJobStateMock.mockImplementation(() => Promise.resolve(UNKNOWN_JOB_STATE));
   upsertQueueJobSchedulerMock.mockClear();
@@ -121,7 +124,9 @@ type QueueMockOverrides = {
     onboarding: () => ReturnType<typeof fakeQueue>;
     notification: () => ReturnType<typeof fakeQueue>;
     workflow: () => ReturnType<typeof fakeQueue>;
+    workflowSchedules: () => ReturnType<typeof fakeQueue>;
     knowledgeIngestion: () => ReturnType<typeof fakeQueue>;
+    knowledgeIndexSwitch: () => ReturnType<typeof fakeQueue>;
     agentImage: () => ReturnType<typeof fakeQueue>;
     genVideo: () => ReturnType<typeof fakeQueue>;
     genImages: () => ReturnType<typeof fakeQueue>;
@@ -138,6 +143,7 @@ type QueueMockOverrides = {
   getQueueJobSchedulers: typeof getQueueJobSchedulersMock;
   createWorker: typeof createWorkerMock;
   addCronJob: typeof addCronJobMock;
+  relayOutbox: typeof queuePackage.relayOutbox;
 };
 
 // Exported so apps/api's test preload can re-register it from the app's own
@@ -153,7 +159,9 @@ export const queueModuleMock: Omit<typeof queuePackage, keyof QueueMockOverrides
     onboarding: () => fakeQueue(queuePackage.ONBOARDINGS_QUEUE),
     notification: () => fakeQueue(queuePackage.NOTIFICATIONS_QUEUE),
     workflow: () => fakeQueue(queuePackage.WORKFLOWS_QUEUE),
+    workflowSchedules: () => fakeQueue(queuePackage.WORKFLOW_SCHEDULES_QUEUE),
     knowledgeIngestion: () => fakeQueue(queuePackage.KNOWLEDGE_INGESTION_QUEUE),
+    knowledgeIndexSwitch: () => fakeQueue(queuePackage.KNOWLEDGE_INDEX_SWITCH_QUEUE),
     agentImage: () => fakeQueue(queuePackage.AGENT_IMAGE_QUEUE),
     genVideo: () => fakeQueue(queuePackage.GEN_VIDEOS_QUEUE),
     genImages: () => fakeQueue(queuePackage.GEN_IMAGES_QUEUE),
@@ -170,6 +178,7 @@ export const queueModuleMock: Omit<typeof queuePackage, keyof QueueMockOverrides
   getQueueJobSchedulers: getQueueJobSchedulersMock,
   createWorker: createWorkerMock,
   addCronJob: addCronJobMock,
+  relayOutbox: queuePackage.createOutboxRelay({ getQueue: (name) => fakeQueue(name) }).relayOutbox,
 };
 
 mock.module('@repo/queue', () => queueModuleMock);

@@ -9,6 +9,7 @@ import {
   upsertMemory,
   upsertEmailThreadByProviderThreadId,
 } from '@repo/database';
+import { toKnowledgeRemoveJob } from '@repo/knowledge';
 import { EMAIL_DRAFT_JOB } from '@repo/queue';
 import {
   buildFakeMailMessage,
@@ -265,7 +266,11 @@ describe('processEmailDraftJob', () => {
       const { userId, personalWorkspaceId, account } = scenario.mailUser;
       const doomed = await seedAgent({ userId, workspaceId: personalWorkspaceId });
       await updateEmailAccountSettings({ id: account.id, defaultAgentId: doomed.id });
-      await deleteAgentById({ agentId: doomed.id, workspaceId: personalWorkspaceId });
+      await deleteAgentById({
+        agentId: doomed.id,
+        workspaceId: personalWorkspaceId,
+        toKnowledgeRemoveJob,
+      });
 
       const result = await processEmailDraftJob(
         draftJob({ ...scenario, replyToMessageId: scenario.messageId }),

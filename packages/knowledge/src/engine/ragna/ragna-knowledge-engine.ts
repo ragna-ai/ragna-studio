@@ -4,7 +4,6 @@ import {
   hybridSearchKnowledgeChunks,
   listFileIdsInKnowledgeIndexVersion,
   listKnowledgeChunksInRange,
-  replaceKnowledgeFileChunksInIndexVersion,
   type KnowledgePassageRow,
 } from '@repo/database';
 import type {
@@ -16,17 +15,16 @@ import type {
   ReadPassagesInput,
   RetrieveInput,
 } from '../knowledge-engine.types';
-import { chunkMarkdown } from './chunker';
 import type { Embedder } from './embedder';
 import {
   createProfileEmbedder,
   getConfiguredEmbeddingProfile,
   type EmbeddingProfile,
 } from './embedding-profiles';
+import { createFileIndexer } from './file-indexer';
 import { ensureIndexVersion } from './index-version';
 
 const MAX_PASSAGES_EACH_SIDE = 3;
-const HEADING_SEPARATOR = ' > ';
 
 export interface RagnaKnowledgeEngineOptions {
   /** Defaults to the configured profile. */
@@ -43,39 +41,17 @@ export function createRagnaKnowledgeEngine(
   let embedder = options.embedder;
   const getEmbedder = (): Embedder => (embedder ??= createProfileEmbedder(profile));
 
-  async function embedPassages(texts: string[]): Promise<number[][]> {
-    const embeddings = await getEmbedder().embedTexts(
-      texts.map((text) => `${profile.documentPrefix ?? ''}${text}`),
-    );
-    assertDimensions(embeddings);
-    return embeddings;
-  }
-
-  function assertDimensions(embeddings: number[][]): void {
-    const wrong = embeddings.find((embedding) => embedding.length !== profile.dimensions);
-    if (wrong) {
-      throw new Error(
-        `Embedding has ${wrong.length} dimensions, the ${profile.id} profile expects ${profile.dimensions}`,
-      );
-    }
-  }
+  const fileIndexer = createFileIndexer(profile, getEmbedder);
 
   async function ingest(input: IngestInput): Promise<void> {
-    const chunks = chunkMarkdown(await input.readText());
-    const embeddings = await embedPassages(
-      chunks.map((chunk) => embeddedTextOf(chunk.headingPath, chunk.content)),
-    );
+    const text = await input.readText();
     const indexVersion = await ensureIndexVersion(profile);
-    await replaceKnowledgeFileChunksInIndexVersion({
+    await fileIndexer.indexFileText({
       fileId: input.fileId,
       knowledgeBaseId: input.knowledgeBaseId,
       indexVersion,
-      chunks: chunks.map((chunk, chunkIndex) => ({
-        chunkIndex,
-        headingPath: chunk.headingPath,
-        content: chunk.content,
-        embedding: embeddings[chunkIndex] ?? [],
-      })),
+      text,
+      signal: input.signal,
     });
   }
 
@@ -112,7 +88,7 @@ export function createRagnaKnowledgeEngine(
     const queryEmbedding = await getEmbedder().embedQuery(
       `${profile.queryPrefix ?? ''}${input.query}`,
     );
-    assertDimensions([queryEmbedding]);
+    fileIndexer.assertDimensions([queryEmbedding]);
     const rows = await hybridSearchKnowledgeChunks({
       knowledgeBaseIds: input.knowledgeBaseIds,
       fileIds: input.fileIds,
@@ -140,12 +116,6 @@ export function createRagnaKnowledgeEngine(
   }
 
   return { startIngest, getIngestProgress, removeFile, listIndexedFiles, retrieve, readPassages };
-}
-
-/** What gets embedded: the heading path gives a passage the context its plain text lacks. */
-function embeddedTextOf(headingPath: string[], content: string): string {
-  if (headingPath.length === 0) return content;
-  return `${headingPath.join(HEADING_SEPARATOR)}\n${content}`;
 }
 
 function toPassage(row: KnowledgePassageRow): KnowledgePassage {

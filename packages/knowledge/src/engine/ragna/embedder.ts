@@ -1,5 +1,5 @@
 export interface Embedder {
-  embedTexts(texts: string[]): Promise<number[][]>;
+  embedTexts(texts: string[], signal?: AbortSignal): Promise<number[][]>;
   embedQuery(text: string): Promise<number[]>;
 }
 
@@ -31,9 +31,11 @@ export function batchByCharBudget(texts: string[], maxCharsPerBatch: number): st
 export async function embedInBatches(
   texts: string[],
   embedBatch: (batch: string[]) => Promise<number[][]>,
+  signal?: AbortSignal,
 ): Promise<number[][]> {
   const embeddings: number[][] = [];
   for (const batch of batchByCharBudget(texts, MAX_CHARS_PER_BATCH)) {
+    signal?.throwIfAborted();
     embeddings.push(...(await embedBatch(batch)));
   }
   return embeddings;

@@ -10,6 +10,7 @@ export * from './folder.schema';
 export * from './genimage.schema';
 export * from './genvideo.schema';
 export * from './integration.schema';
+export * from './job-outbox.schema';
 export * from './knowledge-base.schema';
 export * from './knowledge-file.schema';
 export * from './knowledge-index.schema';

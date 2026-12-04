@@ -1,5 +1,6 @@
 import { config } from '@repo/config';
 import {
+  KNOWLEDGE_INDEX_SWITCH_QUEUE,
   KNOWLEDGE_INGESTION_QUEUE,
   AGENT_IMAGE_QUEUE,
   EMAIL_CLASSIFY_QUEUE,
@@ -35,6 +36,7 @@ const expectedWorkers: ExpectedWorker[] = [
   { queue: WORKFLOWS_QUEUE, opts: { lockDuration: TEN_MINUTES_MS } },
   { queue: WORKFLOW_SCHEDULES_QUEUE, opts: undefined },
   { queue: KNOWLEDGE_INGESTION_QUEUE, opts: undefined },
+  { queue: KNOWLEDGE_INDEX_SWITCH_QUEUE, opts: { concurrency: 1 } },
   { queue: AGENT_IMAGE_QUEUE, opts: undefined },
   { queue: GEN_VIDEOS_QUEUE, opts: { concurrency: 2, lockDuration: TEN_MINUTES_MS } },
   { queue: GEN_IMAGES_QUEUE, opts: { concurrency: 2, lockDuration: FIVE_MINUTES_MS } },
@@ -63,7 +65,7 @@ const expectedCrons = [
   { name: 'media-text-extraction-sweep', schedule: { pattern: '*/10 * * * *' } },
   { name: 'email-sync', schedule: { every: config.emailSyncInterval } },
   { name: 'purge', schedule: { pattern: '0 3 * * *' } },
-  { name: 'knowledge-outbox-relay', schedule: { every: 30_000 } },
+  { name: 'outbox-relay', schedule: { every: 30_000 } },
   { name: 'knowledge-reconcile', schedule: { pattern: '0 4 * * *' } },
 ];
 

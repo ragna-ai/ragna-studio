@@ -1,11 +1,22 @@
 import { db, deleteAgentById, sql } from '@repo/database';
-import { knowledgeFile, knowledgeOutbox } from '@repo/database/schema';
-import { relayKnowledgeOutbox, type EngineDeps, type KnowledgeEngine } from '@repo/knowledge';
+import { jobOutbox, knowledgeFile } from '@repo/database/schema';
+import {
+  ingestKnowledgeFile,
+  toKnowledgeRemoveJob,
+  type EngineDeps,
+  type KnowledgeEngine,
+} from '@repo/knowledge';
+import { createRagnaKnowledgeEngine, type Embedder } from '@repo/knowledge/engine/ragna';
 import { createInMemoryKnowledgeEngine } from '@repo/knowledge/testing';
 import {
+  buildCheckKnowledgeIngestProgressJob,
+  buildIngestKnowledgeFileJob,
+  buildRemoveKnowledgeFileJob,
+  buildSwitchKnowledgeIndexJob,
   CHECK_KNOWLEDGE_INGEST_PROGRESS_JOB,
   INGEST_KNOWLEDGE_FILE_JOB,
   KNOWLEDGE_INGEST_PROGRESS_DELAY_MS,
+  relayOutbox,
   REMOVE_KNOWLEDGE_FILE_JOB,
 } from '@repo/queue';
 import {
@@ -19,6 +30,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { processKnowledgeIngestionJob } from '../../src/processors/knowledge-ingestion.processor';
 import { seedAgentWithPendingDocument, seedReadyDocument } from '../support/generation-fixtures';
 import { buildJob } from '../support/job';
+import { FAKE_EMBEDDING_PROFILE, fakeEmbedder } from './contract/fake-embedder';
 
 const MAX_FILE_CHARS = 500_000;
 const MAX_KNOWLEDGE_BASE_CHARS = 5_000_000;
@@ -243,12 +255,12 @@ describe('ingestion', () => {
         return inMemory.startIngest(input);
       },
     });
-    const entriesBefore = await db.select().from(knowledgeOutbox);
+    const entriesBefore = await db.select().from(jobOutbox);
 
     await runIngest(document.id, engine);
 
     expect((await loadFile(document.id))?.status).toBe('pending');
-    const entriesAfter = await db.select().from(knowledgeOutbox);
+    const entriesAfter = await db.select().from(jobOutbox);
     expect(entriesAfter).toHaveLength(entriesBefore.length + 1);
   });
 
@@ -368,7 +380,11 @@ describe('removal from the engine', () => {
     scriptDownload('Indexed text.');
     const engine = createInMemoryKnowledgeEngine();
     await runIngest(document.id, engine);
-    await deleteAgentById({ agentId, workspaceId: agentRow?.workspaceId ?? '' });
+    await deleteAgentById({
+      agentId,
+      workspaceId: agentRow?.workspaceId ?? '',
+      toKnowledgeRemoveJob,
+    });
     return { document, engine };
   }
 
@@ -376,7 +392,7 @@ describe('removal from the engine', () => {
     const { document, engine } = await ingestAndDeleteAgent();
     queueAddBulkMock.mockClear();
 
-    await relayKnowledgeOutbox();
+    await relayOutbox();
     const removeJobs = queueAddBulkMock.mock.calls
       .flatMap(([jobs]) => jobs)
       .filter((job) => job.name === REMOVE_KNOWLEDGE_FILE_JOB);
@@ -399,5 +415,56 @@ describe('removal from the engine', () => {
     );
 
     expect(result).toEqual({ success: true });
+  });
+});
+
+describe('knowledge job ids', () => {
+  test('no custom job id contains a colon, which BullMQ rejects', () => {
+    const jobs = [
+      buildIngestKnowledgeFileJob(Bun.randomUUIDv7()),
+      buildCheckKnowledgeIngestProgressJob(Bun.randomUUIDv7()),
+      buildRemoveKnowledgeFileJob({
+        fileId: Bun.randomUUIDv7(),
+        knowledgeBaseId: Bun.randomUUIDv7(),
+      }),
+      buildSwitchKnowledgeIndexJob('openai:text-embedding-3-small:1536:c2'),
+    ];
+
+    const customJobIds = jobs.flatMap((job) =>
+      'opts' in job && 'jobId' in job.opts ? [job.opts.jobId] : [],
+    );
+
+    expect(customJobIds).toHaveLength(1);
+    for (const jobId of customJobIds) expect(jobId).not.toContain(':');
+  });
+});
+
+describe('ingestion deadline', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  const waitingEmbedder: Embedder = {
+    embedQuery: fakeEmbedder.embedQuery,
+    embedTexts: (_texts, signal) =>
+      new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+      }),
+  };
+
+  test('an embed that outlives the deadline marks the file failed and forgets its hash', async () => {
+    const { document } = await seedAgentWithPendingDocument();
+    scriptDownload('# Rules\nThe lunch break lasts thirty minutes.');
+    const engine = createRagnaKnowledgeEngine({
+      profile: FAKE_EMBEDDING_PROFILE,
+      embedder: waitingEmbedder,
+    });
+
+    await ingestKnowledgeFile(document.id, depsFor(engine), { timeoutMs: 20 });
+
+    const file = await loadFile(document.id);
+    expect(file?.status).toBe('failed');
+    expect(file?.contentHash).toBeNull();
   });
 });

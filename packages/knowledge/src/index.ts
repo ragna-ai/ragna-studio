@@ -36,6 +36,8 @@ export {
   ingestKnowledgeFile,
   removeKnowledgeFileFromEngine,
   type EngineDeps,
+  type IngestOptions,
 } from './core/ingestion.service';
-export { relayKnowledgeOutbox } from './core/outbox.service';
+export { toKnowledgeIngestJob, toKnowledgeRemoveJob } from './core/knowledge-jobs';
+export { KNOWLEDGE_INGEST_TIMEOUT_MS } from './deadline';
 export { reconcileKnowledgeBases, type ReconcileResult } from './core/reconcile.service';

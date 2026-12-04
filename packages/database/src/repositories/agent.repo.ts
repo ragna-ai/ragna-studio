@@ -5,7 +5,12 @@ import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { Agent, StoredAgentToolGrant } from '../schema';
 import { agent, task, taskComment, taskRun } from '../schema';
-import { createKnowledgeBaseForAgent, deleteKnowledgeBaseOfAgent } from './knowledge-base.repo';
+import type { OutboxJob } from './job-outbox.repo';
+import {
+  createKnowledgeBaseForAgent,
+  deleteKnowledgeBaseOfAgent,
+  type KnowledgeFileRemoval,
+} from './knowledge-base.repo';
 import type { ICreateAgent } from '../zod';
 
 export type { Agent, AgentReasoningEffort, AgentSettings, StoredAgentToolGrant } from '../schema';
@@ -334,9 +339,12 @@ export async function updateAgent({
 export async function deleteAgentById({
   agentId,
   workspaceId,
+  toKnowledgeRemoveJob,
 }: {
   agentId: string;
   workspaceId: string;
+  /** Builds the job that clears a deleted knowledge file from its engine. */
+  toKnowledgeRemoveJob: (file: KnowledgeFileRemoval) => OutboxJob;
 }): Promise<void> {
   await db.transaction(async (tx) => {
     const [lockedRow] = await tx
@@ -358,7 +366,7 @@ export async function deleteAgentById({
       .update(taskRun)
       .set({ agentId: null })
       .where(and(eq(taskRun.agentId, agentId), eq(taskRun.workspaceId, workspaceId)));
-    await deleteKnowledgeBaseOfAgent(tx, { agentId, workspaceId });
+    await deleteKnowledgeBaseOfAgent(tx, { agentId, workspaceId }, toKnowledgeRemoveJob);
     await tx.delete(agent).where(and(eq(agent.id, agentId), eq(agent.workspaceId, workspaceId)));
   });
 }

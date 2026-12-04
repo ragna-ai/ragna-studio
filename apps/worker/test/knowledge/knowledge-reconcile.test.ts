@@ -1,51 +1,16 @@
 import { db, getKnowledgeFileForIngestion, sql } from '@repo/database';
-import { knowledgeFile, knowledgeOutbox } from '@repo/database/schema';
-import { reconcileKnowledgeBases, relayKnowledgeOutbox } from '@repo/knowledge';
+import { knowledgeFile } from '@repo/database/schema';
+import { reconcileKnowledgeBases } from '@repo/knowledge';
 import { createInMemoryKnowledgeEngine } from '@repo/knowledge/testing';
+import { relayOutbox } from '@repo/queue';
 import { queueAddBulkMock, resetProviderMocks, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import {
-  knowledgeOutboxRelayProcessor,
-  knowledgeReconcileProcessor,
-} from '../../src/crons/knowledge-outbox.cron';
+import { knowledgeReconcileProcessor } from '../../src/crons/knowledge-reconcile.cron';
 import { seedAgentWithPendingDocument } from '../support/generation-fixtures';
 
 function relayedJobs() {
   return queueAddBulkMock.mock.calls.flatMap(([jobs]) => jobs);
 }
-
-describe('knowledge outbox relay cron', () => {
-  beforeEach(async () => {
-    await truncateAllTables();
-    resetProviderMocks();
-  });
-
-  test('relays an entry the first relay missed and counts both tries', async () => {
-    const { document } = await seedAgentWithPendingDocument();
-    queueAddBulkMock.mockImplementationOnce(() => Promise.reject(new Error('redis down')));
-    await relayKnowledgeOutbox();
-    const [stuck] = await db.select().from(knowledgeOutbox);
-    expect(stuck?.processedAt).toBeNull();
-
-    await knowledgeOutboxRelayProcessor();
-
-    const [relayed] = await db.select().from(knowledgeOutbox);
-    expect(relayed?.processedAt).not.toBeNull();
-    expect(relayed?.attempts).toBe(2);
-    const [lastRelayedJobs] = queueAddBulkMock.mock.calls.at(-1) ?? [[]];
-    expect(lastRelayedJobs.map((job) => job.data)).toEqual([{ fileId: document.id }]);
-  });
-
-  test('does not relay an entry twice', async () => {
-    await seedAgentWithPendingDocument();
-    await knowledgeOutboxRelayProcessor();
-    queueAddBulkMock.mockClear();
-
-    await knowledgeOutboxRelayProcessor();
-
-    expect(relayedJobs()).toEqual([]);
-  });
-});
 
 describe('knowledge reconcile', () => {
   beforeEach(async () => {
@@ -64,7 +29,7 @@ describe('knowledge reconcile', () => {
 
   test('a ready file the engine lost is queued for ingestion again', async () => {
     const document = await seedFileWithStatus('ready');
-    await knowledgeOutboxRelayProcessor();
+    await relayOutbox();
     queueAddBulkMock.mockClear();
 
     const result = await reconcileKnowledgeBases({
