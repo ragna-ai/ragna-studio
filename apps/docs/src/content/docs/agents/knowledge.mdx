@@ -36,7 +36,7 @@ Two limits apply to the text of a document:
 - A single document is cut off after 500,000 characters. The list then notes "Truncated: only the first part of this document was kept."
 - The indexed documents of one agent hold up to 5,000,000 characters together.
 
-Only **Indexed** documents count.
+Only **Indexed** documents count toward these limits and reach the agent.
 
 ## Small and large knowledge
 
@@ -49,20 +49,20 @@ The switch is automatic. It happens when the documents grow past the limit, and 
 
 ## How the agent searches
 
-In large setups the agent has two search steps:
+Above 30,000 characters, the agent has two search steps:
 
 - **Search Knowledge:** finds the passages that match a question.
 - **Read Knowledge:** reads the passages before and after a hit, up to three on each side.
 
-The search combines two methods. It matches by meaning, and it matches the exact words. Exact terms such as product codes, article numbers and clause numbers are therefore found, even when the question does not describe them in other words.
+The search combines two methods. It matches by meaning, and it matches the exact words. So exact terms such as product codes, article numbers and clause numbers are found too, which a search by meaning alone often misses.
 
-Documents are split by their headings. Each passage keeps its document name and its heading path, for example "Terms > Payment > Late fees". The agent cites them in its answer, so a reader can see which document and which section a statement comes from.
+Documents are split by their headings. Each passage keeps its document name and its heading path, for example "Terms > Payment > Late fees". The agent is told to cite them, so the user can see which document and which section a statement comes from.
 
 If an answer misses a detail, ask the agent to search for the exact term.
 
 ## Task runs
 
-A [task](/content/tasks) run uses the documents of the agent version it runs with. Documents added to the agent after that version was approved are not searched by the run. Documents deleted since then drop out.
+A [task](/content/tasks) run searches exactly the documents of the [approved agent version](/agents#lock-and-approve) it runs with.
 
 ## Related
 
