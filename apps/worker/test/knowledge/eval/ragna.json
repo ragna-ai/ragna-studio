@@ -1,73 +1,73 @@
 {
   "engineId": "ragna",
   "embeddingModelId": "text-embedding-3-small",
-  "inputsHash": "b8ae98e0ddcd0ff6e66f1b1a37513d0d96ba8540e9ad5a6ec6909f0b75fbcbc1",
+  "inputsHash": "ad9d2fb72397b2326a76f3a57c8a11cd62f3335affbbd24ebf1e5bc7f249c19f",
   "limit": 8,
   "overall": {
-    "questions": 60,
-    "hitAtLimit": 0.95,
-    "recallAtLimit": 0.95,
-    "mrrAtLimit": 0.751845238095238,
-    "averageCharsReturned": 6620.95
+    "questions": 100,
+    "hitAtLimit": 0.94,
+    "recallAtLimit": 0.94,
+    "mrrAtLimit": 0.7506309523809525,
+    "averageCharsReturned": 6690.6
   },
   "byKind": {
     "cross-language": {
-      "questions": 30,
-      "hitAtLimit": 0.9666666666666667,
-      "recallAtLimit": 0.9666666666666667,
-      "mrrAtLimit": 0.7567460317460317,
-      "averageCharsReturned": 6950.566666666667
+      "questions": 50,
+      "hitAtLimit": 0.92,
+      "recallAtLimit": 0.92,
+      "mrrAtLimit": 0.6973809523809524,
+      "averageCharsReturned": 6901.8
     },
     "exact-term": {
-      "questions": 9,
+      "questions": 16,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
-      "mrrAtLimit": 1,
-      "averageCharsReturned": 5952.666666666667
+      "mrrAtLimit": 0.9464285714285714,
+      "averageCharsReturned": 6610.5
     },
     "paraphrase": {
-      "questions": 14,
-      "hitAtLimit": 0.8571428571428571,
-      "recallAtLimit": 0.8571428571428571,
-      "mrrAtLimit": 0.5291666666666667,
-      "averageCharsReturned": 6208.642857142857
+      "questions": 22,
+      "hitAtLimit": 0.9090909090909091,
+      "recallAtLimit": 0.9090909090909091,
+      "mrrAtLimit": 0.6386904761904763,
+      "averageCharsReturned": 6482.318181818182
     },
     "section": {
-      "questions": 7,
+      "questions": 12,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
-      "mrrAtLimit": 0.8571428571428571,
-      "averageCharsReturned": 6892.142857142857
+      "mrrAtLimit": 0.9166666666666666,
+      "averageCharsReturned": 6299.25
     }
   },
   "byLanguagePair": {
     "de→de": {
-      "questions": 15,
-      "hitAtLimit": 0.9333333333333333,
-      "recallAtLimit": 0.9333333333333333,
-      "mrrAtLimit": 0.7466666666666666,
-      "averageCharsReturned": 7228.4
+      "questions": 25,
+      "hitAtLimit": 0.96,
+      "recallAtLimit": 0.96,
+      "mrrAtLimit": 0.7794285714285714,
+      "averageCharsReturned": 7759
     },
     "de→en": {
-      "questions": 15,
-      "hitAtLimit": 0.9333333333333333,
-      "recallAtLimit": 0.9333333333333333,
-      "mrrAtLimit": 0.7761904761904762,
-      "averageCharsReturned": 6540.6
+      "questions": 25,
+      "hitAtLimit": 0.84,
+      "recallAtLimit": 0.84,
+      "mrrAtLimit": 0.6957142857142857,
+      "averageCharsReturned": 6457.44
     },
     "en→de": {
-      "questions": 15,
+      "questions": 25,
       "hitAtLimit": 1,
       "recallAtLimit": 1,
-      "mrrAtLimit": 0.7373015873015873,
-      "averageCharsReturned": 7360.533333333334
+      "mrrAtLimit": 0.699047619047619,
+      "averageCharsReturned": 7346.16
     },
     "en→en": {
-      "questions": 15,
-      "hitAtLimit": 0.9333333333333333,
-      "recallAtLimit": 0.9333333333333333,
-      "mrrAtLimit": 0.7472222222222221,
-      "averageCharsReturned": 5354.266666666666
+      "questions": 25,
+      "hitAtLimit": 0.96,
+      "recallAtLimit": 0.96,
+      "mrrAtLimit": 0.8283333333333333,
+      "averageCharsReturned": 5199.8
     }
   },
   "questions": [
@@ -108,11 +108,11 @@
       "hit": false,
       "recall": 0,
       "reciprocalRank": 0,
-      "charsReturned": 4449,
+      "charsReturned": 5303,
       "topPassages": [
-        "Choose the plus button in the message box and then **Add files**, or drop files onto the chat. Images and documents can be attached.\n\n| Kind | Types |\n| - | - |\n| Images | PNG, JPG, JPEG, WEBP |\n| Documents | PDF, DOCX, PPTX, XLSX, CSV, TXT, MD |\n\nEach file can be up to 10 MB. Files that are too lar",
+        "Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).\n\nDocuments are not added to a chat automatic",
         "Turn on the **Tasks** tool in an agent. It can then list, read, create, update and move tasks in the workspace. It can also assign agents, attach existing labels, add comments and read the text of attachments. A just uploaded attachment is readable once its text is extracted. Until then, the agent i",
-        "Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).\n\nDocuments are not added to a chat automatic"
+        "A workspace editor turns on **Google Drive** on the agent's **Tools** tab and picks the **Access**:\n\n* **Read only** (the default): the agent can search, list and read files.\n* **Read and write**: the agent can also create and update files.\n\nAn agent without the tool never sees the drive."
       ]
     },
     {
@@ -583,15 +583,11 @@
       "id": "q51",
       "kind": "paraphrase",
       "languagePair": "de→de",
-      "hit": false,
-      "recall": 0,
-      "reciprocalRank": 0,
-      "charsReturned": 8351,
-      "topPassages": [
-        "(1) Der Arbeitgeber darf eine schwangere Frau nicht beschäftigen, soweit nach einem ärztlichen Zeugnis ihre Gesundheit oder die ihres Kindes bei Fortdauer der Beschäftigung gefährdet ist.\n\n(2) Der Arbeitgeber darf eine Frau, die nach einem ärztlichen Zeugnis in den ersten Monaten nach der Entbindung",
-        "(1) Der Arbeitgeber darf eine schwangere oder stillende Frau nicht an Sonn- und Feiertagen beschäftigen. Er darf sie an Sonn- und Feiertagen nur dann beschäftigen, wenn\n\n* 1. sich die Frau dazu ausdrücklich bereit erklärt,\n* 2. eine Ausnahme vom allgemeinen Verbot der Arbeit an Sonn- und Feiertagen ",
-        "(3) Die Ausbildungsstelle darf eine Frau im Sinne von § 1 Absatz 2 Satz 2 Nummer 8 bereits in der Schutzfrist nach der Entbindung im Rahmen der schulischen oder hochschulischen Ausbildung tätig werden lassen, wenn die Frau dies ausdrücklich gegenüber ihrer Ausbildungsstelle verlangt. Die Frau kann i"
-      ]
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 8436,
+      "topPassages": []
     },
     {
       "id": "q52",
@@ -681,6 +677,422 @@
       "recall": 1,
       "reciprocalRank": 1,
       "charsReturned": 10251,
+      "topPassages": []
+    },
+    {
+      "id": "q61",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6318,
+      "topPassages": []
+    },
+    {
+      "id": "q62",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 1983,
+      "topPassages": []
+    },
+    {
+      "id": "q63",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6095,
+      "topPassages": []
+    },
+    {
+      "id": "q64",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4779,
+      "topPassages": []
+    },
+    {
+      "id": "q65",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5494,
+      "topPassages": []
+    },
+    {
+      "id": "q66",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5518,
+      "topPassages": []
+    },
+    {
+      "id": "q67",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4973,
+      "topPassages": []
+    },
+    {
+      "id": "q68",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4977,
+      "topPassages": []
+    },
+    {
+      "id": "q69",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 3948,
+      "topPassages": []
+    },
+    {
+      "id": "q70",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4742,
+      "topPassages": []
+    },
+    {
+      "id": "q71",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10436,
+      "topPassages": []
+    },
+    {
+      "id": "q72",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6786,
+      "topPassages": []
+    },
+    {
+      "id": "q73",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8948,
+      "topPassages": [
+        "Die Arbeit ist durch im voraus feststehende Ruhepausen von mindestens 30 Minuten bei einer Arbeitszeit von mehr als sechs bis zu neun Stunden und 45 Minuten bei einer Arbeitszeit von mehr als neun Stunden insgesamt zu unterbrechen. Die Ruhepausen nach Satz 1 können in Zeitabschnitte von jeweils mind",
+        "(1) Von den §§ 3 bis 5, 6 Abs. 2, §§ 7, 9 bis 11 darf abgewichen werden bei vorübergehenden Arbeiten in Notfällen und in außergewöhnlichen Fällen, die unabhängig vom Willen der Betroffenen eintreten und deren Folgen nicht auf andere Weise zu beseitigen sind, besonders wenn Rohstoffe oder Lebensmitte",
+        "(1) Ein Arbeitnehmer, dessen Arbeitsverhältnis länger als sechs Monate bestanden hat, kann verlangen, dass seine vertraglich vereinbarte Arbeitszeit für einen im Voraus zu bestimmenden Zeitraum verringert wird. Der begehrte Zeitraum muss mindestens ein Jahr und darf höchstens fünf Jahre betragen. De"
+      ]
+    },
+    {
+      "id": "q74",
+      "kind": "paraphrase",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 9406,
+      "topPassages": []
+    },
+    {
+      "id": "q75",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7537,
+      "topPassages": []
+    },
+    {
+      "id": "q76",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7586,
+      "topPassages": []
+    },
+    {
+      "id": "q77",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.14285714285714285,
+      "charsReturned": 9338,
+      "topPassages": []
+    },
+    {
+      "id": "q78",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 9135,
+      "topPassages": []
+    },
+    {
+      "id": "q79",
+      "kind": "exact-term",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7586,
+      "topPassages": []
+    },
+    {
+      "id": "q80",
+      "kind": "section",
+      "languagePair": "de→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8706,
+      "topPassages": []
+    },
+    {
+      "id": "q81",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8199,
+      "topPassages": [
+        "(1) Ein Arbeitgeber, der Arbeitnehmerinnen und Arbeitnehmer nach § 8 Absatz 1 des Vierten Buches Sozialgesetzbuch oder in den in § 2a des Schwarzarbeitsbekämpfungsgesetzes genannten Wirtschaftsbereichen oder Wirtschaftszweigen beschäftigt, ist verpflichtet, Beginn, Ende und Dauer der täglichen Arbei",
+        "Die Behörden der Zollverwaltung dürfen die Unterlagen nach Satz 1 nur für den Zeitraum der Beschäftigung nach § 36 Absatz 1 des Arbeitnehmer-Entsendegesetzes verlangen, der zum Zeitpunkt des Verlangens beendet ist. Soweit eine Anmeldung nach § 16 Absatz 2 nicht zugeleitet wurde, obwohl eine Beschäft",
+        "(2a) Abweichend von Absatz 2 hat der Arbeitgeber mit Sitz in einem anderen Mitgliedstaat der Europäischen Union oder des Europäischen Wirtschaftsraums sicherzustellen, dass der Kraftfahrerin oder dem Kraftfahrer, die oder der von ihm für die Durchführung von Güter- oder Personenbeförderungen im Inla"
+      ]
+    },
+    {
+      "id": "q82",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8985,
+      "topPassages": []
+    },
+    {
+      "id": "q83",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5599,
+      "topPassages": []
+    },
+    {
+      "id": "q84",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8150,
+      "topPassages": [
+        "Dieses Gesetz ist im Jahr 2020 zu evaluieren.",
+        "* 1. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 1 des Schwarzarbeitsbekämpfungsgesetzes eine Prüfung nicht duldet oder bei einer Prüfung nicht mitwirkt,\n* 2. entgegen § 15 in Verbindung mit § 5 Absatz 1 Satz 1 Nummer 2 des Schwarzarbeitsbekämpfungsgesetzes das Betreten eines Grundstü",
+        "(4) Bei Aufträgen mit einem geschätzten Auftragswert ab 50 000 Euro ohne Umsatzsteuer fordert der öffentliche Auftraggeber nach Absatz 2 für die Bewerberin oder den Bewerber, die oder der den Zuschlag erhalten soll, vor der Zuschlagserteilung eine Auskunft aus dem Wettbewerbsregisters an.\n\n(5) Vor d"
+      ]
+    },
+    {
+      "id": "q85",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 8385,
+      "topPassages": [
+        "Bei der Übertragung von Aufgaben auf Beschäftigte hat der Arbeitgeber je nach Art der Tätigkeiten zu berücksichtigen, ob die Beschäftigten befähigt sind, die für die Sicherheit und den Gesundheitsschutz bei der Aufgabenerfüllung zu beachtenden Bestimmungen und Maßnahmen einzuhalten.",
+        "(1) In Heimarbeit Beschäftigte (§ 1 Abs. 1 des Heimarbeitsgesetzes) und ihnen nach § 1 Abs. 2 Buchstabe a bis c des Heimarbeitsgesetzes Gleichgestellte haben gegen ihren Auftraggeber oder, falls sie von einem Zwischenmeister beschäftigt werden, gegen diesen Anspruch auf Zahlung eines Zuschlags zum A",
+        "(5) Der Arbeitgeber darf eine schwangere Frau keine Tätigkeiten ausüben lassen und sie keinen Arbeitsbedingungen aussetzen, bei denen sie körperlichen Belastungen oder mechanischen Einwirkungen in einem Maß ausgesetzt ist oder sein kann, dass dies für sie oder für ihr Kind eine unverantwortbare Gefä"
+      ]
+    },
+    {
+      "id": "q86",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 5372,
+      "topPassages": []
+    },
+    {
+      "id": "q87",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 5315,
+      "topPassages": []
+    },
+    {
+      "id": "q88",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 4698,
+      "topPassages": []
+    },
+    {
+      "id": "q89",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 2580,
+      "topPassages": []
+    },
+    {
+      "id": "q90",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6044,
+      "topPassages": []
+    },
+    {
+      "id": "q91",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7265,
+      "topPassages": []
+    },
+    {
+      "id": "q92",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.25,
+      "charsReturned": 6860,
+      "topPassages": []
+    },
+    {
+      "id": "q93",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.16666666666666666,
+      "charsReturned": 7829,
+      "topPassages": []
+    },
+    {
+      "id": "q94",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 6329,
+      "topPassages": []
+    },
+    {
+      "id": "q95",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 6505,
+      "topPassages": []
+    },
+    {
+      "id": "q96",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 8563,
+      "topPassages": []
+    },
+    {
+      "id": "q97",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 9628,
+      "topPassages": []
+    },
+    {
+      "id": "q98",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 6481,
+      "topPassages": []
+    },
+    {
+      "id": "q99",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.5,
+      "charsReturned": 6772,
+      "topPassages": []
+    },
+    {
+      "id": "q100",
+      "kind": "cross-language",
+      "languagePair": "en→de",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 7014,
       "topPassages": []
     }
   ]

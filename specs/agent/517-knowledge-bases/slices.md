@@ -15,7 +15,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
   `hit@8` 0.867, `mrr@8` 0.597; paraphrase `hit@8` 0.786, `mrr@8` 0.439.
 - **After it:** Sven rewrites the paraphrase questions, then the baseline is re-run.
 
-## S2 Schema and rename
+## S2 Schema and rename (done)
 
 - **Owns:** `packages/database/src/schema/**`, `relations.ts`, repositories for knowledge bases,
   files, chunks and outbox, the `db:generate` migration, and the mechanical rename of every caller
@@ -31,7 +31,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
 - **Shared resources:** owns `db:push` on the dev DB, `db:generate` and the `@repo/database`
   rebuild. Runs the full API and worker suites, since the rename touches both.
 
-## S3 Core port and ragna engine
+## S3 Core port and ragna engine (done)
 
 - **Owns:** `packages/knowledge/src/engine/**` (registry, ragna engine: chunker, embedding
   profiles, hybrid search SQL, index versions), the in-memory fake engine, the conformance suite in
@@ -41,7 +41,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
   primitives (write to a version, read the active one, promote); the re-ingest run is S6. An eval run of `ragna` compared against `baseline.json`.
 - **Shared resources:** owns the `@repo/knowledge` and `@repo/config` rebuilds.
 
-## S4 Ingestion and outbox
+## S4 Ingestion and outbox (done)
 
 - **Owns:** `packages/knowledge/src/core/{knowledge-base,file,ingestion,outbox,reconcile}.service.ts`,
   the knowledge-file service and controller in `apps/api` (routes and web stay unchanged), queue
@@ -52,7 +52,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
   entries removed through the outbox when an agent is deleted.
 - **Shared resources:** owns the `@repo/queue` rebuild.
 
-## S5 Retrieval and tools
+## S5 Retrieval and tools (done)
 
 - **Owns:** `packages/knowledge/src/core/retrieval.service.ts`,
   `packages/ai/src/tools/knowledge.tools.ts`, `knowledgeScope` in `AgentToolContext` and its callers
@@ -62,7 +62,7 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
 - **Contract with S4:** S4 owns the core services above, S5 only `retrieval.service.ts`. Both
   import repositories from S2 and never edit each other's files.
 
-## S6 Index switch on upgrade, docs, final eval
+## S6 Index switch on upgrade, docs, final eval (done)
 
 - **Owns:** the start-up check that moves an installation from `legacy` to the configured index
   version (design "Migration" step 4, reuses the S3 switch), `apps/docs` pages `agents/knowledge.mdx` and the self-hosting

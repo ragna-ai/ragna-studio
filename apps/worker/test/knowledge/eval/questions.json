@@ -26,7 +26,7 @@
     "id": "q04",
     "kind": "paraphrase",
     "language": "en",
-    "question": "oversized attachments visible to agent",
+    "question": "attachments visible to an agent",
     "answers": ["the agent gets only a list of document names and sizes."]
   },
   {
@@ -411,7 +411,7 @@
     "id": "q51",
     "kind": "paraphrase",
     "language": "de",
-    "question": "Arbeitsverbot vor Geburtstermin Beginn",
+    "question": "Arbeitsverbot vor Geburtstermin",
     "answers": [
       "Der Arbeitgeber darf eine schwangere Frau in den letzten sechs Wochen vor der Entbindung nicht beschäftigen"
     ]
@@ -487,5 +487,337 @@
     "language": "de",
     "question": "Nutzer kann sich nicht anmelden obwohl Konto existiert",
     "answers": ["`ALLOWED_LOGIN_EMAILS` is set and doesn't contain their address."]
+  },
+  {
+    "id": "q61",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Agent exceeds time or step limit—what happens?",
+    "answers": [
+      "A run that hits the time or step limit fails, and retries share the run's time limit."
+    ]
+  },
+  {
+    "id": "q62",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Will deleting a folder delete its documents?",
+    "answers": ["Deleting a folder does not delete its documents. They move to the top level."]
+  },
+  {
+    "id": "q63",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Where do empty cells go when sorting?",
+    "answers": ["Empty values always sort last, in both directions."]
+  },
+  {
+    "id": "q64",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "Does my dataset view change everyone else's?",
+    "answers": ["They do not change what other users see, and they do not move to another browser."]
+  },
+  {
+    "id": "q65",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Stop the run to edit this task.",
+    "answers": ["Stop the run to edit this task."]
+  },
+  {
+    "id": "q66",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Clear sort and filters to move rows",
+    "answers": ["Clear sort and filters to move rows"]
+  },
+  {
+    "id": "q67",
+    "kind": "section",
+    "language": "en",
+    "question": "limits for files attached to a task",
+    "answers": ["10 MB per file.", "PNG, JPEG, WebP, PDF, DOCX, PPTX, XLSX, CSV, TXT and Markdown."]
+  },
+  {
+    "id": "q68",
+    "kind": "section",
+    "language": "en",
+    "question": "who closes a task after the agent is done",
+    "answers": [
+      "The agent never moves a task to **Done**.",
+      "A user reviews the result and closes the task.",
+      "If a user moved the task during the run, the task stays where the user put it."
+    ]
+  },
+  {
+    "id": "q69",
+    "kind": "section",
+    "language": "en",
+    "question": "when does a dataset write from an agent fail",
+    "answers": [
+      "the row refers to a column that does not exist,",
+      "a number column gets text,",
+      "a select column gets a value that is not in its options."
+    ]
+  },
+  {
+    "id": "q70",
+    "kind": "section",
+    "language": "en",
+    "question": "ways to stop task runs",
+    "answers": [
+      "**Stop** in the side panel stops the run of that task.",
+      "**Stop all runs** on the tasks page stops every run in the workspace."
+    ]
+  },
+  {
+    "id": "q71",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Darf ich eine Stelle nur in Vollzeit ausschreiben?",
+    "answers": [
+      "Der Arbeitgeber hat einen Arbeitsplatz, den er öffentlich oder innerhalb des Betriebes ausschreibt, auch als Teilzeitarbeitsplatz auszuschreiben, wenn sich der Arbeitsplatz hierfür eignet."
+    ]
+  },
+  {
+    "id": "q72",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Werden die Mitglieder der Mindestlohnkommission dafür bezahlt?",
+    "answers": ["Die Tätigkeit der Mitglieder der Mindestlohnkommission ist ehrenamtlich."]
+  },
+  {
+    "id": "q73",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Stillpausen bei der Arbeit: wie oft, wie lange?",
+    "answers": [
+      "mindestens aber zweimal täglich für eine halbe Stunde oder einmal täglich für eine Stunde."
+    ]
+  },
+  {
+    "id": "q74",
+    "kind": "paraphrase",
+    "language": "de",
+    "question": "Zu welchen Uhrzeiten dürfen Schwangere nicht arbeiten?",
+    "answers": [
+      "Der Arbeitgeber darf eine schwangere oder stillende Frau nicht zwischen 20 Uhr und 6 Uhr beschäftigen."
+    ]
+  },
+  {
+    "id": "q75",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 12 ArbSchG Unterweisung",
+    "answers": [
+      "Der Arbeitgeber hat die Beschäftigten über Sicherheit und Gesundheitsschutz bei der Arbeit während ihrer Arbeitszeit ausreichend und angemessen zu unterweisen."
+    ]
+  },
+  {
+    "id": "q76",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "Geldbuße bis zu fünfhunderttausend Euro",
+    "answers": [
+      "Die Ordnungswidrigkeit kann in den Fällen des Absatzes 1 Nummer 13 und des Absatzes 2 mit einer Geldbuße bis zu fünfhunderttausend Euro"
+    ]
+  },
+  {
+    "id": "q77",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 10 MuSchG Pflicht entfällt veröffentlichte Regel Ausschuss für Mutterschutz",
+    "answers": [
+      "Die Verpflichtung des Arbeitgebers nach Satz 1 entfällt, wenn gemäß einer zu diesem Zweck nach § 30 Absatz 4 veröffentlichten Regel oder Erkenntnis des Ausschusses für Mutterschutz"
+    ]
+  },
+  {
+    "id": "q78",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 10 Abs. 1 MiLoG beschlussfähig",
+    "answers": [
+      "Die Mindestlohnkommission ist beschlussfähig, wenn mindestens die Hälfte ihrer stimmberechtigten Mitglieder anwesend ist."
+    ]
+  },
+  {
+    "id": "q79",
+    "kind": "exact-term",
+    "language": "de",
+    "question": "§ 25 ArbSchG Geldbuße fünftausend Euro",
+    "answers": [
+      "mit einer Geldbuße bis zu fünftausend Euro, in den Fällen des Absatzes 1 Nr. 2 Buchstabe a mit einer Geldbuße bis zu dreißigtausend Euro geahndet werden."
+    ]
+  },
+  {
+    "id": "q80",
+    "kind": "section",
+    "language": "de",
+    "question": "Höchstarbeitszeit und Ruhezeit für Schwangere",
+    "answers": [
+      "über achteinhalb Stunden täglich oder über 90 Stunden in der Doppelwoche hinaus zu leisten hat.",
+      "Der Arbeitgeber muss der schwangeren oder stillenden Frau nach Beendigung der täglichen Arbeitszeit eine ununterbrochene Ruhezeit von mindestens elf Stunden gewähren."
+    ]
+  },
+  {
+    "id": "q81",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Wie werden Dokumente gespeichert?",
+    "answers": ["Documents are stored as Markdown."]
+  },
+  {
+    "id": "q82",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "wie viele Zeilen darf ein Datensatz haben",
+    "answers": ["A dataset holds up to 1,000 rows."]
+  },
+  {
+    "id": "q83",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "maximale Spaltenanzahl Dataset",
+    "answers": ["A dataset can have up to 20 columns."]
+  },
+  {
+    "id": "q84",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Kommentare pro Aufgabe Limit",
+    "answers": ["A task holds up to 100 comments, and one comment up to 10,000 characters."]
+  },
+  {
+    "id": "q85",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Unteraufgaben verschachteln",
+    "answers": ["Subtasks go one level deep: a subtask cannot have subtasks of its own."]
+  },
+  {
+    "id": "q86",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Workflow ohne Agent speichern",
+    "answers": ["A workflow cannot be saved with an agent step that has no agent."]
+  },
+  {
+    "id": "q87",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Live-Updates kommen nicht an",
+    "answers": ["The reverse proxy doesn't pass WebSocket upgrades to the API"]
+  },
+  {
+    "id": "q88",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Shell im Container zum Debuggen fehlt",
+    "answers": [
+      "The `migrate`, `frontend`, `backend` and `worker` images have no shell and no package manager."
+    ]
+  },
+  {
+    "id": "q89",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Ordner in Ordnern verschachteln",
+    "answers": ["Folders are flat. They cannot contain other folders."]
+  },
+  {
+    "id": "q90",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "zwei Nutzer bearbeiten dasselbe Dokument",
+    "answers": ["Only one user should edit a document at a time."]
+  },
+  {
+    "id": "q91",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "how often is the minimum wage commission reappointed",
+    "answers": ["Die Mindestlohnkommission wird alle fünf Jahre neu berufen."]
+  },
+  {
+    "id": "q92",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "fee for missing written contract terms",
+    "answers": [
+      "Die Ordnungswidrigkeit kann mit einer Geldbuße bis zu zweitausend Euro geahndet werden."
+    ]
+  },
+  {
+    "id": "q93",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "fixed-term contract must be in writing",
+    "answers": [
+      "Die Befristung eines Arbeitsvertrages bedarf zu ihrer Wirksamkeit der Schriftform."
+    ]
+  },
+  {
+    "id": "q94",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "invalid fixed term becomes permanent contract",
+    "answers": [
+      "Ist die Befristung rechtsunwirksam, so gilt der befristete Arbeitsvertrag als auf unbestimmte Zeit geschlossen"
+    ]
+  },
+  {
+    "id": "q95",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "dismissal for refusing to switch between full-time and part-time",
+    "answers": [
+      "Die Kündigung eines Arbeitsverhältnisses wegen der Weigerung eines Arbeitnehmers, von einem Vollzeit- in ein Teilzeitarbeitsverhältnis oder umgekehrt zu wechseln, ist unwirksam."
+    ]
+  },
+  {
+    "id": "q96",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "written contract terms for interns",
+    "answers": [
+      "Wer einen Praktikanten einstellt, hat unverzüglich nach Abschluss des Praktikumsvertrages, spätestens vor Aufnahme der Praktikantentätigkeit, die wesentlichen Vertragsbedingungen schriftlich niederzulegen"
+    ]
+  },
+  {
+    "id": "q97",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "dismissing a works council member",
+    "answers": [
+      "Die Kündigung eines Mitglieds eines Betriebsrats, einer Jugend- und Auszubildendenvertretung, einer Bordvertretung oder eines Seebetriebsrats ist unzulässig"
+    ]
+  },
+  {
+    "id": "q98",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "object to dismissal at the works council deadline",
+    "answers": [
+      "so kann er binnen einer Woche nach der Kündigung Einspruch beim Betriebsrat einlegen."
+    ]
+  },
+  {
+    "id": "q99",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "are minors without training covered by minimum wage",
+    "answers": [
+      "Personen im Sinne von § 2 Absatz 1 und 2 des Jugendarbeitsschutzgesetzes ohne abgeschlossene Berufsausbildung gelten nicht als Arbeitnehmerinnen und Arbeitnehmer im Sinne dieses Gesetzes."
+    ]
+  },
+  {
+    "id": "q100",
+    "kind": "cross-language",
+    "language": "en",
+    "question": "how often does the minimum wage commission decide on adjustments",
+    "answers": [
+      "Danach hat die Mindestlohnkommission alle zwei Jahre über Anpassungen der Höhe des Mindestlohns zu beschließen."
+    ]
   }
 ]

@@ -15,7 +15,7 @@ import { assertEachSpanOccursOnce } from './spans';
 const MANIFEST_FILE = 'manifest.json';
 const QUESTIONS_FILE = 'questions.json';
 const README_FILE = 'README.md';
-const EXPECTED_QUESTION_COUNT = 60;
+const EXPECTED_QUESTION_COUNT = 100;
 
 interface ManifestEntry {
   file: string;

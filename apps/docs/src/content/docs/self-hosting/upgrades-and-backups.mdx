@@ -33,6 +33,14 @@ The images run on Bun and no longer contain `node`. The `seed` service in `docke
 
 The installer's `--upgrade` downloads the new compose files. For a manual setup, download them as in step 2 above. With the old compose file, `seed` fails with `exec: "node": executable file not found` and the other services don't start.
 
+### Knowledge re-index
+
+This release replaces the agent documents with [knowledge bases](/agents/knowledge). On the first start after the upgrade, the worker re-indexes every ready document once. The same happens after a change of the embedding profile, model or dimensions.
+
+- Search keeps using the old index until every document is done. Then it switches.
+- Documents uploaded during the re-index become searchable when it finishes.
+- The re-index calls the embedding model for every document. Expect that cost on a large installation.
+
 ### API error format
 
 API error responses now follow RFC 9457 (`application/problem+json`) with a `type` and a `status`. This release still sends the old `code` and `error` fields next to the new ones. Both are removed in the next minor release.

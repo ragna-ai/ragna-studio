@@ -139,12 +139,19 @@ prompt in the chat with quick create from a template.
 
 ### Agent context & memory
 
-Agents can be given free-text context, read attached documents, and (past
-a size threshold) search prior context via pgvector retrieval. Separately,
-agents have persistent memory and configurable default settings.
-→ [specs/agent/agent-context.md](./agent/agent-context.md),
+Agents can be given free-text context and documents. Each agent's documents
+live in its own knowledge base behind a replaceable knowledge engine. Up to
+30,000 characters the full text goes into the chat. Above that the agent
+searches with Search Knowledge (vector plus full-text, so exact terms like
+clause numbers are found) and reads around a hit with Read Knowledge.
+Passages carry their file and heading path for citations. Task runs search
+only the approved version's files. Operators pick the embedding profile by
+config; changing it re-indexes once on worker start while search keeps
+working. Separately, agents have persistent memory and configurable default
+settings.
+→ [specs/agent/517-knowledge-bases/prd.md](./agent/517-knowledge-bases/prd.md),
+[specs/agent/agent-context.md](./agent/agent-context.md),
 [agent-context-documents.md](./agent/agent-context-documents.md),
-[agent-context-retrieval.md](./agent/agent-context-retrieval.md),
 [agent-memory.md](./agent/agent-memory.md),
 [agent-default-and-settings.md](./agent/agent-default-and-settings.md)
 

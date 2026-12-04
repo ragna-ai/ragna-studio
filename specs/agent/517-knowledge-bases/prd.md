@@ -1,6 +1,6 @@
 # Knowledge bases phase 1: core, ragna engine, migration (PRD)
 
-> **Status: proposed** (2026-12-03). Issue #517, part of epic #516. Supersedes
+> **Status: implemented** (2026-12-04, PR #521). Issue #517, part of epic #516. Supersedes
 > [agent-context-retrieval.md](../agent-context-retrieval.md).
 
 Users build expert agents: one agent per topic that answers from a set of documents. Today every
@@ -32,6 +32,14 @@ solution.
 - Retrieval quality is measured, before and after every pipeline change.
 - **Success signal:** hit rate at 8 on the retrieval eval rises significantly (paired test) over
   the baseline measured on today's pipeline, overall and for exact-term questions.
+- **Result (2026-12-04): not met as written.** On the fair run (100 questions), hit@8 rose from
+  0.860 to 0.920, but McNemar p = 0.18. Exact-term rose by one question out of 16. Today's pipeline
+  already finds 86% of the answers, so hit@8 has little room to move. What ragna did show:
+  mrr@8 rose from 0.603 to 0.747, 42% less text reaches the model, and no kind or language pair
+  got worse. Shipped on that basis. Details:
+  [retrieval-eval-results-2026-12-04.md](../reference/retrieval-eval-results-2026-12-04.md).
+- **Next engines** (#519, #520) are measured on mrr@8 with a paired test, set before the run, and
+  must not lose on hit@8.
 
 ## Non-goals
 

@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Domains, secrets, OAuth sign-in and who may sign up.
+description: Domains, secrets, OAuth sign-in, who may sign up and knowledge search.
 sidebar:
   order: 2
 ---
@@ -77,6 +77,32 @@ ALLOWED_LOGIN_EMAILS="you@example.com,teammate@example.com"
 An empty value allows every user.
 
 The list applies to every sign-in, including [passkeys](/getting-started/sign-in#passkeys). Removing an email blocks that user on their next sign-in.
+
+## Knowledge search
+
+[Knowledge](/agents/knowledge) search needs an embedding model. It turns document text into vectors. Choose it with an embedding profile.
+
+```bash title=".env"
+KNOWLEDGE_ENGINE="ragna"
+EMBEDDING_PROFILE="openai"
+```
+
+| Setting                  | Meaning                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `KNOWLEDGE_ENGINE`       | The search engine. `ragna` is the only value and the default.                       |
+| `EMBEDDING_PROFILE`      | `openai` (default), `mistral` or `openai-compatible`.                               |
+| `EMBEDDING_MODEL`        | The embedding model. Defaults: `text-embedding-3-small` (openai), `mistral-embed`.  |
+| `EMBEDDING_DIMENSIONS`   | The vector size. Defaults: 1536 (openai), 1024 (mistral).                           |
+| `EMBEDDING_API_BASE_URL` | Base URL of the embedding API. Used only by `openai-compatible`.                    |
+| `EMBEDDING_API_KEY`      | API key of the embedding API. Used only by `openai-compatible`, and optional there. |
+
+The `openai` and `mistral` profiles use the provider settings (`OPENAI_API_KEY`, `MISTRAL_API_KEY` and their base URLs).
+
+Use `openai-compatible` for a server that speaks the OpenAI embeddings API, such as Ollama, LM Studio, vLLM or Azure OpenAI v1. It requires `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` and `EMBEDDING_API_BASE_URL`.
+
+An unknown profile, or a missing value for `openai-compatible`, stops the API and the worker from starting.
+
+Changing the embedding profile, model or dimensions re-indexes all documents once. See [Upgrades](/self-hosting/upgrades-and-backups#knowledge-re-index).
 
 ## Language base URL
 

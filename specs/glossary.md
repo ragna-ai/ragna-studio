@@ -79,3 +79,9 @@ Role names are always qualified. The full table, with storage and code identifie
 | trigger       | What starts a workflow: by hand or on a schedule. One per workflow; not a numbered step.                                     | start node, step 0                |
 | workflow step | One unit of work in a workflow after the trigger: agent, agent team, condition or combine results. In code a `WorkflowNode`. | node (in UI text and docs), block |
 | workflow run  | One execution of the published version of a workflow, with one result per step it reached. Table `workflow_runs`.            | execution, job, test run          |
+
+## Background jobs
+
+| Term       | Meaning                                                                                                                                                                    | _Avoid_                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| job outbox | Table `job_outbox`: BullMQ jobs written in the caller's database transaction with `enqueueInTx`, then sent to Redis by the outbox relay. The transactional outbox pattern. | outbox (unqualified), event log |

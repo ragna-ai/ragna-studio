@@ -1,6 +1,6 @@
 # Knowledge bases phase 1: design
 
-> **Status: proposed** (2026-12-03). Issue #517. Requirements in [prd.md](./prd.md). Research in
+> **Status: implemented** (2026-12-04, PR #521). Issue #517. Requirements in [prd.md](./prd.md). Research in
 > [rag-chunking-research](../reference/rag-chunking-research-2026-12-03.md) and
 > [knowledge-providers-research](../reference/knowledge-providers-research-2026-12-03.md).
 
@@ -12,7 +12,7 @@ Ports and adapters with a thick core and thin engine adapters.
 apps/api, apps/worker, @repo/ai tools
         │
         ▼
-@repo/knowledge core ── knowledge bases, documents, outbox, ingestion state, pins, authorization
+@repo/knowledge core ── knowledge bases, documents, ingestion state, pins, authorization
         │  port: KnowledgeEngine
         ▼
 ragna adapter (built) ── chunk, embed, Postgres hybrid search
@@ -32,7 +32,7 @@ dependencies (vendor SDKs later) and is never imported by the web.
 ```
 packages/knowledge/src/
   core/        knowledge-base.service.ts, file.service.ts, ingestion.service.ts,
-               retrieval.service.ts, outbox.service.ts, reconcile.service.ts
+               retrieval.service.ts, reconcile.service.ts
   engine/      knowledge-engine.types.ts (the port), index.ts (registry)
     ragna/     ragna-knowledge-engine.ts, chunker.ts, embedding-profiles.ts, search.ts
   index.ts
@@ -52,13 +52,15 @@ The search and read tools stay in `@repo/ai/tools` and call the core.
 | `agent_knowledge_bases`    | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                            |
 | `knowledge_files`          | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                    |
 | `knowledge_chunks`         | ragna engine only. `knowledge_base_id`, `file_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
-| `knowledge_outbox`         | `id`, `kind` (`ingest` or `remove`), `file_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
 | `knowledge_index_versions` | `id` (profile id + chunker version, e.g. `openai-small@2`), `state` (`active`, `target`, `retired`), timestamps; at most one `active` and one `target` (partial unique indexes)              |
 
 - The two unique constraints hold one knowledge base per agent and one agent per knowledge base.
   Sharing later drops `unique(knowledge_base_id)`. Several per agent drops `unique(agent_id)`.
 - Every agent gets its knowledge base on create, in the same transaction. Deleting the agent
   deletes it, and the outbox removes its engine entries.
+- Jobs go through the shared `job_outbox` table, not a knowledge table. It is generic: any
+  feature can write a BullMQ job in its own transaction. Research and the relay rules:
+  [transactional-outbox-research-2026-12-04.md](../../database/reference/transactional-outbox-research-2026-12-04.md).
 - `agent_versions.knowledge_document_ids` keeps its name: renaming a column on immutable version
   rows buys nothing. The ids survive the table rename. New code says "file" everywhere.
 - `knowledge_index_versions` is ragna-engine state: which index version search reads and which one
@@ -142,14 +144,44 @@ API write ─ tx: document row + outbox row ─▶ relay ─▶ ingest job ─�
                                               tx: status ready, engine_ref
 ```
 
-- **Transactional outbox.** Upload, replace, retry and delete write the document change and an
-  outbox row in one transaction. The API relays right after commit (best effort). A worker cron
+- **Transactional outbox.** Upload, replace, retry and delete write the document change and their
+  job to the shared `job_outbox` (`enqueueInTx` in `@repo/queue`) in one transaction. The API relays right after commit (best effort). A worker cron
   relays leftovers every 30 seconds. One job per document id, so retries never run twice at once.
 - **States:** `pending → ingesting → ready | failed`. The budget check (500k chars per file, 5M per
   knowledge base) and the 25-file limit move from the agent to the knowledge base unchanged.
 - **Reconcile cron** (nightly): compares ready documents with `listIndexedFiles` per knowledge
-  base. Missing entries are re-ingested, unknown entries removed.
+  base. Missing entries are re-ingested, unknown entries removed. It also re-queues files that
+  have been `pending` or `ingesting` for more than an hour.
 - `content_hash` skips the engine call when a retry or replace brings the same bytes.
+
+### When a job goes missing or hangs
+
+The database commit and the Redis enqueue are two systems without a shared transaction. Each
+failure has one safety net:
+
+| Failure                                                   | Safety net                                     |
+| --------------------------------------------------------- | ---------------------------------------------- |
+| Enqueue fails or the process stops after the commit       | outbox relay cron, within 30 seconds           |
+| Job lost in Redis (restart without persistence, eviction) | stuck-file sweep in reconcile, after one hour  |
+| Hosted engine's delayed progress check lost               | stuck-file sweep in reconcile, after one hour  |
+| Worker crashes mid-job                                    | BullMQ stalled-job detection re-runs the job   |
+| Engine call hangs (provider never answers)                | deadline of 10 minutes per file, then `failed` |
+
+- **Why an outbox and not only a sweep.** A sweep finds rows still in `pending`. A delete leaves no
+  row to find, so deleted content would stay searchable (or in a vendor index) until the nightly
+  reconcile. The outbox stores the intent in the delete's own transaction. Uploads use the same
+  relay, so there is one mechanism, and a short Redis outage delays an upload instead of failing
+  it.
+- **Why a deadline of our own.** BullMQ 6 has no job timeout option (Bull 3 had one). A hung call
+  keeps the worker alive and its job lock renewed, so stalled-job detection never fires and the
+  call would hold the queue slot forever. BullMQ passes an `AbortSignal` to the processor; we
+  combine it with `AbortSignal.timeout` and pass it down to the embedding calls.
+- **Why 10 minutes.** It covers the whole engine call for one file, including the AI SDK retries,
+  not one batch. The slowest real case is a 500k-character file on a local `openai-compatible`
+  model on CPU. The deadline only has to catch a call that never returns, so it sits well above
+  any real run. The index switch uses the same deadline per file.
+- **Why one hour for stuck files.** Real ingestion takes seconds to minutes. Re-queueing a file
+  that still runs is harmless, since ingest jobs are deduplicated per file.
 
 ## Ragna engine
 
@@ -253,6 +285,22 @@ One `db:generate` migration, then the index switch:
    until the switch completes, then `legacy` rows are deleted.
 5. Drop `agent_context_document_chunks` in the next release.
 
+**The switch run.** A one-time backfill, not a cron. On start the worker queues one job with the
+fixed id `reindex-<hash of the version>`, so several worker replicas give one run. The job runs on its own
+queue (concurrency 1), so uploads don't wait behind it.
+
+- It builds the target from each ready file's stored text. File rows are never touched, so files
+  stay `ready` and searchable. The normal ingestion path would set them to `pending`.
+- A write is skipped when the file changed meanwhile (no longer `ready`, or a new storage key).
+  Normal ingestion then writes the target rows itself.
+- It promotes only when every ready file with text has target rows and no file is `pending` or
+  `ingesting`. Otherwise the job throws and BullMQ retries it: 10 attempts, exponential backoff
+  from 60 s, about 17 hours. After that the next worker start resumes, skipping finished files.
+- A target that isn't the configured version (the profile changed twice) is retired first.
+- While a target exists, reconcile skips its lost and unknown checks: files uploaded during the
+  switch live only in the target and would look lost. The stuck-file sweep still runs, since a
+  stuck file blocks promotion.
+
 ## Extension points
 
 - **Axis:** the knowledge engine. Contract `KnowledgeEngine`.
@@ -270,7 +318,7 @@ One `db:generate` migration, then the index switch:
   in #519 and #520.
 - **Per-organization engines later:** a `remove` job runs after the knowledge base may be gone,
   so it can't look up the organization. It uses the installation's engine today. Choosing engines
-  per organization needs an organization id on `knowledge_outbox` rows first.
+  per organization needs an organization id in the `remove` job data first.
 - **Not abstracted:** retrieval steps (one function until a second optional step exists), the
   chunker (one implementation), engine choice per organization (one function to change later).
 
@@ -294,12 +342,12 @@ sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-res
   clause numbers. Same-topic distractors (several labour laws, many docs pages), so 8 passages are
   a small share of the corpus as in a real knowledge base. With 8 documents and about 70 chunks,
   today's pipeline already reached `hit@8` 0.98.
-- **Questions:** 60 in `questions.json`, each `{ id, kind, language, question, answers }`. `kind`
+- **Questions:** 100 in `questions.json` (60 until 2026-12-04), each `{ id, kind, language, question, answers }`. `kind`
   is `paraphrase`, `exact-term`, `section` or `cross-language`. `answers` lists one or more short
   text spans (one sentence at most); `section` questions may need several. Balanced over DE to DE,
   EN to EN, DE to EN and EN to DE. A model may draft them; a person rewrites every `paraphrase`
-  question without looking at the passage, short like an agent's search query. The set grows
-  toward 100 with real misses.
+  question without looking at the passage, short like an agent's search query. Results per
+  round: [retrieval-eval-results-2026-12-04.md](../reference/retrieval-eval-results-2026-12-04.md).
 - **Hit:** a returned passage that contains a span (whitespace-normalised). Labels never name chunk
   ids, so they stay valid when the chunker changes. The runner stops on load when a span is not
   found exactly once in the corpus.
