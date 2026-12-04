@@ -30,8 +30,8 @@ solution.
 - The retrieval engine can be replaced by an all-in-one service (#519, #520) without changing
   callers.
 - Retrieval quality is measured, before and after every pipeline change.
-- **Success signal:** hit rate at 8 on the retrieval eval rises over the baseline measured on
-  today's pipeline, overall and for exact-term questions.
+- **Success signal:** hit rate at 8 on the retrieval eval rises significantly (paired test) over
+  the baseline measured on today's pipeline, overall and for exact-term questions.
 
 ## Non-goals
 

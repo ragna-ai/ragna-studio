@@ -254,22 +254,41 @@ One `db:generate` migration plus a one-off worker script:
 
 ## Retrieval eval
 
-Built first, before any pipeline change, so today's pipeline gives the baseline.
+Built first, before any pipeline change, so today's pipeline gives the baseline. Research and
+sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-research-2026-12-04.md).
 
-- **Corpus:** 5 to 10 documents committed under `apps/worker/test/knowledge/eval/corpus/`. Only
-  texts we may redistribute: our own docs (`apps/docs`), public-domain or openly licensed texts.
-  German and English, with headings, at least one table, product codes and clause numbers.
-- **Questions:** 30 to 50 in `questions.json`, each `{ id, kind, question, answer }`. `kind` is
-  `paraphrase`, `exact-term`, `section` or `cross-language`. `answer` is a short text span from the
-  corpus.
-- **Hit:** a returned passage that contains the answer span (whitespace-normalised). Labels never
-  name chunk ids, so they stay valid when the chunker changes.
-- **Metrics:** hit rate at 8 and mean reciprocal rank, overall and per kind. Written as a JSON
-  report plus a short table on stdout.
+- **Corpus:** 5 to 10 documents committed under `apps/worker/test/knowledge/eval/corpus/`, with a
+  `manifest.json` naming each file's language. Only texts we may redistribute: English from our own
+  docs (`apps/docs`), German from federal laws (official works, § 5 UrhG). Separate documents per
+  language, never translations of each other. Headings, at least one table, product codes and
+  clause numbers.
+- **Questions:** 50 in `questions.json`, each `{ id, kind, language, question, answers }`. `kind`
+  is `paraphrase`, `exact-term`, `section` or `cross-language`. `answers` lists one or more short
+  text spans (one sentence at most); `section` questions may need several. Balanced over DE to DE,
+  EN to EN, DE to EN and EN to DE. A model may draft them; a person rewrites every `paraphrase`
+  question without looking at the passage, short like an agent's search query. The set grows
+  toward 100 with real misses.
+- **Hit:** a returned passage that contains a span (whitespace-normalised). Labels never name chunk
+  ids, so they stay valid when the chunker changes. The runner stops on load when a span is not
+  found exactly once in the corpus.
+- **Metrics:** `hit@8` (primary), `recall@8` over all spans of a question, `mrr@8`, and characters
+  returned per question as a cost guard. Overall, per kind and per language pair.
+- **Report:** JSON plus a short table on stdout. It holds per-question results, the embedding model
+  id and a hash of corpus and questions. Every miss prints the top passages, so a person can add a
+  valid second span instead of blaming the retriever.
+- **Compare:** `--compare <report>` lists the questions that flipped and an exact McNemar p-value
+  on `hit@8`. Only reports with the same hash compare. A change ships when it shows no significant
+  drop and any per-kind or per-language drop is explained. If thresholds or weights are ever tuned
+  on the set, a holdout part is kept out of the tuning.
 - **Runner:** ingests the corpus into a fresh knowledge base through the `KnowledgeEngine` port,
   asks every question through `retrieve`, scores. The same runner later compares Azure and AWS.
+  Our own code: Ragas and DeepEval are Python, promptfoo is far larger than the few dozen lines of
+  metrics we need. Metric names follow Ragas and BEIR.
 - **Baseline:** a throwaway `legacy` engine wraps today's chunker, embedding call and cosine search
   behind the port, in memory. Its report is committed as `baseline.json`, then the wrapper is
   deleted with the old code.
 - **Running it:** `pnpm --filter @repo/worker eval:knowledge`, behind an env flag, with a real
-  embedding key. Not in CI. A run costs cents.
+  embedding key. Not in CI. Retrieval is deterministic for fixed embeddings, so one run is enough.
+  A run costs cents.
+- **Not here:** answer checks (searched before answering, read around the hit, cited source holds
+  the span). They join the tool-use eval #310 and reuse this corpus and its spans.
