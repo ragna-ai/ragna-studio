@@ -1,13 +1,14 @@
 import {
   expect,
-  test,
   type APIRequestContext,
   type Page,
+  type Response,
 } from '@playwright/test';
+import { test } from './fixtures';
+import { readWorkspaceId } from './worker-accounts';
 import { z } from 'zod';
 import {
   API_URL,
-  readWorkspaceId,
   seedTriggerAndAgentWorkflow,
   uniqueName,
 } from './workflow-helpers';
@@ -133,7 +134,12 @@ test('does not reopen the step panel after it was closed while the run polls', a
   await panel.getByRole('button', { name: 'Close' }).click();
   await expect(panel).toBeHidden();
 
-  await page.waitForTimeout(4000);
+  const isRunPoll = (response: Response) =>
+    response.request().method() === 'GET' &&
+    response.url().endsWith(`/run/${runIds[0]}`) &&
+    response.request().resourceType() !== 'document';
+  await page.waitForResponse(isRunPoll);
+  await page.waitForResponse(isRunPoll);
   await expect(panel).toBeHidden();
 });
 

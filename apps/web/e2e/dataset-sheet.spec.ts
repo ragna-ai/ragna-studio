@@ -1,13 +1,12 @@
 import {
   expect,
-  test,
   type APIRequestContext,
   type Locator,
   type Page,
 } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { test } from './fixtures';
 import { z } from 'zod';
-import { STORAGE_STATE_PATH } from '../playwright.config';
+import { readWorkspaceId } from './worker-accounts';
 
 const API_URL = 'http://localhost:3110';
 
@@ -32,31 +31,10 @@ interface SeededDataset {
   rowIds: string[];
 }
 
-const storageStateSchema = z.object({
-  origins: z.array(
-    z.object({
-      localStorage: z.array(z.object({ name: z.string(), value: z.string() })),
-    }),
-  ),
-});
-
 const idResponseSchema = z.object({
   dataset: z.object({ id: z.string() }).optional(),
   row: z.object({ id: z.string() }).optional(),
 });
-
-function readWorkspaceId(): string {
-  const state = storageStateSchema.parse(
-    JSON.parse(readFileSync(STORAGE_STATE_PATH, 'utf8')),
-  );
-  const entry = state.origins
-    .flatMap((origin) => origin.localStorage)
-    .find((item) => item.name === 'workspace-scope');
-  if (!entry) {
-    throw new Error('workspace-scope missing in storage state');
-  }
-  return entry.value;
-}
 
 function datasetUrl(path = ''): string {
   return `${API_URL}/workspace/${readWorkspaceId()}/dataset${path}`;

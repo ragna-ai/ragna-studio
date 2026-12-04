@@ -5,12 +5,9 @@ const API_PORT = 3110;
 const WEB_URL = `http://localhost:${WEB_PORT}`;
 const API_URL = `http://localhost:${API_PORT}`;
 
-export const STORAGE_STATE_PATH = 'e2e/.auth/storage-state.json';
-export const MEMBER_STORAGE_STATE_PATH = 'e2e/.auth/member-storage-state.json';
-
 export default defineConfig({
   testDir: 'e2e',
-  workers: 1,
+  workers: process.env.CI ? 4 : 2,
   forbidOnly: !!process.env.CI,
   failOnFlakyTests: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -21,12 +18,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    { name: 'setup', testMatch: /reset-database\.setup\.ts/ },
     {
       name: 'chromium',
       testMatch: /.*\.spec\.ts/,
       dependencies: ['setup'],
-      use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE_PATH },
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: [

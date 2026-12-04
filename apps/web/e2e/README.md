@@ -24,5 +24,8 @@ Playwright starts its own API (port 3110) and a production build of the web app 
 ## How it works
 
 - The API runs with the same preloads as `bun test` (`pnpm --filter @repo/api serve:e2e`), so queues, mail and AI providers are mocked.
-- `e2e/auth.setup.ts` runs `apps/api/test/e2e/seed-user.ts` with Bun. It resets `studio_test`, seeds a user, a model and credits, and writes the session cookie to `e2e/.auth/` (gitignored).
+- `e2e/reset-database.setup.ts` runs once: `apps/api/test/e2e/seed-user.ts reset` empties `studio_test` and seeds the language model.
+- Tests run in parallel: 4 workers in CI, 2 locally (`workers` in `playwright.config.ts`). Each worker seeds its own owner (with credits), organization member and workspace the first time it runs a test, through the worker-scoped fixture in `e2e/fixtures.ts`. The session cookies go to `e2e/.auth/owner-<n>.json` and `member-<n>.json` (gitignored). `page` and `request` run as the worker's owner, so a test can change its user or workspace without affecting other workers.
+- Import `test` from `./fixtures`, never from `@playwright/test`. Read the worker's workspace id with `readWorkspaceId()` from `./worker-accounts`. The member session is the `workerAccounts.member` fixture value.
+- Keep tests independent: create what a test needs with a unique name, and never assert a count over the whole workspace. Platform-wide data (the language model) is shared by all workers: don't change it.
 - The API test suite and the e2e run share `studio_test`. They serialize through a Postgres advisory lock, so a second run waits until the first one ends.

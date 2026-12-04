@@ -1,12 +1,7 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test } from './fixtures';
 import { z } from 'zod';
-import { STORAGE_STATE_PATH } from '../playwright.config';
+import { readWorkspaceId } from './worker-accounts';
 
 const API_URL = 'http://localhost:3110';
 const MEDIA_URL_PATTERN = 'https://media.test/**';
@@ -15,30 +10,10 @@ const ONE_PX_PNG = Buffer.from(
   'base64',
 );
 
-const storageStateSchema = z.object({
-  origins: z.array(
-    z.object({
-      localStorage: z.array(z.object({ name: z.string(), value: z.string() })),
-    }),
-  ),
-});
 const modelsResponseSchema = z.object({
   models: z.array(z.object({ id: z.string() })),
 });
 const agentResponseSchema = z.object({ agent: z.object({ id: z.string() }) });
-
-function readWorkspaceId(): string {
-  const state = storageStateSchema.parse(
-    JSON.parse(readFileSync(STORAGE_STATE_PATH, 'utf8')),
-  );
-  const entry = state.origins
-    .flatMap((origin) => origin.localStorage)
-    .find((item) => item.name === 'workspace-scope');
-  if (!entry) {
-    throw new Error('workspace-scope missing in storage state');
-  }
-  return entry.value;
-}
 
 function uniqueName(prefix: string): string {
   return `${prefix} ${crypto.randomUUID().slice(0, 8)}`;

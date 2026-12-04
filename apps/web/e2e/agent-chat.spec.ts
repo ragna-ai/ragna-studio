@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures';
 
 const AGENT_NAME = 'E2E Assistant';
 const SCRIPTED_REPLY = 'scripted model output';
