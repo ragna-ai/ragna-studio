@@ -1,10 +1,10 @@
 import {
   createAgent,
-  createAgentContextDocuments,
+  createKnowledgeFiles,
   createGenImageRecords,
   createGenVideoRecord,
 } from '@repo/database';
-import type { AgentContextDocument, GenImage, GenVideo } from '@repo/database';
+import type { KnowledgeFile, GenImage, GenVideo } from '@repo/database';
 import { seedAuthenticatedUser, seedTokenPricedAiModel } from '@repo/testing';
 
 export interface SeedGenImageBatchParams {
@@ -88,7 +88,7 @@ export interface SeedContextDocumentParams {
 
 export interface SeedContextDocumentResult {
   agentId: string;
-  document: AgentContextDocument;
+  document: KnowledgeFile;
 }
 
 export async function seedAgentWithPendingDocument({
@@ -104,7 +104,7 @@ export async function seedAgentWithPendingDocument({
     aiModelId,
     systemPrompt: 'You are helpful.',
   });
-  const [document] = await createAgentContextDocuments([
+  const [document] = await createKnowledgeFiles([
     {
       agentId: agent.id,
       name: 'notes.txt',
@@ -126,7 +126,7 @@ export async function seedReadyDocument({
   agentId,
   extractedTextLength,
 }: SeedReadyDocumentParams): Promise<void> {
-  await createAgentContextDocuments([
+  await createKnowledgeFiles([
     {
       agentId,
       name: 'existing.txt',

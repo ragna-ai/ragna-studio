@@ -23,6 +23,8 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
 - **Migration SQL:** steps 1 to 3 of design "Migration": create tables, one knowledge base per
   agent, rename with ids kept, fill `knowledge_base_id` and `workspace_id`, copy chunks as index
   version `legacy`. Old chunk table stays until the next release.
+- **Also:** creating an agent creates its knowledge base in the same transaction, deleting an agent
+  deletes it. Without this, new agents break between S2 and S4.
 - **Contract for later slices:** table and repository names, the unsized `vector` column type
   (verify Drizzle first, custom type as fallback), the `index_version` column.
 - **Delivers:** US-1.1 and US-1.3 (migration tests in `apps/worker/test/knowledge/`).
@@ -46,8 +48,8 @@ merged result of the earlier ones on `feat/517-knowledge-bases`.
   names and DTOs in `@repo/queue`, the ingest processor and the relay and reconcile crons in
   `apps/worker`. Removes the old processor and the old chunker.
 - **Delivers:** outbox in the same transaction as every write, states
-  `pending → ingesting → ready | failed`, budgets and the 25-file limit per knowledge base, agent
-  create and delete with their knowledge base.
+  `pending → ingesting → ready | failed`, budgets and the 25-file limit per knowledge base, engine
+  entries removed through the outbox when an agent is deleted.
 - **Shared resources:** owns the `@repo/queue` rebuild.
 
 ## S5 Retrieval and tools

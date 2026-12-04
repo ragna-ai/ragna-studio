@@ -287,7 +287,7 @@ export async function createGenVideoRecord(params: CreateGenVideoParams): Promis
 /**
  * Enqueues the gen-video job for an already-inserted row, or marks it failed
  * if queueing itself fails (e.g. Redis is down), mirroring
- * agent-context-document.service.ts's enqueue failure handling. Shared by
+ * knowledge-file.service.ts's enqueue failure handling. Shared by
  * requestGenVideo and requestEnhanceGenVideo below: both create a row up
  * front and hand off to the same queue and processor.
  */

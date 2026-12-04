@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import { registerAgentContextDocumentJobProcessor } from './agent-context-document.processor';
+import { registerKnowledgeFileJobProcessor } from './knowledge-file.processor';
 import { registerAgentImageJobProcessor } from './agent-image.processor';
 import { registerSendEmailJobProcessor } from './email.processor';
 import { registerEmailClassifyJobProcessor } from './email-classify.processor';
@@ -22,7 +22,7 @@ export function registerJobProcessors() {
   registerSendEmailJobProcessor();
   registerWorkflowJobProcessor();
   registerWorkflowScheduleJobProcessor();
-  registerAgentContextDocumentJobProcessor();
+  registerKnowledgeFileJobProcessor();
   registerAgentImageJobProcessor();
   registerGenVideoJobProcessor();
   registerGenImagesJobProcessor();

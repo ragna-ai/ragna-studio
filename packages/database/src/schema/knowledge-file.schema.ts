@@ -1,33 +1,41 @@
-import { boolean, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { agent } from './agent.schema';
+import { boolean, foreignKey, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { primaryIdColumn, timestamps } from './common.schema';
+import { knowledgeBase } from './knowledge-base.schema';
 
-export type AgentContextDocumentStatus = 'pending' | 'ready' | 'failed';
+export type KnowledgeFileStatus = 'pending' | 'ingesting' | 'ready' | 'failed';
 
-// AGENT CONTEXT DOCUMENT
-// One row per uploaded document, hard-tied to a single agent (no pool, no
-// sharing). Replacing the file re-uses
-// the same row: `storageKey` changes, `status` goes back to 'pending', and
-// the worker re-extracts under the same id.
-export const agentContextDocument = pgTable(
-  'agent_context_documents',
+// KNOWLEDGE FILE
+// One row per uploaded file in a knowledge base. Replacing the file re-uses the same row:
+// `storageKey` changes, `status` goes back to 'pending', and the worker re-extracts under the
+// same id. `engine` and `engineRef` say where the file is indexed.
+export const knowledgeFile = pgTable(
+  'knowledge_files',
   {
     id: primaryIdColumn,
-    agentId: text('agent_id')
-      .notNull()
-      .references(() => agent.id, { onDelete: 'cascade' }),
+    workspaceId: text('workspace_id').notNull(),
+    knowledgeBaseId: text('knowledge_base_id').notNull(),
     name: text('name').notNull(),
     storageKey: text('storage_key').notNull(),
     mimeType: text('mime_type').notNull(),
     fileSize: integer('file_size').notNull(),
-    status: text('status').notNull().$type<AgentContextDocumentStatus>().default('pending'),
+    status: text('status').notNull().$type<KnowledgeFileStatus>().default('pending'),
     extractedText: text('extracted_text'),
     isTruncated: boolean('is_truncated').notNull().default(false),
     errorMessage: text('error_message'),
+    contentHash: text('content_hash'),
+    engine: text('engine'),
+    engineRef: text('engine_ref'),
     ...timestamps,
   },
-  (table) => [index('agentContextDocument_agentId_idx').on(table.agentId)],
+  (table) => [
+    index('knowledgeFile_knowledgeBaseId_idx').on(table.knowledgeBaseId),
+    foreignKey({
+      columns: [table.workspaceId, table.knowledgeBaseId],
+      foreignColumns: [knowledgeBase.workspaceId, knowledgeBase.id],
+      name: 'knowledge_files_knowledge_base_workspace_fk',
+    }).onDelete('cascade'),
+  ],
 );
 
-export type AgentContextDocument = typeof agentContextDocument.$inferSelect;
-export type NewAgentContextDocument = typeof agentContextDocument.$inferInsert;
+export type KnowledgeFile = typeof knowledgeFile.$inferSelect;
+export type NewKnowledgeFile = typeof knowledgeFile.$inferInsert;

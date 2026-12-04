@@ -27,7 +27,7 @@ import {
 } from '../exceptions';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 import { toAgentMarkResponse } from '../utils/agent-mark';
-import { deleteAgentContextDocumentsForAgent } from './agent-context-document.service';
+import { deleteKnowledgeFilesForAgent } from './knowledge-file.service';
 import {
   resolveAgentLockActions,
   toAgentLockResponse,
@@ -363,7 +363,7 @@ export async function deleteAgentForWorkspace({
     throw new AgentLockedException();
   }
 
-  await deleteAgentContextDocumentsForAgent({ agentId: agentRecord.id });
+  await deleteKnowledgeFilesForAgent({ agentId: agentRecord.id });
 
   const { error } = await tryCatch(() => deleteAgentById({ agentId: agentRecord.id, workspaceId }));
   if (error instanceof AgentLockedError) {

@@ -1,4 +1,5 @@
-import { getAgentContextDocumentById } from '@repo/database';
+import { db, getKnowledgeFileById, searchKnowledgeChunks } from '@repo/database';
+import { knowledgeChunk, knowledgeIndexVersion } from '@repo/database/schema';
 import { EXTRACT_AGENT_CONTEXT_DOCUMENT_JOB } from '@repo/queue';
 import {
   downloadObjectBufferMock,
@@ -7,7 +8,7 @@ import {
   truncateAllTables,
 } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { processAgentContextDocumentJob } from '../../src/processors/agent-context-document.processor';
+import { processKnowledgeFileJob } from '../../src/processors/knowledge-file.processor';
 import { seedAgentWithPendingDocument, seedReadyDocument } from '../support/generation-fixtures';
 import { buildJob } from '../support/job';
 
@@ -21,12 +22,12 @@ function scriptDownload(content: string): void {
 }
 
 function runExtraction(documentId: string) {
-  return processAgentContextDocumentJob(
+  return processKnowledgeFileJob(
     buildJob({ name: EXTRACT_AGENT_CONTEXT_DOCUMENT_JOB, data: { documentId } }),
   );
 }
 
-describe('processAgentContextDocumentJob', () => {
+describe('processKnowledgeFileJob', () => {
   beforeEach(async () => {
     await truncateAllTables();
     resetProviderMocks();
@@ -38,7 +39,7 @@ describe('processAgentContextDocumentJob', () => {
 
     const result = await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(result).toEqual({ success: true });
     expect(updated?.status).toBe('ready');
     expect(updated?.extractedText).toContain('Alpha paragraph.');
@@ -47,13 +48,32 @@ describe('processAgentContextDocumentJob', () => {
     expect(embeddingModelEmbedMock).toHaveBeenCalledTimes(1);
   });
 
+  test('stores the chunks under the legacy index version, and search reads them while it is active', async () => {
+    const { agentId, document } = await seedAgentWithPendingDocument();
+    scriptDownload('Alpha paragraph.\n\nBeta paragraph.');
+    await runExtraction(document.id);
+    const storedChunks = await db.select().from(knowledgeChunk);
+    const queryEmbedding = storedChunks[0]?.embedding ?? [];
+
+    const beforeActivation = await searchKnowledgeChunks({ agentId, queryEmbedding, limit: 5 });
+    await db.insert(knowledgeIndexVersion).values({ id: 'legacy', state: 'active' });
+    const afterActivation = await searchKnowledgeChunks({ agentId, queryEmbedding, limit: 5 });
+
+    expect(storedChunks.length).toBeGreaterThan(0);
+    expect(storedChunks.every((chunk) => chunk.indexVersion === 'legacy')).toBe(true);
+    expect(beforeActivation).toEqual([]);
+    expect(afterActivation.map((result) => result.fileName)).toEqual(
+      storedChunks.map(() => 'notes.txt'),
+    );
+  });
+
   test('whitespace-only text fails with the no-text error', async () => {
     const { document } = await seedAgentWithPendingDocument();
     scriptDownload('   \n\n  ');
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toContain('No extractable text');
     expect(embeddingModelEmbedMock).not.toHaveBeenCalled();
@@ -67,7 +87,7 @@ describe('processAgentContextDocumentJob', () => {
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toBe('Failed to extract text from the file');
   });
@@ -78,7 +98,7 @@ describe('processAgentContextDocumentJob', () => {
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toBe('Failed to extract text from the file');
   });
@@ -92,7 +112,7 @@ describe('processAgentContextDocumentJob', () => {
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toBe('Failed to generate embeddings for the document');
   });
@@ -103,7 +123,7 @@ describe('processAgentContextDocumentJob', () => {
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('ready');
     expect(updated?.isTruncated).toBe(true);
     expect(updated?.extractedText).toHaveLength(MAX_DOCUMENT_CHARS);
@@ -116,7 +136,7 @@ describe('processAgentContextDocumentJob', () => {
 
     await runExtraction(document.id);
 
-    const updated = await getAgentContextDocumentById({ id: document.id });
+    const updated = await getKnowledgeFileById({ id: document.id });
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toContain('agent context budget exceeded');
     expect(embeddingModelEmbedMock).not.toHaveBeenCalled();
@@ -132,6 +152,6 @@ describe('processAgentContextDocumentJob', () => {
   test('unknown job name throws', async () => {
     const job = buildJob({ name: 'not-a-real-job', data: {} });
 
-    await expect(processAgentContextDocumentJob(job)).rejects.toThrow('Unknown agent document job');
+    await expect(processKnowledgeFileJob(job)).rejects.toThrow('Unknown agent document job');
   });
 });

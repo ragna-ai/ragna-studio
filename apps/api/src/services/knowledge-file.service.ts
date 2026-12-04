@@ -1,16 +1,16 @@
 import { AGENT_CONTEXT_INJECTION_THRESHOLD } from '@repo/ai';
 import { config } from '@repo/config';
-import type { Agent, AgentContextDocument, AgentContextDocumentStatus } from '@repo/database';
+import type { Agent, KnowledgeFile, KnowledgeFileStatus } from '@repo/database';
 import {
   AgentLockedError,
-  createAgentContextDocuments,
-  deleteAgentContextDocumentById,
-  deleteAgentContextDocumentChunksByDocumentId,
+  createKnowledgeFiles,
+  deleteKnowledgeFileById,
+  deleteKnowledgeChunksByFileId,
   getAgentByIdAndWorkspaceId,
-  getAgentContextDocumentByIdAndAgentId,
-  getAgentContextDocumentsByAgentId,
-  updateAgentContextDocument,
-  updateAgentContextDocumentWhileUnlocked,
+  getKnowledgeFileByIdAndAgentId,
+  getKnowledgeFilesByAgentId,
+  updateKnowledgeFile,
+  updateKnowledgeFileWhileUnlocked,
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import {
@@ -41,7 +41,7 @@ import {
 
 const MAX_AGENT_CONTEXT_DOCUMENTS_PER_AGENT = 25;
 
-type AgentContextDocumentValidation = { kind: MediaKind; mimeType: string } | { error: string };
+type KnowledgeFileValidation = { kind: MediaKind; mimeType: string } | { error: string };
 
 /**
  * Validates one uploaded file: size, non-empty, and type by content
@@ -49,7 +49,7 @@ type AgentContextDocumentValidation = { kind: MediaKind; mimeType: string } | { 
  * kind chat attachments accept (unified-media-prd.md decision 2 and 6):
  * pdf, docx, pptx, xlsx, csv, txt, md.
  */
-function validateAgentContextDocumentFile({
+function validateKnowledgeFileFile({
   filename,
   fileSize,
   buffer,
@@ -57,7 +57,7 @@ function validateAgentContextDocumentFile({
   filename: string;
   fileSize: number;
   buffer: Buffer;
-}): AgentContextDocumentValidation {
+}): KnowledgeFileValidation {
   if (fileSize === 0) {
     return { error: `"${filename}" is empty` };
   }
@@ -83,7 +83,7 @@ function validateAgentContextDocumentFile({
  * A replace calls this again with the same `documentId` but gets a new
  * `uploadId`, so the old object is never overwritten in place.
  */
-async function uploadAgentContextDocumentFile({
+async function uploadKnowledgeFileFile({
   agentId,
   documentId,
   buffer,
@@ -111,7 +111,7 @@ async function uploadAgentContextDocumentFile({
  * logged, not thrown, so a stray object never blocks the delete/replace
  * action that triggered it (mirrors `deleteUploadedMediaObjects`).
  */
-async function deleteAgentContextDocumentObjects(storageKeys: string[]): Promise<void> {
+async function deleteKnowledgeFileObjects(storageKeys: string[]): Promise<void> {
   if (storageKeys.length === 0) {
     return;
   }
@@ -138,28 +138,26 @@ async function deleteAgentContextDocumentObjects(storageKeys: string[]): Promise
  * row (and its document rows, via cascade) is removed, since the cascade
  * only cleans up the database side.
  */
-export async function deleteAgentContextDocumentsForAgent({
+export async function deleteKnowledgeFilesForAgent({
   agentId,
 }: {
   agentId: string;
 }): Promise<void> {
-  const { data: documents } = await tryCatch(() => getAgentContextDocumentsByAgentId({ agentId }));
+  const { data: documents } = await tryCatch(() => getKnowledgeFilesByAgentId({ agentId }));
 
   if (documents && documents.length > 0) {
-    await deleteAgentContextDocumentObjects(documents.map((document) => document.storageKey));
+    await deleteKnowledgeFileObjects(documents.map((document) => document.storageKey));
   }
 }
 
 /**
  * Deletes a document's chunks. Best-effort, mirroring
- * `deleteAgentContextDocumentObjects`: hygiene only (the ready-join already
+ * `deleteKnowledgeFileObjects`: hygiene only (the ready-join already
  * hides a non-ready document's chunks from search), so a failure here must
  * never block the retry/replace action that triggered it.
  */
-async function deleteAgentContextDocumentChunks(documentId: string): Promise<void> {
-  const { error } = await tryCatch(() =>
-    deleteAgentContextDocumentChunksByDocumentId({ documentId }),
-  );
+async function deleteKnowledgeFileChunks(documentId: string): Promise<void> {
+  const { error } = await tryCatch(() => deleteKnowledgeChunksByFileId({ fileId: documentId }));
 
   if (error !== null) {
     logger.error(`Failed to delete chunks for agent document ${documentId}`, error);
@@ -217,9 +215,9 @@ async function loadOwnedDocument({
 }: {
   agentId: string;
   documentId: string;
-}): Promise<AgentContextDocument> {
+}): Promise<KnowledgeFile> {
   const { error, data: document } = await tryCatch(() =>
-    getAgentContextDocumentByIdAndAgentId({ id: documentId, agentId }),
+    getKnowledgeFileByIdAndAgentId({ id: documentId, agentId }),
   );
 
   if (error !== null) {
@@ -240,7 +238,7 @@ async function loadOwnedDocument({
  * instead of leaving it stuck 'pending' forever with no job behind it. The
  * user can retry once queueing recovers.
  */
-async function enqueueAgentContextDocumentExtraction({
+async function enqueueKnowledgeFileExtraction({
   documentId,
   agentId,
 }: {
@@ -263,7 +261,7 @@ async function enqueueAgentContextDocumentExtraction({
   logger.error(`Failed to enqueue extraction for agent document ${documentId}`, error);
 
   await tryCatch(() =>
-    updateAgentContextDocument({
+    updateKnowledgeFile({
       id: documentId,
       agentId,
       status: 'failed',
@@ -272,12 +270,12 @@ async function enqueueAgentContextDocumentExtraction({
   );
 }
 
-export interface AgentContextDocumentResponse {
+export interface KnowledgeFileResponse {
   id: string;
   name: string;
   mimeType: string;
   fileSize: number;
-  status: AgentContextDocumentStatus;
+  status: KnowledgeFileStatus;
   isTruncated: boolean;
   errorMessage: string | null;
   createdAt: Date;
@@ -289,7 +287,7 @@ export interface AgentContextDocumentResponse {
 // PRD's limits table) or `storageKey` (an internal R2 detail), only its
 // length: no route in the Web UI needs the full text, but the panel needs
 // the size to show the inject-vs-retrieval mode.
-function toDocumentResponse(document: AgentContextDocument): AgentContextDocumentResponse {
+function toDocumentResponse(document: KnowledgeFile): KnowledgeFileResponse {
   return {
     id: document.id,
     name: document.name,
@@ -304,15 +302,15 @@ function toDocumentResponse(document: AgentContextDocument): AgentContextDocumen
   };
 }
 
-export interface AgentContextDocumentListSummary {
+export interface KnowledgeFileListSummary {
   totalReadyChars: number;
   injectionThreshold: number;
   mode: 'inject' | 'retrieval';
 }
 
-export interface AgentContextDocumentListResponse {
-  documents: AgentContextDocumentResponse[];
-  summary: AgentContextDocumentListSummary;
+export interface KnowledgeFileListResponse {
+  documents: KnowledgeFileResponse[];
+  summary: KnowledgeFileListSummary;
 }
 
 /**
@@ -321,17 +319,17 @@ export interface AgentContextDocumentListResponse {
  * text and which prompting mode it puts the agent in. Never returns
  * extractedText.
  */
-export async function listAgentContextDocuments({
+export async function listKnowledgeFiles({
   agentId,
   workspaceId,
 }: {
   agentId: string;
   workspaceId: string;
-}): Promise<AgentContextDocumentListResponse> {
+}): Promise<KnowledgeFileListResponse> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
 
   const { error, data: documents } = await tryCatch(() =>
-    getAgentContextDocumentsByAgentId({ agentId: agent.id }),
+    getKnowledgeFilesByAgentId({ agentId: agent.id }),
   );
 
   if (error !== null || !documents) {
@@ -360,7 +358,7 @@ export async function listAgentContextDocuments({
  * stored. Valid files are then uploaded to R2, inserted as 'pending' rows,
  * and queued for extraction.
  */
-export async function uploadAgentContextDocuments({
+export async function uploadKnowledgeFiles({
   agentId,
   workspaceId,
   files,
@@ -368,7 +366,7 @@ export async function uploadAgentContextDocuments({
   agentId: string;
   workspaceId: string;
   files: File[];
-}): Promise<AgentContextDocumentResponse[]> {
+}): Promise<KnowledgeFileResponse[]> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
 
@@ -381,7 +379,7 @@ export async function uploadAgentContextDocuments({
   }
 
   const { error: listError, data: existingDocuments } = await tryCatch(() =>
-    getAgentContextDocumentsByAgentId({ agentId: agent.id }),
+    getKnowledgeFilesByAgentId({ agentId: agent.id }),
   );
 
   if (listError !== null || !existingDocuments) {
@@ -400,7 +398,7 @@ export async function uploadAgentContextDocuments({
   const validatedFiles: { file: File; buffer: Buffer; mimeType: string }[] = [];
   for (const file of files) {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const validation = validateAgentContextDocumentFile({
+    const validation = validateKnowledgeFileFile({
       filename: file.name,
       fileSize: file.size,
       buffer,
@@ -417,7 +415,7 @@ export async function uploadAgentContextDocuments({
     Promise.all(
       validatedFiles.map(async ({ file, buffer, mimeType }) => {
         const documentId = createPrimaryId();
-        const storageKey = await uploadAgentContextDocumentFile({
+        const storageKey = await uploadKnowledgeFileFile({
           agentId: agent.id,
           documentId,
           buffer,
@@ -435,7 +433,7 @@ export async function uploadAgentContextDocuments({
   }
 
   const { error: createError, data: createdDocuments } = await tryCatch(() =>
-    createAgentContextDocuments(
+    createKnowledgeFiles(
       uploads.map((upload) => ({
         id: upload.documentId,
         agentId: agent.id,
@@ -456,7 +454,7 @@ export async function uploadAgentContextDocuments({
   }
 
   for (const document of createdDocuments) {
-    await enqueueAgentContextDocumentExtraction({ documentId: document.id, agentId: agent.id });
+    await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
   }
 
   return createdDocuments.map(toDocumentResponse);
@@ -469,7 +467,7 @@ export async function uploadAgentContextDocuments({
  * re-queues extraction. `name` is untouched, only the underlying file
  * changes.
  */
-export async function replaceAgentContextDocumentFile({
+export async function replaceKnowledgeFileFile({
   agentId,
   workspaceId,
   documentId,
@@ -479,13 +477,13 @@ export async function replaceAgentContextDocumentFile({
   workspaceId: string;
   documentId: string;
   file: File;
-}): Promise<AgentContextDocumentResponse> {
+}): Promise<KnowledgeFileResponse> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const validation = validateAgentContextDocumentFile({
+  const validation = validateKnowledgeFileFile({
     filename: file.name,
     fileSize: file.size,
     buffer,
@@ -496,7 +494,7 @@ export async function replaceAgentContextDocumentFile({
   }
 
   const { error: uploadError, data: storageKey } = await tryCatch(() =>
-    uploadAgentContextDocumentFile({
+    uploadKnowledgeFileFile({
       agentId: agent.id,
       documentId: document.id,
       buffer,
@@ -510,7 +508,7 @@ export async function replaceAgentContextDocumentFile({
   }
 
   const { error: updateError, data: updated } = await tryCatch(() =>
-    updateAgentContextDocumentWhileUnlocked({
+    updateKnowledgeFileWhileUnlocked({
       id: document.id,
       agentId: agent.id,
       storageKey,
@@ -530,13 +528,13 @@ export async function replaceAgentContextDocumentFile({
   // Hygiene: the ready-join already hides a pending document's old chunks
   // from search, but this drops them outright instead of leaving them for
   // the next successful extraction's transaction to replace.
-  await deleteAgentContextDocumentChunks(document.id);
+  await deleteKnowledgeFileChunks(document.id);
 
   // Only delete the previous object once the row safely points at the new
   // one, and only that one key: other documents are untouched.
-  await deleteAgentContextDocumentObjects([document.storageKey]);
+  await deleteKnowledgeFileObjects([document.storageKey]);
 
-  await enqueueAgentContextDocumentExtraction({ documentId: document.id, agentId: agent.id });
+  await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
 
   return toDocumentResponse(updated);
 }
@@ -545,7 +543,7 @@ export async function replaceAgentContextDocumentFile({
  * [PATCH] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
  * Renames a document. Does not touch the underlying file.
  */
-export async function renameAgentContextDocument({
+export async function renameKnowledgeFile({
   agentId,
   workspaceId,
   documentId,
@@ -555,14 +553,14 @@ export async function renameAgentContextDocument({
   workspaceId: string;
   documentId: string;
   name: string;
-}): Promise<AgentContextDocumentResponse> {
+}): Promise<KnowledgeFileResponse> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   // Only used for its ownership check: the update below is already scoped
   // to `agentId`, so nothing else from this row is needed.
   await loadOwnedDocument({ agentId: agent.id, documentId });
 
   const { error, data: updated } = await tryCatch(() =>
-    updateAgentContextDocumentWhileUnlocked({ id: documentId, agentId: agent.id, name }),
+    updateKnowledgeFileWhileUnlocked({ id: documentId, agentId: agent.id, name }),
   );
 
   throwIfAgentLocked(error);
@@ -580,7 +578,7 @@ export async function renameAgentContextDocument({
  * Covers transient worker errors and budget failures after the user
  * removed or shrank other documents.
  */
-export async function retryAgentContextDocument({
+export async function retryKnowledgeFile({
   agentId,
   workspaceId,
   documentId,
@@ -588,7 +586,7 @@ export async function retryAgentContextDocument({
   agentId: string;
   workspaceId: string;
   documentId: string;
-}): Promise<AgentContextDocumentResponse> {
+}): Promise<KnowledgeFileResponse> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
@@ -598,7 +596,7 @@ export async function retryAgentContextDocument({
   }
 
   const { error, data: updated } = await tryCatch(() =>
-    updateAgentContextDocumentWhileUnlocked({
+    updateKnowledgeFileWhileUnlocked({
       id: document.id,
       agentId: agent.id,
       status: 'pending',
@@ -613,7 +611,7 @@ export async function retryAgentContextDocument({
     throw new InternalServerErrorException('Failed to retry document');
   }
 
-  await enqueueAgentContextDocumentExtraction({ documentId: document.id, agentId: agent.id });
+  await enqueueKnowledgeFileExtraction({ documentId: document.id, agentId: agent.id });
 
   return toDocumentResponse(updated);
 }
@@ -622,7 +620,7 @@ export async function retryAgentContextDocument({
  * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
  * Removes the row and its R2 object (best effort).
  */
-export async function deleteAgentContextDocument({
+export async function deleteKnowledgeFile({
   agentId,
   workspaceId,
   documentId,
@@ -636,7 +634,7 @@ export async function deleteAgentContextDocument({
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
 
   const { error } = await tryCatch(() =>
-    deleteAgentContextDocumentById({ id: document.id, agentId: agent.id }),
+    deleteKnowledgeFileById({ id: document.id, agentId: agent.id }),
   );
   throwIfAgentLocked(error);
   if (error !== null) {
@@ -644,5 +642,5 @@ export async function deleteAgentContextDocument({
     throw new InternalServerErrorException('Failed to delete document');
   }
 
-  await deleteAgentContextDocumentObjects([document.storageKey]);
+  await deleteKnowledgeFileObjects([document.storageKey]);
 }

@@ -1,6 +1,6 @@
 import type {
-  AgentContextDocumentForPrompt,
-  AgentContextDocumentMeta,
+  KnowledgeFileForPrompt,
+  KnowledgeFileMeta,
   AgentReasoningEffort,
   AgentSettings,
   Dataset,
@@ -8,8 +8,8 @@ import type {
 import {
   getDatasetByWorkspaceId,
   getMemoryByAgentId,
-  getReadyAgentContextDocumentMeta,
-  getReadyAgentContextDocumentsForPrompt,
+  getReadyKnowledgeFileMeta,
+  getReadyKnowledgeFilesForPrompt,
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
@@ -118,9 +118,9 @@ function buildPinnedDatasetBlock(pinnedDataset: Dataset | undefined): string | u
  * @param agentId The ID of the agent.
  * @returns The agent's ready documents, oldest first, or an empty array.
  */
-async function loadAgentReadyDocuments(agentId: string): Promise<AgentContextDocumentForPrompt[]> {
+async function loadAgentReadyDocuments(agentId: string): Promise<KnowledgeFileForPrompt[]> {
   const { data: documents, error } = await tryCatch(() =>
-    getReadyAgentContextDocumentsForPrompt({ agentId }),
+    getReadyKnowledgeFilesForPrompt({ agentId }),
   );
 
   if (error !== null) {
@@ -132,8 +132,8 @@ async function loadAgentReadyDocuments(agentId: string): Promise<AgentContextDoc
 }
 
 export interface AgentContextLoadResult {
-  documents: AgentContextDocumentForPrompt[];
-  documentIndex: AgentContextDocumentMeta[] | undefined;
+  documents: KnowledgeFileForPrompt[];
+  documentIndex: KnowledgeFileMeta[] | undefined;
   retrievalMode: boolean;
 }
 
@@ -151,7 +151,7 @@ export interface AgentContextLoadResult {
  * @returns The documents (or index) to render, and whether retrieval mode applies.
  */
 async function loadAgentContext(agentId: string): Promise<AgentContextLoadResult> {
-  const { data: meta, error } = await tryCatch(() => getReadyAgentContextDocumentMeta({ agentId }));
+  const { data: meta, error } = await tryCatch(() => getReadyKnowledgeFileMeta({ agentId }));
 
   if (error !== null || meta === null) {
     logger.warn('Failed to load agent document meta', error);
@@ -171,11 +171,11 @@ async function loadAgentContext(agentId: string): Promise<AgentContextLoadResult
   return { documents: [], documentIndex: meta, retrievalMode: true };
 }
 
-function buildDocumentEntry(document: AgentContextDocumentForPrompt): string {
+function buildDocumentEntry(document: KnowledgeFileForPrompt): string {
   return `<document name="${document.name}">\n${document.extractedText}\n</document>`;
 }
 
-function buildDocumentIndexEntry(document: AgentContextDocumentMeta): string {
+function buildDocumentIndexEntry(document: KnowledgeFileMeta): string {
   return `- ${document.name} (${document.charCount} chars)`;
 }
 
@@ -186,7 +186,7 @@ function buildDocumentIndexEntry(document: AgentContextDocumentMeta): string {
  * @param documentIndex The agent's ready-document meta, oldest first.
  * @returns The document index block as a string.
  */
-function buildDocumentIndexBlock(documentIndex: AgentContextDocumentMeta[]): string {
+function buildDocumentIndexBlock(documentIndex: KnowledgeFileMeta[]): string {
   const entries = documentIndex.map(buildDocumentIndexEntry).join('\n');
 
   return `<document_index>\nThe following documents are available. They are not included here; search them with the searchContextDocuments tool whenever they might be relevant.\n\n${entries}\n</document_index>`;
@@ -205,8 +205,8 @@ function buildDocumentIndexBlock(documentIndex: AgentContextDocumentMeta[]): str
  */
 function buildContextBlock(
   context: string | null,
-  documents: AgentContextDocumentForPrompt[],
-  documentIndex: AgentContextDocumentMeta[] | undefined,
+  documents: KnowledgeFileForPrompt[],
+  documentIndex: KnowledgeFileMeta[] | undefined,
 ): string | undefined {
   if (!context && documents.length === 0 && !documentIndex) {
     return undefined;
@@ -247,8 +247,8 @@ function buildMemoryBlock(memoryContent: string | undefined): string | undefined
 function buildInstructions(
   systemPrompt: string,
   contextContent: string | null,
-  documents: AgentContextDocumentForPrompt[],
-  documentIndex: AgentContextDocumentMeta[] | undefined,
+  documents: KnowledgeFileForPrompt[],
+  documentIndex: KnowledgeFileMeta[] | undefined,
   memoryContent: string | undefined,
   pinnedDataset: Dataset | undefined,
 ): string {

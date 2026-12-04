@@ -46,13 +46,14 @@ The search and read tools stay in `@repo/ai/tools` and call the core.
 
 ## Data model
 
-| Table                   | Columns (new or changed)                                                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `knowledge_bases`       | `id`, `workspace_id`, `name`, timestamps                                                                                                                                                     |
-| `agent_knowledge_bases` | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                            |
-| `knowledge_files`       | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                    |
-| `knowledge_chunks`      | ragna engine only. `knowledge_base_id`, `file_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
-| `knowledge_outbox`      | `id`, `kind` (`ingest` or `remove`), `file_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
+| Table                      | Columns (new or changed)                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `knowledge_bases`          | `id`, `workspace_id`, `name`, timestamps                                                                                                                                                     |
+| `agent_knowledge_bases`    | `agent_id` **unique**, `knowledge_base_id` **unique**, `workspace_id`; composite FKs on workspace                                                                                            |
+| `knowledge_files`          | renamed from `agent_context_documents`, same ids. `agent_id` → `knowledge_base_id`, plus `workspace_id`, `content_hash`, `engine`, `engine_ref`. Status gains `ingesting`                    |
+| `knowledge_chunks`         | ragna engine only. `knowledge_base_id`, `file_id`, `chunk_index`, `heading_path text[]`, `content`, `embedding vector` (no fixed dimensions), `index_version`, `search tsvector` (generated) |
+| `knowledge_outbox`         | `id`, `kind` (`ingest` or `remove`), `file_id`, `knowledge_base_id`, `attempts`, `processed_at`                                                                                              |
+| `knowledge_index_versions` | `id` (profile id + chunker version, e.g. `openai-small@2`), `state` (`active`, `target`, `retired`), timestamps; at most one `active` and one `target` (partial unique indexes)              |
 
 - The two unique constraints hold one knowledge base per agent and one agent per knowledge base.
   Sharing later drops `unique(knowledge_base_id)`. Several per agent drops `unique(agent_id)`.
@@ -60,6 +61,8 @@ The search and read tools stay in `@repo/ai/tools` and call the core.
   deletes it, and the outbox removes its engine entries.
 - `agent_versions.knowledge_document_ids` keeps its name: renaming a column on immutable version
   rows buys nothing. The ids survive the table rename. New code says "file" everywhere.
+- `knowledge_index_versions` is ragna-engine state: which index version search reads and which one
+  a switch is building. The migration inserts `legacy` as `active`.
 - Register every new table in `relations.ts`.
 - `embedding` has no fixed dimensions, so two index versions can live side by side. An HNSW index
   later uses pgvector's expression and partial index per version

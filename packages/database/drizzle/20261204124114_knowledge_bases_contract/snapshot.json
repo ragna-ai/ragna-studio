@@ -1,0 +1,100 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "39255957-7591-4a40-b99b-a50b9df57b08",
+  "prevIds": ["dc861eac-0239-485a-827e-c0ca3318c728"],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": ["table", "public", "knowledge_files"],
+      "writes": [
+        "s|fk|public.knowledge_files.agent_context_documents_agent_id_agents_id_fkey",
+        "n|fk|public.knowledge_files.agent_context_documents_agent_id_agents_id_fkey",
+        "e|fk|public.knowledge_files.agent_context_documents_agent_id_agents_id_fkey",
+        "n|con|public.knowledge_files.agent_context_documents_agent_id_agents_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.knowledge_files",
+        "n|sch|public",
+        "e|col|public.knowledge_files.agent_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "knowledge_files", "agentContextDocument_agentId_idx"],
+      "writes": [
+        "s|idx|public.agentContextDocument_agentId_idx",
+        "n|idx|public.agentContextDocument_agentId_idx",
+        "e|idx|public.agentContextDocument_agentId_idx",
+        "n|rel|public.agentContextDocument_agentId_idx"
+      ],
+      "reads": [
+        "e|tbl|public.knowledge_files",
+        "n|sch|public",
+        "e|col|public.knowledge_files.agent_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "knowledge_files", "agent_id"],
+      "writes": [
+        "s|col|public.knowledge_files.agent_id",
+        "n|col|public.knowledge_files.agent_id",
+        "e|col|public.knowledge_files.agent_id"
+      ],
+      "reads": ["n|tbl|public.knowledge_files", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "knowledge_files", "workspace_id"],
+      "writes": ["s|colprop|public.knowledge_files.workspace_id.notNull"],
+      "reads": [
+        "n|tbl|public.knowledge_files",
+        "n|sch|public",
+        "n|col|public.knowledge_files.workspace_id"
+      ],
+      "sqlHash": "561e0cc803918d9a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "knowledge_files", "knowledge_base_id"],
+      "writes": ["s|colprop|public.knowledge_files.knowledge_base_id.notNull"],
+      "reads": [
+        "n|tbl|public.knowledge_files",
+        "n|sch|public",
+        "n|col|public.knowledge_files.knowledge_base_id"
+      ],
+      "sqlHash": "4940331a7e36077e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"knowledge_files\",\"agent_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"agentContextDocument_agentId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"knowledge_files\",\"agent_context_documents_agent_id_agents_id_fkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"knowledge_files\",\"workspace_id\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"knowledge_files\",\"knowledge_base_id\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

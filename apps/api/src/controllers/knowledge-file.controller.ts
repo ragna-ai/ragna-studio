@@ -5,20 +5,20 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit, singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
 import {
-  deleteAgentContextDocument,
-  listAgentContextDocuments,
-  renameAgentContextDocument,
-  replaceAgentContextDocumentFile,
-  retryAgentContextDocument,
-  uploadAgentContextDocuments,
-} from '../services/agent-context-document.service';
+  deleteKnowledgeFile,
+  listKnowledgeFiles,
+  renameKnowledgeFile,
+  replaceKnowledgeFileFile,
+  retryKnowledgeFile,
+  uploadKnowledgeFiles,
+} from '../services/knowledge-file.service';
 import {
-  validAgentContextDocumentParams,
+  validKnowledgeFileParams,
   validAgentIdParam,
-  validRenameAgentContextDocumentBody,
+  validRenameKnowledgeFileBody,
 } from '../validation';
 
-export const agentContextDocumentController = new Hono()
+export const knowledgeFileController = new Hono()
   .basePath('/workspace/:workspaceId/agent/:agentId/context-document')
   .use(authMiddleware)
   .use(workspaceGuard)
@@ -30,7 +30,7 @@ export const agentContextDocumentController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await listAgentContextDocuments({
+    const result = await listKnowledgeFiles({
       agentId: param.agentId,
       workspaceId: workspace.id,
     });
@@ -50,7 +50,7 @@ export const agentContextDocumentController = new Hono()
     const files = Array.isArray(filesField) ? filesField : filesField ? [filesField] : [];
     const uploadedFiles = files.filter((file): file is File => file instanceof File);
 
-    const documents = await uploadAgentContextDocuments({
+    const documents = await uploadKnowledgeFiles({
       agentId: param.agentId,
       workspaceId: workspace.id,
       files: uploadedFiles,
@@ -62,7 +62,7 @@ export const agentContextDocumentController = new Hono()
    * [PUT] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/file
    * Replace a document's file (`file` field).
    */
-  .put('/:documentId/file', singleUploadBodyLimit, validAgentContextDocumentParams, async (c) => {
+  .put('/:documentId/file', singleUploadBodyLimit, validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
@@ -73,7 +73,7 @@ export const agentContextDocumentController = new Hono()
       throw new BadRequestException('A file is required');
     }
 
-    const document = await replaceAgentContextDocumentFile({
+    const document = await replaceKnowledgeFileFile({
       agentId: param.agentId,
       workspaceId: workspace.id,
       documentId: param.documentId,
@@ -86,34 +86,29 @@ export const agentContextDocumentController = new Hono()
    * [PATCH] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
    * Rename a document.
    */
-  .patch(
-    '/:documentId',
-    validAgentContextDocumentParams,
-    validRenameAgentContextDocumentBody,
-    async (c) => {
-      const workspace = c.get('workspace');
-      const param = c.req.valid('param');
-      const body = c.req.valid('json');
+  .patch('/:documentId', validKnowledgeFileParams, validRenameKnowledgeFileBody, async (c) => {
+    const workspace = c.get('workspace');
+    const param = c.req.valid('param');
+    const body = c.req.valid('json');
 
-      const document = await renameAgentContextDocument({
-        agentId: param.agentId,
-        workspaceId: workspace.id,
-        documentId: param.documentId,
-        name: body.name,
-      });
+    const document = await renameKnowledgeFile({
+      agentId: param.agentId,
+      workspaceId: workspace.id,
+      documentId: param.documentId,
+      name: body.name,
+    });
 
-      return c.json({ document });
-    },
-  )
+    return c.json({ document });
+  })
   /**
    * [POST] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/retry
    * Re-enqueue extraction for a failed document.
    */
-  .post('/:documentId/retry', validAgentContextDocumentParams, async (c) => {
+  .post('/:documentId/retry', validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const document = await retryAgentContextDocument({
+    const document = await retryKnowledgeFile({
       agentId: param.agentId,
       workspaceId: workspace.id,
       documentId: param.documentId,
@@ -125,11 +120,11 @@ export const agentContextDocumentController = new Hono()
    * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
    * Remove a document and its R2 object (best effort).
    */
-  .delete('/:documentId', validAgentContextDocumentParams, async (c) => {
+  .delete('/:documentId', validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    await deleteAgentContextDocument({
+    await deleteKnowledgeFile({
       agentId: param.agentId,
       workspaceId: workspace.id,
       documentId: param.documentId,

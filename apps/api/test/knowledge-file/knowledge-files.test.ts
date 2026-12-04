@@ -10,14 +10,14 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// agent-context-document.
+// knowledge-file.
 // Auth/authorization are covered
 // exhaustively in test/auth/ and test/workspace/workspace-authorization.
 // test.ts; this file only checks the feature's own behavior. Every route
 // goes through the faked storage upload (@repo/testing's
 // storage-provider.mock.ts); no `ai` mock is needed, extraction itself is
 // a worker concern
-// (apps/worker/src/processors/agent-context-document.processor.ts), out
+// (apps/worker/src/processors/knowledge-file.processor.ts), out
 // of scope here.
 
 const documentSchema = z.strictObject({
@@ -174,7 +174,7 @@ describe('POST /workspace/:workspaceId/agent/:agentId/context-document', () => {
 
   // Agent context documents now accept every DOCUMENT_KINDS entry, not just
   // pdf/docx/txt/md (unified-media-prd.md, decision 6): a csv that the old,
-  // narrower sniffAgentContextDocumentKind would have rejected must now be
+  // narrower sniffKnowledgeFileKind would have rejected must now be
   // accepted.
   test('accepts a csv, widened from DOCUMENT_KINDS (unified-media-prd.md decision 6)', async () => {
     const { workspaceId, agentId, cookieHeader } = await seedAgent();

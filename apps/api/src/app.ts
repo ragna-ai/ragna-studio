@@ -6,7 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { NotFoundException } from './exceptions';
 import { toProblemResponse } from './exceptions/problem-details';
 import { logger as honoLogger } from 'hono/logger';
-import { agentContextDocumentController } from './controllers/agent-context-document.controller';
+import { knowledgeFileController } from './controllers/knowledge-file.controller';
 import { agentTemplateController } from './controllers/agent-template.controller';
 import { agentController } from './controllers/agent.controller';
 import { aiModelController } from './controllers/aimodel.controller';
@@ -66,7 +66,7 @@ export const app = new Hono()
   .route('/', organizationController)
   .route('/', agentController)
   .route('/', agentTemplateController)
-  .route('/', agentContextDocumentController)
+  .route('/', knowledgeFileController)
   .route('/', aiModelController)
   .route('/', genImageController)
   .route('/', genVideoController)

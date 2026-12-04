@@ -1,4 +1,4 @@
-import { searchAgentContextDocumentChunks } from '@repo/database';
+import { searchKnowledgeChunks } from '@repo/database';
 import * as z from 'zod';
 import { embedQuery } from '../services/embedding.service';
 import type { ToolDefinition } from './tool-definition';
@@ -35,11 +35,17 @@ export const searchContextDocumentsToolDefinition = ({
   access: 'read',
   execute: async ({ query }) => {
     const queryEmbedding = await embedQuery(query);
-    const results = await searchAgentContextDocumentChunks({
+    const results = await searchKnowledgeChunks({
       agentId,
       queryEmbedding,
       limit: SEARCH_CONTEXT_DOCUMENTS_RESULT_LIMIT,
     });
-    return { results };
+    return {
+      results: results.map(({ fileName, content, distance }) => ({
+        documentName: fileName,
+        content,
+        distance,
+      })),
+    };
   },
 });

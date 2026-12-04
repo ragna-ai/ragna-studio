@@ -5,6 +5,7 @@ import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { Agent, StoredAgentToolGrant } from '../schema';
 import { agent, task, taskComment, taskRun } from '../schema';
+import { createKnowledgeBaseForAgent, deleteKnowledgeBaseOfAgent } from './knowledge-base.repo';
 import type { ICreateAgent } from '../zod';
 
 export type { Agent, AgentReasoningEffort, AgentSettings, StoredAgentToolGrant } from '../schema';
@@ -110,31 +111,34 @@ export async function createAgent(values: ICreateAgent): Promise<Agent> {
     imageMediaId,
   } = values;
 
-  const [createdAgent] = await db
-    .insert(agent)
-    .values({
-      userId,
-      workspaceId,
-      aiModelId,
-      name,
-      description,
-      systemPrompt,
-      context,
-      toolGrants: toolGrants && sortToolGrantsById(toolGrants),
-      defaultDatasetId,
-      icon,
-      tone,
-      imageMediaId,
-      // Omit when unset so the column's $defaultFn default applies.
-      ...(settings !== undefined ? { settings } : {}),
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [createdAgent] = await tx
+      .insert(agent)
+      .values({
+        userId,
+        workspaceId,
+        aiModelId,
+        name,
+        description,
+        systemPrompt,
+        context,
+        toolGrants: toolGrants && sortToolGrantsById(toolGrants),
+        defaultDatasetId,
+        icon,
+        tone,
+        imageMediaId,
+        // Omit when unset so the column's $defaultFn default applies.
+        ...(settings !== undefined ? { settings } : {}),
+      })
+      .returning();
 
-  if (!createdAgent) {
-    throw new Error('Failed to create agent');
-  }
+    if (!createdAgent) {
+      throw new Error('Failed to create agent');
+    }
 
-  return createdAgent;
+    await createKnowledgeBaseForAgent(tx, { agentId: createdAgent.id, workspaceId, name });
+    return createdAgent;
+  });
 }
 
 export async function getAgentCountByWorkspaceId({
@@ -354,6 +358,7 @@ export async function deleteAgentById({
       .update(taskRun)
       .set({ agentId: null })
       .where(and(eq(taskRun.agentId, agentId), eq(taskRun.workspaceId, workspaceId)));
+    await deleteKnowledgeBaseOfAgent(tx, { agentId, workspaceId });
     await tx.delete(agent).where(and(eq(agent.id, agentId), eq(agent.workspaceId, workspaceId)));
   });
 }

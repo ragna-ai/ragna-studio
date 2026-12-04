@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '../db';
 import type { Agent } from '../schema';
 import { agent, agentTemplate } from '../schema';
+import { createKnowledgeBaseForAgent } from './knowledge-base.repo';
 
 export interface AgentTemplateListItem {
   id: string;
@@ -32,32 +33,43 @@ export interface CreateAgentFromTemplateParams {
   userId: string;
 }
 
-/** Copies a template into a new agent in one statement. Null when the template is unknown. */
+/** Copies a template into a new agent with its knowledge base, in one transaction. Null when the template is unknown. */
 export async function createAgentFromTemplate({
   templateId,
   workspaceId,
   userId,
 }: CreateAgentFromTemplateParams): Promise<Agent | null> {
-  const [createdAgent] = await db
-    .insert(agent)
-    .select(
-      db
-        .select({
-          id: sql<string>`${createPrimaryId()}::text`.as('id'),
-          userId: sql<string>`${userId}::text`.as('user_id'),
-          workspaceId: sql<string>`${workspaceId}::text`.as('workspace_id'),
-          aiModelId: agentTemplate.aiModelId,
-          name: agentTemplate.name,
-          description: agentTemplate.description,
-          systemPrompt: agentTemplate.systemPrompt,
-          toolGrants: agentTemplate.toolGrants,
-          settings: agentTemplate.settings,
-          updatedAt: sql<Date>`${new Date().toISOString()}::timestamp`.as('updated_at'),
-        })
-        .from(agentTemplate)
-        .where(eq(agentTemplate.id, templateId)),
-    )
-    .returning();
+  return db.transaction(async (tx) => {
+    const [createdAgent] = await tx
+      .insert(agent)
+      .select(
+        tx
+          .select({
+            id: sql<string>`${createPrimaryId()}::text`.as('id'),
+            userId: sql<string>`${userId}::text`.as('user_id'),
+            workspaceId: sql<string>`${workspaceId}::text`.as('workspace_id'),
+            aiModelId: agentTemplate.aiModelId,
+            name: agentTemplate.name,
+            description: agentTemplate.description,
+            systemPrompt: agentTemplate.systemPrompt,
+            toolGrants: agentTemplate.toolGrants,
+            settings: agentTemplate.settings,
+            updatedAt: sql<Date>`${new Date().toISOString()}::timestamp`.as('updated_at'),
+          })
+          .from(agentTemplate)
+          .where(eq(agentTemplate.id, templateId)),
+      )
+      .returning();
 
-  return createdAgent ?? null;
+    if (!createdAgent) {
+      return null;
+    }
+
+    await createKnowledgeBaseForAgent(tx, {
+      agentId: createdAgent.id,
+      workspaceId,
+      name: createdAgent.name,
+    });
+    return createdAgent;
+  });
 }

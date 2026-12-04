@@ -1,77 +1,74 @@
-import { and, asc, cosineDistance, eq, sql } from 'drizzle-orm';
+import { and, asc, cosineDistance, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
-import type { NewAgentContextDocumentChunk } from '../schema';
-import { agentContextDocument, agentContextDocumentChunk } from '../schema';
+import type { NewKnowledgeChunk } from '../schema';
+import { knowledgeChunk, knowledgeFile } from '../schema';
+import { getActiveKnowledgeIndexVersion, knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
 
-export type { AgentContextDocumentChunk, NewAgentContextDocumentChunk } from '../schema';
+export type { KnowledgeChunk, NewKnowledgeChunk } from '../schema';
 
-export interface ReplaceAgentContextDocumentChunksInput {
-  documentId: string;
-  agentId: string;
+/** The index version the current chunker and embedder write. Search reads it once it is active. */
+export const LEGACY_INDEX_VERSION = 'legacy';
+
+export interface ReplaceKnowledgeFileChunksInput {
+  fileId: string;
+  knowledgeBaseId: string;
   extractedText: string;
   isTruncated: boolean;
   chunks: { chunkIndex: number; content: string; embedding: number[] }[];
 }
 
-// Runs as a single transaction so a `ready` document always has its chunks
-// in place: the document row and its chunks flip together, never one
+// Runs as a single transaction so a `ready` file always has its chunks
+// in place: the file row and its chunks flip together, never one
 // without the other.
-export async function replaceAgentContextDocumentChunksAndMarkReady({
-  documentId,
-  agentId,
+export async function replaceKnowledgeFileChunksAndMarkReady({
+  fileId,
+  knowledgeBaseId,
   extractedText,
   isTruncated,
   chunks,
-}: ReplaceAgentContextDocumentChunksInput): Promise<void> {
+}: ReplaceKnowledgeFileChunksInput): Promise<void> {
   await db.transaction(async (tx) => {
-    await tx
-      .delete(agentContextDocumentChunk)
-      .where(eq(agentContextDocumentChunk.documentId, documentId));
+    await tx.delete(knowledgeChunk).where(eq(knowledgeChunk.fileId, fileId));
 
     if (chunks.length > 0) {
-      const records: NewAgentContextDocumentChunk[] = chunks.map((chunk) => ({
-        documentId,
-        agentId,
+      const records: NewKnowledgeChunk[] = chunks.map((chunk) => ({
+        fileId,
+        knowledgeBaseId,
+        indexVersion: LEGACY_INDEX_VERSION,
         chunkIndex: chunk.chunkIndex,
         content: chunk.content,
         embedding: chunk.embedding,
       }));
 
-      await tx.insert(agentContextDocumentChunk).values(records);
+      await tx.insert(knowledgeChunk).values(records);
     }
 
     await tx
-      .update(agentContextDocument)
+      .update(knowledgeFile)
       .set({
         status: 'ready',
         extractedText,
         isTruncated,
         errorMessage: null,
       })
-      .where(eq(agentContextDocument.id, documentId));
+      .where(eq(knowledgeFile.id, fileId));
   });
 }
 
-export async function deleteAgentContextDocumentChunksByDocumentId({
-  documentId,
-}: {
-  documentId: string;
-}): Promise<void> {
-  await db
-    .delete(agentContextDocumentChunk)
-    .where(eq(agentContextDocumentChunk.documentId, documentId));
+export async function deleteKnowledgeChunksByFileId({ fileId }: { fileId: string }): Promise<void> {
+  await db.delete(knowledgeChunk).where(eq(knowledgeChunk.fileId, fileId));
 }
 
-export interface AgentContextDocumentChunkSearchResult {
-  documentName: string;
+export interface KnowledgeChunkSearchResult {
+  fileName: string;
   content: string;
   distance: number;
 }
 
-// Exact cosine scan over one agent's chunks, joined to `ready` documents so
-// a document mid-replace drops out of search even if its old chunks still
+// Exact cosine scan over the chunks of one agent's knowledge base in the active index version,
+// joined to `ready` files so a file mid-replace drops out of search even if its old chunks still
 // exist for a moment.
-export async function searchAgentContextDocumentChunks({
+export async function searchKnowledgeChunks({
   agentId,
   queryEmbedding,
   limit,
@@ -79,22 +76,28 @@ export async function searchAgentContextDocumentChunks({
   agentId: string;
   queryEmbedding: number[];
   limit: number;
-}): Promise<AgentContextDocumentChunkSearchResult[]> {
-  const distance = sql<number>`${cosineDistance(agentContextDocumentChunk.embedding, queryEmbedding)}`;
+}): Promise<KnowledgeChunkSearchResult[]> {
+  const activeVersion = await getActiveKnowledgeIndexVersion();
+  if (!activeVersion) {
+    return [];
+  }
+
+  const distance = sql<number>`${cosineDistance(knowledgeChunk.embedding, queryEmbedding)}`;
 
   const rows = await db
     .select({
-      documentName: agentContextDocument.name,
-      content: agentContextDocumentChunk.content,
+      fileName: knowledgeFile.name,
+      content: knowledgeChunk.content,
       distance,
     })
-    .from(agentContextDocumentChunk)
-    .innerJoin(
-      agentContextDocument,
-      eq(agentContextDocumentChunk.documentId, agentContextDocument.id),
-    )
+    .from(knowledgeChunk)
+    .innerJoin(knowledgeFile, eq(knowledgeChunk.fileId, knowledgeFile.id))
     .where(
-      and(eq(agentContextDocumentChunk.agentId, agentId), eq(agentContextDocument.status, 'ready')),
+      and(
+        inArray(knowledgeChunk.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
+        eq(knowledgeChunk.indexVersion, activeVersion.id),
+        eq(knowledgeFile.status, 'ready'),
+      ),
     )
     .orderBy(asc(distance))
     .limit(limit);
@@ -102,29 +105,34 @@ export async function searchAgentContextDocumentChunks({
   return rows;
 }
 
-export interface AgentContextDocumentMeta {
+export interface KnowledgeFileMeta {
   id: string;
   name: string;
   charCount: number;
 }
 
-// Returns sizes only, never `extractedText` itself (up to 5MB per document),
+// Returns sizes only, never `extractedText` itself (up to 5MB per file),
 // so prompt building can decide injection vs. retrieval mode without loading
 // the text it might not even use.
-export async function getReadyAgentContextDocumentMeta({
+export async function getReadyKnowledgeFileMeta({
   agentId,
 }: {
   agentId: string;
-}): Promise<AgentContextDocumentMeta[]> {
+}): Promise<KnowledgeFileMeta[]> {
   const rows = await db
     .select({
-      id: agentContextDocument.id,
-      name: agentContextDocument.name,
-      charCount: sql<number>`length(${agentContextDocument.extractedText})`,
+      id: knowledgeFile.id,
+      name: knowledgeFile.name,
+      charCount: sql<number>`length(${knowledgeFile.extractedText})`,
     })
-    .from(agentContextDocument)
-    .where(and(eq(agentContextDocument.agentId, agentId), eq(agentContextDocument.status, 'ready')))
-    .orderBy(asc(agentContextDocument.createdAt));
+    .from(knowledgeFile)
+    .where(
+      and(
+        inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
+        eq(knowledgeFile.status, 'ready'),
+      ),
+    )
+    .orderBy(asc(knowledgeFile.createdAt));
 
   return rows;
 }

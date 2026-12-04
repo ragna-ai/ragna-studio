@@ -1,11 +1,11 @@
 import { embedTexts } from '@repo/ai';
 import { config } from '@repo/config';
-import type { AgentContextDocument } from '@repo/database';
+import type { KnowledgeFileWithAgentId } from '@repo/database';
 import {
-  getAgentContextDocumentById,
-  getReadyAgentContextDocumentsForPrompt,
-  replaceAgentContextDocumentChunksAndMarkReady,
-  updateAgentContextDocument,
+  getKnowledgeFileById,
+  getReadyKnowledgeFilesForPrompt,
+  replaceKnowledgeFileChunksAndMarkReady,
+  updateKnowledgeFile,
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { extractText, getMediaKindByMimeType, type MediaKind } from '@repo/media';
@@ -42,13 +42,13 @@ function mediaKindForMimeType(mimeType: string): MediaKind {
   return kind;
 }
 
-export async function processAgentContextDocumentJob(job: ProcessorJob): Promise<ProcessorSuccess> {
+export async function processKnowledgeFileJob(job: ProcessorJob): Promise<ProcessorSuccess> {
   logger.info(`Processing agent document jobId: ${job.id} name: ${job.name}`);
 
   switch (job.name) {
     case EXTRACT_AGENT_CONTEXT_DOCUMENT_JOB: {
       const { documentId } = extractAgentContextDocumentJobSchema.parse(job.data);
-      await extractAgentContextDocument(documentId);
+      await extractKnowledgeFile(documentId);
       break;
     }
     default: {
@@ -60,17 +60,17 @@ export async function processAgentContextDocumentJob(job: ProcessorJob): Promise
   return { success: true };
 }
 
-export function registerAgentContextDocumentJobProcessor(): Worker<any, any, string> {
-  const agentContextDocumentWorker = createWorker({
+export function registerKnowledgeFileJobProcessor(): Worker<any, any, string> {
+  const knowledgeFileWorker = createWorker({
     name: AGENT_CONTEXT_DOCUMENTS_QUEUE,
-    processor: processAgentContextDocumentJob,
+    processor: processKnowledgeFileJob,
   });
 
-  agentContextDocumentWorker.on('ready', () => {
+  knowledgeFileWorker.on('ready', () => {
     logger.info('Agent document processor is ready and listening for jobs');
   });
 
-  return agentContextDocumentWorker;
+  return knowledgeFileWorker;
 }
 
 /**
@@ -80,10 +80,10 @@ export function registerAgentContextDocumentJobProcessor(): Worker<any, any, str
  * rather than thrown, so a bad document never leaves the job retrying: the
  * user retries explicitly instead, via the retry route.
  */
-async function extractAgentContextDocument(documentId: string): Promise<void> {
-  const agentContextDocument = await getAgentContextDocumentById({ id: documentId });
+async function extractKnowledgeFile(documentId: string): Promise<void> {
+  const knowledgeFile = await getKnowledgeFileById({ id: documentId });
 
-  if (!agentContextDocument) {
+  if (!knowledgeFile) {
     logger.warn(`Agent document ${documentId} not found, skipping extraction`);
     return;
   }
@@ -91,28 +91,28 @@ async function extractAgentContextDocument(documentId: string): Promise<void> {
   const { error: extractError, data: text } = await tryCatch(async () => {
     const { buffer } = await downloadObjectBuffer(
       config.s3DocumentsBucketName,
-      agentContextDocument.storageKey,
+      knowledgeFile.storageKey,
     );
-    const kind = mediaKindForMimeType(agentContextDocument.mimeType);
+    const kind = mediaKindForMimeType(knowledgeFile.mimeType);
     return extractText({ buffer, kind });
   });
 
   if (extractError !== null || text === null) {
     logger.error(`Failed to extract text for agent document ${documentId}`, extractError);
-    await markDocumentFailed(agentContextDocument, EXTRACTION_FAILED_ERROR);
+    await markDocumentFailed(knowledgeFile, EXTRACTION_FAILED_ERROR);
     return;
   }
 
   if (text.trim().length === 0) {
-    await markDocumentFailed(agentContextDocument, NO_TEXT_FOUND_ERROR);
+    await markDocumentFailed(knowledgeFile, NO_TEXT_FOUND_ERROR);
     return;
   }
 
   const isTruncated = text.length > MAX_DOCUMENT_CHARS;
   const extractedText = isTruncated ? text.slice(0, MAX_DOCUMENT_CHARS) : text;
 
-  const otherReadyDocuments = await getReadyAgentContextDocumentsForPrompt({
-    agentId: agentContextDocument.agentId,
+  const otherReadyDocuments = await getReadyKnowledgeFilesForPrompt({
+    agentId: knowledgeFile.agentId,
   });
   const otherReadyChars = otherReadyDocuments.reduce(
     (total, readyDocument) => total + readyDocument.extractedText.length,
@@ -123,7 +123,7 @@ async function extractAgentContextDocument(documentId: string): Promise<void> {
   // the agent over its total goes to 'failed' instead, so the user can
   // remove or shrink other documents and retry.
   if (otherReadyChars + extractedText.length > MAX_AGENT_TOTAL_CHARS) {
-    await markDocumentFailed(agentContextDocument, BUDGET_EXCEEDED_ERROR);
+    await markDocumentFailed(knowledgeFile, BUDGET_EXCEEDED_ERROR);
     return;
   }
 
@@ -133,13 +133,13 @@ async function extractAgentContextDocument(documentId: string): Promise<void> {
 
   if (embedError !== null || embeddings === null) {
     logger.error(`Failed to generate embeddings for agent document ${documentId}`, embedError);
-    await markDocumentFailed(agentContextDocument, EMBEDDING_FAILED_ERROR);
+    await markDocumentFailed(knowledgeFile, EMBEDDING_FAILED_ERROR);
     return;
   }
 
-  await replaceAgentContextDocumentChunksAndMarkReady({
-    documentId: agentContextDocument.id,
-    agentId: agentContextDocument.agentId,
+  await replaceKnowledgeFileChunksAndMarkReady({
+    fileId: knowledgeFile.id,
+    knowledgeBaseId: knowledgeFile.knowledgeBaseId,
     extractedText,
     isTruncated,
     chunks: chunks.map((content, chunkIndex) => ({
@@ -151,12 +151,12 @@ async function extractAgentContextDocument(documentId: string): Promise<void> {
 }
 
 async function markDocumentFailed(
-  agentContextDocument: AgentContextDocument,
+  knowledgeFile: KnowledgeFileWithAgentId,
   errorMessage: string,
 ): Promise<void> {
-  await updateAgentContextDocument({
-    id: agentContextDocument.id,
-    agentId: agentContextDocument.agentId,
+  await updateKnowledgeFile({
+    id: knowledgeFile.id,
+    agentId: knowledgeFile.agentId,
     status: 'failed',
     errorMessage,
   });

@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { db } from '../db';
 import type { AgentVersion, AgentVersionConfig } from '../schema';
-import { agent, agentContextDocument, agentVersion, task, workflow, workspace } from '../schema';
+import { agent, agentVersion, knowledgeFile, task, workflow, workspace } from '../schema';
+import { knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
 import { sortToolGrantsById } from './agent.repo';
 
 export type { AgentVersion, AgentVersionConfig } from '../schema';
@@ -53,10 +54,10 @@ async function selectAgentForUpdate(
 
 async function getKnowledgeFiles(tx: AgentTransaction, agentId: string): Promise<KnowledgeFiles> {
   const files = await tx
-    .select({ id: agentContextDocument.id, status: agentContextDocument.status })
-    .from(agentContextDocument)
-    .where(eq(agentContextDocument.agentId, agentId))
-    .orderBy(agentContextDocument.createdAt);
+    .select({ id: knowledgeFile.id, status: knowledgeFile.status })
+    .from(knowledgeFile)
+    .where(inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(tx, agentId)))
+    .orderBy(knowledgeFile.createdAt);
 
   return {
     ids: files.map((file) => file.id),

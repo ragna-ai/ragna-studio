@@ -121,6 +121,21 @@ describe('POST /workspace/:workspaceId/agent/from-template', () => {
     expect(stored?.workspaceId).toBe(workspaceId);
   });
 
+  test('gives the new agent its own knowledge base', async () => {
+    const template = await seedTemplate();
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+
+    const response = await postFromTemplate(cookieHeader, workspaceId, template.id);
+
+    const { agent } = createdAgentSchema.parse(await response.json());
+    const links = await db.query.agentKnowledgeBase.findMany({
+      where: { agentId: agent.id },
+      with: { knowledgeBase: true },
+    });
+    expect(links).toHaveLength(1);
+    expect(links[0]?.knowledgeBase).toMatchObject({ workspaceId, name: 'Starter' });
+  });
+
   test('404s for an unknown template', async () => {
     const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
 
