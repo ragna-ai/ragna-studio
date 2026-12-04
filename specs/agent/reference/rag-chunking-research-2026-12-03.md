@@ -263,6 +263,11 @@ Guideline: 10 to 20% of the chunk size. Ours is about 13%. Overlap only bridges 
 It can't tell a chunk which document it belongs to, which is the bigger gap. Our overlap is a raw
 200-character slice (see the chunker details above).
 
+**Update 2026-12-04:** the ragna engine dropped overlap. Measured on the retrieval eval, 240
+characters of overlap on top of `chunkdown`'s chunks made results worse, while one passage per
+heading section fixed the loss. Details and numbers:
+[chunker-library-choice-2026-12-04.md](./chunker-library-choice-2026-12-04.md#overlap).
+
 ### How many candidates should hybrid search fuse? Isn't top 50 a lot?
 
 The 50 is not what the agent gets. Vector search and full-text search each propose their best

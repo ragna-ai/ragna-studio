@@ -82,12 +82,16 @@ Options we weighed:
 - `maxOverflowRatio` keeps whole units together, so fewer passages are cut mid-thought.
 - Overlap has mixed evidence: Chroma's chunking study scored lower overlap better.
 - The agent can read around a hit with `readKnowledge`.
-- The core merges adjacent passages and removes repeated text generically (the longest end of one
-  passage that starts the next). It does not depend on any chunker's overlap format, so vendor
-  engines and a later overlap change need no core change.
+- The core merges adjacent passages of a hit into one text and removes repeated text generically
+  (the longest end of one passage that starts the next, whitespace-normalised, at least 20
+  characters). It does not depend on any chunker's overlap format. For ragna it finds nothing to
+  remove, since ragna writes no overlap; it exists for vendor engines (Azure, Bedrock) that write
+  their own overlap, and for a later overlap change, without a core change.
 
-We measured overlap on top of `chunkdown`'s chunks: it did not help (see "Eval gate"). The heading
-path per section mattered, not overlap.
+We measured overlap on top of `chunkdown`'s chunks: 240 characters (about 15%) from a sentence
+boundary, within the same heading path. It made results worse (hit@8 0.883 against 0.900 without),
+fixing two English questions but breaking one more German-to-English one (see "Eval gate"). The
+heading path per section mattered, not overlap.
 
 ## Risks and how we contain them
 

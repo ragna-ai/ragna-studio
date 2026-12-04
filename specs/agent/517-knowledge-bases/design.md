@@ -214,7 +214,9 @@ searchable when the switch completes.
 2. `engine.retrieve(...)`.
 3. **Authorize:** drop every passage whose document is not ready, not in the scope or not in the
    workspace, checked in one Postgres query. This is the security boundary.
-4. Merge neighbouring passages and remove overlap duplicates.
+4. Merge neighbouring passages and remove overlap duplicates, generically: the longest end of one
+   passage that starts the next. Ragna writes no overlap, so for ragna this only joins neighbours;
+   vendor engines write their own overlap.
 
 Query rewriting, intent classification and reranking slot in before step 2 or after step 4. Each
 becomes a step in this function when the eval set shows the need. No stage abstraction until the
