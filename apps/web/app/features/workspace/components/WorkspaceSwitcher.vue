@@ -17,7 +17,7 @@ const isCreateDialogOpen = ref(false);
 const isManageDialogOpen = ref(false);
 
 const { data: organization } = useGetOrganization();
-const { workspaces, groups, activeLabel, initials, isActive, selectWorkspace } =
+const { workspaces, groups, activeLabel, initials, isActive, switchWorkspace } =
   useWorkspaceSwitcher();
 
 const mark = computed(() => initials.value.charAt(0).toUpperCase());
@@ -59,7 +59,7 @@ const mark = computed(() => initials.value.charAt(0).toUpperCase());
       <WorkspaceMenuItems
         :groups="groups"
         :is-active="isActive"
-        @select="selectWorkspace"
+        @select="switchWorkspace"
         @add="isCreateDialogOpen = true"
         @manage="isManageDialogOpen = true"
       />

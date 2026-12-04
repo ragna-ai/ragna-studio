@@ -47,6 +47,13 @@ export function useWorkspaceSwitcher() {
     ensureActiveWorkspace(result.workspaces);
   });
 
+  /** The open page may show a resource of the old workspace, so leave it. */
+  async function switchWorkspace(workspaceId: string) {
+    if (isActive(workspaceId)) return;
+    selectWorkspace(workspaceId);
+    await navigateTo('/');
+  }
+
   return {
     workspaces,
     groups,
@@ -54,6 +61,6 @@ export function useWorkspaceSwitcher() {
     activeLabel,
     initials,
     isActive,
-    selectWorkspace,
+    switchWorkspace,
   };
 }

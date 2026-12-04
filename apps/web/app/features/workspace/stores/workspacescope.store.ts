@@ -14,7 +14,11 @@ export const useWorkspaceScopeStore = defineStore('workspace-scope', () => {
   // Empty string means "no selection yet" (e.g. first visit, before the
   // workspace list has loaded). Callers apply ensureActiveWorkspace() once
   // they have a list to fall back into.
-  const activeWorkspaceId = useLocalStorage('workspace-scope', '');
+  // No cross-tab sync: a switch in one tab must not swap the workspace under
+  // a page open in another tab.
+  const activeWorkspaceId = useLocalStorage('workspace-scope', '', {
+    listenToStorageChanges: false,
+  });
 
   function selectWorkspace(workspaceId: string) {
     activeWorkspaceId.value = workspaceId;
