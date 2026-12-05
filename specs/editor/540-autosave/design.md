@@ -4,9 +4,15 @@
 
 ## Shape
 
-One composable, `useAutosave`, in `apps/web/app/composables/useAutosave.ts`. Each form keeps its
-own mutation and passes a save function in. The composable owns the timing, the single save in
-flight, the status and the page-exit handling.
+Two files in `apps/web/app/composables/`. Each form keeps its own mutation and passes a save
+function in.
+
+- `autosave-queue.ts`: plain TypeScript with explicit `vue` imports, no Nuxt or component
+  context. `createAutosaveQueue(options)` owns the timers, the single save in flight and the
+  status. The same file exports the retry rules (`isRetryableSaveError`, `autosaveRetryDelay`)
+  and `autosaveMutationOptions`. Unit-tested with Vitest.
+- `useAutosave.ts`: the composable forms call. It creates the queue and adds what needs a
+  component: page-exit handling, the one failure toast, cleanup on unmount. Covered by e2e.
 
 ```ts
 export type AutosaveStatus = 'saved' | 'saving' | 'failed' | 'blocked';
@@ -90,7 +96,7 @@ a `conflict` status without changing the callers.
 | Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | Keeps `definitionKey` to skip position-only changes; `canSave` maps to `blocked`    |
 | Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name                                                         |
 | Email draft                | `features/email/components/EmailComposer.vue`                  | Send calls `saveNow()` and awaits it (US-4.3); provider write-back stays on `flush` |
-| Email category description | `features/email/components/EmailSettingsCategories.vue`        | One `useAutosave` per category row (US-4.2)                                         |
+| Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)             |
 
 `AUTOSAVE_DELAY_MS` in the workflow composables and the per-file constants go away.
 `WorkflowSaveState` becomes `AutosaveStatus`. `StatusSaveButton` keeps `SaveStatus` for the
@@ -98,7 +104,14 @@ three states it shows; workflows render `blocked` as today.
 
 ## Testing
 
-Playwright in `apps/web/e2e/autosave/`. `page.clock` controls the timers. `page.route` holds,
+**Unit (Vitest)** in `apps/web/test/autosave-queue.test.ts`: `vi.useFakeTimers()` and a fake
+`save` that the test resolves or rejects by hand. Covers the timing, one save in flight, the
+newest-content follow-up, the status order and the retry rules. Setup: `vitest` as a dev
+dependency of `apps/web`, a `vitest.config.ts` with the `~` alias and the `node` environment, a
+`test` script, and a CI step `pnpm --filter @repo/web test` next to the editor and workflow
+package tests.
+
+**e2e (Playwright)** in `apps/web/e2e/autosave/`. `page.clock` controls the timers. `page.route` holds,
 delays, fails or answers `429` for the save requests. `context.setOffline()` simulates the
 dropped connection. A tab switch is a dispatched `visibilitychange`. The tab-close prompt uses
 `page.close({ runBeforeUnload: true })` and the `dialog` event.
@@ -111,4 +124,9 @@ dropped connection. A tab switch is a dispatched `visibilitychange`. The tab-clo
   one smoke test.
 - Not abstracted: conflict handling (no version check yet), offline storage, keepalive.
 - Packages considered: TanStack Query `scope` (no merging), TanStack DB paced mutations (needs
-  its collection model). Neither adopted; no new dependency.
+  its collection model). Neither adopted.
+- Test runner: `vitest` (MIT, 5.1.2 released 2026-11-30, about 200 M weekly downloads, 13
+  small direct dependencies, no native builds; peer `vite` ^6 to ^8 fits the app's 8.4).
+  Dev dependency of `apps/web` only. Rejected: `bun test` (doesn't load the Vite config or
+  aliases), `@nuxt/test-utils` with a DOM environment (not needed for plain TypeScript; revisit
+  for component tests).

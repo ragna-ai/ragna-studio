@@ -1,6 +1,6 @@
 # Autosave: one shared behaviour for every edit form (PRD)
 
-> **Status: proposed** (2026-12-05). Issue #540.
+> **Status: decided** (2026-12-05). Issue #540. Follow-up: #542.
 
 Typing in a document sends a save request about every second. On a weak connection, requests
 overlap, an older save can overwrite newer content, and every failed attempt shows its own error
@@ -35,8 +35,7 @@ Research, sources and the review of the first proposal:
 
 - **Edits from other writers.** An agent (or a second tab) can change a document or task that
   is open in an editor. The next autosave still overwrites that change. Version checks on save
-  need API and database work: follow-up issue
-  [NEEDS CLARIFICATION: file the version-check issue now, or after this PRD is decided?].
+  need API and database work: #542.
 - Real-time co-editing (several cursors in one document).
 - Offline drafts stored in the browser across reloads.
 - Server-side rate limits (#175).
@@ -109,19 +108,19 @@ the save status wherever I edit.
 
 ## Testing
 
-All criteria need the browser: timing, navigation and network failures. They run in Playwright
-with a controlled clock and intercepted save requests.
+The timing, ordering, status and retry rules run as Vitest unit tests with fake timers and a
+fake save. Navigation, network failures and the forms themselves need the browser and run in
+Playwright with a controlled clock and intercepted save requests.
 
-| Criterion        | Level            | Folder                                            |
-| ---------------- | ---------------- | ------------------------------------------------- |
-| US-1.1 to US-1.5 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
-| US-2.1 to US-2.5 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
-| US-3.1 to US-3.5 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
-| US-4.1           | e2e (Playwright) | `apps/web/e2e/autosave/`, one smoke test per form |
-| US-4.2 to US-4.4 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
-
-[NEEDS CLARIFICATION: also add Vitest to `apps/web` for fast unit tests of the timing logic,
-or keep e2e only?]
+| Criterion                      | Level            | Folder                                            |
+| ------------------------------ | ---------------- | ------------------------------------------------- |
+| US-1.1, US-1.2, US-1.3, US-1.5 | unit (Vitest)    | `apps/web/test/`                                  |
+| US-1.4                         | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-2.2, US-2.3, US-2.5         | unit (Vitest)    | `apps/web/test/`                                  |
+| US-2.1, US-2.4                 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-3.1 to US-3.5               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-4.1                         | e2e (Playwright) | `apps/web/e2e/autosave/`, one smoke test per form |
+| US-4.2 to US-4.4               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 
 ## Standards checklist
 
@@ -145,7 +144,12 @@ when the latest save failed (US-3.2). The lost alternative: block navigation unt
 
 **Last write still wins.** Version checks would catch agent edits, but need a schema and API
 change on every autosaved resource. This PRD keeps the client contract ready for a conflict
-answer and leaves the check to the follow-up.
+answer and leaves the check to #542.
+
+**Vitest for web unit tests.** `apps/web` had only Playwright, which is too slow and coarse for
+timer and ordering rules. Vitest reads the Vite config and `~` aliases and is the Vue
+ecosystem's runner. The packages' `bun test` lost because it doesn't load the Vite config.
+`@nuxt/test-utils` and a DOM environment are left out: the tested logic is plain TypeScript.
 
 ## Design
 
