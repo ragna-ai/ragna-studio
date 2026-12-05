@@ -74,7 +74,8 @@ export async function relayJobOutboxBatch({
       .where(
         and(
           isNull(jobOutbox.sentAt),
-          lte(jobOutbox.availableAt, sql`now()`),
+          // available_at is rounded to milliseconds on write, possibly up; round now() the same way.
+          lte(jobOutbox.availableAt, sql`now()::timestamp(3)`),
           lt(jobOutbox.attempts, maxAttempts),
         ),
       )
