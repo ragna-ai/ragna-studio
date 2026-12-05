@@ -1,8 +1,6 @@
-import { createMistral } from '@ai-sdk/mistral';
-import { createOpenAI } from '@ai-sdk/openai';
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+import { getEmbeddingModel } from '@repo/ai-core';
 import { config, EMBEDDING_PROFILE_IDS } from '@repo/config';
-import { embed, embedMany, type EmbeddingModel } from 'ai';
+import { embed, embedMany } from 'ai';
 import * as z from 'zod';
 import { embedInBatches, type Embedder } from './embedder';
 
@@ -33,30 +31,9 @@ export function getConfiguredEmbeddingProfile(): EmbeddingProfile {
   };
 }
 
-function createEmbeddingModel(profile: EmbeddingProfile): EmbeddingModel {
-  switch (profile.id) {
-    case 'openai':
-      return createOpenAI({
-        baseURL: config.openAiApiBaseUrl,
-        apiKey: config.getSecret('OPENAI_API_KEY'),
-      }).embedding(profile.model);
-    case 'mistral':
-      return createMistral({
-        baseURL: config.mistralApiBaseUrl,
-        apiKey: config.getSecret('MISTRAL_API_KEY'),
-      }).embedding(profile.model);
-    case 'openai-compatible':
-      return createOpenAICompatible({
-        name: 'embedding',
-        baseURL: config.embeddingApiBaseUrl,
-        apiKey: config.getSecret('EMBEDDING_API_KEY') || undefined,
-      }).embeddingModel(profile.model);
-  }
-}
-
 /** Calls the profile's provider. Prefixes are the engine's job: this embeds the text it is given. */
 export function createProfileEmbedder(profile: EmbeddingProfile): Embedder {
-  const model = createEmbeddingModel(profile);
+  const model = getEmbeddingModel({ provider: profile.id, model: profile.model });
   return {
     async embedTexts(texts, signal) {
       return embedInBatches(

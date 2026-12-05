@@ -1,3 +1,4 @@
+import { videoProviderIdSchema } from '@repo/ai-core';
 import { generateVideoSchema } from '@repo/ai';
 import * as z from 'zod';
 import { myzValidator } from '../utils/validator-wrapper';
@@ -35,7 +36,8 @@ function isValidAspectResolutionCombo(data: {
   aspectRatio?: string;
   resolution?: string;
 }) {
-  const isVertex = data.provider === undefined || data.provider === 'google-vertex';
+  const isVertex =
+    data.provider === undefined || data.provider === videoProviderIdSchema.enum['google-vertex'];
   return !(isVertex && data.aspectRatio === '9:16' && data.resolution === '1080p');
 }
 

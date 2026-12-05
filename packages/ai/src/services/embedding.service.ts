@@ -1,5 +1,5 @@
 import { embed, embedMany } from 'ai';
-import { getEmbeddingModel } from '../factories';
+import { getEmbeddingModel } from '@repo/ai-core';
 
 // Fixed constants, not per-agent config:
 // a model change means a full re-embed via the backfill

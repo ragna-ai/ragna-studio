@@ -4,15 +4,14 @@ import {
   buildAgentToolset,
   buildCloudDriveToolApproval,
   generateText,
-  getLanguageModel,
   hasToolCall,
-  normalizeUsage,
   stepCountIs,
   toAgentTools,
   toModelSettings,
   withCachedInstructions,
   withDefaultProviderOptions,
 } from '@repo/ai';
+import { getLanguageModel, normalizeUsage } from '@repo/ai-core';
 import type { AgentVersionConfig, AiModelPricing } from '@repo/database';
 import { computeCharge, getAiModelById } from '@repo/database';
 import type { WorkflowAgentTraceStep, WorkflowTokenUsage } from '@repo/workflow';

@@ -17,12 +17,12 @@
 import {
   buildAgentInstructions,
   generateText,
-  getLanguageModel,
   toModelSettings,
   withCachedInstructions,
   withDefaultProviderOptions,
   wrapUntrustedContent,
 } from '@repo/ai';
+import { getLanguageModel } from '@repo/ai-core';
 import type { Agent, EmailAccount, EmailMessageWithBody, EmailParticipant } from '@repo/database';
 import {
   createEmailDraft,

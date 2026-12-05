@@ -23,15 +23,7 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "catalog:",
-    "@ai-sdk/black-forest-labs": "catalog:",
-    "@ai-sdk/google": "catalog:",
-    "@ai-sdk/google-vertex": "catalog:",
-    "@ai-sdk/mcp": "catalog:",
-    "@ai-sdk/mistral": "catalog:",
-    "@ai-sdk/openai": "catalog:",
-    "@ai-sdk/openai-compatible": "catalog:",
-    "@ai-sdk/provider": "catalog:",
+    "@repo/ai-core": "workspace:*",
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/integrations": "workspace:*",

@@ -13,6 +13,7 @@ const webDir = join(import.meta.dirname, '..', 'apps', 'web');
 const appTsconfig = join(webDir, '.nuxt', 'tsconfig.app.json');
 
 const SERVER_ONLY_PACKAGES = [
+  '@repo/ai-core',
   '@repo/config',
   '@repo/database',
   '@repo/queue',

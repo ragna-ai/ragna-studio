@@ -47,7 +47,8 @@ and webbrowser run on **Bun**. Every package states its purpose in the `descript
 | User docs at docs.ragna.io                     | `apps/docs` (Astro + Nimbus, see `apps/docs/AGENT.md`; deployed by Cloudflare Workers Builds)          |
 | Schema, migrations, repositories               | `@repo/database` (Drizzle ORM on PostgreSQL, `snake_case` columns)                                     |
 | Sign-in, sessions, OAuth provider              | `@repo/auth` (better-auth; `@repo/auth/server` and `@repo/auth/client`)                                |
-| AI models, agent tools, usage                  | `@repo/ai` (Vercel AI SDK)                                                                             |
+| AI model getters, vendor options, usage        | `@repo/ai-core` (server only; the only `@ai-sdk/*` importer)                                           |
+| Agent tools, agent runtime, generation         | `@repo/ai` (Vercel AI SDK)                                                                             |
 | Knowledge bases, retrieval engines             | `@repo/knowledge` (server only: core, `KnowledgeEngine` port, ragna engine)                            |
 | Vendor connections and connectors              | `@repo/integrations`, `@repo/mail` (mail templates and providers)                                      |
 | Files and media                                | `@repo/storage` (S3-compatible), `@repo/media`, `@repo/media-transform` (worker only), `@repo/export`  |

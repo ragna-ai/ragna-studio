@@ -2,7 +2,7 @@ import { config } from '@repo/config';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import { generateText } from 'ai';
-import { getLanguageModel } from '../factories';
+import { getLanguageModel } from '@repo/ai-core';
 import type { UIMessage } from '../types';
 import { withDefaultProviderOptions } from './agent.service';
 

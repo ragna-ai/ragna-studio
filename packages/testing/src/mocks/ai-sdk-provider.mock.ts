@@ -1,7 +1,7 @@
 // packages/testing/src/mocks/ai-sdk-provider.mock.ts
 //
-// Fakes the provider factories `@repo/ai` calls (createAnthropic, createOpenAI,
-// createBlackForestLabs, createVertex) so they return the AI SDK's own V4 mock
+// Fakes the provider factories `@repo/ai-core` calls (createAnthropic, createGoogleGenerativeAI,
+// createVertex, createOpenAI, createMistral, createOpenAICompatible, createBlackForestLabs) so they return the AI SDK's own V4 mock
 // models. `generateText`, `generateImage`, `embedMany` and `generateVideo`
 // stay real. Their `doGenerate`/`doEmbed` are exported mocks: use
 // `mockImplementationOnce` for failure paths, `scriptModelOutput` for text.
@@ -128,7 +128,9 @@ function defaultImageGenerate(
   });
 }
 
-function defaultVideoGenerate(): ReturnType<VideoGenerateFn> {
+function defaultVideoGenerate(
+  _options: Parameters<VideoGenerateFn>[0],
+): ReturnType<VideoGenerateFn> {
   return Promise.resolve({
     videos: [
       { type: 'binary', data: new Uint8Array([0x00, 0x00, 0x00, 0x18]), mediaType: 'video/mp4' },
@@ -219,20 +221,27 @@ function buildProvider(provider: string) {
     });
 
   return Object.assign(languageModel, {
+    specificationVersion: 'v4' as const,
     languageModel,
     image: imageModel,
     imageModel,
     video: videoModel,
     videoModel,
     embedding: embeddingModel,
+    embeddingModel,
   });
 }
 
 export const aiSdkProviderModuleMocks: Record<string, Record<string, unknown>> = {
   '@ai-sdk/anthropic': { createAnthropic: () => buildProvider('anthropic') },
-  '@ai-sdk/openai': { createOpenAI: () => buildProvider('openai') },
-  '@ai-sdk/black-forest-labs': { createBlackForestLabs: () => buildProvider('bfl') },
+  '@ai-sdk/google': { createGoogleGenerativeAI: () => buildProvider('google-genai') },
   '@ai-sdk/google-vertex': { createVertex: () => buildProvider('google-vertex') },
+  '@ai-sdk/openai': { createOpenAI: () => buildProvider('openai') },
+  '@ai-sdk/mistral': { createMistral: () => buildProvider('mistral') },
+  '@ai-sdk/openai-compatible': {
+    createOpenAICompatible: ({ name }: { name: string }) => buildProvider(name),
+  },
+  '@ai-sdk/black-forest-labs': { createBlackForestLabs: () => buildProvider('bfl') },
 };
 
 for (const [specifier, moduleMock] of Object.entries(aiSdkProviderModuleMocks)) {

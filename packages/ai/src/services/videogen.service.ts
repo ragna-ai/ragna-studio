@@ -1,6 +1,14 @@
-import type { BlackForestLabsVideoModelOptions } from '@ai-sdk/black-forest-labs';
-import type { GoogleVertexVideoModelOptions } from '@ai-sdk/google-vertex';
-import { isJSONArray, isJSONObject } from '@ai-sdk/provider';
+import {
+  bflEnhanceOptions,
+  bflVideoOptions,
+  extractDraftCacheUrl,
+  getVideoModel,
+  resolveVertexAspectRatio,
+  resolveVertexResolution,
+  videoProviderIdSchema,
+  videoResolutions,
+  vertexVideoOptions,
+} from '@repo/ai-core';
 import { config } from '@repo/config';
 import type {
   GenVideo,
@@ -37,11 +45,10 @@ import type { GenerateVideoResult } from 'ai';
 import { experimental_generateVideo as generateVideo } from 'ai';
 import { randomUUID } from 'node:crypto';
 import * as z from 'zod';
-import { getVideoModel } from '../factories';
 import { toUnlabeledPrefix } from './unlabeled-storage-key.service';
 
 // Veo on Vertex and BFL flux-3-video.
-export const videoGenProviders = ['google-vertex', 'bfl'] as const;
+export const videoGenProviders = videoProviderIdSchema.options;
 export type VideoGenProvider = (typeof videoGenProviders)[number];
 
 // Union of Veo's ratios and BFL's ratios. Which ones a given provider
@@ -56,7 +63,7 @@ export const videoGenAspectRatios = [
   '9:16',
   'auto',
 ] as const;
-export const videoGenResolutions = ['720p', '1080p'] as const;
+export const videoGenResolutions = videoResolutions;
 
 export interface VideoGenCapability {
   aspectRatios: readonly GenVideoAspectRatio[];
@@ -388,81 +395,6 @@ export async function requestEnhanceGenVideo({
   return enqueueGenVideoJob(record);
 }
 
-// Veo accepts 16:9 and 9:16, but 1080p is only documented for 16:9 (9:16
-// stays at 720p). The @ai-sdk/google-vertex adapter passes
-// aspectRatio/resolution/duration straight through to Vertex with no
-// client-side validation of its own, so this map is what enforces the
-// combination on our side, the way imagen.service.ts's ratiosResolutionMap
-// does for Imagen. Conservative because the installed SDK types carry no
-// per-model doc comments to verify against.
-const supportedResolutionsByAspectRatio: Partial<
-  Record<GenVideoAspectRatio, readonly GenVideoResolution[]>
-> = {
-  '16:9': ['720p', '1080p'],
-  '9:16': ['720p'],
-};
-
-// The `ai` package's experimental_generateVideo() takes resolution as
-// `{width}x{height}`; the vertex adapter maps that back to '720p' / '1080p'
-// / '4k' internally (google-vertex-video-model.ts).
-const resolutionDimensions: Record<GenVideoResolution, `${number}x${number}`> = {
-  '720p': '1280x720',
-  '1080p': '1920x1080',
-};
-
-const VERTEX_ASPECT_RATIOS = ['16:9', '9:16'] as const;
-type VertexAspectRatio = (typeof VERTEX_ASPECT_RATIOS)[number];
-
-// The vertex adapter's top-level aspectRatio param is typed narrower than
-// the widened GenVideoAspectRatio column (BFL's extra ratios don't apply
-// here). assertCapabilities already rejected any non-vertex ratio at request
-// time, so this is a type narrowing for the SDK call, not a runtime
-// fallback; '16:9' only wins if the stored value is somehow neither vertex
-// ratio.
-function resolveVertexAspectRatio(aspectRatio: GenVideoAspectRatio): VertexAspectRatio {
-  for (const ratio of VERTEX_ASPECT_RATIOS) {
-    if (ratio === aspectRatio) {
-      return ratio;
-    }
-  }
-
-  return '16:9';
-}
-
-function resolveVertexResolution(
-  aspectRatio: VertexAspectRatio,
-  resolution: GenVideoResolution,
-): `${number}x${number}` {
-  const supported = supportedResolutionsByAspectRatio[aspectRatio] ?? [];
-
-  if (!supported.includes(resolution)) {
-    logger.warn(
-      `Resolution ${resolution} is not supported for aspect ratio ${aspectRatio}, using 720p`,
-    );
-    return resolutionDimensions['720p'];
-  }
-
-  return resolutionDimensions[resolution];
-}
-
-// Storage keeps '720p'/'1080p'; the
-// BFL call path maps that vocabulary onto its own 'hd'/'fhd' tiers, the same
-// way resolveVertexResolution maps it onto Vertex's `{width}x{height}`.
-const bflResolutionTiers: Record<GenVideoResolution, 'hd' | 'fhd'> = {
-  '720p': 'hd',
-  '1080p': 'fhd',
-};
-
-type GenerateVideoParams = Parameters<typeof generateVideo>[0];
-type GenerateVideoProviderOptions = GenerateVideoParams['providerOptions'];
-
-// SDK expects Record<string, JSONObject> but the typed provider options lack
-// an index signature; a single cast from unknown bridges the gap without
-// losing satisfies validation at the call site below (mirrors
-// imagen.service.ts's toProviderOptions).
-const toProviderOptions = (opts: unknown): GenerateVideoProviderOptions =>
-  opts as GenerateVideoProviderOptions;
-
 interface UploadGeneratedVideoResult {
   storageKey: string;
   size: number;
@@ -497,27 +429,6 @@ async function uploadGeneratedVideo(
   });
 
   return { storageKey: key, size: buffer.byteLength };
-}
-
-// Narrows the loosely-typed providerMetadata (Record<string, JSONObject>)
-// down to the draftCache URL without an `any` cast, using @ai-sdk/provider's
-// own JSON type guards.
-function extractDraftCacheUrl(
-  providerMetadata: GenerateVideoResult['providerMetadata'],
-): string | undefined {
-  const bfl = providerMetadata.blackForestLabs;
-
-  if (!bfl || !isJSONArray(bfl.videos)) {
-    return undefined;
-  }
-
-  const [first] = bfl.videos;
-
-  if (!isJSONObject(first)) {
-    return undefined;
-  }
-
-  return typeof first.draftCache === 'string' ? first.draftCache : undefined;
 }
 
 /**
@@ -597,13 +508,7 @@ async function generateBflVideo(record: GenVideoWithMedia): Promise<GenerateAndU
     generateAudio: record.generateAudio,
     frameImages,
     maxRetries: 0,
-    providerOptions: toProviderOptions({
-      blackForestLabs: {
-        resolution: bflResolutionTiers[resolution],
-        aspectRatio,
-        draft: record.isDraft || undefined,
-      } satisfies BlackForestLabsVideoModelOptions,
-    }),
+    providerOptions: bflVideoOptions({ resolution, aspectRatio, draft: record.isDraft }),
   });
 
   const [video] = result.videos;
@@ -649,11 +554,7 @@ async function generateEnhanceVideo(
     model: getVideoModel({ provider: record.provider, model: record.model }),
     prompt: record.prompt,
     maxRetries: 0,
-    providerOptions: toProviderOptions({
-      blackForestLabs: {
-        draftCache: buffer.toString('base64'),
-      } satisfies BlackForestLabsVideoModelOptions,
-    }),
+    providerOptions: bflEnhanceOptions(buffer.toString('base64')),
   });
 
   const [video] = result.videos;
@@ -691,13 +592,7 @@ async function generateVertexVideo(
     // failure (no job retries), so the
     // SDK's own retry loop is turned off here too.
     maxRetries: 0,
-    providerOptions: record.negativePrompt
-      ? toProviderOptions({
-          vertex: {
-            negativePrompt: record.negativePrompt,
-          } satisfies GoogleVertexVideoModelOptions,
-        })
-      : undefined,
+    providerOptions: vertexVideoOptions(record.negativePrompt),
   });
 
   const [video] = result.videos;
