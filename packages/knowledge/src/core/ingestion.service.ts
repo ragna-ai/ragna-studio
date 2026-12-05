@@ -10,8 +10,8 @@ import { logger } from '@repo/logger';
 import { extractText, getMediaKindByMimeType } from '@repo/media';
 import { buildCheckKnowledgeIngestProgressJob, queue } from '@repo/queue';
 import { downloadObjectBuffer } from '@repo/storage';
-import { tryCatch } from '@repo/utils';
-import { withDeadline } from '../deadline';
+import { signalWithTimeout, tryCatch } from '@repo/utils';
+import { KNOWLEDGE_INGEST_TIMEOUT_MS } from '../deadline';
 import { getKnowledgeEngine } from '../engine/knowledge-engine-registry';
 import type { IngestProgress, KnowledgeEngine } from '../engine/knowledge-engine.types';
 import { toKnowledgeIngestJob } from './knowledge-jobs';
@@ -175,7 +175,7 @@ export async function ingestKnowledgeFile(
       mimeType: file.mimeType,
       readFile: async () => buffer,
       readText: async () => extractedText,
-      signal: withDeadline(signal, timeoutMs),
+      signal: signalWithTimeout(signal, timeoutMs ?? KNOWLEDGE_INGEST_TIMEOUT_MS),
     }),
   );
 
