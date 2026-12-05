@@ -82,12 +82,7 @@ function formatUploadedAt(document: AgentContextDocument): string {
 }
 
 function uploadedAtLabel(document: AgentContextDocument): string {
-  const uploadedAt = t('agent.context.uploadedAt', {
-    date: formatUploadedAt(document),
-  });
-  return document.isTruncated
-    ? `${uploadedAt} · ${t('agent.context.truncated')}`
-    : uploadedAt;
+  return t('agent.context.uploadedAt', { date: formatUploadedAt(document) });
 }
 
 // Client-side mirror of the API's validation, so an obviously invalid batch
@@ -232,28 +227,50 @@ function handleDelete(document: AgentContextDocument) {
               </ListTitleCell>
             </TableCell>
             <TableCell class="whitespace-nowrap">
-              <TooltipProvider
-                v-if="document.status === 'failed' && document.errorMessage"
-              >
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <span tabindex="0">
-                      <Status
-                        :tone="STATUS_TONE[document.status]"
-                        :label="t(`agent.context.status.${document.status}`)"
-                      />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{{ document.errorMessage }}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <Status
-                v-else
-                :tone="STATUS_TONE[document.status]"
-                :label="t(`agent.context.status.${document.status}`)"
-              />
+              <div class="inline-flex items-center gap-2">
+                <TooltipProvider
+                  v-if="document.status === 'failed' && document.errorMessage"
+                >
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <span tabindex="0">
+                        <Status
+                          :tone="STATUS_TONE[document.status]"
+                          :label="t(`agent.context.status.${document.status}`)"
+                        />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{{ document.errorMessage }}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <Status
+                  v-else
+                  :tone="STATUS_TONE[document.status]"
+                  :label="t(`agent.context.status.${document.status}`)"
+                />
+                <TooltipProvider v-if="document.isTruncated">
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <span
+                        tabindex="0"
+                        class="inline-flex"
+                        :aria-label="t('agent.context.truncated')"
+                      >
+                        <Icon
+                          name="hugeicons:alert-02"
+                          class="size-4 text-status-warn"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{{ t('agent.context.truncated') }}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
             </TableCell>
             <TableCell
               class="text-right font-mono text-sm whitespace-nowrap text-muted-foreground"
