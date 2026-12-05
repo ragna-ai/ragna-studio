@@ -1,7 +1,7 @@
-// packages/ai/src/usage.ts
-
-import type { generateText } from 'ai';
 import { logger } from '@repo/logger';
+import type { generateText } from 'ai';
+import { languageProviderIdSchema } from '../providers/provider-ids';
+import type { LanguageProviderId } from '../providers/provider-ids';
 
 /**
  * One step of a generateText/streamText run. Derived from generateText's
@@ -16,7 +16,19 @@ type UsageStep = Awaited<ReturnType<typeof generateText>>['steps'][number];
 // Providers this function has been verified against (see the comment on
 // normalizeUsage). Anything else still gets charged the same way, but logs
 // a warning so an unverified provider doesn't silently undercharge.
-const VERIFIED_PROVIDERS = new Set(['anthropic', 'openai', 'google-genai', 'google-vertex']);
+const VERIFIED_PROVIDERS: Record<LanguageProviderId, boolean> = {
+  anthropic: true,
+  openai: true,
+  'google-genai': true,
+  'google-vertex': true,
+  mistral: false,
+  'lm-studio': false,
+};
+
+function isVerifiedProvider(provider: string): boolean {
+  const parsed = languageProviderIdSchema.safeParse(provider);
+  return parsed.success && VERIFIED_PROVIDERS[parsed.data];
+}
 
 export interface NormalizedUsage {
   /** What the credit system charges for input. */
@@ -89,7 +101,7 @@ function sumSteps(steps: readonly UsageStep[], select: (step: UsageStep) => numb
  * reported here for display only; it must never be added when charging.
  */
 export function normalizeUsage(provider: string, steps: readonly UsageStep[]): NormalizedUsage {
-  if (!VERIFIED_PROVIDERS.has(provider)) {
+  if (!isVerifiedProvider(provider)) {
     logger.warn(
       `normalizeUsage: unverified provider "${provider}"; trusting usage.inputTokens as already cache-inclusive`,
     );

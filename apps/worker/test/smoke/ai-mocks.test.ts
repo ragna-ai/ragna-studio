@@ -1,4 +1,5 @@
-import { embedTexts, generateText, getLanguageModel, runGenImages, runGenVideo } from '@repo/ai';
+import { embedTexts, generateText, runGenImages, runGenVideo } from '@repo/ai';
+import { getLanguageModel } from '@repo/ai-core';
 import { createGenImageRecords, createGenVideoRecord, getGenVideoById } from '@repo/database';
 import {
   FAKE_EMBEDDING_DIMENSIONS,
@@ -31,6 +32,12 @@ describe('AI SDK provider mocks', () => {
     expect(result.usage.inputTokens).toBe(123);
     expect(result.usage.outputTokens).toBe(45);
     expect(lastCreatedModel('language')?.modelId).toBe('claude-sonnet-5');
+  });
+
+  test('a model row with an unknown provider fails with an unsupported-provider error', () => {
+    expect(() => getLanguageModel({ provider: 'not-a-provider', model: 'any' })).toThrow(
+      'Unsupported provider: not-a-provider',
+    );
   });
 
   test('embedTexts gets fake embeddings', async () => {

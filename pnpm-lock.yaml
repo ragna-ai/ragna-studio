@@ -19,9 +19,6 @@ catalogs:
     '@ai-sdk/google-vertex':
       specifier: ^5.0.150
       version: 5.0.150
-    '@ai-sdk/mcp':
-      specifier: ^2.0.107
-      version: 2.0.107
     '@ai-sdk/mistral':
       specifier: ^4.0.92
       version: 4.0.92
@@ -109,6 +106,9 @@ importers:
       '@repo/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@repo/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@repo/api-errors':
         specifier: workspace:*
         version: link:../../packages/api-errors
@@ -470,6 +470,9 @@ importers:
       '@repo/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@repo/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@repo/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -531,33 +534,9 @@ importers:
 
   packages/ai:
     dependencies:
-      '@ai-sdk/anthropic':
-        specifier: 'catalog:'
-        version: 4.0.112(zod@4.6.7)
-      '@ai-sdk/black-forest-labs':
-        specifier: 'catalog:'
-        version: 2.0.90(zod@4.6.7)
-      '@ai-sdk/google':
-        specifier: 'catalog:'
-        version: 4.0.129(zod@4.6.7)
-      '@ai-sdk/google-vertex':
-        specifier: 'catalog:'
-        version: 5.0.150(supports-color@10.2.2)(zod@4.6.7)
-      '@ai-sdk/mcp':
-        specifier: 'catalog:'
-        version: 2.0.107(zod@4.6.7)
-      '@ai-sdk/mistral':
-        specifier: 'catalog:'
-        version: 4.0.92(zod@4.6.7)
-      '@ai-sdk/openai':
-        specifier: 'catalog:'
-        version: 4.0.126(zod@4.6.7)
-      '@ai-sdk/openai-compatible':
-        specifier: 'catalog:'
-        version: 3.0.97(zod@4.6.7)
-      '@ai-sdk/provider':
-        specifier: 'catalog:'
-        version: 4.0.39
+      '@repo/ai-core':
+        specifier: workspace:*
+        version: link:../ai-core
       '@repo/config':
         specifier: workspace:*
         version: link:../config
@@ -585,6 +564,58 @@ importers:
       '@repo/utils':
         specifier: workspace:*
         version: link:../utils
+      ai:
+        specifier: 'catalog:'
+        version: 7.0.185(zod@4.6.7)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@repo/ts-config':
+        specifier: workspace:*
+        version: link:../ts-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(@volar/typescript@2.4.31(typescript@6.0.3))(@vue/language-core@3.3.14)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  packages/ai-core:
+    dependencies:
+      '@ai-sdk/anthropic':
+        specifier: 'catalog:'
+        version: 4.0.112(zod@4.6.7)
+      '@ai-sdk/black-forest-labs':
+        specifier: 'catalog:'
+        version: 2.0.90(zod@4.6.7)
+      '@ai-sdk/google':
+        specifier: 'catalog:'
+        version: 4.0.129(zod@4.6.7)
+      '@ai-sdk/google-vertex':
+        specifier: 'catalog:'
+        version: 5.0.150(supports-color@10.2.2)(zod@4.6.7)
+      '@ai-sdk/mistral':
+        specifier: 'catalog:'
+        version: 4.0.92(zod@4.6.7)
+      '@ai-sdk/openai':
+        specifier: 'catalog:'
+        version: 4.0.126(zod@4.6.7)
+      '@ai-sdk/openai-compatible':
+        specifier: 'catalog:'
+        version: 3.0.97(zod@4.6.7)
+      '@ai-sdk/provider':
+        specifier: 'catalog:'
+        version: 4.0.39
+      '@repo/config':
+        specifier: workspace:*
+        version: link:../config
+      '@repo/logger':
+        specifier: workspace:*
+        version: link:../logger
       ai:
         specifier: 'catalog:'
         version: 7.0.185(zod@4.6.7)
@@ -906,15 +937,9 @@ importers:
 
   packages/knowledge:
     dependencies:
-      '@ai-sdk/mistral':
-        specifier: 'catalog:'
-        version: 4.0.92(zod@4.6.7)
-      '@ai-sdk/openai':
-        specifier: 'catalog:'
-        version: 4.0.126(zod@4.6.7)
-      '@ai-sdk/openai-compatible':
-        specifier: 'catalog:'
-        version: 3.0.97(zod@4.6.7)
+      '@repo/ai-core':
+        specifier: workspace:*
+        version: link:../ai-core
       '@repo/config':
         specifier: workspace:*
         version: link:../config
@@ -1277,12 +1302,6 @@ packages:
 
   '@ai-sdk/google@4.0.129':
     resolution: {integrity: sha512-WtbWW4Gpe6yAVXycdpA6kLNJvNodacbJCr7kpJC40OmWoIQRF62N69gyRWoo0mVjtULnfZPcasf+N+84+7URXg==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/mcp@2.0.107':
-    resolution: {integrity: sha512-TqbxKYaEpRE7jTg/6sSeuEQIyP/MzyjccEaDMPxJIGT7GBCWV346UpN/aAKJQWhT/B9OrFmpem3rAlguZKaTyA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -8944,10 +8963,6 @@ packages:
       typescript:
         optional: true
 
-  pkce-challenge@5.0.1:
-    resolution: {integrity: sha512-wQ0b/W4Fr01qtpHlqSqspcj3EhBvimsdh0KlHhH8HRZnMsEa0ea2fTULOXOS9ccQr3om+GcGRk4e+isrZWV8qQ==}
-    engines: {node: '>=16.20.0'}
-
   pkg-types@1.3.1:
     resolution: {integrity: sha512-/Jm5M4RvtBFVkKWRu2BLUTNP8/M2a+UwuAX+ae4770q1qVGtfjG+WTCupoZixokjmHiry8uI+dlY8KXYV5HVVQ==}
 
@@ -10887,14 +10902,6 @@ snapshots:
     dependencies:
       '@ai-sdk/provider': 4.0.39
       '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
-      zod: 4.6.7
-
-  '@ai-sdk/mcp@2.0.107(zod@4.6.7)':
-    dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
-      cross-spawn: 7.1.2
-      pkce-challenge: 5.0.1
       zod: 4.6.7
 
   '@ai-sdk/mistral@4.0.92(zod@4.6.7)':
@@ -19152,8 +19159,6 @@ snapshots:
       vue: 3.5.46(typescript@6.0.3)
     optionalDependencies:
       typescript: 6.0.3
-
-  pkce-challenge@5.0.1: {}
 
   pkg-types@1.3.1:
     dependencies:

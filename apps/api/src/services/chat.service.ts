@@ -6,8 +6,6 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   generateChatTitle,
-  getLanguageModel,
-  normalizeUsage,
   safeValidateUIMessages,
   stepCountIs,
   streamText,
@@ -17,6 +15,7 @@ import {
   withCachedLastMessage,
   withDefaultProviderOptions,
 } from '@repo/ai';
+import { getLanguageModel, normalizeUsage } from '@repo/ai-core';
 import type { Chat, ChatSearchMessageSnippet, Media } from '@repo/database';
 import {
   branchChat,

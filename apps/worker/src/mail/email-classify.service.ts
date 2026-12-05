@@ -6,7 +6,8 @@
 // rather than failing the job, so a flaky classify call never blocks the
 // sync pipeline behind it.
 
-import { generateText, getLanguageModel, Output, z } from '@repo/ai';
+import { generateText, Output, z } from '@repo/ai';
+import { getLanguageModel } from '@repo/ai-core';
 import type { EmailCategory, EmailMessageWithBody } from '@repo/database';
 import {
   existsEmailAutoDraftSenderByEmail,

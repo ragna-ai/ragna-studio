@@ -2,7 +2,6 @@ import {
   buildAgentInstructions,
   buildAgentToolset,
   generateText,
-  getLanguageModel,
   stepCountIs,
   tool,
   toModelSettings,
@@ -10,6 +9,7 @@ import {
   withDefaultProviderOptions,
   z,
 } from '@repo/ai';
+import { getLanguageModel } from '@repo/ai-core';
 import type { ToolSet } from '@repo/ai';
 import type { AiModelPricing } from '@repo/database';
 import { getAgentByIdAndWorkspaceId } from '@repo/database';

@@ -9,6 +9,17 @@
         "property": "assign",
         "message": "Object.assign skips type checks (returns T & U), runs setters and honours __proto__. Use spread with overrides or Object.fromEntries (clean-code rule 9)."
       }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@ai-sdk/*"],
+            "message": "Vendor SDK code lives in @repo/ai-core. Ask it for a model or call options instead."
+          }
+        ]
+      }
     ]
   },
   "overrides": [
@@ -16,6 +27,28 @@
       "files": ["packages/testing/**"],
       "rules": {
         "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["packages/testing/**", "apps/web/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["packages/ai-core/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@repo/*", "!@repo/config", "!@repo/logger"],
+                "message": "@repo/ai-core depends on no workspace package except @repo/config and @repo/logger."
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -30,6 +63,12 @@
                 "importNames": ["tool"],
                 "message": "Write a ToolDefinition. Only tool-definition.ts turns definitions into AI SDK tools."
               }
+            ],
+            "patterns": [
+              {
+                "group": ["@ai-sdk/*"],
+                "message": "Vendor SDK code lives in @repo/ai-core. Ask it for a model or call options instead."
+              }
             ]
           }
         ]
@@ -38,7 +77,17 @@
     {
       "files": ["packages/ai/src/tools/tool-definition.ts"],
       "rules": {
-        "no-restricted-imports": "off"
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@ai-sdk/*"],
+                "message": "Vendor SDK code lives in @repo/ai-core. Ask it for a model or call options instead."
+              }
+            ]
+          }
+        ]
       }
     }
   ]

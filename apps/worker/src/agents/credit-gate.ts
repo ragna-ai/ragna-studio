@@ -1,4 +1,4 @@
-import { normalizeUsage } from '@repo/ai';
+import { normalizeUsage } from '@repo/ai-core';
 import { config } from '@repo/config';
 import type { AiModelPricing, CreditSpendState, CreditUsageFeature } from '@repo/database';
 import { resolveCreditSpendState, settleCreditUsage } from '@repo/database';

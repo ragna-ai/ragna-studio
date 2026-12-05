@@ -1,6 +1,10 @@
-import type { BlackForestLabsImageProviderOptions } from '@ai-sdk/black-forest-labs';
-import type { GoogleVertexImageProviderOptions } from '@ai-sdk/google-vertex';
-import type { OpenAIImageModelGenerationOptions } from '@ai-sdk/openai';
+import {
+  getImageCallOptions,
+  getImageModel,
+  imageAspectRatios,
+  imageProviderIdSchema,
+  imageResolutions,
+} from '@repo/ai-core';
 import { config } from '@repo/config';
 import type { GenImage, GenImageWithMedia, Media } from '@repo/database';
 import {
@@ -31,12 +35,11 @@ import { tryCatch } from '@repo/utils';
 import { generateImage } from 'ai';
 import { randomUUID } from 'node:crypto';
 import * as z from 'zod';
-import { getImageModel } from '../factories';
 import { toUnlabeledPrefix } from './unlabeled-storage-key.service';
 
-export const imageGenProviders = ['bfl', 'google-vertex', 'openai'] as const;
-export const imageGenAspectRatios = ['1:1', '4:3', '16:9'] as const;
-export const imageGenResolutions = ['1K', '2K'] as const;
+export const imageGenProviders = imageProviderIdSchema.options;
+export const imageGenAspectRatios = imageAspectRatios;
+export const imageGenResolutions = imageResolutions;
 
 // workspaceId is not part of the request body schema: the HTTP endpoint
 // takes it from the route (`/workspace/:workspaceId/gen-image`), and the
@@ -87,23 +90,7 @@ type ImageResolution = NonNullable<GenerateImagesInput['resolution']>;
 // workspaceId is required: gen_images.workspaceId is NOT NULL.
 type CreateImageParams = GenerateImagesInput & { userId: string; workspaceId: string };
 
-type OpenAIImageSize = '1024x1024' | '1024x1536' | '1536x1024';
-
-const openAiSizeMap: Record<AspectRatio, OpenAIImageSize> = {
-  '1:1': '1024x1024',
-  '4:3': '1536x1024',
-  '16:9': '1536x1024',
-};
-
 type GenerateImageParams = Parameters<typeof generateImage>[0];
-type GenerateImageProviderOptions = GenerateImageParams['providerOptions'];
-
-// SDK expects Record<string, JSONObject> but the typed provider options lack
-// an index signature; a single cast from unknown bridges the gap without
-// losing satisfies validation at the call site below (mirrors
-// videogen.service.ts's toProviderOptions).
-const toProviderOptions = (opts: unknown): GenerateImageProviderOptions =>
-  opts as GenerateImageProviderOptions;
 
 type GenImageReferenceDto = { origin: GenImageReferenceOrigin; imgUrl: string };
 
@@ -271,117 +258,6 @@ export async function requestGenImages(params: CreateImageParams): Promise<GenIm
   return enqueueGenImagesJob(records, referenceImageDtos);
 }
 
-type ProviderParams = Pick<
-  GenerateImageParams,
-  'aspectRatio' | 'size' | 'seed' | 'providerOptions' | 'maxImagesPerCall'
->;
-
-interface ImageSettings {
-  resolution: ImageResolution;
-  aspectRatio: AspectRatio;
-}
-
-type BflResolution = NonNullable<BlackForestLabsImageProviderOptions['resolution']>;
-
-const bflResolutionMap: Record<ImageResolution, BflResolution> = {
-  '1K': '1k',
-  '2K': '2k',
-};
-
-function bflParams({ resolution, aspectRatio }: ImageSettings): ProviderParams {
-  return {
-    aspectRatio,
-    seed: undefined,
-    providerOptions: toProviderOptions({
-      blackForestLabs: {
-        resolution: bflResolutionMap[resolution],
-      } satisfies BlackForestLabsImageProviderOptions,
-    }),
-  };
-}
-
-interface VertexParamsInput extends ImageSettings {
-  seed: number | null;
-  negativePrompt: string | null;
-  provider: string;
-  model: string;
-}
-
-function vertexParams({
-  resolution,
-  aspectRatio,
-  seed,
-  negativePrompt,
-  provider,
-  model,
-}: VertexParamsInput): ProviderParams {
-  // @ai-sdk/google-vertex 5.0.63+ dropped Imagen entirely: image
-  // requests now go through Gemini's generateContent, which has no
-  // addWatermark or negativePrompt option. That's fine for the EU AI
-  // Act Art. 50(2) guardrail:
-  // Gemini image models apply SynthID unconditionally, with no
-  // API-level toggle to disable it.
-  if (negativePrompt) {
-    logger.warn(
-      'negativePrompt dropped for Vertex: Gemini image models have no equivalent option',
-      {
-        provider,
-        model,
-      },
-    );
-  }
-
-  // Gemini image models don't honor seed for reproducible output.
-  if (seed !== null) {
-    logger.warn(
-      'Seed dropped for Vertex Gemini image models: not supported for reproducible output',
-      {
-        provider,
-        model,
-      },
-    );
-  }
-
-  return {
-    aspectRatio,
-    seed: undefined,
-    // doGenerate throws for n > 1, so fan the batch out into one call
-    // per image instead of one call for the whole batch.
-    maxImagesPerCall: 1,
-    providerOptions: toProviderOptions({
-      vertex: {
-        imageConfig: {
-          imageSize: resolution === '1K' ? '1K' : '2K',
-          personGeneration: 'ALLOW_ALL',
-        },
-        safetySettings: [
-          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_MEDIUM_AND_ABOVE' },
-        ],
-      } satisfies GoogleVertexImageProviderOptions,
-    }),
-  };
-}
-
-interface OpenAiParamsInput extends ImageSettings {
-  seed: number | null;
-}
-
-function openAiParams({ resolution, aspectRatio, seed }: OpenAiParamsInput): ProviderParams {
-  return {
-    size: openAiSizeMap[aspectRatio],
-    seed: seed ?? undefined,
-    providerOptions: toProviderOptions({
-      openai: {
-        quality: resolution === '2K' ? 'high' : 'medium',
-        outputFormat: 'png',
-      } satisfies OpenAIImageModelGenerationOptions,
-    }),
-  };
-}
-
 type GeneratedMediaType = 'image/png' | 'image/jpeg' | 'image/webp';
 
 const fileExtensionByMediaType: Record<GeneratedMediaType, string> = {
@@ -432,18 +308,13 @@ async function generateAndUploadBatch(rows: GenImageWithMedia[]): Promise<Genera
   const resolution: ImageResolution = first.resolution ?? '1K';
   const aspectRatio: AspectRatio = first.aspectRatio ?? '1:1';
 
-  const providerParams = (() => {
-    switch (provider) {
-      case 'bfl':
-        return bflParams({ resolution, aspectRatio });
-      case 'google-vertex':
-        return vertexParams({ resolution, aspectRatio, seed, negativePrompt, provider, model });
-      case 'openai':
-        return openAiParams({ resolution, aspectRatio, seed });
-      default:
-        return { seed: undefined };
-    }
-  })();
+  const providerParams = getImageCallOptions(provider, {
+    model,
+    resolution,
+    aspectRatio,
+    seed,
+    negativePrompt,
+  });
 
   // AI SDK v7 accepts `prompt` as a plain string, or as `{ text, images }`
   // to condition the generation on reference images. Only switching to the
