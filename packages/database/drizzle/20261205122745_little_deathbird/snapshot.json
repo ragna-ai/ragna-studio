@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2c7e1128-225a-4bb9-9798-c0e3b02c75cb",
+  "prevIds": ["14d15e05-3733-4ad4-bb52-d64b94985808"],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "agent_context_document_chunks"],
+      "writes": [
+        "s|tbl|public.agent_context_document_chunks",
+        "n|tbl|public.agent_context_document_chunks",
+        "e|tbl|public.agent_context_document_chunks",
+        "n|rel|public.agent_context_document_chunks",
+        "n|type|public.agent_context_document_chunks"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"agent_context_document_chunks\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"document_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"agent_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"chunk_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"content\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"embedding\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"updated_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"agent_context_document_chunks\",\"deleted_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"agentContextDocumentChunk_agentId_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"agent_context_document_chunks\",\"agent_context_document_chunks_m1BUIXoTaEy3_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"agent_context_document_chunks\",\"agent_context_document_chunks_agent_id_agents_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"agent_context_document_chunks\",\"agent_context_document_chunks_pkey\"]"
+    }
+  ]
+}

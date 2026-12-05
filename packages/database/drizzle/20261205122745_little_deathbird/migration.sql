@@ -1,0 +1,1 @@
+DROP TABLE "agent_context_document_chunks";

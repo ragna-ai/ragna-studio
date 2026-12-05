@@ -283,7 +283,7 @@ One `db:generate` migration, then the index switch:
    (`legacy`) and starts the switch from "Index versions". No manual step and no extra script:
    the upgrade is the same path as an embedding profile change (US-5.2). Search reads `legacy`
    until the switch completes, then `legacy` rows are deleted.
-5. Drop `agent_context_document_chunks` in the next release.
+5. Drop `agent_context_document_chunks` in the next release. Done in v0.13.1 (#531).
 
 **The switch run.** A one-time backfill, not a cron. On start the worker queues one job with the
 fixed id `reindex-<hash of the version>`, so several worker replicas give one run. The job runs on its own

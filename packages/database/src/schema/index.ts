@@ -14,7 +14,6 @@ export * from './job-outbox.schema';
 export * from './knowledge-base.schema';
 export * from './knowledge-file.schema';
 export * from './knowledge-index.schema';
-export * from './legacy-agent-context-chunk.schema';
 export * from './mcp.schema';
 export * from './media.schema';
 export * from './memory.schema';
