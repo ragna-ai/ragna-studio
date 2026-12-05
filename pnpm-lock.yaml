@@ -7,6 +7,36 @@ settings:
 
 catalogs:
   default:
+    '@ai-sdk/anthropic':
+      specifier: ^4.0.112
+      version: 4.0.112
+    '@ai-sdk/black-forest-labs':
+      specifier: ^2.0.90
+      version: 2.0.90
+    '@ai-sdk/google':
+      specifier: ^4.0.129
+      version: 4.0.129
+    '@ai-sdk/google-vertex':
+      specifier: ^5.0.150
+      version: 5.0.150
+    '@ai-sdk/mcp':
+      specifier: ^2.0.107
+      version: 2.0.107
+    '@ai-sdk/mistral':
+      specifier: ^4.0.92
+      version: 4.0.92
+    '@ai-sdk/openai':
+      specifier: ^4.0.126
+      version: 4.0.126
+    '@ai-sdk/openai-compatible':
+      specifier: ^3.0.97
+      version: 3.0.97
+    '@ai-sdk/provider':
+      specifier: ^4.0.39
+      version: 4.0.39
+    '@ai-sdk/vue':
+      specifier: ^4.0.185
+      version: 4.0.185
     '@types/node':
       specifier: 26.6.6
       version: 26.6.6
@@ -211,7 +241,7 @@ importers:
   apps/web:
     dependencies:
       '@ai-sdk/vue':
-        specifier: ^4.0.185
+        specifier: 'catalog:'
         version: 4.0.185(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@internationalized/date':
         specifier: ^3.12.4
@@ -502,31 +532,31 @@ importers:
   packages/ai:
     dependencies:
       '@ai-sdk/anthropic':
-        specifier: ^4.0.112
+        specifier: 'catalog:'
         version: 4.0.112(zod@4.6.7)
       '@ai-sdk/black-forest-labs':
-        specifier: ^2.0.90
+        specifier: 'catalog:'
         version: 2.0.90(zod@4.6.7)
       '@ai-sdk/google':
-        specifier: ^4.0.129
+        specifier: 'catalog:'
         version: 4.0.129(zod@4.6.7)
       '@ai-sdk/google-vertex':
-        specifier: ^5.0.150
+        specifier: 'catalog:'
         version: 5.0.150(supports-color@10.2.2)(zod@4.6.7)
       '@ai-sdk/mcp':
-        specifier: ^2.0.107
+        specifier: 'catalog:'
         version: 2.0.107(zod@4.6.7)
       '@ai-sdk/mistral':
-        specifier: ^4.0.92
+        specifier: 'catalog:'
         version: 4.0.92(zod@4.6.7)
       '@ai-sdk/openai':
-        specifier: ^4.0.126
+        specifier: 'catalog:'
         version: 4.0.126(zod@4.6.7)
       '@ai-sdk/openai-compatible':
-        specifier: ^3.0.97
+        specifier: 'catalog:'
         version: 3.0.97(zod@4.6.7)
       '@ai-sdk/provider':
-        specifier: ^4.0.39
+        specifier: 'catalog:'
         version: 4.0.39
       '@repo/config':
         specifier: workspace:*
@@ -877,13 +907,13 @@ importers:
   packages/knowledge:
     dependencies:
       '@ai-sdk/mistral':
-        specifier: ^4.0.92
+        specifier: 'catalog:'
         version: 4.0.92(zod@4.6.7)
       '@ai-sdk/openai':
-        specifier: ^4.0.126
+        specifier: 'catalog:'
         version: 4.0.126(zod@4.6.7)
       '@ai-sdk/openai-compatible':
-        specifier: ^3.0.97
+        specifier: 'catalog:'
         version: 3.0.97(zod@4.6.7)
       '@repo/config':
         specifier: workspace:*

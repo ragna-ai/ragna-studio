@@ -8,8 +8,8 @@ import {
   retireStaleTargetKnowledgeIndexVersions,
 } from '@repo/database';
 import { logger } from '@repo/logger';
-import { tryCatch } from '@repo/utils';
-import { withDeadline } from '../../deadline';
+import { signalWithTimeout, tryCatch } from '@repo/utils';
+import { KNOWLEDGE_INGEST_TIMEOUT_MS } from '../../deadline';
 import type { Embedder } from './embedder';
 import {
   createProfileEmbedder,
@@ -110,7 +110,10 @@ export async function runKnowledgeIndexSwitch(
           indexVersion: targetVersionId,
           text: file.extractedText,
           onlyIfReadyWithStorageKey: file.storageKey,
-          signal: withDeadline(options.signal, options.fileTimeoutMs),
+          signal: signalWithTimeout(
+            options.signal,
+            options.fileTimeoutMs ?? KNOWLEDGE_INGEST_TIMEOUT_MS,
+          ),
         }),
       );
       if (error !== null) {

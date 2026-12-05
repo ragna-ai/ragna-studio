@@ -20,9 +20,9 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/mistral": "^4.0.92",
-    "@ai-sdk/openai": "^4.0.126",
-    "@ai-sdk/openai-compatible": "^3.0.97",
+    "@ai-sdk/mistral": "catalog:",
+    "@ai-sdk/openai": "catalog:",
+    "@ai-sdk/openai-compatible": "catalog:",
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/logger": "workspace:*",
