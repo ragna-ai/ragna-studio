@@ -13,6 +13,7 @@ import type {
   UpdateEmailDraftRequest,
 } from '~/features/email/types';
 import { toErrorMessage, getProblemType, parseProblem } from '~/lib/api-error';
+import { autosaveMutationOptions } from '~/composables/autosave-queue';
 
 // Draft generation runs as an async worker job;
 // polling is the only way the UI learns a `generating`
@@ -271,6 +272,25 @@ export function useUpdateEmailDraft() {
       invalidateDraftQueries(queryClient, { draftId, threadId }),
     onError: (error) =>
       toast.error(toErrorMessage(error, t('email.toast.draftSaveFailed'))),
+  });
+}
+
+/**
+ * [PATCH] /email/draft/:draftId for the composer autosave. Failures are
+ * retried and reported by `useAutosave`, not toasted here.
+ */
+export function useAutosaveEmailDraft() {
+  const { $api } = useNuxtApp();
+  const queryClient = useQueryClient();
+  return useMutation<EmailDraftResponse, unknown, UpdateEmailDraftVariables>({
+    ...autosaveMutationOptions,
+    mutationFn: ({ draftId, threadId: _threadId, ...patch }) =>
+      $api<EmailDraftResponse>(`/email/draft/${draftId}`, {
+        method: 'PATCH',
+        body: patch,
+      }),
+    onSuccess: (_, { draftId, threadId }) =>
+      invalidateDraftQueries(queryClient, { draftId, threadId }),
   });
 }
 

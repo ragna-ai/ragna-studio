@@ -8,6 +8,7 @@ import type {
   UpdateEmailCategoryRequest,
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
+import { autosaveMutationOptions } from '~/composables/autosave-queue';
 
 /** [GET] /email/category */
 export function useGetEmailCategories() {
@@ -71,6 +72,31 @@ export function useUpdateEmailCategory() {
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.categoryUpdateFailed')));
     },
+  });
+}
+
+interface AutosaveEmailCategoryDescriptionVariables {
+  categoryId: string;
+  description: string;
+}
+
+/** Description update for the row autosave. Failures are retried and reported by `useAutosave`, not toasted here. */
+export function useAutosaveEmailCategoryDescription() {
+  const { $api } = useNuxtApp();
+  const queryClient = useQueryClient();
+  return useMutation<
+    EmailCategoryResponse,
+    unknown,
+    AutosaveEmailCategoryDescriptionVariables
+  >({
+    ...autosaveMutationOptions,
+    mutationFn: ({ categoryId, description }) =>
+      $api<EmailCategoryResponse>(`/email/category/${categoryId}`, {
+        method: 'PATCH',
+        body: { description },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: emailKeys.categories() }),
   });
 }
 

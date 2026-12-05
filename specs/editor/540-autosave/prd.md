@@ -1,6 +1,6 @@
 # Autosave: one shared behaviour for every edit form (PRD)
 
-> **Status: decided** (2026-12-05). Issue #540. Follow-up: #542.
+> **Status: implemented** (2026-12-05, PR #541). Issue #540. Follow-up: #542.
 
 Typing in a document sends a save request about every second. On a weak connection, requests
 overlap, an older save can overwrite newer content, and every failed attempt shows its own error

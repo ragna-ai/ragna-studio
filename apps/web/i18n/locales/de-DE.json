@@ -3,7 +3,11 @@
     "saveStatus": {
       "saved": "Gespeichert",
       "saving": "Speichert...",
-      "failed": "Nicht gespeichert. Zum Wiederholen klicken."
+      "failed": "Nicht gespeichert. Zum Wiederholen klicken.",
+      "failedToast": "Deine Änderungen konnten nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+      "leaveTitle": "Ohne Speichern verlassen?",
+      "leaveMessage": "Deine letzten Änderungen sind noch nicht gespeichert. Wenn du jetzt gehst, gehen sie verloren.",
+      "leaveConfirm": "Verlassen"
     },
     "settings": "Einstellungen",
     "descriptionPlaceholder": "Beschreibung hinzufügen...",
@@ -827,12 +831,6 @@
       "saved": "Gespeichert",
       "notSaved": "Nicht gespeichert",
       "retry": "Erneut versuchen",
-      "leave": {
-        "title": "Ohne Speichern verlassen?",
-        "message": "Deine letzten Änderungen sind noch nicht gespeichert.",
-        "stay": "Bleiben",
-        "leave": "Verlassen"
-      },
       "chooseTrigger": {
         "title": "Wie soll dieser Workflow starten?",
         "description": "Wähle, was ihn startet. Du kannst das später ändern."

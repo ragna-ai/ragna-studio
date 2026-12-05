@@ -1,0 +1,70 @@
+import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
+import { onBeforeRouteLeave } from 'vue-router';
+import {
+  createAutosaveQueue,
+  type Autosave,
+  type AutosaveOptions,
+} from '~/composables/autosave-queue';
+import { toast } from '~/lib/toast';
+
+/** The autosaves of the page that is open. Route leave treats them as one group. */
+const mountedAutosaves = new Set<Autosave>();
+
+function needsDecisionBeforeLeaving(autosave: Autosave): boolean {
+  return (
+    autosave.status.value === 'failed' || autosave.status.value === 'blocked'
+  );
+}
+
+/**
+ * Saves edits after a pause and at least every `maxWaitMs`, one request at a
+ * time. Adds what needs a component: saving when the user leaves, the tab is
+ * hidden or the component unmounts, and the one error toast.
+ */
+export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
+  const { t } = useI18n();
+  const { confirm } = useConfirmDialog();
+  const autosave = createAutosaveQueue({
+    ...options,
+    onFailed: () => {
+      toast.error(t('common.saveStatus.failedToast'));
+      options.onFailed?.();
+    },
+  });
+  mountedAutosaves.add(autosave);
+
+  // Never awaits the saves: a slow connection must not freeze navigation.
+  // One question covers every autosave of the page.
+  onBeforeRouteLeave(async () => {
+    const autosaves = [...mountedAutosaves];
+    const stuck = autosaves.filter(needsDecisionBeforeLeaving);
+    if (stuck.length > 0) {
+      const leaves = await confirm({
+        title: t('common.saveStatus.leaveTitle'),
+        message: t('common.saveStatus.leaveMessage'),
+        confirmLabel: t('common.saveStatus.leaveConfirm'),
+        cancelLabel: t('common.cancel'),
+        variant: 'destructive',
+      });
+      if (!leaves) {
+        return false;
+      }
+      stuck.forEach((item) => item.discard());
+    }
+    autosaves.forEach((item) => void item.saveNow());
+    return true;
+  });
+
+  tryOnScopeDispose(() => {
+    mountedAutosaves.delete(autosave);
+    void autosave.saveNow();
+  });
+
+  useEventListener(document, 'visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      void autosave.saveNow();
+    }
+  });
+
+  return autosave;
+}

@@ -20,7 +20,12 @@ const documentId = computed(() => route.params.documentId as string);
 const { activeWorkspaceId } = storeToRefs(useWorkspaceScopeStore());
 const { t } = useI18n();
 
-const { data: documentData, error: documentError } = useGetDocument(documentId);
+const {
+  data: documentData,
+  error: documentError,
+  refetch: refetchDocument,
+} = useGetDocument(documentId);
+const isSettled = useAutosaveSettled('document', documentId, refetchDocument);
 
 useHead({
   title: computed(
@@ -31,7 +36,7 @@ useHead({
 
 <template>
   <DocumentEditor
-    v-if="documentData?.document"
+    v-if="isSettled && documentData?.document"
     :key="documentData.document.id"
     :document="documentData.document"
   />

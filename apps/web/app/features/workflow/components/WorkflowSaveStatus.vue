@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { WorkflowSaveState } from '~/features/workflow/composables/useWorkflowAutosave';
+import type { AutosaveStatus } from '~/composables/autosave-queue';
 
 // Imports
 
 interface Props {
-  state: WorkflowSaveState;
+  state: AutosaveStatus;
   hasUnpublishedChanges: boolean;
   /** Steps with a problem; the steps are not saved while there are any. */
   stepsNeedingAttention: number;

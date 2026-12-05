@@ -1,0 +1,398 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
+import {
+  type AutosaveOptions,
+  autosaveMutationOptions,
+  autosaveRetryDelay,
+  createAutosaveQueue,
+  isRetryableSaveError,
+} from '~/composables/autosave-queue';
+
+interface ControlledSave {
+  save: ReturnType<typeof vi.fn<(value: string) => Promise<unknown>>>;
+  resolveNext: () => Promise<void>;
+  rejectNext: () => Promise<void>;
+}
+
+/** A save the test finishes by hand. */
+function controlledSave(): ControlledSave {
+  const pending: Array<{
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }> = [];
+  const save = vi.fn(
+    (_value: string) =>
+      new Promise<unknown>((resolve, reject) => {
+        pending.push({ resolve: () => resolve(undefined), reject });
+      }),
+  );
+  return {
+    save,
+    resolveNext: async () => {
+      pending.shift()?.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+    },
+    rejectNext: async () => {
+      pending.shift()?.reject(new Error('save failed'));
+      await vi.advanceTimersByTimeAsync(0);
+    },
+  };
+}
+
+function createQueue(
+  save: ControlledSave['save'],
+  content = { value: 'a' },
+  extra: Partial<AutosaveOptions<string>> = {},
+) {
+  return createAutosaveQueue({
+    getValue: () => content.value,
+    save,
+    delayMs: 2000,
+    maxWaitMs: 10_000,
+    ...extra,
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('autosave queue', () => {
+  it('saves after a pause and then shows saved', async () => {
+    const { save, resolveNext } = controlledSave();
+    const queue = createQueue(save);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(save).not.toHaveBeenCalled();
+    expect(queue.status.value).toBe('saving');
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await resolveNext();
+    expect(queue.status.value).toBe('saved');
+  });
+
+  it('saves without a pause once the longest wait has passed', async () => {
+    const { save } = controlledSave();
+    const queue = createQueue(save);
+
+    for (let elapsed = 0; elapsed < 9000; elapsed += 1000) {
+      queue.markChanged();
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(save).not.toHaveBeenCalled();
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts no second save while one runs, then sends the newest content', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'first' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenLastCalledWith('first', { isFlush: false });
+
+    content.value = 'second';
+    queue.markChanged();
+    content.value = 'third';
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await resolveNext();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('third', { isFlush: false });
+  });
+
+  it('lets the timers decide when the follow-up starts after a save', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    await resolveNext();
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts the follow-up at once when saveNow is called during a save', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'first' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'second';
+    queue.markChanged();
+    const flushed = vi.fn();
+    void queue.saveNow().then(flushed);
+
+    await resolveNext();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('second', { isFlush: true });
+    expect(flushed).not.toHaveBeenCalled();
+
+    await resolveNext();
+    expect(flushed).toHaveBeenCalledWith(true);
+  });
+
+  it('tells the save whether it is a flush', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(save).toHaveBeenLastCalledWith('a', { isFlush: false });
+    await resolveNext();
+
+    content.value = 'b';
+    queue.markChanged();
+    void queue.saveNow();
+    expect(save).toHaveBeenLastCalledWith('b', { isFlush: true });
+  });
+
+  it('skips a save whose value equals the last saved one', async () => {
+    const { save, resolveNext } = controlledSave();
+    const queue = createQueue(save);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await resolveNext();
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(queue.status.value).toBe('saved');
+  });
+
+  it('sends nothing after discard, even for edits that were waiting', async () => {
+    const { save } = controlledSave();
+    const queue = createQueue(save);
+
+    queue.markChanged();
+    queue.discard();
+    await vi.advanceTimersByTimeAsync(10_000);
+    queue.markChanged();
+    await queue.saveNow();
+
+    expect(save).not.toHaveBeenCalled();
+    expect(queue.status.value).toBe('saved');
+  });
+
+  it('drops the follow-up when discarded during a save', async () => {
+    const { save, resolveNext } = controlledSave();
+    const queue = createQueue(save);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    queue.markChanged();
+    queue.discard();
+    await resolveNext();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failure once until a save succeeds', async () => {
+    const { save, resolveNext, rejectNext } = controlledSave();
+    const onFailed = vi.fn();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content, { onFailed });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejectNext();
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejectNext();
+    expect(onFailed).toHaveBeenCalledTimes(1);
+
+    const retry = queue.saveNow();
+    await resolveNext();
+    await retry;
+    content.value = 'b';
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejectNext();
+    expect(onFailed).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps showing saving when a save finished but newer edits wait', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    await resolveNext();
+
+    expect(queue.status.value).toBe('saving');
+    await vi.advanceTimersByTimeAsync(2000);
+    await resolveNext();
+    expect(queue.status.value).toBe('saved');
+  });
+
+  it('shows failed when a save fails and saves again on saveNow', async () => {
+    const { save, resolveNext, rejectNext } = controlledSave();
+    const queue = createQueue(save);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejectNext();
+    expect(queue.status.value).toBe('failed');
+    expect(queue.hasUnsavedChanges.value).toBe(true);
+
+    const retry = queue.saveNow();
+    await resolveNext();
+    expect(await retry).toBe(true);
+    expect(queue.status.value).toBe('saved');
+  });
+
+  it('shows blocked and sends nothing while saving is not allowed', async () => {
+    const { save } = controlledSave();
+    const canSave = ref(false);
+    const queue = createAutosaveQueue({
+      getValue: () => 'a',
+      save,
+      canSave,
+    });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(queue.status.value).toBe('blocked');
+    expect(await queue.saveNow()).toBe(false);
+  });
+});
+
+describe('pending registry', () => {
+  const addEventListener = vi.fn();
+  const removeEventListener = vi.fn();
+  let createFreshQueue: typeof createAutosaveQueue;
+
+  // The registry is module state, so each test gets a fresh module.
+  beforeEach(async () => {
+    addEventListener.mockClear();
+    removeEventListener.mockClear();
+    vi.stubGlobal('window', { addEventListener, removeEventListener });
+    vi.resetModules();
+    ({ createAutosaveQueue: createFreshQueue } =
+      await import('~/composables/autosave-queue'));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function queueFor(save: ControlledSave['save']) {
+    return createFreshQueue({ getValue: () => 'a', save });
+  }
+
+  it('keeps one leave prompt while any queue has unsaved edits, even unmounted ones', async () => {
+    const first = controlledSave();
+    const second = controlledSave();
+    const firstQueue = queueFor(first.save);
+    const secondQueue = queueFor(second.save);
+
+    firstQueue.markChanged();
+    secondQueue.markChanged();
+    expect(addEventListener).toHaveBeenCalledTimes(1);
+    expect(addEventListener).toHaveBeenCalledWith(
+      'beforeunload',
+      expect.any(Function),
+    );
+
+    const flushed = firstQueue.saveNow();
+    await first.resolveNext();
+    await flushed;
+    expect(removeEventListener).not.toHaveBeenCalled();
+
+    secondQueue.discard();
+    expect(removeEventListener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the prompt while a save is in flight after the edits were sent', async () => {
+    const { save, resolveNext } = controlledSave();
+    const queue = queueFor(save);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(removeEventListener).not.toHaveBeenCalled();
+
+    await resolveNext();
+    expect(removeEventListener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('autosave retry rules', () => {
+  it.each([
+    ['a network error', new Error('fetch failed'), true],
+    ['a server error', { status: 503 }, true],
+    ['too many requests', { statusCode: 429 }, true],
+    ['an invalid request', { status: 422 }, false],
+    ['a conflict', { status: 409 }, false],
+    ['a failed precondition', { status: 412 }, false],
+  ])('treats %s as retryable: %s', (_name, error, expected) => {
+    expect(isRetryableSaveError(error)).toBe(expected);
+  });
+
+  it('retries at most four times', () => {
+    const { retry } = autosaveMutationOptions;
+    const error = { status: 500 };
+    expect(retry(3, error)).toBe(true);
+    expect(retry(4, error)).toBe(false);
+  });
+
+  it('never retries an invalid request', () => {
+    expect(autosaveMutationOptions.retry(0, { status: 400 })).toBe(false);
+  });
+
+  it('doubles the delay from 2 s with up to a quarter of jitter', () => {
+    [2000, 4000, 8000, 16_000].forEach((base, failureCount) => {
+      const delay = autosaveRetryDelay(failureCount, { status: 500 });
+      expect(delay).toBeGreaterThanOrEqual(base);
+      expect(delay).toBeLessThanOrEqual(base * 1.25);
+    });
+  });
+
+  it('ends the retries when Retry-After is longer than a minute', () => {
+    const tooLong = {
+      status: 429,
+      response: { headers: new Headers({ 'retry-after': '61' }) },
+    };
+    const acceptable = {
+      status: 429,
+      response: { headers: new Headers({ 'retry-after': '60' }) },
+    };
+    expect(autosaveMutationOptions.retry(0, tooLong)).toBe(false);
+    expect(autosaveMutationOptions.retry(0, acceptable)).toBe(true);
+  });
+
+  it('waits at least as long as Retry-After on too many requests', () => {
+    const error = {
+      status: 429,
+      response: { headers: new Headers({ 'retry-after': '30' }) },
+    };
+    expect(autosaveRetryDelay(0, error)).toBeGreaterThanOrEqual(30_000);
+  });
+});

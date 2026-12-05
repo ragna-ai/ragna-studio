@@ -230,6 +230,14 @@ folders you open by URL, folder actions in each row.
 → [specs/documents/prd.md](./documents/prd.md),
 [263-folder-navigation/prd.md](./documents/263-folder-navigation/prd.md)
 
+### Autosave
+
+Documents, task titles and descriptions, workflows, email drafts and email category
+descriptions save on their own through one shared `useAutosave`: 2 s after typing stops, at
+least every 10 s, one save at a time with the newest content, retries on a weak connection,
+one error toast, and saves on page leave or tab switch. Last write still wins (#542).
+→ [540-autosave/prd.md](./editor/540-autosave/prd.md)
+
 ### Rich text editor
 
 One shared editor for documents, task descriptions and the email composer. Markdown-only

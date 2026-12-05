@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { CornerUpLeftIcon } from '@lucide/vue';
 import { useQueryClient } from '@tanstack/vue-query';
+import { onBeforeRouteUpdate } from 'vue-router';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
+import type { AutosaveStatus } from '~/composables/autosave-queue';
 import TaskAttachments from '~/features/task/components/TaskAttachments.vue';
 import TaskComments from '~/features/task/components/TaskComments.vue';
 import TaskDescriptionEditor from '~/features/task/components/TaskDescriptionEditor.vue';
@@ -12,9 +14,9 @@ import TaskRunsButton from '~/features/task/components/TaskRunsButton.vue';
 import TaskRunsSheet from '~/features/task/components/TaskRunsSheet.vue';
 import TaskSubtaskList from '~/features/task/components/TaskSubtaskList.vue';
 import {
+  useAutosaveTask,
   useDeleteTask,
   useGetTask,
-  useUpdateTask,
 } from '~/features/task/composables/useTaskApi';
 import { useGetTaskLabels } from '~/features/task/composables/useTaskLabelApi';
 import { taskCommentKeys } from '~/features/task/composables/useTaskCommentApi';
@@ -32,10 +34,8 @@ const taskId = computed(() => route.params.taskId as string);
 
 // Refs
 const title = ref('');
-const isTitleDirty = ref(false);
 const isRunsSheetOpen = ref(false);
-const hasTitleSaveFailed = ref(false);
-const descriptionSaveStatus = ref<SaveStatus>('saved');
+const descriptionSaveStatus = ref<AutosaveStatus>('saved');
 const descriptionEditorRef = useTemplateRef('descriptionEditorRef');
 
 // Composables
@@ -44,22 +44,43 @@ const { confirm } = useConfirmDialog();
 
 const queryClient = useQueryClient();
 const workspaceId = useActiveWorkspaceId();
-const { data: taskData, error: taskError } = useGetTask(taskId, {
+const {
+  data: taskData,
+  error: taskError,
+  refetch: refetchTask,
+} = useGetTask(taskId, {
   refetchInterval: (query: { state: { data?: TaskDetailResponse } }) =>
     taskRunPollInterval(!!query.state.data?.task.activeRun),
 });
+const isSettled = useAutosaveSettled('task', taskId, refetchTask);
 const { data: labelsData } = useGetTaskLabels();
-const { mutate: updateTask } = useUpdateTask();
+const { mutateAsync: saveTask } = useAutosaveTask(taskId);
 const { mutateAsync: deleteTask } = useDeleteTask();
 
-// Computed
-const task = computed(() => taskData.value?.task);
-const titleSaveStatus = computed<SaveStatus>(() => {
-  if (hasTitleSaveFailed.value) {
-    return 'failed';
-  }
-  return isTitleDirty.value ? 'saving' : 'saved';
+const {
+  status: titleSaveStatus,
+  hasUnsavedChanges: hasUnsavedTitle,
+  markChanged: markTitleChanged,
+  saveNow: saveTitleNow,
+  discard: discardTitle,
+} = useAutosave({
+  getValue: () => title.value,
+  save: (savedTitle) => {
+    if (!task.value) {
+      return Promise.resolve();
+    }
+    return saveTask({
+      workspaceId: task.value.workspaceId,
+      taskId: task.value.id,
+      title: savedTitle,
+    });
+  },
 });
+
+// Computed
+const task = computed(() =>
+  isSettled.value ? taskData.value?.task : undefined,
+);
 const saveStatus = computed<SaveStatus>(() => {
   const statuses = [titleSaveStatus.value, descriptionSaveStatus.value];
   if (statuses.includes('failed')) {
@@ -71,7 +92,7 @@ const labels = computed(() => labelsData.value?.taskLabels ?? []);
 const isLocked = computed(() => !!task.value?.activeRun);
 
 // Reads from the `title` ref (not `task.value.title`) so the trail stays live
-// with the h1 while a debounced save is still pending.
+// with the h1 while a save is still pending.
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('task.list.title'), to: '/tasks' },
   {
@@ -84,7 +105,7 @@ const crumbs = computed<PageCrumb[]>(() => [
 watch(
   task,
   (value) => {
-    if (value) {
+    if (value && !hasUnsavedTitle.value) {
       title.value = value.title;
     }
   },
@@ -112,59 +133,24 @@ useHead({
 });
 
 // Functions
-// Same autosave contract as the description editor: keeps typing feeling
-// instant while the title field never has a separate edit/view toggle.
-const { start: scheduleTitleSave, stop: cancelScheduledTitleSave } =
-  useTimeoutFn(saveTitle, 1000, {
-    immediate: false,
-  });
-
-function saveTitle() {
-  cancelScheduledTitleSave();
-  if (!task.value || !isTitleDirty.value) {
-    return;
-  }
-  const savedTitle = title.value;
-  updateTask(
-    { taskId: task.value.id, title: savedTitle },
-    {
-      onSuccess: () => {
-        hasTitleSaveFailed.value = false;
-        if (title.value === savedTitle) {
-          isTitleDirty.value = false;
-        }
-      },
-      onError: () => {
-        hasTitleSaveFailed.value = true;
-      },
-    },
-  );
-}
-
 function saveAll() {
-  saveTitle();
+  saveTitleNow();
   descriptionEditorRef.value?.saveNow();
 }
 
 function handleTitleInput(event: Event) {
   title.value = (event.target as HTMLInputElement).value;
-  isTitleDirty.value = true;
-  hasTitleSaveFailed.value = false;
-  scheduleTitleSave();
+  markTitleChanged();
 }
 
 function handleTitleEnter() {
-  saveTitle();
+  saveTitleNow();
   descriptionEditorRef.value?.focus();
 }
 
-// Flushes a pending title edit immediately on navigation away instead of
-// losing it to the still-pending debounce (document editor pattern).
-onBeforeUnmount(() => {
-  cancelScheduledTitleSave();
-  if (isTitleDirty.value && task.value) {
-    updateTask({ taskId: task.value.id, title: title.value });
-  }
+// The page is reused when opening a subtask: send the title before the task id changes.
+onBeforeRouteUpdate(() => {
+  void saveTitleNow();
 });
 
 async function handleDelete() {
@@ -181,7 +167,13 @@ async function handleDelete() {
   if (!confirmed) {
     return;
   }
-  await deleteTask(task.value.id);
+  try {
+    await deleteTask(task.value.id);
+  } catch {
+    return;
+  }
+  discardTitle();
+  descriptionEditorRef.value?.discard();
   await navigateTo('/tasks');
 }
 </script>
@@ -223,7 +215,7 @@ async function handleDelete() {
                 :aria-label="t('task.detail.rename')"
                 class="w-full truncate rounded-sm border-none bg-transparent p-0 text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 @input="handleTitleInput"
-                @blur="saveTitle"
+                @blur="saveTitleNow"
                 @keydown.enter.prevent="handleTitleEnter"
               />
             </h1>
@@ -232,6 +224,7 @@ async function handleDelete() {
               <TaskDescriptionEditor
                 ref="descriptionEditorRef"
                 v-model:save-status="descriptionSaveStatus"
+                :workspace-id="task.workspaceId"
                 :task-id="task.id"
                 :description="task.description"
                 :readonly="isLocked"

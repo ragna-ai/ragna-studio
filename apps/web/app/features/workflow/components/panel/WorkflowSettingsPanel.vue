@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
-import type { WorkflowSaveState } from '~/features/workflow/composables/useWorkflowAutosave';
+import type { AutosaveStatus } from '~/composables/autosave-queue';
 import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteDialog.vue';
 
 // Imports
@@ -9,7 +9,7 @@ import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteD
 interface Props {
   /** The last saved name; the panel's meta line shows it, not the draft. */
   savedName: string;
-  saveState: WorkflowSaveState;
+  saveState: AutosaveStatus;
   /** Counts the runs the delete dialog names; unknown until the runs are loaded. */
   runCount?: number;
   createdAt: string;

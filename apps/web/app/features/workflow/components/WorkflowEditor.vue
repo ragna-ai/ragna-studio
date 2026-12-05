@@ -82,8 +82,6 @@ const isRunDialogOpen = ref(false);
 // The last shown modal panel stays while the Sheet slides out.
 const modalPanel = ref<ModalPanelKind>('settings');
 const isModalPanelOpen = ref(false);
-// Set once the workflow is deleted, so leaving the page doesn't try to save it.
-const isDeleted = ref(false);
 const pendingRemoval = ref<RemoveStepPlan | null>(null);
 // Kept after deselecting so the step panel still has content while it slides out.
 const lastSelectedNode = ref<WorkflowNode | null>(null);
@@ -104,7 +102,6 @@ const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { confirm } = useConfirmDialog();
 
 // Computed
 const selectedNode = computed(
@@ -142,9 +139,9 @@ const validation = computed(() =>
 );
 
 const {
-  state: saveState,
-  hasUnsavedChanges,
+  status: saveState,
   saveNow,
+  discard: discardSteps,
 } = useWorkflowAutosave(
   () => props.workflow.id,
   draftDefinition,
@@ -155,15 +152,14 @@ const {
   savedName: name,
   nameDraft,
   descriptionDraft,
-  state: settingsSaveState,
-  hasUnsavedChanges: hasUnsavedSettings,
+  status: settingsSaveState,
   restoreEmptyName,
   saveNow: saveSettingsNow,
-} = useWorkflowSettingsAutosave(
-  () => props.workflow.id,
-  { name: props.workflow.name, description: props.workflow.description ?? '' },
-  () => !isDeleted.value,
-);
+  discard: discardSettings,
+} = useWorkflowSettingsAutosave(() => props.workflow.id, {
+  name: props.workflow.name,
+  description: props.workflow.description ?? '',
+});
 
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('workflow.list.title'), to: '/workflow' },
@@ -310,7 +306,8 @@ async function deleteThisWorkflow() {
     // The mutation already surfaced a toast; the panel stays open.
     return;
   }
-  isDeleted.value = true;
+  discardSteps();
+  discardSettings();
   await navigateTo('/workflow');
 }
 
@@ -363,16 +360,6 @@ async function publishDraft(): Promise<boolean> {
   }
 }
 
-async function confirmLeaving(): Promise<boolean> {
-  return confirm({
-    title: t('workflow.editor.leave.title'),
-    message: t('workflow.editor.leave.message'),
-    cancelLabel: t('workflow.editor.leave.stay'),
-    confirmLabel: t('workflow.editor.leave.leave'),
-    variant: 'destructive',
-  });
-}
-
 // Closing the settings panel, or switching away from it, saves a pending edit and drops an empty name.
 watch(isSettingsPanelShown, (isShown) => {
   if (!isShown) {
@@ -389,23 +376,6 @@ onMounted(() => {
   }
   openRuns();
   router.replace({ query: { ...route.query, runs: undefined } });
-});
-
-onBeforeRouteLeave(async () => {
-  if (isDeleted.value) {
-    return true;
-  }
-  const [isCanvasSaved, areSettingsSaved] = await Promise.all([
-    saveNow(),
-    saveSettingsNow(),
-  ]);
-  return (isCanvasSaved && areSettingsSaved) || (await confirmLeaving());
-});
-
-useEventListener(window, 'beforeunload', (event) => {
-  if (hasUnsavedChanges.value || hasUnsavedSettings.value) {
-    event.preventDefault();
-  }
 });
 </script>
 

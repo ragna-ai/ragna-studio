@@ -13,6 +13,7 @@ import type {
   WorkflowRunResponse,
 } from '~/features/workflow/types';
 import { toErrorMessage } from '~/lib/api-error';
+import { autosaveMutationOptions } from '~/composables/autosave-queue';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
 
@@ -119,6 +120,52 @@ export function useUpdateWorkflow({
     },
     onError: () => {
       toast.error(t('workflow.toast.saveFailed'));
+    },
+  });
+}
+
+interface AutosaveWorkflowVariables extends UpdateWorkflowRequest {
+  workspaceId: string;
+  workflowId: string;
+}
+
+/** The active workspace at the moment a save starts. Throws so the save fails instead of hitting a wrong URL. */
+export function requireActiveWorkspaceId(
+  workspaceId: MaybeRefOrGetter<string | null | undefined>,
+): string {
+  const id = toValue(workspaceId);
+  if (!id) {
+    throw new Error('No active workspace');
+  }
+  return id;
+}
+
+/**
+ * Update for the autosaves. The workspace comes in the variables so a retry
+ * after a workspace switch still hits the workflow's own workspace.
+ * Failures are retried and reported by `useAutosave`, not toasted here.
+ */
+export function useAutosaveWorkflow() {
+  const { $api } = useNuxtApp();
+  const queryClient = useQueryClient();
+  return useMutation<WorkflowResponse, unknown, AutosaveWorkflowVariables>({
+    ...autosaveMutationOptions,
+    mutationFn: ({ workspaceId, workflowId, ...body }) =>
+      $api<WorkflowResponse>(
+        `/workspace/${workspaceId}/workflow/${workflowId}`,
+        {
+          method: 'PATCH',
+          body,
+        },
+      ),
+    onSuccess: (response, { workspaceId }) => {
+      queryClient.setQueryData(
+        workflowKeys.detail(workspaceId, response.workflow.id),
+        response,
+      );
+      queryClient.invalidateQueries({
+        queryKey: [...workflowKeys.all(workspaceId), 'list'],
+      });
     },
   });
 }
