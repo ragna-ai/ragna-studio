@@ -15,6 +15,7 @@ export interface SeedGenImageBatchParams {
   resolution?: GenImage['resolution'];
   aspectRatio?: GenImage['aspectRatio'];
   seed?: number;
+  negativePrompt?: string;
   visibleWatermark?: boolean;
 }
 
@@ -31,6 +32,7 @@ export async function seedGenImageBatch({
   resolution,
   aspectRatio,
   seed,
+  negativePrompt,
   visibleWatermark,
 }: SeedGenImageBatchParams = {}): Promise<SeedGenImageBatchResult> {
   const { userId, workspaceId } = await seedAuthenticatedUser();
@@ -43,6 +45,7 @@ export async function seedGenImageBatch({
     resolution,
     aspectRatio,
     seed,
+    negativePrompt,
     visibleWatermark,
   }));
   const rows = await createGenImageRecords(records);
@@ -54,6 +57,14 @@ export interface SeedGenVideoParams {
   visibleWatermark?: boolean;
   isDraft?: boolean;
   status?: GenVideo['status'];
+  provider?: string;
+  model?: string;
+  aspectRatio?: GenVideo['aspectRatio'];
+  resolution?: GenVideo['resolution'];
+  seed?: number;
+  negativePrompt?: string;
+  draftCacheKey?: string;
+  parentGenVideoId?: string;
 }
 
 export interface SeedGenVideoResult {
@@ -67,14 +78,28 @@ export async function seedGenVideo({
   visibleWatermark,
   isDraft,
   status,
+  provider = 'bfl',
+  model = 'flux-3-video',
+  aspectRatio,
+  resolution,
+  seed,
+  negativePrompt,
+  draftCacheKey,
+  parentGenVideoId,
 }: SeedGenVideoParams = {}): Promise<SeedGenVideoResult> {
   const { userId, workspaceId } = await seedAuthenticatedUser();
   const row = await createGenVideoRecord({
     userId: withAuthor ? userId : null,
     workspaceId,
     prompt: 'a drone shot over a city',
-    provider: 'bfl',
-    model: 'flux-3-video',
+    provider,
+    model,
+    aspectRatio,
+    resolution,
+    seed,
+    negativePrompt,
+    draftCacheKey,
+    parentGenVideoId,
     visibleWatermark,
     isDraft,
     status,
