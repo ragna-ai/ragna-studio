@@ -15,7 +15,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@ai-sdk/vue": "^4.0.185",
+    "@ai-sdk/vue": "catalog:",
     "@internationalized/date": "^3.12.4",
     "@lucide/vue": "^1.84.0",
     "@nuxt/fonts": "1.2.2",
