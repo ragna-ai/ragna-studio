@@ -32,6 +32,7 @@ work first, shipped reference and dead/historical docs last.
 | [Copy message text as rich text (proposal)](./chat/copy-rich-text.md) | proposed, not implemented |
 | [Chat regenerate (PRD)](./chat/regenerate.md) | proposed |
 | [Release tooling](./ci-cd/release-tooling.md) | proposed (2026-09-27) |
+| [Autosave: one shared behaviour for every edit form (PRD)](./editor/540-autosave/prd.md) | proposed (2026-12-05) |
 | [Notifications over WebSocket (PRD)](./notifications/ws-push-prd.md) | proposed (2026-07-23) |
 | [Deletion and retention standard](./standards/deletion-and-retention/prd.md) | proposed (2026-10-24) |
 | [Tasks: agent runs phase 2, feedback, notifications, proposed subtasks (PRD)](./tasks/456-agent-run-follow-ups/prd.md) | proposed (2026-11-20) |
