@@ -29,7 +29,6 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
-| [AI building blocks: split `@repo/ai-core` out of `@repo/ai` (PRD)](./agent/532-ai-core/prd.md) | proposed (2026-12-05) |
 | [Copy message text as rich text (proposal)](./chat/copy-rich-text.md) | proposed, not implemented |
 | [Chat regenerate (PRD)](./chat/regenerate.md) | proposed |
 | [Release tooling](./ci-cd/release-tooling.md) | proposed (2026-09-27) |
@@ -50,6 +49,7 @@ work first, shipped reference and dead/historical docs last.
 | [Agent lock: lock an agent and approve it for unattended runs (PRD)](./agent/462-agent-lock/prd.md) | implemented (2026-11-22, PR #463) |
 | [Knowledge bases phase 1: design](./agent/517-knowledge-bases/design.md) | implemented (2026-12-04, PR #521) |
 | [Knowledge bases phase 1: core, ragna engine, migration (PRD)](./agent/517-knowledge-bases/prd.md) | implemented (2026-12-04, PR #521) |
+| [AI building blocks: split `@repo/ai-core` out of `@repo/ai` (PRD)](./agent/532-ai-core/prd.md) | implemented (2026-12-05, PR #534) |
 | [Agent Context — Phase 2: Documents](./agent/agent-context-documents.md) | implemented (2026-07-17) |
 | [Agent Context — Phase 1: Free-text context](./agent/agent-context.md) | implemented, verified |
 | [Agent Defaults & Settings](./agent/agent-default-and-settings.md) | implemented, verified |

@@ -1,36 +1,40 @@
 # AI building blocks: split `@repo/ai-core` out of `@repo/ai` (PRD)
 
-> **Status: proposed** (2026-12-05). Issue #532, part of epic #516.
+> **Status: implemented** (2026-12-05, PR #534). Issue #532, part of epic #516. Research and review:
+> [ai-core-review-2026-12-05.md](../reference/ai-core-review-2026-12-05.md).
 
 Domain packages can't build AI models today without a dependency cycle. This PRD moves the AI building
-blocks (model factories and usage normalization) into a new package, `@repo/ai-core`. `@repo/ai` keeps
-the agent runtime. Nothing changes for users.
+blocks (provider setup, vendor request options and usage normalization) into a new package,
+`@repo/ai-core`. `@repo/ai` keeps the agent runtime and imports no vendor SDK. Nothing changes for
+users.
 
 ## Problem
 
 `@repo/ai` holds two layers. The bottom layer builds models from providers and normalizes token usage.
 The top layer is the agent runtime: tools for every domain, `agent.service`, and the image, video and
 LinkedIn generation services. The top layer depends on domain packages, including `@repo/knowledge`.
-So `@repo/knowledge` can't use the bottom layer: it builds its own embedding models
-(`createEmbeddingModel` in `engine/ragna/embedding-profiles.ts`) and declares its own `@ai-sdk/*`
-dependencies. Every later domain package that needs an LLM would hit the same cycle.
+So `@repo/knowledge` can't use the bottom layer: it builds its own embedding models and declares its
+own `@ai-sdk/*` dependencies. Every later domain package that needs an LLM would hit the same cycle.
 
-The factories also take `provider: string` and an unused `credentials?: any`, and pick the provider in a
-`switch` with a runtime `default: throw`.
+Vendor code is spread out too. The image and video services build BFL, Vertex and OpenAI request
+options and parse BFL's response metadata. Provider ids live in four lists. Apart from the BFL image
+options, none of this vendor code is covered by tests.
 
 ## Goals
 
 - Domain packages build models through one package that depends on no domain code.
-- Provider construction (base URLs, API keys, SDK factories) lives in one place.
-- **Success signal:** `@repo/knowledge` has no `@ai-sdk/*` dependency and no model factory of its own.
+- Vendor SDK code (provider setup, request options, response metadata) lives in one package.
+- **Success signal:** `@repo/ai` and `@repo/knowledge` declare no `@ai-sdk/*` package, and lint fails
+  when one is imported elsewhere.
 
 ## Non-goals
 
 - Moving the agent tools out of `@repo/ai`. Rejected: tools need `agent.service` and the generation
-  services, so that move touches about 3,400 lines and every app import.
-- Deleting the legacy `embedding.service.ts` and `EMBEDDING_MODEL_ID`. They go with the old chunk
-  table in #531.
-- Moving the `ai` re-exports (`generateText`, `streamText`, `z`, ...) out of `@repo/ai`.
+  services, about 3,400 lines and every app import.
+- Driving vendor behaviour (BFL draft and enhance, Vertex-only video settings) from model capabilities
+  instead of provider ids. Follow-up issue.
+- Deleting the legacy `embedding.service.ts` and `EMBEDDING_MODEL_ID`. They go with #531.
+- An own abstraction over the `ai` runtime (generate, stream, tools, messages). See Decisions.
 - Typing the `provider` column of `ai_models` or generation records in the database.
 
 ## User stories
@@ -43,33 +47,47 @@ As a RAGNA developer working on a domain package, I want to build language, imag
 embedding models without depending on `@repo/ai`, so that my package can also ship agent tools
 without a dependency cycle.
 
-- **US-1.1** Rule: `@repo/ai-core` depends on no domain package and no agent code. Its workspace
-  dependencies are `@repo/config` and `@repo/logger` only.
-- **US-1.2** Given a knowledge base on any configured embedding profile (OpenAI, Mistral,
-  OpenAI-compatible), when a file is ingested, then its embeddings come from that profile's provider
-  and model, as today.
+- **US-1.1** Rule: `@repo/ai-core` imports no workspace package except `@repo/config` and
+  `@repo/logger`. Lint enforces it.
+- **US-1.2** Given a knowledge base on any embedding profile (OpenAI, Mistral, OpenAI-compatible),
+  when a file is ingested, then its embeddings come from that profile's provider and model, as today.
 - **US-1.3** Given a model row whose provider is unknown, when a chat or agent run builds its model,
   then it fails with "Unsupported provider", as today.
 
-### US-2 One place for provider setup (P1)
+### US-2 One place for vendor code (P1)
 
-As a RAGNA developer, I want every AI SDK provider created in one package, so that adding a provider
-or changing its credentials touches one file.
+As a RAGNA developer, I want all vendor SDK code in one package, so that adding, changing or swapping
+a vendor never touches the agent runtime or a domain package.
 
-- **US-2.1** Rule: only `@repo/ai-core` calls the provider factories of `@ai-sdk/*` packages. Type
-  imports and SDK helpers elsewhere are fine.
-- **US-2.2** Given the existing chats, agent runs, workflows, mail drafting and image and video
-  generation, when they run after the move, then their behaviour and recorded usage are unchanged.
+- **US-2.1** Rule: only `@repo/ai-core` imports `@ai-sdk/*` packages. `apps/web` (`@ai-sdk/vue`) and
+  `@repo/testing` (mocks) are exempt. Lint enforces it.
+- **US-2.2** Given an image request for each vendor (BFL, Vertex, OpenAI) and each resolution, when it
+  runs, then the vendor receives the same call options as before the move.
+- **US-2.3** Given a video request on each path (BFL standard, BFL draft, BFL enhance, Veo), when it
+  runs, then the vendor receives the same call options and a draft keeps its draft cache, as before.
+- **US-2.4** Given an image request with a seed or negative prompt on Vertex, when it runs, then the
+  setting is dropped with a warning, as today.
+- **US-2.5** Rule: provider ids are defined once, in `@repo/ai-core`. A new language provider doesn't
+  type-check until its usage reporting is marked verified or unverified.
+- **US-2.6** Given the existing chats, agent runs, workflows and mail drafting, when they run after the
+  move, then their behaviour and recorded usage are unchanged.
 
 ## Testing
 
+US-2.2 to US-2.4 are characterization tests. They land first and pass on the code before the move,
+then stay green through it.
+
 | Criterion | Level        | Folder                                             |
 | --------- | ------------ | -------------------------------------------------- |
-| US-1.1    | review       | `packages/ai-core/package.json`                    |
+| US-1.1    | lint         | `.oxlintrc.json` (`pnpm lint`)                     |
 | US-1.2    | worker       | `apps/worker/test/knowledge/`                      |
 | US-1.3    | worker       | `apps/worker/test/smoke/`                          |
-| US-2.1    | review       | grep for `create*` from `@ai-sdk/*`                |
-| US-2.2    | API + worker | full `pnpm test:api` and `pnpm test:worker` suites |
+| US-2.1    | lint         | `.oxlintrc.json` (`pnpm lint`)                     |
+| US-2.2    | worker       | `apps/worker/test/generation/`                     |
+| US-2.3    | worker       | `apps/worker/test/generation/`                     |
+| US-2.4    | worker       | `apps/worker/test/generation/`                     |
+| US-2.5    | type-check   | `pnpm check-types`                                 |
+| US-2.6    | API + worker | full `pnpm test:api` and `pnpm test:worker` suites |
 
 ## Standards checklist
 
@@ -80,39 +98,59 @@ or changing its credentials touches one file.
 
 ## Decisions
 
-**Split off the bottom layer, not the agent runtime.** The new package holds about 300 lines and two
-workspace dependencies. Domain packages sit between it and `@repo/ai`. The alternative, a new package
-for agent tools, also needs `agent.service` and the generation services, and moves about 3,400 lines.
+**Split off the bottom layer, not the agent runtime.** The new package holds the vendor code and two
+workspace dependencies. Domain packages sit between it and `@repo/ai`. The alternative, a package for
+agent tools, also needs `agent.service` and the generation services, and moves about 3,400 lines.
+
+**The `ai` runtime is a platform dependency; vendors are isolated.** `@repo/ai`, domain packages and
+apps keep using `ai` directly. Wrapping the runtime would rebuild the AI SDK's own vendor-neutral layer
+and delay every new SDK feature. It wouldn't make a later swap cheaper: chat messages are stored as
+`UIMessage` parts and the web client speaks the SDK's stream protocol.
+
+**The AI SDK's provider registry, not our own.** `createProviderRegistry` already serves all four
+model kinds by id. A hand-built `Record` registry on top would be a second registry to keep in sync.
 
 ## Design
 
 **`@repo/ai-core`** (server only, `.` export only), shaped like its siblings:
 
-- `src/models/`: `getLanguageModel`, `getImageModel`, `getVideoModel`, `getEmbeddingModel`. Each kind
-  has a zod enum of provider ids and a `Record<ProviderId, (model: string) => Model>` registry, so a new
-  id without an implementation fails type-checking. Each factory takes `{ provider: string; model:
-  string }`, parses `provider` against its enum and throws `Unsupported provider: <id>` when parsing
-  fails. Callers pass strings from database rows, so the parse is the boundary. `credentials` and the
-  default values go.
-- Provider ids: language `anthropic`, `google-genai`, `google-vertex`, `openai`, `mistral`,
-  `lm-studio`. Image `bfl`, `google-vertex`, `openai`. Video `google-vertex`, `bfl`. Embedding
-  `openai`, `mistral`, `openai-compatible` (embedding base URL and key from config, as knowledge does
-  today). The legacy `lm-studio` embedding case has no caller and goes.
-- `src/usage/`: `normalizeUsage` and `NormalizedUsage`, moved unchanged.
-- The entry point sets `AI_SDK_LOG_WARNINGS` from config, moved from `@repo/ai`'s index.
-- Dependencies: the `@ai-sdk/*` provider packages, `ai` and `zod` (catalog), `@repo/config`,
-  `@repo/logger`.
+- `src/providers/`: one `createProviderRegistry` with one entry per vendor: `anthropic`,
+  `google-genai`, `google-vertex`, `openai`, `mistral`, `lm-studio`, `bfl`, `openai-compatible`
+  (embedding endpoint from config, as knowledge does today). Built on first use, not at import, so a
+  test's `mock.module` still applies. Provider settings and names (`lmstudio`, `embedding`) stay
+  exactly as today.
+- Provider ids per model kind are zod enums over the registry keys: language (`anthropic`,
+  `google-genai`, `google-vertex`, `openai`, `mistral`, `lm-studio`), image (`bfl`, `google-vertex`,
+  `openai`), video (`google-vertex`, `bfl`), embedding (`openai`, `mistral`, `openai-compatible`).
+- `getLanguageModel`, `getImageModel`, `getVideoModel`, `getEmbeddingModel` take
+  `{ provider: string; model: string }`. They parse `provider` with the kind's enum, throw
+  `Unsupported provider: <id>` when it fails, then ask the registry. `credentials` and defaults go.
+- `src/vendors/`: one module per vendor (`bfl`, `vertex`, `openai`). Each translates our settings
+  (resolution, aspect ratio, seed, negative prompt, draft) into call options and holds the vendor value
+  maps and the warnings for dropped settings. `bfl` also reads the draft cache URL from response
+  metadata. Image call options come from a `Record<ImageProviderId, ...>`; the video service keeps
+  its branching and calls the vendor helpers.
+- `src/usage/`: `normalizeUsage` and `NormalizedUsage`. The verified set becomes a
+  `Record<LanguageProviderId, boolean>`.
+- The entry point sets `AI_SDK_LOG_WARNINGS` from config. No `"sideEffects": false`.
+- Dependencies: the `@ai-sdk/*` provider packages, `@ai-sdk/provider`, `ai`, `zod` (catalog),
+  `@repo/config`, `@repo/logger`.
 
-**`@repo/ai`**: `factories/` and `usage.ts` are deleted. Services import from `@repo/ai-core`. It keeps
-`@ai-sdk/mcp`, `@ai-sdk/provider` and the provider packages it needs for option types.
+**`@repo/ai`**: `factories/` and `usage.ts` go. `imageGenProviders` and `videoGenProviders` derive from
+the `@repo/ai-core` enums. The vendor type re-exports in `types/index.ts` go. All `@ai-sdk/*`
+dependencies go, including `@ai-sdk/mcp`, the AI SDK's MCP client, which nothing imports (RAGNA's MCP
+server uses `@modelcontextprotocol/server` in `apps/api`).
 
-**`@repo/knowledge`**: `createEmbeddingModel` is deleted. `createProfileEmbedder` calls
-`getEmbeddingModel({ provider: profile.id, model: profile.model })`. Its `@ai-sdk/*` dependencies go.
+**`@repo/knowledge`**: `createEmbeddingModel` and its `@ai-sdk/*` dependencies go.
+`createProfileEmbedder` calls `getEmbeddingModel({ provider: profile.id, model: profile.model })`.
 
 **Apps**: `apps/api` and `apps/worker` import `getLanguageModel` and `normalizeUsage` from
-`@repo/ai-core` and declare the dependency. `@repo/ai` doesn't re-export them.
+`@repo/ai-core`. The `'google-vertex'` check in `apps/api/src/validation/gen-video.schema.ts` uses the
+shared id. `@repo/ai` doesn't re-export `@repo/ai-core`.
 
-**Tests**: `@repo/testing` mocks AI SDK providers by module specifier. It gains `@ai-sdk/mistral` and
-`@ai-sdk/openai-compatible`, so the embedding profiles can be tested without network calls.
+**Guards**: oxlint `no-restricted-imports` bans `@ai-sdk/*` outside the exempt paths, and other
+`@repo/*` packages inside `packages/ai-core`. `@repo/ai-core` joins `SERVER_ONLY_PACKAGES` in
+`scripts/check-web-type-graph.mjs`. AGENTS.md gets a row for it.
 
-**Repo map**: AGENTS.md gets a row for `@repo/ai-core`; `pnpm check:agents-md` must pass.
+**Tests**: `@repo/testing` mocks every vendor in the registry, adding `@ai-sdk/google`,
+`@ai-sdk/mistral` and `@ai-sdk/openai-compatible`.
