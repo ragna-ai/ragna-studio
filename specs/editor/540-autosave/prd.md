@@ -106,6 +106,18 @@ the save status wherever I edit.
 - **US-4.4** Given a workflow with a change the API would reject, then nothing is sent and the
   status shows that the change can't be saved.
 
+### US-5 Deleting, switching and blocked edits (P1)
+
+As a user, I want pending edits handled correctly when the item goes away, the workspace
+changes or the edits can't be saved, so that I never see false errors or lose edits silently.
+
+- **US-5.1** Given unsaved edits in a document, task or email draft, when the user deletes it
+  (or sends or discards the draft), then no save is sent and no error is shown.
+- **US-5.2** Given a save still pending, when the user switches to another workspace, then the
+  edits are saved to the item in the original workspace.
+- **US-5.3** Given a workflow with a change the API would reject, when the user opens another
+  page, then they are asked to confirm leaving.
+
 ## Testing
 
 The timing, ordering, status and retry rules run as Vitest unit tests with fake timers and a
@@ -121,6 +133,7 @@ Playwright with a controlled clock and intercepted save requests.
 | US-3.1 to US-3.5               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-4.1                         | e2e (Playwright) | `apps/web/e2e/autosave/`, one smoke test per form |
 | US-4.2 to US-4.4               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-5.1 to US-5.3               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 
 ## Standards checklist
 
