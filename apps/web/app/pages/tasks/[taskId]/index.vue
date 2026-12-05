@@ -5,7 +5,7 @@ import { onBeforeRouteUpdate } from 'vue-router';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
-import type { AutosaveStatus } from '~/composables/autosave-queue';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import TaskAttachments from '~/features/task/components/TaskAttachments.vue';
 import TaskComments from '~/features/task/components/TaskComments.vue';
 import TaskDescriptionEditor from '~/features/task/components/TaskDescriptionEditor.vue';
@@ -24,6 +24,8 @@ import { taskRunKeys } from '~/features/task/composables/useTaskRunApi';
 import { taskRunPollInterval } from '~/features/task/lib/task-run-display';
 import { formatTaskDisplayId } from '~/features/task/lib/task-display';
 import type { TaskDetailResponse } from '~/features/task/types';
+import { useAutosave } from '~/composables/autosave/useAutosave';
+import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 
 definePageMeta({
   validate: (route) => hasValidTaskId(route.params),

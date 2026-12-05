@@ -6,7 +6,7 @@ import {
   autosaveRetryDelay,
   createAutosaveQueue,
   isRetryableSaveError,
-} from '~/composables/autosave-queue';
+} from '~/composables/autosave/autosave-queue';
 
 interface ControlledSave {
   save: ReturnType<typeof vi.fn<(value: string) => Promise<unknown>>>;
@@ -297,7 +297,7 @@ describe('pending registry', () => {
     vi.stubGlobal('window', { addEventListener, removeEventListener });
     vi.resetModules();
     ({ createAutosaveQueue: createFreshQueue } =
-      await import('~/composables/autosave-queue'));
+      await import('~/composables/autosave/autosave-queue'));
   });
 
   afterEach(() => {

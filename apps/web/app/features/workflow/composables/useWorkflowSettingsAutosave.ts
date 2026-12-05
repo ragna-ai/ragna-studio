@@ -1,4 +1,5 @@
-import type { Autosave } from '~/composables/autosave-queue';
+import type { Autosave } from '~/composables/autosave/autosave-queue';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 import {
   requireActiveWorkspaceId,
   useAutosaveWorkflow,

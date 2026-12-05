@@ -13,7 +13,7 @@ import type {
   UpdateEmailDraftRequest,
 } from '~/features/email/types';
 import { toErrorMessage, getProblemType, parseProblem } from '~/lib/api-error';
-import { autosaveMutationOptions } from '~/composables/autosave-queue';
+import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
 // Draft generation runs as an async worker job;
 // polling is the only way the UI learns a `generating`

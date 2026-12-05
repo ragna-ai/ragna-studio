@@ -4,7 +4,7 @@ import type { MaybeRefOrGetter } from 'vue';
 import {
   autosaveMutationKey,
   type AutosaveResource,
-} from '~/composables/autosave-queue';
+} from '~/composables/autosave/autosave-queue';
 
 /**
  * True once no autosave of this resource is running, and its detail query was

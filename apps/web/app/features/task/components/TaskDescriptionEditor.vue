@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { AutosaveStatus } from '~/composables/autosave-queue';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
 import { useAutosaveTask } from '~/features/task/composables/useTaskApi';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{

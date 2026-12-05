@@ -4,8 +4,9 @@
 
 ## Shape
 
-Two files in `apps/web/app/composables/`. Each form keeps its own mutation and passes a save
-function in.
+Three files in `apps/web/app/composables/autosave/`. Each form keeps its own mutation and
+passes a save function in. The folder is outside Nuxt's auto-import scan on purpose: callers
+import `useAutosave` explicitly, and the queue's low-level exports stay out of the global names.
 
 - `autosave-queue.ts`: plain TypeScript with explicit `vue` imports, no Nuxt or component
   context. `createAutosaveQueue(options)` owns the timers, the single save in flight, the
@@ -14,6 +15,8 @@ function in.
   registry (below). Unit-tested with Vitest.
 - `useAutosave.ts`: the composable forms call. It creates the queue and adds what needs a
   component: route leave, `visibilitychange`, cleanup on unmount. Covered by e2e.
+- `useAutosaveSettled.ts`: holds a detail page's editor back until no save of that resource is
+  running (US-3.5).
 
 ```ts
 export type AutosaveStatus = 'saved' | 'saving' | 'failed' | 'blocked';

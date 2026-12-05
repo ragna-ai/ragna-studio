@@ -17,6 +17,7 @@ import type {
   MediaListItem,
   SendEmailResponse,
 } from '~/features/email/types';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // The one form behind every draft (new mail, reply, reply-all, forward, and
 // AI-draft review). Every draft is a persisted row by the time this mounts,

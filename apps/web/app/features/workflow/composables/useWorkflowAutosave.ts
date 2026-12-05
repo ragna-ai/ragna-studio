@@ -1,9 +1,10 @@
-import type { Autosave } from '~/composables/autosave-queue';
+import type { Autosave } from '~/composables/autosave/autosave-queue';
 import type { WorkflowDefinition } from '@repo/workflow';
 import {
   requireActiveWorkspaceId,
   useAutosaveWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 /**
  * The steps and connections only. Node positions are left out: the canvas

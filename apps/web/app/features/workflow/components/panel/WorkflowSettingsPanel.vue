@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
-import type { AutosaveStatus } from '~/composables/autosave-queue';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteDialog.vue';
 
 // Imports

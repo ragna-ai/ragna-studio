@@ -15,6 +15,7 @@ import {
 import { useGetFolders } from '~/features/document/composables/useFolderApi';
 import type { Document, DocumentExportFormat } from '~/features/document/types';
 import { toast } from '~/lib/toast';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ document: Document }>();

@@ -4,7 +4,7 @@ import {
   createAutosaveQueue,
   type Autosave,
   type AutosaveOptions,
-} from '~/composables/autosave-queue';
+} from '~/composables/autosave/autosave-queue';
 import { toast } from '~/lib/toast';
 
 /** The autosaves of the page that is open. Route leave treats them as one group. */

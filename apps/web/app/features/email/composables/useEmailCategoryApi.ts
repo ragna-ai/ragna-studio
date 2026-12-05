@@ -8,7 +8,7 @@ import type {
   UpdateEmailCategoryRequest,
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
-import { autosaveMutationOptions } from '~/composables/autosave-queue';
+import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
 /** [GET] /email/category */
 export function useGetEmailCategories() {

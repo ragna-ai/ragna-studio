@@ -7,6 +7,7 @@ import {
   useUpdateEmailCategory,
 } from '~/features/email/composables/useEmailCategoryApi';
 import type { EmailCategory } from '~/features/email/types';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ category: EmailCategory }>();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AutosaveStatus } from '~/composables/autosave-queue';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 
 // Imports
 

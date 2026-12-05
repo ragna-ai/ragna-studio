@@ -19,7 +19,7 @@ import type {
 import {
   autosaveMutationKey,
   autosaveMutationOptions,
-} from '~/composables/autosave-queue';
+} from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 
 type WorkspaceId = MaybeRefOrGetter<string | null | undefined>;

@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import DocumentEditor from '~/features/document/components/DocumentEditor.vue';
 import { useGetDocument } from '~/features/document/composables/useDocumentApi';
 import { useWorkspaceScopeStore } from '~/features/workspace/stores/workspacescope.store';
+import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 
 definePageMeta({
   validate: (route) => hasValidDocumentId(route.params),

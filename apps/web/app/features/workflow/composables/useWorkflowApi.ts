@@ -13,7 +13,7 @@ import type {
   WorkflowRunResponse,
 } from '~/features/workflow/types';
 import { toErrorMessage } from '~/lib/api-error';
-import { autosaveMutationOptions } from '~/composables/autosave-queue';
+import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
 
