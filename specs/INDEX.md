@@ -80,6 +80,7 @@ work first, shipped reference and dead/historical docs last.
 | [Prompt editor: design](./editor/284-prompt-editor/design.md) | implemented (2026-11-05, PR #285) |
 | [Prompt editor: edit agent and workflow prompts as markdown (PRD)](./editor/284-prompt-editor/prd.md) | implemented (2026-11-05, PR #285) |
 | [Prompt editor: implementation slices](./editor/284-prompt-editor/slices.md) | implemented (2026-11-05, PR #285) |
+| [Autosave: one shared behaviour for every edit form (PRD)](./editor/540-autosave/prd.md) | implemented (2026-12-05, PR #541) |
 | [Rich text editor: one shared editor with inline controls (PRD)](./editor/prd.md) | implemented (2026-10-21, PR #127) |
 | [Rich text editor: implementation slices](./editor/slices.md) | implemented (2026-10-21, PR #127) |
 | [Transactional emails in the user's language (design)](./email/413-email-language/design.md) | implemented (2026-11-15, PR #416) |

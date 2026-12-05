@@ -16,6 +16,10 @@ import type {
   TaskStatus,
   UpdateTaskRequest,
 } from '~/features/task/types';
+import {
+  autosaveMutationKey,
+  autosaveMutationOptions,
+} from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 
 type WorkspaceId = MaybeRefOrGetter<string | null | undefined>;
@@ -147,9 +151,8 @@ interface UpdateTaskVariables extends UpdateTaskRequest {
 }
 
 /**
- * Doubles as the description autosave mutation (document pattern): no
- * success toast here, that would fire on every debounced keystroke. Callers
- * representing a deliberate action pass their own `onSuccess` to `mutate()`.
+ * No success toast here: callers representing a deliberate action pass their
+ * own `onSuccess` to `mutate()`.
  *
  * PATCH returns a bare `Task` row (no `labels`/`assignedAgent`/`subtasks`
  * join, unlike the document PATCH endpoint), so the detail cache is patched
@@ -195,6 +198,45 @@ export function useUpdateTask() {
     },
     onError: (error) => {
       toast.error(toErrorMessage(error, t('task.toast.saveFailed')));
+    },
+  });
+}
+
+type AutosaveTaskVariables = {
+  /** The workspace the task belongs to, fixed when the save is queued. */
+  workspaceId: string;
+  taskId: string;
+} & ({ title: string } | { description: string });
+
+/**
+ * Saves the title or description of the open task. Writes the sent text into
+ * the detail cache at once, so reopening the task during a save shows the
+ * latest edits, and refetches nothing. The list shows the title, so a title
+ * save also refreshes the lists. Failures are retried and reported by
+ * `useAutosave`, not toasted here.
+ */
+export function useAutosaveTask(taskId: MaybeRef<string>) {
+  const { $api } = useNuxtApp();
+  const queryClient = useQueryClient();
+  return useMutation<TaskResponse, unknown, AutosaveTaskVariables>({
+    ...autosaveMutationOptions,
+    mutationKey: autosaveMutationKey('task', taskId),
+    mutationFn: ({ workspaceId, taskId, ...body }) =>
+      $api<TaskResponse>(`${taskBasePath(workspaceId)}/${taskId}`, {
+        method: 'PATCH',
+        body,
+      }),
+    onMutate: ({ workspaceId, taskId, ...edit }) => {
+      queryClient.setQueryData<TaskDetailResponse>(
+        taskKeys.detail(workspaceId, taskId),
+        (previous) =>
+          previous ? { task: { ...previous.task, ...edit } } : previous,
+      );
+    },
+    onSuccess: (_response, variables) => {
+      if ('title' in variables) {
+        return invalidateTaskLists(queryClient, variables.workspaceId);
+      }
     },
   });
 }

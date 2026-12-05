@@ -16,6 +16,10 @@ import {
   documentKeys,
   folderKeys,
 } from '~/features/document/composables/queryKeys';
+import {
+  autosaveMutationKey,
+  autosaveMutationOptions,
+} from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 import {
   buildExportFilename,
@@ -113,10 +117,8 @@ interface UpdateDocumentVariables extends UpdateDocumentRequest {
 }
 
 /**
- * Doubles as the autosave mutation: no success toast
- * here, since that would fire on every debounced keystroke save. Callers
- * that represent a deliberate action (move to folder, rename from the list)
- * pass their own `onSuccess` to `mutate()` to surface one.
+ * Move and rename. No success toast here: callers that represent a deliberate
+ * action pass their own `onSuccess` to `mutate()` to surface one.
  */
 export function useUpdateDocument() {
   const { $api } = useNuxtApp();
@@ -144,6 +146,43 @@ export function useUpdateDocument() {
     },
     onError: (error) => {
       toast.error(toErrorMessage(error, t('document.toast.saveFailed')));
+    },
+  });
+}
+
+interface AutosaveDocumentVariables {
+  /** The workspace the document belongs to, fixed when the save is queued. */
+  workspaceId: string;
+  documentId: string;
+  content: string;
+}
+
+/**
+ * Saves the content of the open document. Unlike `useUpdateDocument` it
+ * refetches no folder or list, and writes the sent content into the detail
+ * cache at once, so reopening the document during a save shows the latest
+ * edits. Failures are retried and reported by `useAutosave`, not toasted here.
+ */
+export function useAutosaveDocument(documentId: MaybeRef<string>) {
+  const { $api } = useNuxtApp();
+  const queryClient = useQueryClient();
+  return useMutation<DocumentResponse, unknown, AutosaveDocumentVariables>({
+    ...autosaveMutationOptions,
+    mutationKey: autosaveMutationKey('document', documentId),
+    mutationFn: ({ workspaceId, documentId, content }) =>
+      $api<DocumentResponse>(
+        `/workspace/${workspaceId}/document/${documentId}`,
+        {
+          method: 'PATCH',
+          body: { content },
+        },
+      ),
+    onMutate: ({ workspaceId, documentId, content }) => {
+      queryClient.setQueryData<DocumentResponse>(
+        documentKeys.detail(workspaceId, documentId),
+        (previous) =>
+          previous ? { document: { ...previous.document, content } } : previous,
+      );
     },
   });
 }

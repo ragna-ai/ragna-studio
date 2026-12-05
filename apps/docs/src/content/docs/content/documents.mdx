@@ -13,6 +13,16 @@ Open **Documents** in the sidebar. Choose **New document**, enter a title (or ke
 
 The editor saves changes on its own. The save button in the top bar shows the state: a check mark when everything is **Saved**, a pen while it is **Saving...**, and a red icon when the last save failed. Click the button to save at once, or to try again after a failure.
 
+### Saving
+
+- **When:** 2 seconds after the user stops typing. While the user keeps typing, at least every 10 seconds.
+- **Leaving:** pending changes are saved when the user opens another page or switches to another browser tab. Opening another page does not wait for the save.
+- **Weak connection:** a failed save is retried for about 30 seconds. While the browser is offline, saving waits and continues once the connection returns.
+- **Failure:** when the retries run out, the button turns red and one message appears: **Could not save your changes. Check your connection and try again.** The changes stay in the editor.
+- **Leaving after a failure:** opening another page asks **Leave without saving?** first. Closing or reloading the tab with unsaved changes shows the browser's own warning.
+
+Task titles and descriptions, workflows and email drafts save the same way.
+
 The breadcrumb at the top reads **Documents**, then the folder (if the document is in one), then the title. Click the folder to open it in the list.
 
 Open the **More actions** menu (the three dots) for:

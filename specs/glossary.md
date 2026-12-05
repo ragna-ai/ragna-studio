@@ -85,3 +85,10 @@ Role names are always qualified. The full table, with storage and code identifie
 | Term       | Meaning                                                                                                                                                                    | _Avoid_                         |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | job outbox | Table `job_outbox`: BullMQ jobs written in the caller's database transaction with `enqueueInTx`, then sent to Redis by the outbox relay. The transactional outbox pattern. | outbox (unqualified), event log |
+
+## Editing
+
+| Term        | Meaning                                                                                               | _Avoid_                         |
+| ----------- | ----------------------------------------------------------------------------------------------------- | ------------------------------- |
+| autosave    | Saving a form's edits without a save action: after a pause, at a max wait, and when the user leaves.  | auto-save, sync, draft (for it) |
+| save status | What the user sees about an autosave: saved, saving, failed, or blocked (edits the API would reject). | sync state, save state          |

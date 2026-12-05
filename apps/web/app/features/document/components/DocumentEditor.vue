@@ -7,6 +7,7 @@ import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
 import DocumentActionsMenu from '~/features/document/components/DocumentActionsMenu.vue';
 import DocumentRenameDialog from '~/features/document/components/DocumentRenameDialog.vue';
 import {
+  useAutosaveDocument,
   useDeleteDocument,
   useExportDocument,
   useUpdateDocument,
@@ -14,35 +15,42 @@ import {
 import { useGetFolders } from '~/features/document/composables/useFolderApi';
 import type { Document, DocumentExportFormat } from '~/features/document/types';
 import { toast } from '~/lib/toast';
-
-const AUTOSAVE_DELAY_MS = 1000;
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ document: Document }>();
 
 // Refs
 const latestContent = ref(props.document.content);
-const isDirty = ref(false);
-const hasSaveFailed = ref(false);
-const isDeleted = ref(false);
 const isRenameOpen = ref(false);
 
 // Composables
 const { t } = useI18n();
 const { confirm } = useConfirmDialog();
 const { data: foldersData } = useGetFolders();
-const { mutate: saveDocument } = useUpdateDocument();
+const { mutateAsync: saveDocument } = useAutosaveDocument(props.document.id);
 const { mutate: moveDocument } = useUpdateDocument();
 const { mutateAsync: deleteDocument } = useDeleteDocument();
 const { mutate: exportDocument, isPending: isExporting } = useExportDocument(
   () => props.document.id,
   () => props.document.title,
 );
-const { start: scheduleSave, stop: cancelScheduledSave } = useTimeoutFn(
+// Sends the content only, so a save never overwrites a title renamed
+// through the dialog.
+const {
+  status: autosaveStatus,
+  markChanged,
   saveNow,
-  AUTOSAVE_DELAY_MS,
-  { immediate: false },
-);
+  discard: discardEdits,
+} = useAutosave({
+  getValue: () => latestContent.value,
+  save: (content) =>
+    saveDocument({
+      workspaceId: props.document.workspaceId,
+      documentId: props.document.id,
+      content,
+    }),
+});
 
 const controller = useRichTextEditor({
   content: props.document.content,
@@ -51,19 +59,15 @@ const controller = useRichTextEditor({
   placeholder: t('document.editor.contentPlaceholder'),
   onUpdate: (markdown) => {
     latestContent.value = markdown;
-    isDirty.value = true;
-    hasSaveFailed.value = false;
-    scheduleSave();
+    markChanged();
   },
 });
 
 // Computed
-const saveStatus = computed<SaveStatus>(() => {
-  if (hasSaveFailed.value) {
-    return 'failed';
-  }
-  return isDirty.value ? 'saving' : 'saved';
-});
+// Nothing here blocks saving, so the button never needs a blocked state.
+const saveStatus = computed<SaveStatus>(() =>
+  autosaveStatus.value === 'blocked' ? 'saved' : autosaveStatus.value,
+);
 
 const folders = computed(() => foldersData.value?.folders ?? []);
 
@@ -80,30 +84,6 @@ const crumbs = computed<PageCrumb[]>(() => {
 });
 
 // Functions
-// Sends the content only, so a save never overwrites a title renamed
-// through the dialog.
-function saveNow() {
-  cancelScheduledSave();
-  if (!isDirty.value) {
-    return;
-  }
-  const content = latestContent.value;
-  saveDocument(
-    { documentId: props.document.id, content },
-    {
-      onSuccess: () => {
-        hasSaveFailed.value = false;
-        if (latestContent.value === content) {
-          isDirty.value = false;
-        }
-      },
-      onError: () => {
-        hasSaveFailed.value = true;
-      },
-    },
-  );
-}
-
 function handleExport(format: DocumentExportFormat) {
   exportDocument({ format });
 }
@@ -127,29 +107,14 @@ async function handleDelete() {
     return;
   }
   const { id, folderId } = props.document;
-  isDeleted.value = true;
-  cancelScheduledSave();
   try {
     await deleteDocument(id);
   } catch {
-    isDeleted.value = false;
     return;
   }
+  discardEdits();
   await navigateTo(folderId ? `/document?folder=${folderId}` : '/document');
 }
-
-// Hooks
-// Flushes a pending edit immediately on navigation away, instead of losing
-// it to the still-pending autosave delay.
-onBeforeUnmount(() => {
-  cancelScheduledSave();
-  if (isDirty.value && !isDeleted.value) {
-    saveDocument({
-      documentId: props.document.id,
-      content: latestContent.value,
-    });
-  }
-});
 </script>
 
 <template>

@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia';
 import DocumentEditor from '~/features/document/components/DocumentEditor.vue';
 import { useGetDocument } from '~/features/document/composables/useDocumentApi';
 import { useWorkspaceScopeStore } from '~/features/workspace/stores/workspacescope.store';
+import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 
 definePageMeta({
   validate: (route) => hasValidDocumentId(route.params),
@@ -20,7 +21,12 @@ const documentId = computed(() => route.params.documentId as string);
 const { activeWorkspaceId } = storeToRefs(useWorkspaceScopeStore());
 const { t } = useI18n();
 
-const { data: documentData, error: documentError } = useGetDocument(documentId);
+const {
+  data: documentData,
+  error: documentError,
+  refetch: refetchDocument,
+} = useGetDocument(documentId);
+const isSettled = useAutosaveSettled('document', documentId, refetchDocument);
 
 useHead({
   title: computed(
@@ -31,7 +37,7 @@ useHead({
 
 <template>
   <DocumentEditor
-    v-if="documentData?.document"
+    v-if="isSettled && documentData?.document"
     :key="documentData.document.id"
     :document="documentData.document"
   />

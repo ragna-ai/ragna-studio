@@ -3,7 +3,11 @@
     "saveStatus": {
       "saved": "Saved",
       "saving": "Saving...",
-      "failed": "Not saved. Click to retry."
+      "failed": "Not saved. Click to retry.",
+      "failedToast": "Could not save your changes. Check your connection and try again.",
+      "leaveTitle": "Leave without saving?",
+      "leaveMessage": "Your latest changes are not saved yet. If you leave now, they are lost.",
+      "leaveConfirm": "Leave"
     },
     "settings": "Settings",
     "descriptionPlaceholder": "Add a description...",
@@ -824,12 +828,6 @@
       "saved": "Saved",
       "notSaved": "Not saved",
       "retry": "Retry",
-      "leave": {
-        "title": "Leave without saving?",
-        "message": "Your latest changes aren't saved yet.",
-        "stay": "Stay",
-        "leave": "Leave"
-      },
       "chooseTrigger": {
         "title": "How should this workflow start?",
         "description": "Pick what starts it. You can change it later."

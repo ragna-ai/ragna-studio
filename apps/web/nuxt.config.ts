@@ -22,6 +22,8 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     'nuxt-security',
   ],
+  // TYPES
+  typescript: { tsConfig: { include: ['../test/**/*.test.ts'] } },
   // CONFIG
   runtimeConfig: {
     public: {

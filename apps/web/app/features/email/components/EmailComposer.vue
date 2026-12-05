@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useDebounceFn } from '@vueuse/core';
 import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
 import { Button } from '~/components/ui/button';
@@ -7,8 +6,8 @@ import { Input } from '~/components/ui/input';
 import EmailComposerAttachments from '~/features/email/components/EmailComposerAttachments.vue';
 import EmailRecipientsField from '~/features/email/components/EmailRecipientsField.vue';
 import {
+  useAutosaveEmailDraft,
   useSendEmailDraft,
-  useUpdateEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
 import type {
   EmailDraft,
@@ -18,25 +17,21 @@ import type {
   MediaListItem,
   SendEmailResponse,
 } from '~/features/email/types';
+import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // The one form behind every draft (new mail, reply, reply-all, forward, and
-// AI-draft review - EmailDraftPanel.vue is the only remaining caller now
-// that EmailComposeDialog.vue is gone). Every draft is a persisted row by
-// the time this mounts, so `draft` seeds the form once.
+// AI-draft review). Every draft is a persisted row by the time this mounts,
+// so `draft` seeds the form once.
 //
-// This component owns both draft mutations (autosave PATCH and send), not
-// just send: awaiting the pre-send flush (see `handleSend`) requires the
-// PATCH to live where it can be awaited, and threading that through a
-// parent-owned mutation via events would just add indirection for no
-// benefit. EmailDraftPanel.vue only keeps `useDiscardEmailDraft` for its own
-// explicit Discard action, and renders `saving`/`saved` off this
-// component's events rather than a mutation of its own.
+// This component owns both draft mutations (autosave PATCH and send): send
+// has to wait for the save, so the save lives where it can be awaited.
+// EmailDraftPanel.vue renders `saving`/`saved` off this component's events.
 const props = defineProps<{
   draft: EmailDraft;
   /** 'start'/'end' focuses the body; omitted means don't autofocus it (e.g. recipients should get focus instead). */
   autofocus?: 'start' | 'end';
   recipientsAutofocus?: boolean;
-  /** True while the panel has independently started discarding this draft - see the unmount-flush guard below. */
+  /** True once the panel has started discarding this draft, so nothing is saved back. */
   suppressFlush?: boolean;
 }>();
 
@@ -50,9 +45,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { mutateAsync: sendEmailDraft, isPending: isSending } =
   useSendEmailDraft();
-const { mutateAsync: saveDraft, isPending: isSavingDraft } =
-  useUpdateEmailDraft();
-watch(isSavingDraft, (value) => emit('saving', value));
+const { mutateAsync: saveDraft } = useAutosaveEmailDraft();
 
 // Refs
 const to = ref<string[]>(
@@ -69,30 +62,42 @@ const subject = ref(props.draft.subject ?? '');
 const draftAttachments = ref<EmailDraftAttachment[]>(props.draft.attachments);
 const files = ref<File[]>([]);
 const media = ref<MediaListItem[]>([]);
-// Set once a send actually succeeds; guards the unmount-flush below from
-// resurrecting a draft that just turned terminal. Can't use `isSending`
-// for that guard: it's already back to `false` by the time this component
-// unmounts (the 'sent' status only reaches the parent's query cache after
-// the invalidation triggered in useSendEmailDraft's onSuccess refetches,
-// which happens well after this mutation itself settles), so the flag has
-// to be a plain, never-reset ref rather than a snapshot of mutation state.
-const isDraftGone = ref(false);
-
 const controller = useRichTextEditor({
   content: props.draft.content,
   profile: 'email',
   placeholder: t('email.compose.bodyPlaceholder'),
   autofocus: props.autofocus,
-  onUpdate: () => emitChange(),
+  onUpdate: () => markChanged(),
 });
 
-watch([to, cc, bcc, subject], () => emitChange());
-onBeforeUnmount(() => {
-  if (props.suppressFlush || isDraftGone.value || !emitChange.isPending.value)
-    return;
-  emitChange.cancel();
-  void saveDraftNow(true);
+// `flush` forces the provider write-back; the queue sets it for saves on leave and before send.
+const {
+  status: autosaveStatus,
+  markChanged,
+  saveNow,
+  discard: discardEdits,
+} = useAutosave({
+  getValue: buildSnapshot,
+  save: (snapshot, { isFlush }) =>
+    saveDraft({
+      draftId: props.draft.id,
+      threadId: props.draft.threadId,
+      ...snapshot,
+      flush: isFlush,
+    }),
 });
+
+watch([to, cc, bcc, subject], markChanged);
+watch(autosaveStatus, (status) => {
+  emit('saving', status === 'saving');
+  if (status === 'saved') emit('saved');
+});
+watch(
+  () => props.suppressFlush,
+  (isDiscarding) => {
+    if (isDiscarding) discardEdits();
+  },
+);
 
 // Computed
 const canSend = computed(
@@ -129,37 +134,13 @@ function buildSnapshot(): EmailDraftEditableFields {
   };
 }
 
-// `flush` forces the provider write-back; set for the unmount flush and the pre-send save below.
-async function saveDraftNow(flush: boolean) {
-  try {
-    await saveDraft({
-      draftId: props.draft.id,
-      threadId: props.draft.threadId,
-      ...buildSnapshot(),
-      flush,
-    });
-    emit('saved');
-  } catch {
-    // Already toasted by the mutation's onError.
-  }
-}
-
-// Debounced ~1s after the last edit,
-// and debounced *here* rather than in EmailDraftPanel.vue: the
-// real cost per call isn't building the snapshot object, it's
-// `getContent()`/`getText()` re-serializing the whole editor document, and
-// that should run once per pause in typing, not once per keystroke.
-const emitChange = useDebounceFn(() => {
-  void saveDraftNow(false);
-}, 1000);
-
 function removeDraftAttachment(attachment: EmailDraftAttachment) {
   draftAttachments.value = draftAttachments.value.filter(
     (candidate) =>
       candidate.providerMessageId !== attachment.providerMessageId ||
       candidate.providerAttachmentId !== attachment.providerAttachmentId,
   );
-  emitChange();
+  markChanged();
 }
 
 // Both mutations already toast their own errors (useEmailDraftApi.ts's
@@ -169,10 +150,11 @@ function removeDraftAttachment(attachment: EmailDraftAttachment) {
 async function handleSend() {
   if (!canSend.value) return;
 
-  // `sendEmailDraft` acts on the draft's provider-side state via `providerDraftId`, which only
-  // reflects the last PATCH - flush any pending autosave first so it has this exact content.
-  emitChange.cancel();
-  await saveDraftNow(true);
+  // Send acts on the provider-side draft, which only reflects the last flushed PATCH. Flush even
+  // with nothing pending: timer saves don't write back to the provider.
+  markChanged();
+  const isSaved = await saveNow();
+  if (!isSaved) return;
 
   try {
     const { content, text } = buildContentFields();
@@ -190,7 +172,7 @@ async function handleSend() {
       mediaIds: media.value.map((item) => item.id),
     });
 
-    isDraftGone.value = true;
+    discardEdits();
     emit('sent', result);
   } catch {
     // Already toasted by the mutation's onError.
