@@ -40,7 +40,7 @@ import { getToolApprovalSecret } from '@repo/crypto';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
 import { downloadObjectBuffer } from '@repo/storage';
-import { createPrimaryId, tryCatch } from '@repo/utils';
+import { createPrimaryId, primaryIdSchema, tryCatch } from '@repo/utils';
 import * as z from 'zod';
 import {
   BadRequestException,
@@ -626,7 +626,7 @@ function isEchoOfLastPersistedMessage(message: unknown, lastPersisted: { id: str
   );
 }
 
-const newUserMessageSchema = z.looseObject({ id: z.uuidv7(), role: z.literal('user') });
+const newUserMessageSchema = z.looseObject({ id: primaryIdSchema, role: z.literal('user') });
 
 /** A new message from the client must be a user turn with a primary id. */
 function isNewUserMessage(message: unknown): boolean {
