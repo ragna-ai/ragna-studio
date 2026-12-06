@@ -117,7 +117,7 @@ async function lastAssistantMessage(fixture: ChatFixture) {
 }
 
 function userMessage(text: string) {
-  return { id: `user-${text}`, role: 'user', parts: [{ type: 'text', text }] };
+  return { id: Bun.randomUUIDv7(), role: 'user', parts: [{ type: 'text', text }] };
 }
 
 /** What the web client sends back: the assistant message with its approval answered. */
