@@ -20,7 +20,11 @@ test('creates an agent and chats with it', async ({ page }) => {
   await page.getByPlaceholder('Ask E2E Assistant').fill('Hello');
   await page.getByRole('button', { name: 'Send' }).click();
 
-  await expect(page.getByText(SCRIPTED_REPLY, { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Messages' })
+      .getByText(SCRIPTED_REPLY, { exact: true }),
+  ).toBeVisible();
 });
 
 test('a failed save opens the first section with an error and focuses it', async ({

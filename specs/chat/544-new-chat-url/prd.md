@@ -1,6 +1,6 @@
 # Chat: a new chat gets its own address and title (PRD)
 
-> **Status: proposed** (2026-12-06). Issue #544.
+> **Status: implemented** (2026-12-06, PR #545). Issue #544.
 
 A new chat starts on the chat start page. The first message creates the chat, but the page stays
 where it was: the address never becomes the chat's own address and the top bar keeps "New chat".
@@ -119,8 +119,8 @@ saved and sent, with a time limit. Without it, the title event is dropped on sho
 AI SDK discards writes after the stream closed). Lost: a separate WebSocket message for the
 title. It would also work after the reply ends, but adds a second message type for one value.
 
-## Open questions
-
-- [NEEDS CLARIFICATION: an attachment also creates the chat, before any message. Should the
-  address switch then, or only on the first send? Recommendation: on creation, because the chat
-  exists from that point. The cost is an empty chat behind the address if the user leaves.]
+**The address switches when the chat is created, not on the first send.** An attachment creates
+the chat before any message, and the address follows from that point. The address then always
+matches a chat that exists. The cost is an empty chat behind the address if the user leaves
+after attaching. Lost: switching only on the first send, which leaves a created chat without an
+address.

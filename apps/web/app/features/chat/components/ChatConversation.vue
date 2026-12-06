@@ -26,6 +26,8 @@ import {
   chatKeys,
   useCreateChat,
   type ChatAttachment,
+  type ChatHistoryResponse,
+  type ChatResponse,
 } from '~/features/chat/composables/useChatApi';
 import { useChatAttachments } from '~/features/chat/composables/useChatAttachments';
 import { WebSocketChatTransport } from '~/features/chat/lib/WebSocketChatTransport';
@@ -45,12 +47,16 @@ interface Props {
 const props = defineProps<Props>();
 
 // Emits
+const emit = defineEmits<{
+  created: [chat: ChatResponse];
+}>();
 
 // Refs
 const conversationRef = useTemplateRef<HTMLDivElement>('conversationRef');
 const chatInputRef =
   useTemplateRef<InstanceType<typeof ChatInput>>('chatInputRef');
 const chatId = ref(props.chatId ?? null);
+const startedAsNewChat = !props.chatId;
 const inputText = ref('');
 
 // Composables
@@ -149,9 +155,7 @@ const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
           };
           break;
         case 'data-chatTitle':
-          useHead({
-            title: (dataPart.data as { title: string }).title,
-          });
+          applyGeneratedTitle((dataPart.data as { title: string }).title);
           break;
         default:
           // TODO: check if we should clear lastGenerationEvent.value here when a non-gen data part arrives.
@@ -179,7 +183,8 @@ const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
   });
 
 const isNewChatEmpty = computed(
-  () => !props.chatId && messages.value.length === 0 && !showNoAgentState.value,
+  () =>
+    startedAsNewChat && messages.value.length === 0 && !showNoAgentState.value,
 );
 
 const isBusy = computed(
@@ -240,10 +245,40 @@ async function ensureChat(): Promise<string> {
   const agentId = selectedAgentId.value;
   if (!agentId) throw createError({ statusMessage: 'Select an agent first' });
 
-  const { chat } = await createNewChat({ agentId });
-  if (!chat) throw createError({ statusMessage: 'Failed to create chat' });
-  chatId.value = chat.id;
+  const created = await createNewChat({ agentId });
+  if (!created.chat) {
+    throw createError({ statusMessage: 'Failed to create chat' });
+  }
+  chatId.value = created.chat.id;
+  emit('created', created);
   return chatId.value;
+}
+
+// The detail entry feeds the top bar and the tab title. The chat lists show
+// the title straight away instead of waiting for the refetch.
+function applyGeneratedTitle(title: string) {
+  const currentChatId = chatId.value;
+  if (!currentChatId) return;
+
+  queryClient.setQueryData<ChatResponse>(
+    chatKeys.detail(workspaceId, currentChatId),
+    (cached) => cached && { ...cached, chat: { ...cached.chat, title } },
+  );
+  const withTitle = (cached?: ChatHistoryResponse) =>
+    cached && {
+      ...cached,
+      chats: cached.chats.map((item) =>
+        item.id === currentChatId ? { ...item, title } : item,
+      ),
+    };
+  queryClient.setQueryData<ChatHistoryResponse>(
+    chatKeys.history(workspaceId),
+    withTitle,
+  );
+  queryClient.setQueryData<ChatHistoryResponse>(
+    chatKeys.recent(workspaceId),
+    withTitle,
+  );
 }
 
 function answerApproval(decision: ToolApprovalDecision) {

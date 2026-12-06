@@ -110,7 +110,7 @@ the server writes no title part. The default lives in one exported constant shar
 | 3   | User leaves before `createNewChat` resolves     | `onCreated` checks the route, or never runs after unmount (US-1.4).                                                             |
 | 4   | Back after the first send                       | `router.replace` leaves no start page entry (US-1.3). Forward and Back between chats remount by key.                            |
 | 5   | Reload mid-reply                                | The chat opens with the persisted messages. The reply in flight is not resumed (non-goal).                                      |
-| 6   | Attachment creates the chat                     | Open question in the PRD. Recommended: adopt on creation like a send.                                                           |
+| 6   | Attachment creates the chat                     | Adopted on creation like a send (PRD decision).                                                                                 |
 | 7   | Short reply, slow title                         | The stream waits for the title within the time limit. `onFinish` refetches and sees it (US-3.2).                                |
 | 8   | Rename during generation                        | Conditional update. The rename wins (US-3.4).                                                                                   |
 | 9   | Title model fails or times out                  | Fallback "Chat", reply unaffected (US-3.3).                                                                                     |
