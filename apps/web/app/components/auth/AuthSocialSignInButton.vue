@@ -23,6 +23,7 @@ const emit = defineEmits<{ click: [] }>();
   <div class="relative">
     <Button
       variant="outline"
+      size="lg"
       class="w-full"
       :disabled="disabled"
       :loading="loading"

@@ -79,13 +79,13 @@ async function signIn(provider: SocialProvider) {
 </script>
 
 <template>
-  <div class="flex flex-col justify-center px-8 py-12 sm:px-16">
+  <div class="flex grow flex-col justify-center px-8 py-12 sm:px-16">
     <div class="mx-auto w-full max-w-sm">
-      <div class="mb-10">
+      <div class="mb-10 lg:hidden">
         <span class="text-2xl font-semibold tracking-tight">RAGNA Studio</span>
       </div>
 
-      <h1 class="text-2xl font-semibold tracking-tight">
+      <h1 class="font-display text-display font-semibold">
         {{ $t('auth.login.title') }}
       </h1>
       <p class="mt-2 text-sm text-muted-foreground">
@@ -129,21 +129,5 @@ async function signIn(provider: SocialProvider) {
         />
       </div>
     </div>
-  </div>
-
-  <div
-    class="hidden bg-stone-900 lg:flex lg:flex-col lg:justify-between lg:p-12"
-  >
-    <div>
-      <span class="text-lg font-semibold text-white">RAGNA Studio</span>
-    </div>
-    <blockquote class="space-y-2">
-      <p class="text-lg leading-relaxed text-stone-100">
-        "{{ $t('auth.login.testimonial') }}"
-      </p>
-      <footer class="text-sm text-stone-400">
-        {{ $t('auth.login.testimonialAuthor') }}
-      </footer>
-    </blockquote>
   </div>
 </template>

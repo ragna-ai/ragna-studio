@@ -53,6 +53,7 @@ async function signIn() {
   <div v-if="supported" class="relative">
     <Button
       variant="outline"
+      size="lg"
       class="w-full"
       :disabled="disabled || loading"
       :loading="loading"

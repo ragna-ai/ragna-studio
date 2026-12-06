@@ -44,6 +44,9 @@
   --color-background: var(--background);
   --text-xxs: 0.625rem;
   --color-canvas: var(--canvas);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-fg: var(--brand-ink-fg);
+  --color-brand-ink-muted: var(--brand-ink-muted);
   --color-surface-subtle: var(--surface-subtle);
   --color-selected: var(--selected);
   --color-tray: var(--tray);
