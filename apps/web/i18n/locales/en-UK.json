@@ -98,9 +98,6 @@
       },
       "passkey": "Sign in with a passkey",
       "lastUsed": "Last used",
-      "termsAgreement": "By continuing, you agree to our {terms} and {privacy}.",
-      "termsLink": "Terms of Service",
-      "privacyLink": "Privacy Policy",
       "testimonial": "The platform that helped us ship faster and scale with confidence.",
       "testimonialAuthor": "Sofia Davis, CTO, Acme Inc.",
       "invitationHint": "Sign in with the email address the invitation was sent to."
