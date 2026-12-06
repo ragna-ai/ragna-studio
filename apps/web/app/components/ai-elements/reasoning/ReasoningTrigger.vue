@@ -7,9 +7,10 @@ import { useReasoningContext } from './context';
 
 interface Props {
   class?: HTMLAttributes['class'];
+  expandable?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { expandable: true });
 
 const { t } = useI18n();
 const { isStreaming, duration } = useReasoningContext();
@@ -23,6 +24,7 @@ const label = computed(() => {
 
 <template>
   <CollapsibleTrigger
+    :disabled="!props.expandable"
     :class="
       cn(
         'group/line flex h-6 items-center gap-1.5 rounded-sm text-left text-small focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden',
@@ -41,6 +43,7 @@ const label = computed(() => {
       </span>
       <span class="truncate">{{ label }}</span>
       <Icon
+        v-if="props.expandable"
         name="hugeicons:arrow-right-01"
         class="size-3.5 shrink-0 text-icon transition-transform group-data-[state=open]/line:rotate-90"
       />
