@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import type { ReasoningUIPart, ToolUIPart, UIMessage } from 'ai';
-import {
-  isFileUIPart,
-  isReasoningUIPart,
-  isStaticToolUIPart,
-  isTextUIPart,
-} from 'ai';
+import type { UIMessage } from 'ai';
+import { isFileUIPart, isTextUIPart } from 'ai';
 import { Message, MessageResponse } from '~/components/ai-elements/message';
 import AgentMark from '~/features/agent/components/AgentMark.vue';
 import ChatMessageActions from '~/features/chat/components/ChatMessageActions.vue';
@@ -16,6 +11,7 @@ import {
   getFileTypeIconName,
   isImageMediaType,
 } from '~/features/chat/lib/attachment-mime';
+import { groupMessageParts } from '~/features/chat/lib/group-message-parts';
 import type {
   ChatAgentOption,
   ToolApprovalDecision,
@@ -79,60 +75,7 @@ function resolveAttachmentHref(url: string): string {
   return url.startsWith('/') ? `${apiBaseUrl}${url}` : url;
 }
 
-type GroupMember = ToolUIPart | ReasoningUIPart;
-
-// Sentinel type slotted into the same v-if/v-else-if chain as real parts;
-// deliberately not `tool-group` since that literal also matches ToolUIPart's
-// `` `tool-${string}` `` type and would defeat discrimination.
-interface ToolGroupItem {
-  type: 'toolGroup';
-  members: GroupMember[];
-}
-
-// A tool call that asks the user first stays visible; a collapsed group would hide it.
-interface ToolApprovalItem {
-  type: 'toolApproval';
-  part: ToolUIPart;
-}
-
-type RenderItem = UIMessage['parts'][number] | ToolGroupItem | ToolApprovalItem;
-
-// Empty, non-streaming reasoning renders nothing, so it shouldn't end a run either.
-function isVisibleReasoning(
-  part: UIMessage['parts'][number],
-): part is ReasoningUIPart {
-  return (
-    isReasoningUIPart(part) &&
-    (part.state === 'streaming' || part.text.trim().length > 0)
-  );
-}
-
-// Folds tool calls and their narrating reasoning into one group; only text/file parts end a run.
-const renderItems = computed<RenderItem[]>(() => {
-  const items: RenderItem[] = [];
-  for (const part of props.message.parts) {
-    if (part.type === 'step-start') continue;
-    if (isReasoningUIPart(part) && !isVisibleReasoning(part)) continue;
-
-    if (isStaticToolUIPart(part) && part.approval !== undefined) {
-      items.push({ type: 'toolApproval', part });
-      continue;
-    }
-
-    if (isStaticToolUIPart(part) || isVisibleReasoning(part)) {
-      const last = items.at(-1);
-      if (last?.type === 'toolGroup') {
-        last.members.push(part);
-        continue;
-      }
-      items.push({ type: 'toolGroup', members: [part] });
-      continue;
-    }
-
-    items.push(part);
-  }
-  return items;
-});
+const renderItems = computed(() => groupMessageParts(props.message.parts));
 </script>
 
 <template>
