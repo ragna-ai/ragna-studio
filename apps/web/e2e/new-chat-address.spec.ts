@@ -178,7 +178,7 @@ test('opening another chat while the first message creates the chat keeps the op
   await page.goto('/chat');
   await sendFirstMessage(page, agentName, uniqueName('Delayed message'));
   await openHistory(page);
-  await page.getByRole('link', { name: otherTitle }).click();
+  await page.getByRole('link', { name: otherTitle, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/chat/${otherChatId}$`));
 
   const createResponse = page.waitForResponse(
@@ -208,7 +208,7 @@ test('a new chat after a created chat is empty, and another chat shows only its 
   await expect(page.getByText(message, { exact: true })).toBeVisible();
 
   await openHistory(page);
-  await page.getByRole('link', { name: otherTitle }).click();
+  await page.getByRole('link', { name: otherTitle, exact: true }).click();
   await expect(page.getByText(message, { exact: true })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'New chat', exact: true }).click();
