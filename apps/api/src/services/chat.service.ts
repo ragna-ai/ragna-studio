@@ -1,4 +1,4 @@
-import type { UIMessage } from '@repo/ai';
+import type { UIMessage, UIMessageStreamWriter } from '@repo/ai';
 import {
   buildAgentInstructions,
   buildAgentToolset,
@@ -18,6 +18,7 @@ import {
 import { getLanguageModel, normalizeUsage } from '@repo/ai-core';
 import type { Chat, ChatSearchMessageSnippet, Media } from '@repo/database';
 import {
+  DEFAULT_CHAT_TITLE,
   branchChat,
   createChat,
   deleteChat,
@@ -30,6 +31,7 @@ import {
   getChatSearchMatchedChats,
   getChatSearchMessageSnippetsForChats,
   settleCreditUsage,
+  setGeneratedChatTitle,
   updateChatTitle,
   upsertChatMessages,
 } from '@repo/database';
@@ -330,7 +332,7 @@ export async function createChatForWorkspace({
   agentId: string;
 }): Promise<Chat> {
   const { error, data: chatRecord } = await tryCatch(() =>
-    createChat({ userId, agentId, title: 'Chat', workspaceId }),
+    createChat({ userId, agentId, title: DEFAULT_CHAT_TITLE, workspaceId }),
   );
 
   if (error !== null) {
@@ -635,6 +637,38 @@ export function abortChatRun(chatId: string): boolean {
   return true;
 }
 
+interface GeneratedTitleStream {
+  titlePromise: Promise<string>;
+  chatId: string;
+  userId: string;
+  workspaceId: string;
+  writer: UIMessageStreamWriter;
+}
+
+/** Saves the generated title and streams it. Never rejects; skips both when the title is the fallback or the user renamed meanwhile. */
+async function saveAndStreamGeneratedTitle({
+  titlePromise,
+  chatId,
+  userId,
+  workspaceId,
+  writer,
+}: GeneratedTitleStream): Promise<void> {
+  const title = await titlePromise;
+  if (title === DEFAULT_CHAT_TITLE) return;
+
+  const { data: savedChat, error } = await tryCatch(() =>
+    setGeneratedChatTitle({ chatId, userId, workspaceId, title }),
+  );
+
+  if (error !== null) {
+    logger.error(`Error saving generated title for chat ${chatId}`, error);
+    return;
+  }
+  if (!savedChat) return;
+
+  writer.write({ type: 'data-chatTitle', data: { title }, transient: true });
+}
+
 // The client maps the problem type URI to its own text; never server prose.
 function toStreamErrorText(error: unknown): string {
   return toProblemDetails(error).type;
@@ -766,23 +800,16 @@ export async function runChatStream(
         logger.error(`Error in chat stream for chat ${chatId}`, error);
         return toStreamErrorText(error);
       },
-      execute: ({ writer: dataStream }) => {
-        // Handle title generation in parallel
-        if (titlePromise) {
-          titlePromise.then((title) => {
-            updateChatTitle({
+      execute: async ({ writer: dataStream }) => {
+        const titleWritten = titlePromise
+          ? saveAndStreamGeneratedTitle({
+              titlePromise,
               chatId: userChat.id,
               userId,
               workspaceId: userChat.workspaceId,
-              title,
-            });
-            dataStream.write({
-              type: 'data-chatTitle',
-              data: { title },
-              transient: true, // no history
-            });
-          });
-        }
+              writer: dataStream,
+            })
+          : Promise.resolve();
 
         const streamStartedAt = Date.now();
         const modelSettings = toModelSettings(agent.settings);
@@ -900,6 +927,8 @@ export async function runChatStream(
             onError: toStreamErrorText,
           }),
         );
+
+        await titleWritten;
       },
       async onEnd({ responseMessage, isAborted, finishReason, outcome }) {
         if (isAborted || finishReason === 'error' || outcome.status === 'failed') {

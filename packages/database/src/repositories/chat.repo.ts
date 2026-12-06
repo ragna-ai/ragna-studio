@@ -8,6 +8,9 @@ import { agentImageMediaWith } from './agent.repo';
 
 export type { Chat, ChatMessage } from '../schema';
 
+/** The title a chat is created with, and the one a generated title may replace. */
+export const DEFAULT_CHAT_TITLE = 'Chat';
+
 /** Chats are private to their author, so every accessor is scoped by both. */
 export interface ChatScope {
   userId: string;
@@ -190,6 +193,27 @@ export async function updateChatTitle({
     .update(chat)
     .set({ title })
     .where(chatScopeFilter({ chatId, userId, workspaceId }))
+    .returning();
+
+  return updatedChat ?? null;
+}
+
+/** Saves a generated title unless the chat was renamed meanwhile. Null when it was. */
+export async function setGeneratedChatTitle({
+  chatId,
+  userId,
+  workspaceId,
+  title,
+}: ChatScope & {
+  chatId: string;
+  title: string;
+}): Promise<Chat | null> {
+  const [updatedChat] = await db
+    .update(chat)
+    .set({ title })
+    .where(
+      and(chatScopeFilter({ chatId, userId, workspaceId }), eq(chat.title, DEFAULT_CHAT_TITLE)),
+    )
     .returning();
 
   return updatedChat ?? null;

@@ -108,6 +108,11 @@ read-only tools panel, copy and branch as buttons, a one-line tool summary and
 the approval card. History stays in the side panel.
 → [specs/chat/315-chat-redesign/prd.md](./chat/315-chat-redesign/prd.md)
 
+A new chat moves to its own address (`/chat/<id>`) when it is created, without
+interrupting the reply. The generated title shows in the top bar, tab and chat
+list as soon as it is saved, and never replaces a title the user set.
+→ [specs/chat/544-new-chat-url/prd.md](./chat/544-new-chat-url/prd.md)
+
 ### Chat search
 
 Live, debounced search across a workspace's chats by title and message

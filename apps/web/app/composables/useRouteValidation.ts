@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { hasValidSchema, primaryIdSchema } from '~/lib/schema';
 
-const chatIdSchema = z.object({
-  chatId: primaryIdSchema,
+const optionalChatIdSchema = z.object({
+  chatId: primaryIdSchema.optional(),
 });
 
 const agentIdSchema = z.object({
@@ -45,8 +45,8 @@ const emailDraftIdSchema = z.object({
   draftId: primaryIdSchema,
 });
 
-export const hasValidChatId = (params: any) =>
-  hasValidSchema(chatIdSchema, params);
+export const hasValidOptionalChatId = (params: any) =>
+  hasValidSchema(optionalChatIdSchema, params);
 
 export const hasValidAgentId = (params: any) =>
   hasValidSchema(agentIdSchema, params);

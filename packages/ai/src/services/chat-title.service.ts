@@ -3,6 +3,7 @@ import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import { generateText } from 'ai';
 import { getLanguageModel } from '@repo/ai-core';
+import { DEFAULT_CHAT_TITLE } from '@repo/database';
 import type { UIMessage } from '../types';
 import { withDefaultProviderOptions } from './agent.service';
 
@@ -12,10 +13,7 @@ const chatTitleGeneratorPrompt = `As a chat title generator your task is to crea
   - The title must be short, concise, descriptive, and relevant to the content of the message\n
   - Do not use any special characters, markdown, or punctuation marks`;
 
-// Same default a chat is created with (see createChatForWorkspace in
-// apps/api's chat.service.ts), so a chat that never manages to get a
-// generated title still reads sensibly.
-const FALLBACK_CHAT_TITLE = 'Chat';
+const CHAT_TITLE_TIMEOUT_MS = 10_000;
 
 // Models sometimes ignore the "no markdown" instruction (e.g. "# Title") or
 // wrap the title in quotes/bold markers. Strip that formatting rather than
@@ -54,6 +52,7 @@ async function generateChatTitleOnce(messageText: string): Promise<string> {
     // and a markdown-wrapped response both cost more tokens per visible
     // character than English does.
     maxOutputTokens: 60,
+    timeout: { totalMs: CHAT_TITLE_TIMEOUT_MS },
   });
 
   logger.debug(`Raw generated chat title: ${text}`);
@@ -82,7 +81,7 @@ export async function generateChatTitle({ uiMessage }: { uiMessage: UIMessage })
 
   if (error !== null || !title) {
     logger.error('Error generating chat title, using fallback title', error);
-    return FALLBACK_CHAT_TITLE;
+    return DEFAULT_CHAT_TITLE;
   }
 
   logger.debug(`Generated chat title: ${title}`);
