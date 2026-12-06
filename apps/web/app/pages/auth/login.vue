@@ -128,29 +128,6 @@ async function signIn(provider: SocialProvider) {
           @error="onPasskeyError"
         />
       </div>
-
-      <i18n-t
-        keypath="auth.login.termsAgreement"
-        tag="p"
-        class="mt-8 text-center text-xs text-muted-foreground"
-      >
-        <template #terms>
-          <NuxtLink
-            to="/terms"
-            class="underline underline-offset-4 hover:text-foreground"
-          >
-            {{ $t('auth.login.termsLink') }}
-          </NuxtLink>
-        </template>
-        <template #privacy>
-          <NuxtLink
-            to="/privacy"
-            class="underline underline-offset-4 hover:text-foreground"
-          >
-            {{ $t('auth.login.privacyLink') }}
-          </NuxtLink>
-        </template>
-      </i18n-t>
     </div>
   </div>
 
