@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const getSocialProfileJobSchema = z.object({
-  userId: z.uuidv7(),
+  userId: primaryIdSchema,
   platform: z.string().trim().min(1),
 });
 

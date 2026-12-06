@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const EXTRACT_MEDIA_TEXT_JOB = 'extract-media-text';
 export const MEDIA_TEXT_EXTRACTION_ATTEMPTS = 3;
 
 export const extractMediaTextJobSchema = z.object({
-  mediaId: z.uuidv7(),
+  mediaId: primaryIdSchema,
 });
 
 export type ExtractMediaTextJobData = z.infer<typeof extractMediaTextJobSchema>;

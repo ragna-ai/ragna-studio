@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const workflowScheduleTickJobSchema = z.object({
-  workflowId: z.uuidv7(),
+  workflowId: primaryIdSchema,
 });
 
 export type WorkflowScheduleTickJobData = z.infer<typeof workflowScheduleTickJobSchema>;

@@ -1,12 +1,16 @@
 import { videoProviderIdSchema } from '@repo/ai-core';
 import { generateVideoSchema } from '@repo/ai';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
 import { paginationSchema } from './pagination.schema';
 
 export const validGenVideoListQuery = myzValidator('query', paginationSchema);
 
-export const validGenVideoIdParam = myzValidator('param', z.object({ genVideoId: z.uuidv7() }));
+export const validGenVideoIdParam = myzValidator(
+  'param',
+  z.object({ genVideoId: primaryIdSchema }),
+);
 
 // Same ownership split as gen_videos.frameOrigin:
 // a 'genImage' frame references another workspace image the
@@ -16,8 +20,8 @@ export const validGenVideoIdParam = myzValidator('param', z.object({ genVideoId:
 // A discriminated union is fine for HTTP validation; the flat-object
 // rule only applies to AI tool schemas.
 const genVideoFrameSchema = z.discriminatedUnion('origin', [
-  z.object({ origin: z.literal('genImage'), genImageId: z.uuidv7() }),
-  z.object({ origin: z.literal('upload'), mediaId: z.uuidv7() }),
+  z.object({ origin: z.literal('genImage'), genImageId: primaryIdSchema }),
+  z.object({ origin: z.literal('upload'), mediaId: primaryIdSchema }),
 ]);
 
 // Veo (google-vertex) only documents 1080p for 16:9; 9:16 stays at 720p

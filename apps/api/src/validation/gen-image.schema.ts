@@ -1,11 +1,15 @@
 import { generateImagesSchema } from '@repo/ai';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
 import { paginationSchema } from './pagination.schema';
 
 export const validGenImageListQuery = myzValidator('query', paginationSchema);
 
-export const validGenImageIdParam = myzValidator('param', z.object({ genImageId: z.uuidv7() }));
+export const validGenImageIdParam = myzValidator(
+  'param',
+  z.object({ genImageId: primaryIdSchema }),
+);
 
 // Same ownership split as gen_images.referenceImages:
 // a 'genImage' reference points at another workspace image the
@@ -15,8 +19,8 @@ export const validGenImageIdParam = myzValidator('param', z.object({ genImageId:
 // A discriminated union is fine for HTTP validation; the
 // flat-object rule only applies to AI tool schemas.
 const genImageReferenceSchema = z.discriminatedUnion('origin', [
-  z.object({ origin: z.literal('genImage'), genImageId: z.uuidv7() }),
-  z.object({ origin: z.literal('upload'), mediaId: z.uuidv7() }),
+  z.object({ origin: z.literal('genImage'), genImageId: primaryIdSchema }),
+  z.object({ origin: z.literal('upload'), mediaId: primaryIdSchema }),
 ]);
 
 // generateImagesSchema (@repo/ai) is the service-level shape: it takes a
@@ -27,7 +31,7 @@ const genImageReferenceSchema = z.discriminatedUnion('origin', [
 export const validGenerateImagesBody = myzValidator(
   'json',
   generateImagesSchema.omit({ provider: true, model: true, referenceImages: true }).extend({
-    aiModelId: z.uuidv7(),
+    aiModelId: primaryIdSchema,
     referenceImages: z.array(genImageReferenceSchema).max(4).optional(),
   }),
 );

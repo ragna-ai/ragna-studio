@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 const watermarkImageOutputSchema = z.object({
-  genImageId: z.uuidv7(),
+  genImageId: primaryIdSchema,
   storageKey: z.string().min(1),
   mimeType: z.string().min(1),
   size: z.number().int().positive(),
@@ -10,12 +11,12 @@ const watermarkImageOutputSchema = z.object({
 export const visibleWatermarkJobSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('image'),
-    genImageIds: z.array(z.uuidv7()),
+    genImageIds: z.array(primaryIdSchema),
     outputs: z.array(watermarkImageOutputSchema),
   }),
   z.object({
     kind: z.literal('video'),
-    genVideoId: z.uuidv7(),
+    genVideoId: primaryIdSchema,
     storageKey: z.string().min(1),
     mimeType: z.string().min(1),
     size: z.number().int().positive(),

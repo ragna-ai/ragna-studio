@@ -1,20 +1,19 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validChatIdParam = myzValidator(
   'param',
   z.object({
-    chatId: primaryId,
+    chatId: primaryIdSchema,
   }),
 );
 
 export const validChatAttachmentParams = myzValidator(
   'param',
   z.object({
-    chatId: primaryId,
-    attachmentId: primaryId,
+    chatId: primaryIdSchema,
+    attachmentId: primaryIdSchema,
   }),
 );
 
@@ -23,7 +22,7 @@ export const validChatAttachmentParams = myzValidator(
 export const validCreateChatBody = myzValidator(
   'json',
   z.object({
-    agentId: primaryId,
+    agentId: primaryIdSchema,
   }),
 );
 
@@ -37,7 +36,7 @@ export const validUpdateChatTitleBody = myzValidator(
 export const validBranchChatBody = myzValidator(
   'json',
   z.object({
-    messageId: primaryId,
+    messageId: primaryIdSchema,
   }),
 );
 

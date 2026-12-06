@@ -1,12 +1,11 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validSocialPostIdParam = myzValidator(
   'param',
   z.object({
-    socialPostId: primaryId,
+    socialPostId: primaryIdSchema,
   }),
 );
 
@@ -30,8 +29,8 @@ export const validUpdateSocialPostBody = myzValidator(
 export const validSocialPostMediaParams = myzValidator(
   'param',
   z.object({
-    socialPostId: primaryId,
-    mediaId: primaryId,
+    socialPostId: primaryIdSchema,
+    mediaId: primaryIdSchema,
   }),
 );
 

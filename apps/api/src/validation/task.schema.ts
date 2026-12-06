@@ -1,8 +1,7 @@
 import { MAX_TASK_COMMENT_BODY_LENGTH } from '@repo/database';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 const taskStatus = z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled']);
 const taskPriority = z.enum(['none', 'urgent', 'high', 'medium', 'low']);
@@ -10,38 +9,38 @@ const taskPriority = z.enum(['none', 'urgent', 'high', 'medium', 'low']);
 export const validTaskIdParam = myzValidator(
   'param',
   z.object({
-    taskId: primaryId,
+    taskId: primaryIdSchema,
   }),
 );
 
 export const validTaskAttachmentParams = myzValidator(
   'param',
   z.object({
-    taskId: primaryId,
-    attachmentId: primaryId,
+    taskId: primaryIdSchema,
+    attachmentId: primaryIdSchema,
   }),
 );
 
 export const validTaskCommentParams = myzValidator(
   'param',
   z.object({
-    taskId: primaryId,
-    commentId: primaryId,
+    taskId: primaryIdSchema,
+    commentId: primaryIdSchema,
   }),
 );
 
 export const validTaskRunParams = myzValidator(
   'param',
   z.object({
-    taskId: primaryId,
-    taskRunId: primaryId,
+    taskId: primaryIdSchema,
+    taskRunId: primaryIdSchema,
   }),
 );
 
 export const validStartTaskRunBody = myzValidator(
   'json',
   z.object({
-    agentId: primaryId.optional(),
+    agentId: primaryIdSchema.optional(),
   }),
 );
 
@@ -59,7 +58,7 @@ export const validTaskListQuery = myzValidator(
   z.object({
     status: taskStatus.optional(),
     priority: taskPriority.optional(),
-    taskLabelId: primaryId.optional(),
+    taskLabelId: primaryIdSchema.optional(),
   }),
 );
 
@@ -75,9 +74,9 @@ export const validCreateTaskBody = myzValidator(
     priority: taskPriority.optional(),
     dueDate: z.coerce.date().nullish(),
     remindDaysBeforeDue: z.number().int().min(0).nullish(),
-    parentTaskId: primaryId.nullish(),
-    assignedAgentId: primaryId.nullish(),
-    labelIds: z.array(primaryId).optional(),
+    parentTaskId: primaryIdSchema.nullish(),
+    assignedAgentId: primaryIdSchema.nullish(),
+    labelIds: z.array(primaryIdSchema).optional(),
   }),
 );
 
@@ -92,9 +91,9 @@ export const validUpdateTaskBody = myzValidator(
     priority: taskPriority.optional(),
     dueDate: z.coerce.date().nullish(),
     remindDaysBeforeDue: z.number().int().min(0).nullish(),
-    parentTaskId: primaryId.nullish(),
-    assignedAgentId: primaryId.nullish(),
-    labelIds: z.array(primaryId).optional(),
+    parentTaskId: primaryIdSchema.nullish(),
+    assignedAgentId: primaryIdSchema.nullish(),
+    labelIds: z.array(primaryIdSchema).optional(),
   }),
 );
 
@@ -103,6 +102,6 @@ export const validMoveTaskBody = myzValidator(
   z.object({
     status: taskStatus,
     // Omitted = top of the column.
-    afterTaskId: primaryId.nullish(),
+    afterTaskId: primaryIdSchema.nullish(),
   }),
 );

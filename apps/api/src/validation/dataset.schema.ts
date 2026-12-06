@@ -1,8 +1,7 @@
 import { MAX_COLUMNS_PER_DATASET } from '@repo/database';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 const datasetColumnSchema = z.object({
   id: z.string().min(1),
@@ -18,15 +17,15 @@ const datasetRowDataSchema = z.record(z.string(), z.union([z.string(), z.number(
 export const validDatasetIdParam = myzValidator(
   'param',
   z.object({
-    datasetId: primaryId,
+    datasetId: primaryIdSchema,
   }),
 );
 
 export const validDatasetRowIdParam = myzValidator(
   'param',
   z.object({
-    datasetId: primaryId,
-    rowId: primaryId,
+    datasetId: primaryIdSchema,
+    rowId: primaryIdSchema,
   }),
 );
 
@@ -68,7 +67,7 @@ export const validUpdateDatasetRowBody = myzValidator(
 export const validMoveDatasetRowBody = myzValidator(
   'json',
   z.object({
-    afterRowId: primaryId.nullish(),
+    afterRowId: primaryIdSchema.nullish(),
   }),
 );
 
