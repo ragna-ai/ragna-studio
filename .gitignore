@@ -53,6 +53,7 @@ yarn-error.log*
 *.jpg
 *.jpeg
 *.gif
+!apps/web/public/auth/*.jpg
 
 # Backup files
 *.bak

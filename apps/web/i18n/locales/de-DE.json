@@ -154,8 +154,9 @@
       },
       "passkey": "Mit Passkey anmelden",
       "lastUsed": "Zuletzt verwendet",
-      "testimonial": "Die Plattform, mit der wir schneller ausliefern und selbstbewusst skalieren konnten.",
-      "testimonialAuthor": "Sofia Davis, CTO, Acme Inc.",
+      "panelTitleLine1": "Die KI-Plattform",
+      "panelTitleLine2": "für dein Unternehmen.",
+      "panelText": "KI-Agenten, die mitarbeiten. An einem Ort, über den du bestimmst.",
       "invitationHint": "Melde dich mit der E-Mail-Adresse an, an die die Einladung gesendet wurde."
     }
   },
@@ -2269,8 +2270,7 @@
         "title": "MCP ist ausgeschaltet",
         "message": "Schalte MCP in deinen Einstellungen ein, bevor du eine App verbindest.",
         "settingsLink": "Zu den MCP-Einstellungen"
-      },
-      "testimonial": "Bring deinen Arbeitsbereich in die Tools, die du bereits nutzt."
+      }
     }
   },
   "organization": {

@@ -98,8 +98,9 @@
       },
       "passkey": "Sign in with a passkey",
       "lastUsed": "Last used",
-      "testimonial": "The platform that helped us ship faster and scale with confidence.",
-      "testimonialAuthor": "Sofia Davis, CTO, Acme Inc.",
+      "panelTitleLine1": "The AI platform",
+      "panelTitleLine2": "for your company.",
+      "panelText": "AI agents that do the work, in one place you control.",
       "invitationHint": "Sign in with the email address the invitation was sent to."
     }
   },
@@ -2266,8 +2267,7 @@
         "title": "MCP is turned off",
         "message": "Turn on MCP in your settings before connecting an app.",
         "settingsLink": "Go to MCP settings"
-      },
-      "testimonial": "Bring your workspace into the tools you already use."
+      }
     }
   },
   "organization": {

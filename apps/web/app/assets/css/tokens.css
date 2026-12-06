@@ -58,6 +58,9 @@
   --id-rose-fg: oklch(0.505 0.115 14.99);
   --id-stone-bg: oklch(0.926 0.006 75.405);
   --id-stone-fg: oklch(0.49 0.019 73.484);
+  --brand-ink: oklch(0.268 0.037 222.627);
+  --brand-ink-fg: oklch(0.956 0.014 84.583);
+  --brand-ink-muted: oklch(0.749 0.024 210.408);
 }
 
 @theme static {
@@ -83,6 +86,9 @@
   --text-display: 2rem;
   --text-display--line-height: 2.5rem;
   --text-display--letter-spacing: -0.015em;
+  --text-poster: 2.5rem;
+  --text-poster--line-height: 3rem;
+  --text-poster--letter-spacing: -0.015em;
   --text-title-lg: 1.5rem;
   --text-title-lg--line-height: 2rem;
   --text-title-lg--letter-spacing: -0.01em;

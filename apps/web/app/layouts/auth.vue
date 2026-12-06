@@ -10,7 +10,10 @@ const head = useLocaleHead();
 
     <Body class="bg-background">
       <div class="h-screen lg:grid lg:grid-cols-2">
-        <slot />
+        <main class="flex h-full flex-col overflow-y-auto">
+          <slot />
+        </main>
+        <AuthBrandPanel />
       </div>
     </Body>
   </Html>

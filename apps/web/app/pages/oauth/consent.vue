@@ -119,9 +119,9 @@ async function deny() {
 </script>
 
 <template>
-  <div class="flex flex-col justify-center px-8 py-12 sm:px-16">
+  <div class="flex grow flex-col justify-center px-8 py-12 sm:px-16">
     <div class="mx-auto w-full max-w-sm">
-      <div class="mb-10">
+      <div class="mb-10 lg:hidden">
         <span class="text-2xl font-semibold tracking-tight">RAGNA Studio</span>
       </div>
 
@@ -243,18 +243,5 @@ async function deny() {
         </div>
       </template>
     </div>
-  </div>
-
-  <div
-    class="hidden bg-stone-900 lg:flex lg:flex-col lg:justify-between lg:p-12"
-  >
-    <div>
-      <span class="text-lg font-semibold text-white">RAGNA Studio</span>
-    </div>
-    <blockquote class="space-y-2">
-      <p class="text-lg leading-relaxed text-stone-100">
-        {{ t('mcp.consent.testimonial') }}
-      </p>
-    </blockquote>
   </div>
 </template>
