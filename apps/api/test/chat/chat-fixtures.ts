@@ -72,7 +72,7 @@ export async function sendChatMessage(chatId: string, userId: string): Promise<v
     {
       chatId,
       userId,
-      message: { id: `message-${chatId}`, role: 'user', parts: [{ type: 'text', text: 'Hello' }] },
+      message: { id: Bun.randomUUIDv7(), role: 'user', parts: [{ type: 'text', text: 'Hello' }] },
     },
     () => {},
   );

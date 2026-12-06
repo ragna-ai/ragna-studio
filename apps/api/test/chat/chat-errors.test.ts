@@ -87,7 +87,11 @@ async function seedChat(balanceMicroCredits: bigint) {
 }
 
 function userMessage() {
-  return { id: 'user-message-1', role: 'user' as const, parts: [{ type: 'text', text: 'Hello' }] };
+  return {
+    id: Bun.randomUUIDv7(),
+    role: 'user' as const,
+    parts: [{ type: 'text', text: 'Hello' }],
+  };
 }
 
 function openSocket(cookieHeader: string): Promise<{ socket: WebSocket; frames: unknown[] }> {

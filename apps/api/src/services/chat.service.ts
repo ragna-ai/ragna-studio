@@ -18,6 +18,7 @@ import {
 import { getLanguageModel, normalizeUsage } from '@repo/ai-core';
 import type { Chat, ChatSearchMessageSnippet, Media } from '@repo/database';
 import {
+  ChatMessageConflictError,
   DEFAULT_CHAT_TITLE,
   branchChat,
   createChat,
@@ -40,6 +41,7 @@ import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
 import { downloadObjectBuffer } from '@repo/storage';
 import { createPrimaryId, tryCatch } from '@repo/utils';
+import * as z from 'zod';
 import {
   BadRequestException,
   ConflictException,
@@ -624,6 +626,13 @@ function isEchoOfLastPersistedMessage(message: unknown, lastPersisted: { id: str
   );
 }
 
+const newUserMessageSchema = z.looseObject({ id: z.uuidv7(), role: z.literal('user') });
+
+/** A new message from the client must be a user turn with a primary id. */
+function isNewUserMessage(message: unknown): boolean {
+  return newUserMessageSchema.safeParse(message).success;
+}
+
 // One in-flight run per chat: `abortChatRun` looks a chat up here to cancel it.
 const inFlightRunsByChatId = new Map<string, AbortController>();
 
@@ -728,6 +737,9 @@ export async function runChatStream(
     // Rebuild the full conversation from persisted history plus the one new
     // message the client sent, rather than trusting a client-sent history.
     const isEcho = isEchoOfLastPersistedMessage(message, userChat.messages.at(-1));
+    if (!isEcho && !isNewUserMessage(message)) {
+      throw new BadRequestException('Invalid messages format');
+    }
     const validated = await safeValidateUIMessages({
       messages: isEcho ? userChat.messages : [...userChat.messages, message],
     });
@@ -780,6 +792,9 @@ export async function runChatStream(
         .map((entry) => toChatMessageRow(entry, userChat.id));
       const { error: persistError } = await tryCatch(() => upsertChatMessages(rows));
 
+      if (persistError instanceof ChatMessageConflictError) {
+        throw new ConflictException('Message id is already in use');
+      }
       if (persistError !== null) {
         logger.error(`Failed to persist user message for chat ${userChat.id}`, persistError);
         throw new InternalServerErrorException('Failed to persist message');

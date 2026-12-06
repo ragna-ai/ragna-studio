@@ -114,7 +114,7 @@ async function runFirstTurn(
     {
       chatId,
       userId,
-      message: { id: 'user-message-1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] },
+      message: { id: Bun.randomUUIDv7(), role: 'user', parts: [{ type: 'text', text: 'Hello' }] },
     },
     (chunk) => {
       const parsed = chunkSchema.parse(chunk);
