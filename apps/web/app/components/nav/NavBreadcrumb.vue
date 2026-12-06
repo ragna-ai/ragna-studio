@@ -44,7 +44,9 @@ const shownCrumbs = computed<PageCrumb[]>(() => {
                   @focus="checkTruncation"
                   class="block max-w-80 min-w-0 truncate font-medium text-foreground"
                 >
-                  {{ crumb.label }}
+                  <slot name="current" :label="crumb.label">
+                    {{ crumb.label }}
+                  </slot>
                 </BreadcrumbPage>
               </TooltipTrigger>
               <TooltipContent>{{ crumb.label }}</TooltipContent>

@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { useQueryClient } from '@tanstack/vue-query';
 import { Shimmer } from '~/components/ai-elements/shimmer';
 import ChatAgentChip from '~/features/chat/components/ChatAgentChip.vue';
 import ChatConversation from '~/features/chat/components/ChatConversation.vue';
 import ChatHistoryToggle from '~/features/chat/components/ChatHistoryToggle.vue';
-import {
-  chatKeys,
-  useGetChat,
-  type ChatResponse,
-} from '~/features/chat/composables/useChatApi';
+import ChatTitleLabel from '~/features/chat/components/ChatTitleLabel.vue';
+import { useGetChat } from '~/features/chat/composables/useChatApi';
 import { createPrimaryId } from '~/lib/utils';
 import { useSidePanelStore } from '~/stores/sidepanel.store';
 
@@ -29,12 +25,11 @@ const routeChatId = computed(() => route.params.chatId?.toString());
 // route switches to the chat's address.
 const adoptedChatId = ref<string | null>(null);
 const conversationKey = ref(createPrimaryId());
+const isTitlePending = ref(false);
 
 // Composables
 const sidePanel = useSidePanelStore();
 const { t } = useI18n();
-const queryClient = useQueryClient();
-const workspaceId = useActiveWorkspaceId();
 const queryChatId = computed(
   () => routeChatId.value ?? adoptedChatId.value ?? '',
 );
@@ -45,10 +40,20 @@ const chat = computed(() =>
   data.value?.chat.id === queryChatId.value ? data.value.chat : undefined,
 );
 const isNewChat = computed(() => !routeChatId.value && !adoptedChatId.value);
-const showConversation = computed(() => isNewChat.value || !!chat.value);
+const showConversation = computed(
+  () =>
+    isNewChat.value ||
+    !!chat.value ||
+    adoptedChatId.value === queryChatId.value,
+);
 const isHistoryOpen = computed(() => sidePanel.view === 'chat-history');
 const crumbs = computed<PageCrumb[]>(() => [
-  { label: chat.value?.title ?? (isNewChat.value ? t('chat.newChat') : '') },
+  {
+    label: isTitlePending.value
+      ? t('chat.newChat')
+      : (chat.value?.title ??
+        (isNewChat.value || adoptedChatId.value ? t('chat.newChat') : '')),
+  },
 ]);
 
 useHead({
@@ -82,29 +87,31 @@ watch(
 watch(routeChatId, (next) => {
   if (next && next === adoptedChatId.value) return;
   adoptedChatId.value = null;
+  isTitlePending.value = false;
   conversationKey.value = createPrimaryId();
 });
 
 // Functions
-function onCreated(created: ChatResponse) {
+function onCreated(createdChatId: string) {
   if (routeChatId.value) return;
-  queryClient.setQueryData(
-    chatKeys.detail(workspaceId, created.chat.id),
-    created,
-  );
-  adoptedChatId.value = created.chat.id;
-  router.replace(`/chat/${created.chat.id}`);
+  adoptedChatId.value = createdChatId;
+  router.replace(`/chat/${createdChatId}`);
 }
 </script>
 
 <template>
   <PagePanel>
     <template #header>
-      <NavTopBar :crumbs="crumbs" :hide-sidebar-toggle="isHistoryOpen">
+      <NavTopBar :hide-sidebar-toggle="isHistoryOpen">
         <template v-if="!isHistoryOpen" #left>
           <ChatHistoryToggle />
           <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
         </template>
+        <NavBreadcrumb :crumbs="crumbs">
+          <template #current="{ label }">
+            <ChatTitleLabel :label="label" :is-pending="isTitlePending" />
+          </template>
+        </NavBreadcrumb>
         <template #right>
           <ChatAgentChip v-if="chat" :agent="chat.agent" />
         </template>
@@ -113,10 +120,11 @@ function onCreated(created: ChatResponse) {
     <ChatConversation
       v-if="showConversation"
       :key="conversationKey"
-      :chatId="chat?.id"
+      :chatId="chat?.id ?? adoptedChatId ?? undefined"
       :agent="chat?.agent"
       :initialMessages="chat?.messages ?? []"
       @created="onCreated"
+      @title-pending="isTitlePending = $event"
     />
     <div
       v-else-if="chatError"

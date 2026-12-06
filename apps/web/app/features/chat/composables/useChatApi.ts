@@ -58,6 +58,17 @@ export interface ChatResponse {
   };
 }
 
+// What POST /chat returns: the stored row, without the agent relation.
+export interface CreatedChat {
+  id: string;
+  title: string;
+  agentId: string;
+}
+
+export interface CreateChatResponse {
+  chat: CreatedChat;
+}
+
 interface NewChatBody {
   agentId: string;
 }
@@ -156,9 +167,9 @@ export function useCreateChat() {
   const { t } = useI18n();
   const workspaceId = useActiveWorkspaceId();
   const queryClient = useQueryClient();
-  return useMutation<ChatResponse, unknown, NewChatBody>({
+  return useMutation<CreateChatResponse, unknown, NewChatBody>({
     mutationFn: (body) =>
-      $api<ChatResponse>(`/workspace/${toValue(workspaceId)}/chat`, {
+      $api<CreateChatResponse>(`/workspace/${toValue(workspaceId)}/chat`, {
         method: 'POST',
         body,
       }),

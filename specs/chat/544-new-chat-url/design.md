@@ -41,8 +41,8 @@ like `hasValidOptionalEmailThreadId`.
 
 ### Adopting the created chat
 
-`ChatConversation` doesn't touch the router. It emits `created(chat)` from `ensureChat()` with the
-`ChatResponse` from the create call. The page owns the address and the conversation's key:
+`ChatConversation` doesn't touch the router. It emits `created(chatId)` from `ensureChat()`. The
+page owns the address and the conversation's key:
 
 ```ts
 const adoptedChatId = ref<string | null>(null);
@@ -54,11 +54,10 @@ watch(routeChatId, (next) => {
   conversationKey.value = next ?? createPrimaryId(); // new chat or another chat: remount
 });
 
-function onCreated(created: ChatResponse) {
+function onCreated(chatId: string) {
   if (routeChatId.value) return; // US-1.4: the user already left the start page
-  queryClient.setQueryData(chatKeys.detail(workspaceId, created.chat.id), created);
-  adoptedChatId.value = created.chat.id;
-  router.replace(`/chat/${created.chat.id}`); // replace, never push (US-1.3)
+  adoptedChatId.value = chatId;
+  router.replace(`/chat/${chatId}`); // replace, never push (US-1.3)
 }
 ```
 
@@ -67,8 +66,10 @@ function onCreated(created: ChatResponse) {
 - Render the conversation keyed by `conversationKey`, never by `data.chat.id`. Show the loading
   and error states only when the conversation isn't adopted. Otherwise a refetch would unmount
   it mid-reply.
-- The detail query may refetch the seeded entry (create's `onSuccess` and `onFinish` both
-  invalidate `chatKeys.all`). That is harmless: `data` stays defined while it refetches, and
+- The create response is the raw chat row (`agentId`, no `agent`), not the detail shape, so it
+  never seeds the detail cache. The adopted conversation renders without detail data. The top
+  bar's title and agent appear once the detail query loads.
+- The detail query refetches on `onFinish` (it invalidates `chatKeys.all`). That is harmless:
   `ChatConversation` reads `initialMessages` only once.
 - `ChatConversation` now gets `chatId` and `agent` from the page in both modes. `isAgentLocked`
   stays `chatId !== null`.

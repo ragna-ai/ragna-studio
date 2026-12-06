@@ -4,14 +4,10 @@ import { Shimmer } from '@/components/ai-elements/shimmer';
 import { useChat } from '@ai-sdk/vue';
 import { useQueryClient } from '@tanstack/vue-query';
 import {
-  isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
   lastAssistantMessageIsCompleteWithToolCalls,
   type FileUIPart,
-  type UIDataTypes,
   type UIMessage,
-  type UIMessagePart,
-  type UITools,
 } from 'ai';
 import { toast } from '~/lib/toast';
 import ChatAgentSelect from '~/features/chat/components/ChatAgentSelect.vue';
@@ -48,7 +44,8 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  created: [chat: ChatResponse];
+  created: [chatId: string];
+  titlePending: [isPending: boolean];
 }>();
 
 // Refs
@@ -57,6 +54,7 @@ const chatInputRef =
   useTemplateRef<InstanceType<typeof ChatInput>>('chatInputRef');
 const chatId = ref(props.chatId ?? null);
 const startedAsNewChat = !props.chatId;
+const isTitlePending = ref(false);
 const inputText = ref('');
 
 // Composables
@@ -155,6 +153,7 @@ const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
           };
           break;
         case 'data-chatTitle':
+          isTitlePending.value = false;
           applyGeneratedTitle((dataPart.data as { title: string }).title);
           break;
         default:
@@ -168,6 +167,7 @@ const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
     // Aborted turns charge nothing (onEnd's early return on `isAborted`), so
     // there's nothing new to fetch.
     onFinish: ({ isAbort }) => {
+      isTitlePending.value = false;
       if (isAbort) return;
       invalidateCreditBalance();
       queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
@@ -176,6 +176,7 @@ const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
     // Out of credits also gets a toast; every other error is rendered
     // inline below.
     onError: (streamError) => {
+      isTitlePending.value = false;
       if (getProblemType(streamError) === 'out-of-credits') {
         toast.error(t('credit.outOfCredits'));
       }
@@ -214,21 +215,7 @@ const activeGeneration = computed<ActiveGeneration | null>(() => {
   return hasResolved ? null : generation;
 });
 
-// The server opens the stream before the first token arrives, so the status
-// flips to 'streaming' while there is still nothing to show. Keep the shimmer
-// until the assistant reply renders something (text, reasoning, or a tool call).
-const isVisiblePart = (part: UIMessagePart<UIDataTypes, UITools>) => {
-  if (part.type === 'text' || part.type === 'reasoning') {
-    return part.text.length > 0;
-  }
-  return isToolUIPart(part);
-};
-
-const hasVisibleReply = computed(() => {
-  const last = messages.value.at(-1);
-  if (last?.role !== 'assistant') return false;
-  return last.parts.some(isVisiblePart);
-});
+watch(isTitlePending, (isPending) => emit('titlePending', isPending));
 
 // Functions
 function onAgentSelect(agentId: string) {
@@ -250,7 +237,7 @@ async function ensureChat(): Promise<string> {
     throw createError({ statusMessage: 'Failed to create chat' });
   }
   chatId.value = created.chat.id;
-  emit('created', created);
+  emit('created', created.chat.id);
   return chatId.value;
 }
 
@@ -306,6 +293,7 @@ async function handleSubmit(text: string) {
 
   const files = chatAttachments.finishedAttachments.value.map(toFilePart);
   chatAttachments.clear();
+  isTitlePending.value = startedAsNewChat && messages.value.length === 0;
   sendMessage({ text, files: files.length > 0 ? files : undefined });
 }
 </script>

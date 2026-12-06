@@ -1,7 +1,19 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { z } from 'zod';
-import { test } from './fixtures';
+import { test as baseTest } from './fixtures';
 import { readWorkspaceId } from './worker-accounts';
+
+const test = baseTest.extend<{ pageErrors: Error[] }>({
+  pageErrors: [
+    async ({ page }, use) => {
+      const pageErrors: Error[] = [];
+      page.on('pageerror', (error) => pageErrors.push(error));
+      await use(pageErrors);
+      expect(pageErrors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 const API_URL = 'http://localhost:3110';
 const SCRIPTED_REPLY = 'scripted model output';
@@ -107,6 +119,12 @@ test('a new chat moves to its own address, keeps its reply and survives a reload
     page.getByText(SCRIPTED_REPLY, { exact: true }).first(),
   ).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(SCRIPTED_REPLY));
+  await expect(
+    page
+      .getByRole('link', { name: SCRIPTED_REPLY })
+      .and(page.locator('[aria-current="page"]')),
+  ).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText(agentName);
 
   const chatUrl = page.url();
   await page.reload();
