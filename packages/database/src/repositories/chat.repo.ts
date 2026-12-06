@@ -1,6 +1,7 @@
 import { createPrimaryId } from '@repo/utils';
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { db } from '../db';
+import { ChatMessageConflictError } from '../errors';
 import type { Chat, ChatMessage } from '../schema';
 import { agent, chat, chatAttachment, chatMessage } from '../schema';
 import type { ICreateChat, ICreateChatMessage, IUpsertChatMessage } from '../zod';
@@ -259,7 +260,7 @@ export async function createChatMessages(payload: ICreateChatMessage[]): Promise
   return createdChatMessages;
 }
 
-/** Saves the messages and marks their chats as active now, atomically. */
+/** Saves the messages and marks their chats as active now, atomically. Throws ChatMessageConflictError when an id belongs to another chat. */
 export async function upsertChatMessages(payload: IUpsertChatMessage[]): Promise<ChatMessage[]> {
   const chatIds = [...new Set(payload.map((message) => message.chatId))];
 
@@ -274,8 +275,11 @@ export async function upsertChatMessages(payload: IUpsertChatMessage[]): Promise
           metadata: sql`excluded.metadata`,
           updatedAt: sql`(CURRENT_TIMESTAMP)`,
         },
+        setWhere: eq(chatMessage.chatId, sql`excluded.chat_id`),
       })
       .returning();
+
+    if (rows.length < payload.length) throw new ChatMessageConflictError();
 
     await tx
       .update(chat)
@@ -284,10 +288,6 @@ export async function upsertChatMessages(payload: IUpsertChatMessage[]): Promise
 
     return rows;
   });
-
-  if (!upsertedChatMessages || upsertedChatMessages.length === 0) {
-    throw new Error('Failed to upsert chat messages');
-  }
 
   return upsertedChatMessages;
 }

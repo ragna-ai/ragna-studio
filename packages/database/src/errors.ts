@@ -109,3 +109,11 @@ export class AgentLockedError extends Error {
     this.name = 'AgentLockedError';
   }
 }
+
+/** Thrown when a message id already belongs to a message of another chat. */
+export class ChatMessageConflictError extends Error {
+  constructor() {
+    super('Chat message id belongs to another chat');
+    this.name = 'ChatMessageConflictError';
+  }
+}
