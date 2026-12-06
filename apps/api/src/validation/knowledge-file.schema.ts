@@ -1,13 +1,12 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validKnowledgeFileParams = myzValidator(
   'param',
   z.object({
-    agentId: primaryId,
-    documentId: primaryId,
+    agentId: primaryIdSchema,
+    documentId: primaryIdSchema,
   }),
 );
 

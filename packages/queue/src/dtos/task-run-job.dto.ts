@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const taskRunJobSchema = z.object({
-  taskRunId: z.uuidv7(),
+  taskRunId: primaryIdSchema,
 });
 
 export type TaskRunJobData = z.infer<typeof taskRunJobSchema>;

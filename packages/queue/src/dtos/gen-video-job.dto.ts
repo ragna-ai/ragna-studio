@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const genVideoJobSchema = z.object({
-  genVideoId: z.uuidv7(),
+  genVideoId: primaryIdSchema,
 });
 
 export type GenVideoJobData = z.infer<typeof genVideoJobSchema>;

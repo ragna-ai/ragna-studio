@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const purgeOrganizationJobSchema = z.object({
-  organizationId: z.uuidv7(),
+  organizationId: primaryIdSchema,
 });
 
 export type PurgeOrganizationJobData = z.infer<typeof purgeOrganizationJobSchema>;

@@ -7,10 +7,9 @@ import {
 } from '@repo/ai';
 import { agentSettingsSchema } from '@repo/database';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { paginationSchema } from './pagination.schema';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 const AGENT_SEARCH_QUERY_MAX_LENGTH = 200;
 
@@ -24,7 +23,7 @@ export const validAgentListQuery = myzValidator(
 export const validAgentIdParam = myzValidator(
   'param',
   z.object({
-    agentId: primaryId,
+    agentId: primaryIdSchema,
   }),
 );
 
@@ -41,7 +40,7 @@ export const validUnlockAgentQuery = myzValidator(
 export const validAgentFromTemplateBody = myzValidator(
   'json',
   z.object({
-    templateId: primaryId,
+    templateId: primaryIdSchema,
   }),
 );
 
@@ -59,14 +58,14 @@ export const validCreateAgentBody = myzValidator(
   z.strictObject({
     name: z.string().min(1).max(255),
     description: z.string().optional(),
-    aiModelId: primaryId,
+    aiModelId: primaryIdSchema,
     systemPrompt: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH),
     context: z.string().max(AGENT_CONTEXT_MAX_LENGTH).nullish(),
     toolGrants: agentToolGrantsSchema.optional(),
-    defaultDatasetId: primaryId.nullish(),
+    defaultDatasetId: primaryIdSchema.nullish(),
     icon: agentMarkIconSchema.nullish(),
     tone: agentMarkToneSchema.nullish(),
-    imageMediaId: primaryId.nullish(),
+    imageMediaId: primaryIdSchema.nullish(),
     settings: agentSettingsSchema,
   }),
 );
@@ -79,14 +78,14 @@ export const validUpdateAgentBody = myzValidator(
     .strictObject({
       name: z.string().min(1).max(255).optional(),
       description: z.string().optional(),
-      aiModelId: primaryId.optional(),
+      aiModelId: primaryIdSchema.optional(),
       systemPrompt: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH).optional(),
       context: z.string().max(AGENT_CONTEXT_MAX_LENGTH).nullish(),
       toolGrants: agentToolGrantsSchema.optional(),
-      defaultDatasetId: primaryId.nullish(),
+      defaultDatasetId: primaryIdSchema.nullish(),
       icon: agentMarkIconSchema.nullish(),
       tone: agentMarkToneSchema.nullish(),
-      imageMediaId: primaryId.nullish(),
+      imageMediaId: primaryIdSchema.nullish(),
       settings: agentSettingsSchema,
     })
     .refine((body) => Object.values(body).some((value) => value !== undefined), {

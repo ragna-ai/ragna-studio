@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import type { NotificationData, NotificationType } from '../constants';
 import { notificationDataSchemas } from '../constants';
 
@@ -11,7 +12,7 @@ export interface NotifyUserJobData<T extends NotificationType = NotificationType
 }
 
 const notifyUserEnvelopeSchema = z.object({
-  userId: z.uuidv7(),
+  userId: primaryIdSchema,
   // z.enum needs a non-empty tuple; Object.keys only yields string[].
   type: z.enum(Object.keys(notificationDataSchemas) as [NotificationType, ...NotificationType[]]),
   data: z.unknown(),

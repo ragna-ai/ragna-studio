@@ -1,13 +1,10 @@
 import type { Workspace, WorkspaceRole } from '@repo/database';
 import { getWorkspaceAccess } from '@repo/database';
 import { logger } from '@repo/logger';
-import { tryCatch } from '@repo/utils';
+import { primaryIdSchema, tryCatch } from '@repo/utils';
 import { createMiddleware } from 'hono/factory';
-import * as z from 'zod';
 import { InternalServerErrorException, NotFoundException } from '../exceptions';
 import type { AuthEnv } from './authMiddleware';
-
-const workspaceIdSchema = z.uuidv7();
 
 export type WorkspaceGuardEnv = AuthEnv & {
   Variables: AuthEnv['Variables'] & {
@@ -50,7 +47,7 @@ export const workspaceGuard = createMiddleware<WorkspaceGuardEnv>(async (c, next
   const workspaceId = c.req.param('workspaceId');
 
   const { success: validationSuccess, data: validWorkspaceId } =
-    workspaceIdSchema.safeParse(workspaceId);
+    primaryIdSchema.safeParse(workspaceId);
 
   if (!validationSuccess) {
     throw new NotFoundException('Workspace not found');

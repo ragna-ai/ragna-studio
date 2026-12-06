@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 // Id-list payload: a
 // gen-images job carries only the ids of the pending rows the request side
@@ -9,7 +10,7 @@ import { z } from 'zod';
 // videogen already ships: the row is both the typed payload carrier and the
 // result channel.
 export const genImagesJobSchema = z.object({
-  genImageIds: z.array(z.uuidv7()),
+  genImageIds: z.array(primaryIdSchema),
 });
 
 export type GenImagesJobData = z.infer<typeof genImagesJobSchema>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const CRON_QUEUE_NAME = '__cron__';
 export const ONBOARDINGS_QUEUE = 'onboardings-queue';
@@ -48,50 +49,50 @@ export const notificationDataSchemas = {
   // `workflowName` is snapshotted at emit time so the presenter can interpolate
   // it without a lookup, and it reflects the name as it was when the run ran.
   workflow_run_succeeded: z.object({
-    workflowId: z.uuidv7(),
-    runId: z.uuidv7(),
+    workflowId: primaryIdSchema,
+    runId: primaryIdSchema,
     workflowName: z.string().trim().min(1),
-    workspaceId: z.uuidv7(),
+    workspaceId: primaryIdSchema,
   }),
   workflow_run_failed: z.object({
-    workflowId: z.uuidv7(),
-    runId: z.uuidv7(),
+    workflowId: primaryIdSchema,
+    runId: primaryIdSchema,
     workflowName: z.string().trim().min(1),
-    workspaceId: z.uuidv7(),
+    workspaceId: primaryIdSchema,
   }),
   task_reminder_due: z.object({
-    taskId: z.uuidv7(),
-    workspaceId: z.uuidv7(),
+    taskId: primaryIdSchema,
+    workspaceId: primaryIdSchema,
     taskNumber: z.number(),
     taskTitle: z.string().trim().min(1),
   }),
   // `prompt` is snapshotted at emit time so the presenter can render without
   // a lookup; truncate it for display in the presenter, not here.
   video_generation_succeeded: z.object({
-    genVideoId: z.uuidv7(),
-    workspaceId: z.uuidv7(),
+    genVideoId: primaryIdSchema,
+    workspaceId: primaryIdSchema,
     prompt: z.string().trim().min(1),
   }),
   video_generation_failed: z.object({
-    genVideoId: z.uuidv7(),
-    workspaceId: z.uuidv7(),
+    genVideoId: primaryIdSchema,
+    workspaceId: primaryIdSchema,
     prompt: z.string().trim().min(1),
   }),
   // One notification per batch:
   // genImageIds carries every row the job filled in, so the
   // presenter can link straight to the library without a lookup.
   image_generation_succeeded: z.object({
-    genImageIds: z.array(z.uuidv7()),
-    workspaceId: z.uuidv7(),
+    genImageIds: z.array(primaryIdSchema),
+    workspaceId: primaryIdSchema,
     prompt: z.string().trim().min(1),
   }),
   image_generation_failed: z.object({
-    genImageIds: z.array(z.uuidv7()),
-    workspaceId: z.uuidv7(),
+    genImageIds: z.array(primaryIdSchema),
+    workspaceId: primaryIdSchema,
     prompt: z.string().trim().min(1),
   }),
   integration_needs_reauth: z.object({
-    connectionId: z.uuidv7(),
+    connectionId: primaryIdSchema,
     provider: z.enum(['google', 'microsoft', 'linkedin']),
   }),
 } as const;

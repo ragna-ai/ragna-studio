@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const onboardUserJobSchema = z.object({
-  userId: z.uuidv7(),
+  userId: primaryIdSchema,
 });
 
 export type OnboardUserJobData = z.infer<typeof onboardUserJobSchema>;

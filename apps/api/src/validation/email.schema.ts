@@ -1,8 +1,7 @@
 import { isMailIntegrationId, type MailIntegrationId } from '@repo/mail/provider';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 // 3 or 6 digit hex color, e.g. #f00 or #ff0000, mirrors task-label.schema.ts.
 const hexColor = z
@@ -18,14 +17,14 @@ export const validConnectEmailAccountBody = myzValidator(
       (value) => typeof value === 'string' && isMailIntegrationId(value),
       'integrationId must be a mail integration',
     ),
-    connectionId: primaryId,
+    connectionId: primaryIdSchema,
   }),
 );
 
 export const validUpdateEmailAccountSettingsBody = myzValidator(
   'json',
   z.object({
-    defaultAgentId: primaryId.nullish(),
+    defaultAgentId: primaryIdSchema.nullish(),
   }),
 );
 
@@ -34,7 +33,7 @@ export const validUpdateEmailAccountSettingsBody = myzValidator(
 export const validEmailCategoryIdParam = myzValidator(
   'param',
   z.object({
-    categoryId: primaryId,
+    categoryId: primaryIdSchema,
   }),
 );
 
@@ -65,7 +64,7 @@ export const validUpdateEmailCategoryBody = myzValidator(
 export const validAutoDraftSenderIdParam = myzValidator(
   'param',
   z.object({
-    senderId: primaryId,
+    senderId: primaryIdSchema,
   }),
 );
 
@@ -81,14 +80,14 @@ export const validCreateAutoDraftSenderBody = myzValidator(
 export const validEmailThreadIdParam = myzValidator(
   'param',
   z.object({
-    threadId: primaryId,
+    threadId: primaryIdSchema,
   }),
 );
 
 export const validEmailMessageIdParam = myzValidator(
   'param',
   z.object({
-    messageId: primaryId,
+    messageId: primaryIdSchema,
   }),
 );
 
@@ -98,7 +97,7 @@ export const validEmailMessageIdParam = myzValidator(
 export const validEmailAttachmentParams = myzValidator(
   'param',
   z.object({
-    messageId: primaryId,
+    messageId: primaryIdSchema,
     partId: z.string().min(1),
   }),
 );
@@ -110,7 +109,7 @@ export const validEmailThreadListQuery = myzValidator(
   z.object({
     page: z.coerce.number().int().min(1).optional().default(1),
     limit: z.coerce.number().int().min(1).max(100).optional().default(25),
-    categoryId: primaryId.optional(),
+    categoryId: primaryIdSchema.optional(),
     // Read-only label chip filter: Gmail label id or Outlook category name.
     labelId: z.string().min(1).optional(),
     folder: emailFolderEnum.optional(),
@@ -155,7 +154,7 @@ export const validTrashActionBody = myzValidator(
 export const validBulkTrashThreadsBody = myzValidator(
   'json',
   z.object({
-    threadIds: z.array(primaryId).min(1).max(50),
+    threadIds: z.array(primaryIdSchema).min(1).max(50),
   }),
 );
 
@@ -178,7 +177,7 @@ export const validReadActionBody = myzValidator(
 export const validEmailDraftIdParam = myzValidator(
   'param',
   z.object({
-    draftId: primaryId,
+    draftId: primaryIdSchema,
   }),
 );
 
@@ -187,7 +186,7 @@ export const validEmailDraftIdParam = myzValidator(
 export const validEmailDraftListQuery = myzValidator(
   'query',
   z.object({
-    threadId: primaryId.optional(),
+    threadId: primaryIdSchema.optional(),
   }),
 );
 
@@ -217,8 +216,8 @@ export const validCreateEmailDraftBody = myzValidator(
   'json',
   z.object({
     kind: z.enum(['new', 'reply', 'forward']),
-    threadId: primaryId.optional(),
-    replyToMessageId: primaryId.optional(),
+    threadId: primaryIdSchema.optional(),
+    replyToMessageId: primaryIdSchema.optional(),
   }),
 );
 
@@ -254,9 +253,9 @@ export const validUpdateEmailDraftBody = myzValidator(
 export const validTriggerEmailDraftBody = myzValidator(
   'json',
   z.object({
-    threadId: primaryId,
-    replyToMessageId: primaryId,
-    agentId: primaryId.optional(),
+    threadId: primaryIdSchema,
+    replyToMessageId: primaryIdSchema,
+    agentId: primaryIdSchema.optional(),
   }),
 );
 

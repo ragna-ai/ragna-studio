@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const INGEST_KNOWLEDGE_FILE_JOB = 'ingest-knowledge-file';
 export const CHECK_KNOWLEDGE_INGEST_PROGRESS_JOB = 'check-knowledge-ingest-progress';
@@ -10,7 +11,7 @@ export const SWITCH_KNOWLEDGE_INDEX_JOB = 'switch-knowledge-index';
 export const KNOWLEDGE_INGEST_PROGRESS_DELAY_MS = 15_000;
 
 export const ingestKnowledgeFileJobSchema = z.object({
-  fileId: z.uuidv7(),
+  fileId: primaryIdSchema,
 });
 export type IngestKnowledgeFileJobData = z.infer<typeof ingestKnowledgeFileJobSchema>;
 
@@ -18,8 +19,8 @@ export const checkKnowledgeIngestProgressJobSchema = ingestKnowledgeFileJobSchem
 export type CheckKnowledgeIngestProgressJobData = IngestKnowledgeFileJobData;
 
 export const removeKnowledgeFileJobSchema = z.object({
-  fileId: z.uuidv7(),
-  knowledgeBaseId: z.uuidv7(),
+  fileId: primaryIdSchema,
+  knowledgeBaseId: primaryIdSchema,
 });
 export type RemoveKnowledgeFileJobData = z.infer<typeof removeKnowledgeFileJobSchema>;
 

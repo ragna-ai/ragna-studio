@@ -1,11 +1,10 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validNotificationIdParam = myzValidator(
   'param',
   z.object({
-    id: primaryId,
+    id: primaryIdSchema,
   }),
 );

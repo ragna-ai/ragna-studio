@@ -5,24 +5,23 @@ import {
   WORKSPACE_VISIBILITY_RESTRICTED,
 } from '@repo/database';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 const workspaceRoleSchema = z.enum([WORKSPACE_MANAGER_ROLE, WORKSPACE_EDITOR_ROLE]);
 
 export const validWorkspaceIdParam = myzValidator(
   'param',
   z.object({
-    workspaceId: primaryId,
+    workspaceId: primaryIdSchema,
   }),
 );
 
 export const validWorkspaceMemberParam = myzValidator(
   'param',
   z.object({
-    workspaceId: primaryId,
-    userId: primaryId,
+    workspaceId: primaryIdSchema,
+    userId: primaryIdSchema,
   }),
 );
 
@@ -33,7 +32,7 @@ export const validCreateWorkspaceBody = myzValidator(
   z.object({
     name: workspaceNameSchema,
     visibility: z.enum([WORKSPACE_VISIBILITY_ORGANIZATION, WORKSPACE_VISIBILITY_RESTRICTED]),
-    memberUserIds: z.array(primaryId).max(200).optional(),
+    memberUserIds: z.array(primaryIdSchema).max(200).optional(),
   }),
 );
 
@@ -44,7 +43,7 @@ export const validRenameWorkspaceBody = myzValidator(
 
 export const validAddWorkspaceMemberBody = myzValidator(
   'json',
-  z.object({ userId: primaryId, workspaceRole: workspaceRoleSchema }),
+  z.object({ userId: primaryIdSchema, workspaceRole: workspaceRoleSchema }),
 );
 
 export const validChangeWorkspaceMemberRoleBody = myzValidator(

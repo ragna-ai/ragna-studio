@@ -1,6 +1,7 @@
 import { connectIntegrationBodySchema } from '@repo/integrations';
 import { integrationIdSchema } from '@repo/integrations/catalog';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
 
 export const validConnectIntegrationBody = myzValidator('json', connectIntegrationBodySchema);
@@ -16,10 +17,10 @@ export const validOauthCallbackQuery = myzValidator(
 
 export const validIntegrationConnectionIdParam = myzValidator(
   'param',
-  z.object({ connectionId: z.uuidv7() }),
+  z.object({ connectionId: primaryIdSchema }),
 );
 
 export const validIntegrationBindingParam = myzValidator(
   'param',
-  z.object({ connectionId: z.uuidv7(), integrationId: integrationIdSchema }),
+  z.object({ connectionId: primaryIdSchema, integrationId: integrationIdSchema }),
 );

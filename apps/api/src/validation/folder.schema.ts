@@ -1,12 +1,11 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validFolderIdParam = myzValidator(
   'param',
   z.object({
-    folderId: primaryId,
+    folderId: primaryIdSchema,
   }),
 );
 

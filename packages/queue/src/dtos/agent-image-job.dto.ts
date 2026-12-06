@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 
 export const processAgentImageJobSchema = z.object({
-  mediaId: z.uuidv7(),
+  mediaId: primaryIdSchema,
 });
 
 export type ProcessAgentImageJobData = z.infer<typeof processAgentImageJobSchema>;

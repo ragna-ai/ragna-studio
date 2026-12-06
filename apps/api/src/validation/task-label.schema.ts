@@ -1,7 +1,6 @@
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 // 3 or 6 digit hex color, e.g. #f00 or #ff0000.
 const hexColor = z
@@ -11,7 +10,7 @@ const hexColor = z
 export const validTaskLabelIdParam = myzValidator(
   'param',
   z.object({
-    taskLabelId: primaryId,
+    taskLabelId: primaryIdSchema,
   }),
 );
 

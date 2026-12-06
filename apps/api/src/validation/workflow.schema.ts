@@ -1,21 +1,20 @@
 import { workflowDefinitionSchema } from '@repo/workflow';
 import * as z from 'zod';
+import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
-
-const primaryId = z.uuidv7();
 
 export const validWorkflowIdParam = myzValidator(
   'param',
   z.object({
-    workflowId: primaryId,
+    workflowId: primaryIdSchema,
   }),
 );
 
 export const validWorkflowRunIdParam = myzValidator(
   'param',
   z.object({
-    workflowId: primaryId,
-    runId: primaryId,
+    workflowId: primaryIdSchema,
+    runId: primaryIdSchema,
   }),
 );
 
