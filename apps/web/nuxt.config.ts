@@ -1,5 +1,4 @@
 import tailwindcss from '@tailwindcss/vite';
-import { AGENT_MARK_ICONS } from '@repo/ai/client';
 import { createResolver } from 'nuxt/kit';
 
 const { resolve } = createResolver(import.meta.url);
@@ -100,7 +99,37 @@ export default defineNuxtConfig({
     cssLayer: 'base',
     clientBundle: {
       scan: { globInclude: ['**/*.{vue,ts,tsx,md,mdc,mdx,yml,yaml}'] },
-      icons: AGENT_MARK_ICONS.map((name) => `hugeicons:${name}`),
+      // Agent marks are stored without prefix; keep in sync with AGENT_MARK_ICONS in @repo/ai.
+      icons: [
+        'hugeicons:robotic',
+        'hugeicons:invoice-01',
+        'hugeicons:receipt-text',
+        'hugeicons:mail-01',
+        'hugeicons:inbox',
+        'hugeicons:file-edit',
+        'hugeicons:file-02',
+        'hugeicons:file-validation',
+        'hugeicons:search-01',
+        'hugeicons:calendar-03',
+        'hugeicons:chart-line-data-01',
+        'hugeicons:money-bag-02',
+        'hugeicons:calculator-01',
+        'hugeicons:bank',
+        'hugeicons:truck-delivery',
+        'hugeicons:package',
+        'hugeicons:shopping-cart-01',
+        'hugeicons:building-03',
+        'hugeicons:user-group',
+        'hugeicons:call',
+        'hugeicons:wrench-01',
+        'hugeicons:settings-02',
+        'hugeicons:task-done-01',
+        'hugeicons:note-edit',
+        'hugeicons:clipboard',
+        'hugeicons:justice-scale-01',
+        'hugeicons:shield-01',
+        'hugeicons:database-01',
+      ],
     },
     customCollections: [
       {
