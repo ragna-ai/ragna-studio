@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
 
           <Textarea
             ref="textareaRef"
-            class="mt-6 min-h-18 resize-none border-0 bg-transparent p-0 text-chat shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:text-muted-foreground disabled:opacity-100 md:text-chat dark:bg-transparent"
+            class="mt-6 min-h-18 resize-none rounded-none border-0 bg-transparent p-0 text-chat shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:text-muted-foreground disabled:opacity-100 md:text-chat dark:bg-transparent"
             :model-value="content"
             :maxlength="SOCIAL_POST_MAX_CONTENT_LENGTH"
             :disabled="!canEdit"
