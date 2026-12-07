@@ -94,14 +94,20 @@ test('saves unsaved edits when opening another page', async ({
   request,
 }) => {
   const documentId = await seedDocument(request, uniqueText('Leave'));
-  const saves = trackSaves(page, savePattern('document', documentId));
+  const pattern = savePattern('document', documentId);
+  const saves = trackSaves(page, pattern);
   await page.clock.install();
   await page.goto(`/document/${documentId}`);
 
   await typeInEditor(page, 'saved on leave');
+  const saveFinished = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' && response.url() === pattern,
+  );
   await page.getByRole('link', { name: 'Documents' }).first().click();
   await expect(page).toHaveURL(/\/document$/);
   await expect.poll(() => saves.length).toBe(1);
+  await saveFinished;
 
   await page.goto(`/document/${documentId}`);
   await expect(page.getByText('saved on leave')).toBeVisible();
