@@ -8,38 +8,38 @@ settings:
 catalogs:
   default:
     '@ai-sdk/anthropic':
-      specifier: ^4.0.112
-      version: 4.0.112
+      specifier: ^4.0.114
+      version: 4.0.114
     '@ai-sdk/black-forest-labs':
-      specifier: ^2.0.90
-      version: 2.0.90
+      specifier: ^2.0.92
+      version: 2.0.92
     '@ai-sdk/google':
+      specifier: ^4.0.132
+      version: 4.0.132
+    '@ai-sdk/google-vertex':
+      specifier: ^5.0.154
+      version: 5.0.154
+    '@ai-sdk/mistral':
+      specifier: ^4.0.94
+      version: 4.0.94
+    '@ai-sdk/openai':
       specifier: ^4.0.129
       version: 4.0.129
-    '@ai-sdk/google-vertex':
-      specifier: ^5.0.150
-      version: 5.0.150
-    '@ai-sdk/mistral':
-      specifier: ^4.0.92
-      version: 4.0.92
-    '@ai-sdk/openai':
-      specifier: ^4.0.126
-      version: 4.0.126
     '@ai-sdk/openai-compatible':
-      specifier: ^3.0.97
-      version: 3.0.97
+      specifier: ^3.0.99
+      version: 3.0.99
     '@ai-sdk/provider':
-      specifier: ^4.0.39
-      version: 4.0.39
+      specifier: ^4.0.40
+      version: 4.0.40
     '@ai-sdk/vue':
-      specifier: ^4.0.185
-      version: 4.0.185
+      specifier: ^4.0.190
+      version: 4.0.190
     '@types/node':
       specifier: 26.6.6
       version: 26.6.6
     ai:
-      specifier: ^7.0.185
-      version: 7.0.185
+      specifier: ^7.1.0
+      version: 7.1.0
     mdream:
       specifier: 2.2.1
       version: 2.2.1
@@ -236,13 +236,13 @@ importers:
         version: 5.9.3
       wrangler:
         specifier: ^4.169.1
-        version: 4.169.1(@types/node@26.6.6)
+        version: 4.169.1(@types/node@26.6.6)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
 
   apps/web:
     dependencies:
       '@ai-sdk/vue':
         specifier: 'catalog:'
-        version: 4.0.185(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
+        version: 4.0.190(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
@@ -314,7 +314,7 @@ importers:
         version: 15.1.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.1(6bbcd8b6ab58e91f141e8c06f65bd237))(oxc-parser@0.160.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       ai:
         specifier: 'catalog:'
-        version: 7.0.185(zod@4.6.7)
+        version: 7.1.0(zod@4.6.7)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -569,7 +569,7 @@ importers:
         version: link:../utils
       ai:
         specifier: 'catalog:'
-        version: 7.0.185(zod@4.6.7)
+        version: 7.1.0(zod@4.6.7)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -591,28 +591,28 @@ importers:
     dependencies:
       '@ai-sdk/anthropic':
         specifier: 'catalog:'
-        version: 4.0.112(zod@4.6.7)
+        version: 4.0.114(zod@4.6.7)
       '@ai-sdk/black-forest-labs':
         specifier: 'catalog:'
-        version: 2.0.90(zod@4.6.7)
+        version: 2.0.92(zod@4.6.7)
       '@ai-sdk/google':
         specifier: 'catalog:'
-        version: 4.0.129(zod@4.6.7)
+        version: 4.0.132(zod@4.6.7)
       '@ai-sdk/google-vertex':
         specifier: 'catalog:'
-        version: 5.0.150(supports-color@10.2.2)(zod@4.6.7)
+        version: 5.0.154(supports-color@10.2.2)(zod@4.6.7)
       '@ai-sdk/mistral':
         specifier: 'catalog:'
-        version: 4.0.92(zod@4.6.7)
+        version: 4.0.94(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: 'catalog:'
-        version: 4.0.126(zod@4.6.7)
+        version: 4.0.129(zod@4.6.7)
       '@ai-sdk/openai-compatible':
         specifier: 'catalog:'
-        version: 3.0.97(zod@4.6.7)
+        version: 3.0.99(zod@4.6.7)
       '@ai-sdk/provider':
         specifier: 'catalog:'
-        version: 4.0.39
+        version: 4.0.40
       '@repo/config':
         specifier: workspace:*
         version: link:../config
@@ -621,7 +621,7 @@ importers:
         version: link:../logger
       ai:
         specifier: 'catalog:'
-        version: 7.0.185(zod@4.6.7)
+        version: 7.1.0(zod@4.6.7)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -662,16 +662,16 @@ importers:
     dependencies:
       '@better-auth/cimd':
         specifier: ^1.7.29
-        version: 1.7.29(8b8c1a7db1c5a88e153a3b39740bfa4d)
+        version: 1.7.29(600ab45cd4dc1c5e58e200a85f436c06)
       '@better-auth/mcp':
         specifier: ^1.7.29
-        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/oauth-provider':
         specifier: ^1.7.29
-        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/passkey':
         specifier: 1.7.29
-        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
+        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@repo/config':
         specifier: workspace:*
         version: link:../config
@@ -692,7 +692,7 @@ importers:
         version: link:../utils
       better-auth:
         specifier: ^1.7.29
-        version: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+        version: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       jose:
         specifier: ^6.2.18
         version: 6.2.18
@@ -966,7 +966,7 @@ importers:
         version: link:../utils
       ai:
         specifier: 'catalog:'
-        version: 7.0.185(zod@4.6.7)
+        version: 7.1.0(zod@4.6.7)
       chunkdown:
         specifier: ^3.6.2
         version: 3.6.2(supports-color@10.2.2)
@@ -1207,10 +1207,10 @@ importers:
         version: 13.3.3
       ai:
         specifier: 'catalog:'
-        version: 7.0.185(zod@4.6.7)
+        version: 7.1.0(zod@4.6.7)
       better-auth:
         specifier: ^1.7.29
-        version: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+        version: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
     devDependencies:
       '@repo/ts-config':
         specifier: workspace:*
@@ -1279,38 +1279,38 @@ importers:
 
 packages:
 
-  '@ai-sdk/anthropic@4.0.112':
-    resolution: {integrity: sha512-BfTaxcGe0JrRVqygBtKHDeyBT4K50B3MQ7AxQx4oBO66rYae9qw7kXSVVwG/rUwm6qyq5FKrVQRe9Iwbb0fN3A==}
+  '@ai-sdk/anthropic@4.0.114':
+    resolution: {integrity: sha512-wf71DEEAthS4dtg8uKZZtBeTHNEhy7F1OpsLvYqnKU8dSDiYZDenODDorGCek+Vz6SZNU7XnqNKhCbhzPERWAA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/black-forest-labs@2.0.90':
-    resolution: {integrity: sha512-bZor8xhHywQ/s056m6DpMhq6GhAkHvAiQotLqXH0Om1hpHvoI7SX7iC8aXwT5g9399BUuB/EN5vCzCV2VGeX0Q==}
+  '@ai-sdk/black-forest-labs@2.0.92':
+    resolution: {integrity: sha512-iSJRC4CNvm0zgWSFswlQnL1Rx7z7nsDMCRZOwjIUNUm8xX5aGvGS3YBg4Y0foFIoDr+Bl2KK78iQaUqNEm0sVw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/gateway@4.0.158':
-    resolution: {integrity: sha512-kYAY2Ogh6T5+f0Zj87nfo37F3sV4k3fimsQVShM0no2h5FMLb/7Uflvz9I9gvcYBDEHVhHB8Yr7oOyUNRVWc3g==}
+  '@ai-sdk/gateway@4.0.162':
+    resolution: {integrity: sha512-sc3uGTL44wH06gV2MmfyAS0C6XCx1zQVSNsRXNkkbkztGf5exIdazxhAW0qmZLgEoDz0KP+n3PM+1O1jCCCCdA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google-vertex@5.0.150':
-    resolution: {integrity: sha512-gxZM8VxvFWbhDY77Pc7NNoLgaZAD5Y67evytaO8nIcfc5fn8tTW1GYxQKzYND22/80bF9GsdCTKLY6sFFO2fuQ==}
+  '@ai-sdk/google-vertex@5.0.154':
+    resolution: {integrity: sha512-CRA/kxPZ6GrzP3mMm/1zcpjnf4R+7f3GQlpEFCFX4zah7dZfGUCYCh7OtOznINeQAUZLn37JopVlib6/YYMM6A==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google@4.0.129':
-    resolution: {integrity: sha512-WtbWW4Gpe6yAVXycdpA6kLNJvNodacbJCr7kpJC40OmWoIQRF62N69gyRWoo0mVjtULnfZPcasf+N+84+7URXg==}
+  '@ai-sdk/google@4.0.132':
+    resolution: {integrity: sha512-kuajpfojt+3eCbNzxm/I1wH9+YMKEVsKDXEYpbimQJ0Oc0GniLEApigR3uj7iX17qGPe0veL3ENUHrFZeghJ5A==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/mistral@4.0.92':
-    resolution: {integrity: sha512-Ty7ji8gludw3geIzj3wrn7T/qLmG0ZGFV2mMmJOUF/NElt0ITUdgCPizzAzL9KRcCtEaNrpu8XoOU9smlzNa7w==}
+  '@ai-sdk/mistral@4.0.94':
+    resolution: {integrity: sha512-txAbT+JoNVW1h+KG6GB2ziDeJDllH3mYC0A04WYuyL+XzgmqgO//MiEybju5Bq12nv4CSIHjiDZN2HgZkRRDvQ==}
     engines: {node: '>=22'}
     peerDependencies:
       livekit-client: ^2.23.0
@@ -1319,30 +1319,30 @@ packages:
       livekit-client:
         optional: true
 
-  '@ai-sdk/openai-compatible@3.0.97':
-    resolution: {integrity: sha512-nWPBODOJJVZKMpwUJjYf3rpaL2sUJ2XXOcV1SXpbXH/rhZ4WLDSIkIXxt+1IrH4h4kJzE4FTdvz0w+ekHxvegQ==}
+  '@ai-sdk/openai-compatible@3.0.99':
+    resolution: {integrity: sha512-oDXVjjKyWNyQ400uUg3UAKQ/tnVx1KhZIuq1egfK7VEJ68avWc+9VVneQWofyzCEb/8GyB2M6rrCxsltyGQawQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/openai@4.0.126':
-    resolution: {integrity: sha512-meqsWzIAUJopCIqJUVU6RuSUnXya8TLT6xrpAaFt0NjltLSWL9CEWsyooxcFxw/eJ7Maxnc56e6miz6Q4/+QXg==}
+  '@ai-sdk/openai@4.0.129':
+    resolution: {integrity: sha512-PGW3RG7X6qAkDQorN5kgC03giSImn0ex72RMrc+9Vu9BmRnKsegSyURJypl8qHckckr7LzXZuMWqEGrroRsZAA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider-utils@5.0.86':
-    resolution: {integrity: sha512-mni1RnIiyLdXGdsZJz5Zq3XyOx4MjeO7oaWfjrNIA2984zdDv44HBNBXjh294dLZ4BV3p9yKqJrC7vBDP5elBQ==}
+  '@ai-sdk/provider-utils@5.0.88':
+    resolution: {integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider@4.0.39':
-    resolution: {integrity: sha512-jRvAhvW23+TeMGVCME2WGejP/TjzyDg7TplUep3t8HcEYnC2/8zqhCy9RRrjjVs1ljcygABZ8pQ21MbCRdF01w==}
+  '@ai-sdk/provider@4.0.40':
+    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
     engines: {node: '>=22'}
 
-  '@ai-sdk/vue@4.0.185':
-    resolution: {integrity: sha512-E2bXG42vdA9ZEXUlS9w1/ZUM+OtxpIMBKkSJrStULL056POveleM4wI8s4BMql1VkptMu7Y1gZLfSwGEKAgL7w==}
+  '@ai-sdk/vue@4.0.190':
+    resolution: {integrity: sha512-otDfjD+Bx2sbP8KrGutzY9FEQZslL5qyr5kH6tHKUMEKChvKQVDLlrwJNptLv29pyZnlO9eXhEY3SwpnWYYjtw==}
     engines: {node: '>=22'}
     peerDependencies:
       vue: ^3.3.4
@@ -5905,8 +5905,8 @@ packages:
     resolution: {integrity: sha512-kja8j7PjmncONqaTsB8fQ+wE2mSU2DJ9D4XKoJ5PFWIdRMa6SLSN1ff4mOr4jCbfRSsxR4keIiySJU0N9T5hIQ==}
     engines: {node: '>= 8.0.0'}
 
-  ai@7.0.185:
-    resolution: {integrity: sha512-+35KFsrSboiWoPrq5q9hhiLiI/E11H0u2eLzI+R7SoNiI/Q93VDQMedNmFzvasmtN5ash7zHRU5d30qp1R9hxQ==}
+  ai@7.1.0:
+    resolution: {integrity: sha512-eOTxGkv0zsvqbuBLIcK7kLSuVGo/adt2mLvI+H/TJD6kp0yGpKEeoK3X+Nx5CJZ149VXJ9eUO8kxgbOQsJrhGQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -10952,77 +10952,77 @@ packages:
 
 snapshots:
 
-  '@ai-sdk/anthropic@4.0.112(zod@4.6.7)':
+  '@ai-sdk/anthropic@4.0.114(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/black-forest-labs@2.0.90(zod@4.6.7)':
+  '@ai-sdk/black-forest-labs@2.0.92(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/gateway@4.0.158(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.162(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/google-vertex@5.0.150(supports-color@10.2.2)(zod@4.6.7)':
+  '@ai-sdk/google-vertex@5.0.154(supports-color@10.2.2)(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/anthropic': 4.0.112(zod@4.6.7)
-      '@ai-sdk/google': 4.0.129(zod@4.6.7)
-      '@ai-sdk/openai-compatible': 3.0.97(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/anthropic': 4.0.114(zod@4.6.7)
+      '@ai-sdk/google': 4.0.132(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.99(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       google-auth-library: 11.3.4(supports-color@10.2.2)
       zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
-  '@ai-sdk/google@4.0.129(zod@4.6.7)':
+  '@ai-sdk/google@4.0.132(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/mistral@4.0.92(zod@4.6.7)':
+  '@ai-sdk/mistral@4.0.94(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/openai-compatible@3.0.97(zod@4.6.7)':
+  '@ai-sdk/openai-compatible@3.0.99(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.126(zod@4.6.7)':
+  '@ai-sdk/openai@4.0.129(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.86(zod@4.6.7)':
+  '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.39
+      '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.1
       zod: 4.6.7
 
-  '@ai-sdk/provider@4.0.39':
+  '@ai-sdk/provider@4.0.40':
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/vue@4.0.185(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)':
+  '@ai-sdk/vue@4.0.190(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
-      ai: 7.0.185(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      ai: 7.1.0(zod@4.6.7)
       swrv: 1.3.0(vue@3.5.46(typescript@6.0.3))
       vue: 3.5.46(typescript@6.0.3)
     transitivePeerDependencies:
@@ -11379,11 +11379,11 @@ snapshots:
       '@babel/helper-string-parser': 8.1.2
       '@babel/helper-validator-identifier': 8.0.6
 
-  '@better-auth/cimd@1.7.29(8b8c1a7db1c5a88e153a3b39740bfa4d)':
+  '@better-auth/cimd@1.7.29(600ab45cd4dc1c5e58e200a85f436c06)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
-      '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
-      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+      '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
 
   '@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)':
@@ -11411,11 +11411,11 @@ snapshots:
     optionalDependencies:
       kysely: 0.29.9
 
-  '@better-auth/mcp@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/mcp@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
-      '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
-      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+      '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))
+      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.2.18
     transitivePeerDependencies:
@@ -11432,24 +11432,24 @@ snapshots:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
 
-  '@better-auth/oauth-provider@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
+  '@better-auth/oauth-provider@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
       '@better-fetch/fetch': 1.3.3
-      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
       jose: 6.2.18
       zod: 4.6.7
 
-  '@better-auth/passkey@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)':
+  '@better-auth/passkey@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)':
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
       '@better-fetch/fetch': 1.3.3
       '@simplewebauthn/browser': 13.3.0
       '@simplewebauthn/server': 13.3.3
-      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3))
+      better-auth: 1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3))
       better-call: 1.4.6(zod@4.6.7)
       nanostores: 1.5.5
       zod: 4.6.7
@@ -11650,12 +11650,14 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261127.1':
     optional: true
 
-  '@cloudflare/workers-utils@0.59.0':
+  '@cloudflare/workers-utils@0.59.0(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 7.30.2
+    optionalDependencies:
+      vitest: 5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   '@colordx/core@7.3.0': {}
 
@@ -15580,11 +15582,11 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  ai@7.0.185(zod@4.6.7):
+  ai@7.1.0(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.158(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.39
-      '@ai-sdk/provider-utils': 5.0.86(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.162(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
       zod: 4.6.7
 
   ajv-draft-04@1.0.0(ajv@8.20.0):
@@ -15872,7 +15874,7 @@ snapshots:
       elkjs: 0.11.1
       entities: 7.0.1
 
-  better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vue@3.5.46(typescript@6.0.3)):
+  better-auth@1.7.29(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(oxc-parser@0.160.0))(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))(pg@8.23.1)(solid-js@1.9.20)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))(vue@3.5.46(typescript@6.0.3)):
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5)
       '@better-auth/drizzle-adapter': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.18)(kysely@0.29.9)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7))
@@ -15896,6 +15898,7 @@ snapshots:
       drizzle-orm: 1.0.0-rc.6(@types/pg@8.23.1)(bun-types@1.4.5)(pg@8.23.1)(zod@4.6.7)
       pg: 8.23.1
       solid-js: 1.9.20
+      vitest: 5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       vue: 3.5.46(typescript@6.0.3)
     transitivePeerDependencies:
       - '@opentelemetry/api'
@@ -21166,11 +21169,11 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20261127.1
       '@cloudflare/workerd-windows-64': 1.20261127.1
 
-  wrangler@4.169.1(@types/node@26.6.6):
+  wrangler@4.169.1(@types/node@26.6.6)(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261127.1)
-      '@cloudflare/workers-utils': 0.59.0
+      '@cloudflare/workers-utils': 0.59.0(vitest@5.1.2(@types/node@26.6.6)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0
