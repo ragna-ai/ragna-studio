@@ -38,7 +38,7 @@ test('shows a post row, truncated inside the table, with an actions menu', async
   expect(rowBox?.width).toBeLessThanOrEqual((tableBox?.width ?? 0) + 1);
 
   await openRowMenu(page, marker);
-  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Open' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
 });
 

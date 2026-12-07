@@ -23,19 +23,29 @@ Drafts can be written without a connection. To publish, connect a LinkedIn accou
 2. Next to **LinkedIn posting**, choose **Connect**.
 3. Sign in at LinkedIn and approve the access.
 
-The post page offers the same step: without a connection it shows **LinkedIn not connected** with a **Connect LinkedIn** button, and the post stays a draft. The LinkedIn account does not need the sign-in email. Choose **Remove** under **Connections** to remove the link, see [Connections](/integrations/connections).
+Without a connection, the editor shows **LinkedIn isn't connected** and the post stays a draft. Its **Connect LinkedIn** button opens **Settings → Connections**. The LinkedIn account does not need the sign-in email. Choose **Remove** under **Connections** to remove the link, see [Connections](/integrations/connections).
 
 LinkedIn access expires after about 60 days. RAGNA cannot renew it on its own. The connection then reads **Needs reconnect**. Choose **Reconnect** and retry.
 
+## The post list
+
+Open **Social** in the navigation. The page **Social posts** lists the posts of the workspace. Each row shows:
+
+- **Post**: the first image (or a placeholder for a text-only post) and the first two lines of the text.
+- **Source**: **Agent** for a draft written by an agent, **Manual** for a post written by a user.
+- **Status**: see [Post statuses](#post-statuses).
+- **Date**: **Published** with the publish date, or **Created** with the creation date.
+
+The row menu offers **Open** and **Delete**. For a published post it also offers **View on LinkedIn**. A post that is being published can only be opened.
+
+Deleting asks for confirmation. Deleting a published post removes it in RAGNA only. It stays on LinkedIn until the user deletes it there.
+
 ## Write a post
 
-Open **Social** in the navigation. The page **Social posts** lists the posts with their status.
-
-1. Choose **New post**. RAGNA creates an empty draft and opens the editor.
+1. Choose **New post**. The editor opens with the text field on the left and a live preview of the LinkedIn feed on the right.
 2. Write in the text field **What do you want to share?**. A post can have up to 3,000 characters.
-3. Choose **Save**. The toast **Draft saved.** confirms it.
 
-Open a post from the list to edit it. A post can be deleted from the list after confirming.
+RAGNA saves the post on the first input and keeps saving while the user types. There is no **Save** button. A post can be opened again from the list.
 
 ### Add images
 
@@ -45,7 +55,7 @@ In the editor, choose **Attach image**.
 - JPEG, PNG and GIF are supported.
 - Each image must be 10 MB or smaller.
 
-Use **Edit alt text** to describe an image for screen readers. Use **Remove image** to take one off the post.
+Choose an image to open the **Edit image** dialog. It holds the alt text, which screen readers read aloud and LinkedIn shows when an image cannot load, and **Remove image**.
 
 ## Let an agent draft posts
 
@@ -53,14 +63,15 @@ Turn on the **LinkedIn Draft** tool for an agent. See [Agent tools](/agents/tool
 
 Workflows can create drafts too. See [Workflows](/workflows).
 
-Agent drafts show up in the **Social posts** list like any other. Review and edit them before publishing.
+Agent drafts show up in the **Social posts** list with the source **Agent**. Review and edit them before publishing.
 
 ## Publish
 
 1. Open the draft.
-2. Choose **Publish**.
+2. Choose **Publish** at the top of the editor.
+3. Confirm **Publish on LinkedIn?**. The post goes live on the LinkedIn profile right away.
 
-RAGNA sends the text and images to LinkedIn. A post cannot be empty. When it works, the status turns to **Published**, RAGNA Studio shows **Post published.**, and **View on LinkedIn** opens the live post. The post shows the LinkedIn account that published it. Publishing can take a moment when the post has several images.
+RAGNA sends the text and images to LinkedIn. A post cannot be empty. When it works, the status turns to **Published**, RAGNA Studio shows **Post published.**, and **View on LinkedIn** opens the live post. A published post can no longer be edited in RAGNA. Edit it on LinkedIn. The post shows the LinkedIn account that published it. Publishing can take a moment when the post has several images.
 
 ## Post statuses
 

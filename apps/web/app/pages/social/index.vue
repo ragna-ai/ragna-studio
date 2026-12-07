@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { NuxtLinkLocale } from '#components';
 import SocialPostManyTable from '~/features/social/components/SocialPostManyTable.vue';
-import { useDeleteSocialPost } from '~/features/social/composables/useSocialPostApi';
+import {
+  useDeleteSocialPost,
+  type SocialPost,
+} from '~/features/social/composables/useSocialPostApi';
 import useSocialPostList from '~/features/social/composables/useSocialPostList';
 
 // Composables
@@ -20,10 +23,13 @@ const meta = computed(() => data.value?.meta ?? { totalCount: 0 });
 const hasNoPostsAtAll = computed(() => data.value?.meta.totalCount === 0);
 
 // Functions
-async function handleDeletePost(postId: string) {
+async function handleDeletePost(post: SocialPost) {
   const confirmed = await confirm({
     title: t('social.deleteConfirm.title'),
-    message: t('social.deleteConfirm.message'),
+    message:
+      post.status === 'published'
+        ? t('social.deleteConfirm.published')
+        : t('social.deleteConfirm.draft'),
     confirmLabel: t('common.delete'),
     cancelLabel: t('common.cancel'),
     variant: 'destructive',
@@ -31,7 +37,7 @@ async function handleDeletePost(postId: string) {
   if (!confirmed) {
     return;
   }
-  await deleteSocialPost(postId);
+  await deleteSocialPost(post.id);
 }
 </script>
 

@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import SocialPostUpsertForm from '~/features/social/components/SocialPostUpsertForm.vue';
+import SocialPostEditor from '~/features/social/components/SocialPostEditor.vue';
 import { useGetSocialPost } from '~/features/social/composables/useSocialPostApi';
 
 definePageMeta({
   validate: (route) => hasValidSocialPostId(route.params),
 });
 
-// Props
-// Emits
 // Refs
-
 const route = useRoute();
 const postId = computed(() => route.params.postId as string);
 
 // Composables
-const { post, isLoading, isError } = useGetSocialPost(postId);
+const { post, isError } = useGetSocialPost(postId);
 const { t } = useI18n();
 
 useHead({
@@ -24,36 +21,17 @@ useHead({
 // Computed
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('social.list.title'), to: '/social' },
-  { label: t('social.editor.title') },
 ]);
-
-// Functions
-// Hooks
 </script>
 
 <template>
-  <PagePanel :crumbs="crumbs">
-    <SectionWrapper>
-      <Heading>
-        <template #top>
-          <HeadingTitle
-            :title="t('social.editor.title')"
-            :subtitle="t('social.editor.subtitle')"
-          />
-        </template>
-      </Heading>
-      <div class="px-page pt-6 pb-10">
-        <SocialPostUpsertForm v-if="post" :key="post.id" :post="post" />
-        <p
-          v-else-if="isError"
-          class="py-12 text-center text-sm text-destructive"
-        >
-          {{ t('social.loadError.title') }}
-        </p>
-        <p v-else class="py-12 text-center text-sm text-muted-foreground">
-          {{ t('social.editor.notFound') }}
-        </p>
-      </div>
-    </SectionWrapper>
+  <SocialPostEditor v-if="post" :key="post.id" :post="post" />
+  <PagePanel v-else :crumbs="crumbs">
+    <p
+      class="py-12 text-center text-sm"
+      :class="isError ? 'text-destructive' : 'text-muted-foreground'"
+    >
+      {{ isError ? t('social.loadError.title') : t('social.editor.loading') }}
+    </p>
   </PagePanel>
 </template>

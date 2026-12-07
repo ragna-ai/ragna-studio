@@ -1312,31 +1312,28 @@
     }
   },
   "social": {
-    "validation": {
-      "contentRequired": "Der Inhalt des Posts darf nicht leer sein."
-    },
     "list": {
       "title": "Social Posts",
-      "subtitle": "Entwürfe ansehen und auf LinkedIn veröffentlichen.",
+      "subtitle": "Entwürfe prüfen und auf LinkedIn veröffentlichen.",
       "newPost": "Neuer Post",
       "emptyContent": "Leerer Entwurf",
-      "loading": "Posts werden geladen...",
       "table": {
-        "content": "Inhalt"
+        "post": "Post",
+        "source": "Quelle",
+        "status": "Status",
+        "date": "Datum"
       },
       "count": "Keine Beiträge | {count} Beitrag | {count} Beiträge"
     },
     "create": {
-      "title": "Neuer Post",
-      "subtitle": "Entwirf einen neuen LinkedIn-Post.",
-      "creating": "Entwurf wird erstellt..."
+      "title": "Neuer Post"
     },
     "editor": {
       "title": "Post bearbeiten",
-      "subtitle": "Schreibe deinen Post, hänge Bilder an und veröffentliche auf LinkedIn.",
       "contentPlaceholder": "Was möchtest du teilen?",
       "loading": "Post wird geladen...",
-      "notFound": "Post nicht gefunden."
+      "draftedByAgent": "Von einem Agenten entworfen",
+      "publishedAs": "{date} als {account}"
     },
     "status": {
       "draft": "Entwurf",
@@ -1350,30 +1347,33 @@
       "description": "Beim Laden deiner Posts ist etwas schiefgelaufen. Versuche es erneut."
     },
     "empty": "Noch keine Posts",
-    "emptyDescription": "Schreibe hier einen LinkedIn-Post oder bitte deinen Agenten, einen zu verfassen.",
+    "emptyDescription": "Schreib deinen ersten LinkedIn-Post. Agenten mit dem LinkedIn-Tool können auch Entwürfe schreiben.",
     "deleteConfirm": {
-      "title": "Post löschen",
-      "message": "Möchtest du diesen Post wirklich löschen?"
+      "title": "Post löschen?",
+      "published": "Der Post wird nur in RAGNA gelöscht. Auf LinkedIn bleibt er, bis du ihn dort löschst.",
+      "draft": "Der Entwurf wird gelöscht. Das lässt sich nicht rückgängig machen."
     },
     "linkedinHint": {
       "title": "LinkedIn nicht verbunden",
-      "message": "Verbinde dein LinkedIn-Konto, um Beiträge zu veröffentlichen.",
+      "message": "Verbinde ein Konto, um diesen Post zu veröffentlichen.",
       "connect": "LinkedIn verbinden"
     },
     "media": {
-      "attach": "Bild anhängen",
-      "editAltText": "Alt-Text bearbeiten",
-      "altTextLabel": "Alt-Text",
       "remove": "Bild entfernen",
       "errors": {
         "unsupportedType": "Nur JPEG-, PNG- oder GIF-Bilder werden unterstützt.",
         "tooLarge": "Bilder dürfen höchstens 10 MB groß sein.",
         "tooMany": "Ein Post kann höchstens {max} Bilder enthalten."
-      }
+      },
+      "label": "Bilder",
+      "hint": "JPEG, PNG oder GIF, je bis 10 MB.",
+      "addTooltip": "Bild hinzufügen · JPEG, PNG oder GIF, bis 10 MB",
+      "missingAlt": "{n} Bild ohne Alt-Text | {n} Bilder ohne Alt-Text",
+      "addAlt": "Alt-Text hinzufügen",
+      "edit": "Bild bearbeiten",
+      "gif": "GIF"
     },
     "toast": {
-      "updateSuccess": "Entwurf gespeichert.",
-      "updateError": "Entwurf konnte nicht gespeichert werden.",
       "deleteSuccess": "Post gelöscht.",
       "deleteError": "Post konnte nicht gelöscht werden.",
       "publishSuccess": "Post veröffentlicht.",
@@ -1385,7 +1385,57 @@
       "mediaAltTextError": "Alt-Text konnte nicht gespeichert werden.",
       "mediaDeleteError": "Bild konnte nicht entfernt werden."
     },
-    "publishedWith": "Veröffentlicht mit {account}"
+    "source": {
+      "agent": "Agent",
+      "user": "Manuell"
+    },
+    "date": {
+      "published": "Veröffentlicht {date}",
+      "created": "Erstellt {date}"
+    },
+    "menu": {
+      "open": "Öffnen",
+      "viewOnLinkedIn": "Auf LinkedIn ansehen",
+      "delete": "Löschen"
+    },
+    "publish": "Veröffentlichen",
+    "publishing": "Wird veröffentlicht …",
+    "tryAgain": "Erneut versuchen",
+    "alert": {
+      "published": {
+        "title": "Veröffentlichte Posts lassen sich hier nicht bearbeiten.",
+        "text": "Um ihn zu ändern, bearbeite den Post auf LinkedIn.",
+        "action": "Auf LinkedIn bearbeiten"
+      },
+      "failed": {
+        "title": "Veröffentlichen fehlgeschlagen"
+      }
+    },
+    "publishConfirm": {
+      "title": "Auf LinkedIn veröffentlichen?",
+      "text": "Der Post erscheint sofort im LinkedIn-Profil von {account}. Danach kannst du ihn nur noch auf LinkedIn ändern."
+    },
+    "preview": {
+      "title": "Vorschau",
+      "feed": "LinkedIn-Feed",
+      "note": "Nah an dem, was LinkedIn zeigt. Das endgültige Layout bestimmt LinkedIn.",
+      "empty": "Hier erscheint dein Post so, wie er im Feed aussieht.",
+      "more": "… mehr",
+      "now": "Jetzt",
+      "accountPlaceholder": "Dein LinkedIn-Konto",
+      "like": "Gefällt mir",
+      "comment": "Kommentieren",
+      "repost": "Reposten",
+      "send": "Senden",
+      "less": "Weniger anzeigen"
+    },
+    "mediaDialog": {
+      "title": "Bild bearbeiten",
+      "altLabel": "Alt-Text",
+      "altPlaceholder": "Beschreibe das Bild für Menschen, die es nicht sehen können.",
+      "altHelp": "Screenreader lesen ihn vor. LinkedIn zeigt ihn allen, bei denen das Bild nicht lädt.",
+      "remove": "Bild entfernen"
+    }
   },
   "dataset": {
     "toast": {

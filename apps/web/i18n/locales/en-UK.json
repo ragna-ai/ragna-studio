@@ -1309,31 +1309,28 @@
     }
   },
   "social": {
-    "validation": {
-      "contentRequired": "Post content cannot be empty."
-    },
     "list": {
       "title": "Social posts",
-      "subtitle": "Review and publish drafts to LinkedIn.",
+      "subtitle": "Review drafts and publish them on LinkedIn.",
       "newPost": "New post",
       "emptyContent": "Empty draft",
-      "loading": "Loading posts...",
       "table": {
-        "content": "Content"
+        "post": "Post",
+        "source": "Source",
+        "status": "Status",
+        "date": "Date"
       },
       "count": "No posts | {count} post | {count} posts"
     },
     "create": {
-      "title": "New post",
-      "subtitle": "Draft a new LinkedIn post.",
-      "creating": "Creating draft..."
+      "title": "New post"
     },
     "editor": {
       "title": "Edit post",
-      "subtitle": "Write your post, attach images, and publish to LinkedIn.",
       "contentPlaceholder": "What do you want to share?",
       "loading": "Loading post...",
-      "notFound": "Post not found."
+      "draftedByAgent": "Drafted by an agent",
+      "publishedAs": "{date} as {account}"
     },
     "status": {
       "draft": "Draft",
@@ -1347,30 +1344,33 @@
       "description": "Something went wrong while loading your posts. Try again."
     },
     "empty": "No posts yet",
-    "emptyDescription": "Draft a LinkedIn post here, or ask your agent to write one.",
+    "emptyDescription": "Write your first LinkedIn post. Agents with the LinkedIn tool can draft posts too.",
     "deleteConfirm": {
-      "title": "Delete post",
-      "message": "Are you sure you want to delete this post?"
+      "title": "Delete post?",
+      "published": "This deletes the post in RAGNA only. It stays on LinkedIn until you delete it there.",
+      "draft": "The draft will be deleted. This can't be undone."
     },
     "linkedinHint": {
-      "title": "LinkedIn not connected",
-      "message": "Connect your LinkedIn account to publish posts.",
+      "title": "LinkedIn isn't connected",
+      "message": "Connect an account to publish this post.",
       "connect": "Connect LinkedIn"
     },
     "media": {
-      "attach": "Attach image",
-      "editAltText": "Edit alt text",
-      "altTextLabel": "Alt text",
       "remove": "Remove image",
       "errors": {
         "unsupportedType": "Only JPEG, PNG, or GIF images are supported.",
         "tooLarge": "Images must be 10 MB or smaller.",
         "tooMany": "A post can have at most {max} images."
-      }
+      },
+      "label": "Images",
+      "hint": "JPEG, PNG or GIF, up to 10 MB each.",
+      "addTooltip": "Add image · JPEG, PNG or GIF, up to 10 MB",
+      "missingAlt": "{n} image has no alt text | {n} images have no alt text",
+      "addAlt": "Add alt text",
+      "edit": "Edit image",
+      "gif": "GIF"
     },
     "toast": {
-      "updateSuccess": "Draft saved.",
-      "updateError": "Failed to save the draft.",
       "deleteSuccess": "Post deleted.",
       "deleteError": "Failed to delete the post.",
       "publishSuccess": "Post published.",
@@ -1382,7 +1382,57 @@
       "mediaAltTextError": "Failed to save the alt text.",
       "mediaDeleteError": "Failed to remove the image."
     },
-    "publishedWith": "Published with {account}"
+    "source": {
+      "agent": "Agent",
+      "user": "Manual"
+    },
+    "date": {
+      "published": "Published {date}",
+      "created": "Created {date}"
+    },
+    "menu": {
+      "open": "Open",
+      "viewOnLinkedIn": "View on LinkedIn",
+      "delete": "Delete"
+    },
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "tryAgain": "Try again",
+    "alert": {
+      "published": {
+        "title": "Published posts can't be edited here.",
+        "text": "To change it, edit the post on LinkedIn.",
+        "action": "Edit on LinkedIn"
+      },
+      "failed": {
+        "title": "Publishing failed"
+      }
+    },
+    "publishConfirm": {
+      "title": "Publish on LinkedIn?",
+      "text": "The post goes live on {account}'s LinkedIn profile right away. After that, you can only change it on LinkedIn."
+    },
+    "preview": {
+      "title": "Preview",
+      "feed": "LinkedIn feed",
+      "note": "Close to what LinkedIn shows. LinkedIn sets the final layout.",
+      "empty": "Your post appears here as it will look in the feed.",
+      "more": "…more",
+      "now": "Now",
+      "accountPlaceholder": "Your LinkedIn account",
+      "like": "Like",
+      "comment": "Comment",
+      "repost": "Repost",
+      "send": "Send",
+      "less": "Show less"
+    },
+    "mediaDialog": {
+      "title": "Edit image",
+      "altLabel": "Alt text",
+      "altPlaceholder": "Describe the image for people who can't see it.",
+      "altHelp": "Read aloud by screen readers. LinkedIn shows it to everyone who can't load the image.",
+      "remove": "Remove image"
+    }
   },
   "dataset": {
     "toast": {

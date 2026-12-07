@@ -1,23 +1,52 @@
 <script setup lang="ts">
-import SocialPostStatusBadge from '~/features/social/components/SocialPostStatusBadge.vue';
-import type { SocialPost } from '~/features/social/composables/useSocialPostApi';
+import SocialPostMediaThumbnail from '~/features/social/components/SocialPostMediaThumbnail.vue';
+import {
+  SOCIAL_POST_STATUS_TONE,
+  type SocialPost,
+} from '~/features/social/composables/useSocialPostApi';
 
 interface Props {
   posts: SocialPost[];
   isLoading: boolean;
 }
 
+interface PostTextLines {
+  first: string;
+  second: string;
+}
+
 defineProps<Props>();
 
 const emit = defineEmits<{
-  (e: 'delete-post', postId: string): void;
+  (e: 'delete-post', post: SocialPost): void;
 }>();
 
 const { t } = useI18n();
-const { formatDateTime } = useDateTimeFormat();
+const { formatShortDate } = useDateTimeFormat();
 
 function postPath(post: SocialPost): string {
   return `/social/${post.id}`;
+}
+
+function textLinesOf(post: SocialPost): PostTextLines {
+  const [first = '', second = ''] = post.content
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return { first, second };
+}
+
+function dateLabelOf(post: SocialPost): string {
+  if (post.status === 'published' && post.publishedAt) {
+    return t('social.date.published', {
+      date: formatShortDate(post.publishedAt),
+    });
+  }
+  return t('social.date.created', { date: formatShortDate(post.createdAt) });
+}
+
+function canDelete(post: SocialPost): boolean {
+  return post.status !== 'publishing';
 }
 </script>
 
@@ -25,9 +54,10 @@ function postPath(post: SocialPost): string {
   <ListTable>
     <TableHeader>
       <TableRow class="hover:bg-transparent">
-        <TableHead>{{ t('social.list.table.content') }}</TableHead>
-        <TableHead class="w-32">{{ t('common.status') }}</TableHead>
-        <TableHead class="w-45">{{ t('common.created') }}</TableHead>
+        <TableHead>{{ t('social.list.table.post') }}</TableHead>
+        <TableHead class="w-35">{{ t('social.list.table.source') }}</TableHead>
+        <TableHead class="w-35">{{ t('social.list.table.status') }}</TableHead>
+        <TableHead class="w-40">{{ t('social.list.table.date') }}</TableHead>
         <TableHead class="w-10">
           <span class="sr-only">{{ t('common.actions') }}</span>
         </TableHead>
@@ -36,7 +66,7 @@ function postPath(post: SocialPost): string {
     <TableBody>
       <ListSkeletonRows
         v-if="isLoading"
-        :columns="['title', 'bar', 'bar', 'none']"
+        :columns="['title', 'bar', 'bar', 'bar', 'none']"
         tall
       />
       <template v-else>
@@ -48,36 +78,73 @@ function postPath(post: SocialPost): string {
         >
           <TableCell>
             <ListTitleCell
-              :title="post.content || t('social.list.emptyContent')"
+              :title="textLinesOf(post).first || t('social.list.emptyContent')"
+              :description="textLinesOf(post).second"
               :to="postPath(post)"
+              :class="{ '*:*:text-muted-foreground': !post.content }"
             >
               <template #lead>
-                <Icon name="hugeicons:share-08" class="size-4 text-icon" />
+                <SocialPostMediaThumbnail
+                  v-if="post.media[0]"
+                  size="sm"
+                  kind="image"
+                  :media="post.media[0]"
+                />
+                <SocialPostMediaThumbnail v-else size="sm" kind="empty" />
               </template>
             </ListTitleCell>
           </TableCell>
           <TableCell>
-            <SocialPostStatusBadge :status="post.status" />
+            <span class="flex items-center gap-2 text-small">
+              <template v-if="post.source === 'agent'">
+                <Icon name="hugeicons:robotic" class="size-4 text-agent" />
+                {{ t('social.source.agent') }}
+              </template>
+              <template v-else>
+                <Icon
+                  name="hugeicons:pencil-edit-02"
+                  class="size-4 text-icon"
+                />
+                {{ t('social.source.user') }}
+              </template>
+            </span>
+          </TableCell>
+          <TableCell>
+            <Status
+              :tone="SOCIAL_POST_STATUS_TONE[post.status]"
+              :label="t(`social.status.${post.status}`)"
+            />
           </TableCell>
           <TableCell class="text-small text-muted-foreground">
-            {{ formatDateTime(post.createdAt) }}
+            {{ dateLabelOf(post) }}
           </TableCell>
           <TableCell>
             <ListRowActions>
               <DropdownMenuItem as-child>
                 <NuxtLinkLocale :to="postPath(post)">
-                  <Icon name="hugeicons:pencil-edit-02" />
-                  {{ t('common.edit') }}
+                  <Icon name="hugeicons:view" />
+                  {{ t('social.menu.open') }}
                 </NuxtLinkLocale>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
-                variant="destructive"
-                @click="emit('delete-post', post.id)"
+                v-if="post.status === 'published' && post.externalUrl"
+                as-child
               >
-                <Icon name="hugeicons:delete-02" />
-                {{ t('common.delete') }}
+                <a :href="post.externalUrl" target="_blank" rel="noopener">
+                  <Icon name="hugeicons:link-square-02" />
+                  {{ t('social.menu.viewOnLinkedIn') }}
+                </a>
               </DropdownMenuItem>
+              <template v-if="canDelete(post)">
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  @click="emit('delete-post', post)"
+                >
+                  <Icon name="hugeicons:delete-02" />
+                  {{ t('social.menu.delete') }}
+                </DropdownMenuItem>
+              </template>
             </ListRowActions>
           </TableCell>
         </TableRow>

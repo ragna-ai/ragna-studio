@@ -6,6 +6,7 @@ import {
 } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { toErrorMessage } from '~/lib/api-error';
+import type { StatusTone } from '~/components/status/Status.vue';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
 
@@ -27,8 +28,16 @@ export const socialPostKeys = {
 
 export type SocialPostStatus = 'draft' | 'publishing' | 'published' | 'failed';
 
+export const SOCIAL_POST_STATUS_TONE: Record<SocialPostStatus, StatusTone> = {
+  draft: 'neutral',
+  publishing: 'pending',
+  published: 'ok',
+  failed: 'danger',
+};
+
 // Client-side mirror of the API's limits (apps/api/src/services/social-post.service.ts),
 // so invalid attachments are rejected before a request is even sent.
+export const SOCIAL_POST_MAX_CONTENT_LENGTH = 3000;
 export const SOCIAL_POST_MAX_MEDIA = 9;
 export const SOCIAL_POST_MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
 export const SOCIAL_POST_ALLOWED_MEDIA_MIME_TYPES = [
@@ -136,7 +145,6 @@ export function useUpdateSocialPost() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   const queryClient = useQueryClient();
-  const { t } = useI18n();
 
   return useMutation<
     SocialPostResponse,
@@ -152,10 +160,7 @@ export function useUpdateSocialPost() {
       queryClient.invalidateQueries({
         queryKey: socialPostKeys.all(workspaceId),
       });
-      toast.success(t('social.toast.updateSuccess'));
     },
-    onError: (error) =>
-      toast.error(toErrorMessage(error, t('social.toast.updateError'))),
   });
 }
 
@@ -251,7 +256,9 @@ export function useUploadSocialPostMedia() {
  * cache instead of local state, so it stays correct even if several files
  * are attached at once from `SocialPostMediaList.vue`.
  */
-export function usePendingSocialPostMediaUploads(postId: string) {
+export function usePendingSocialPostMediaUploads(
+  postId: MaybeRefOrGetter<string | null>,
+) {
   const pending = useMutationState({
     filters: { mutationKey: socialPostKeys.mediaUpload(), status: 'pending' },
     select: (mutation) =>
@@ -259,7 +266,7 @@ export function usePendingSocialPostMediaUploads(postId: string) {
   });
 
   return computed(() =>
-    pending.value.filter((variables) => variables?.postId === postId),
+    pending.value.filter((variables) => variables?.postId === toValue(postId)),
   );
 }
 
