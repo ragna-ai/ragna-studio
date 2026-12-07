@@ -37,6 +37,7 @@ const twMerge = extendTailwindMerge({
         'header',
         'section',
         'reading',
+        'compose',
       ],
       shadow: ['popover'],
     },

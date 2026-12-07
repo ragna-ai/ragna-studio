@@ -1,112 +1,113 @@
 <script setup lang="ts">
 // Imports
-import { PencilIcon, XIcon } from '@lucide/vue';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { Label } from '~/components/ui/label';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '~/components/ui/popover';
 import { Spinner } from '~/components/ui/spinner';
-import { Textarea } from '~/components/ui/textarea';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '~/components/ui/tooltip';
 import type { SocialPostMedia } from '~/features/social/composables/useSocialPostApi';
+import { cn } from '~/lib/utils';
 
 // Props
-const props = defineProps<{
-  media: SocialPostMedia;
-  editable: boolean;
-  isDeleting: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    size: 'sm' | 'md';
+    kind: 'image' | 'add' | 'empty';
+    media?: SocialPostMedia;
+    editable?: boolean;
+    isRemoving?: boolean;
+  }>(),
+  { media: undefined, editable: false, isRemoving: false },
+);
 
 // Emits
 const emit = defineEmits<{
-  delete: [mediaId: string];
-  saveAltText: [mediaId: string, altText: string];
+  edit: [mediaId: string];
+  remove: [mediaId: string];
+  add: [];
 }>();
-
-// Refs
-const altTextDraft = ref(props.media.altText ?? '');
 
 // Composables
 const { t } = useI18n();
 
 // Computed
-
-// Functions
-function saveAltTextIfChanged() {
-  const nextAltText = altTextDraft.value.trim();
-  if (nextAltText !== (props.media.altText ?? '')) {
-    emit('saveAltText', props.media.id, nextAltText);
-  }
-}
-
-// Hooks
-watch(
-  () => props.media.altText,
-  (altText) => {
-    altTextDraft.value = altText ?? '';
-  },
+const tileClass = computed(() =>
+  cn(
+    'relative shrink-0 overflow-hidden rounded-md',
+    props.size === 'sm' ? 'size-10' : 'size-24',
+  ),
 );
+const isGif = computed(() => props.media?.mimeType === 'image/gif');
 </script>
 
 <template>
+  <TooltipProvider v-if="kind === 'add'">
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button
+          type="button"
+          variant="outline"
+          :aria-label="t('social.media.addTooltip')"
+          :class="cn(tileClass, 'border-dashed border-border-strong text-icon')"
+          @click="emit('add')"
+        >
+          <Icon name="hugeicons:image-add-01" class="size-4.5" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{{ t('social.media.addTooltip') }}</TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
+
   <div
-    class="group relative size-20 shrink-0 overflow-hidden rounded-md border"
+    v-else-if="kind === 'empty'"
+    :class="cn(tileClass, 'flex items-center justify-center bg-muted')"
   >
+    <Icon name="hugeicons:text-align-left" class="size-4 text-icon" />
+  </div>
+
+  <div v-else-if="media" :class="cn(tileClass, 'group border')">
     <img
       :src="media.imageUrl"
-      :alt="media.altText || ''"
+      :alt="media.altText ?? ''"
       loading="lazy"
       class="size-full object-cover"
     />
 
-    <div
-      v-if="editable"
-      class="absolute inset-0 flex items-start justify-between gap-1 bg-black/0 p-1 opacity-0 transition-opacity group-hover:bg-black/40 group-hover:opacity-100"
-    >
-      <Popover>
-        <PopoverTrigger as-child>
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="outline"
-            :title="t('social.media.editAltText')"
-          >
-            <PencilIcon class="size-3" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="flex flex-col gap-2" align="start">
-          <Label :for="`social-media-alt-text-${media.id}`">
-            {{ t('social.media.altTextLabel') }}
-          </Label>
-          <Textarea
-            :id="`social-media-alt-text-${media.id}`"
-            v-model="altTextDraft"
-            rows="3"
-            maxlength="4086"
-            @blur="saveAltTextIfChanged"
-          />
-        </PopoverContent>
-      </Popover>
+    <Badge v-if="isGif" variant="secondary" class="absolute bottom-1 left-1">
+      {{ t('social.media.gif') }}
+    </Badge>
 
+    <div
+      v-if="editable && !isRemoving"
+      class="absolute inset-0 flex items-start justify-end gap-1 bg-overlay p-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+    >
       <Button
         type="button"
         size="icon-xs"
-        variant="destructive"
-        :disabled="isDeleting"
-        :title="t('social.media.remove')"
-        @click="emit('delete', media.id)"
-      >
-        <XIcon class="size-3" />
-      </Button>
+        variant="outline"
+        :aria-label="t('social.media.edit')"
+        leading-icon="hugeicons:pencil-edit-02"
+        @click="emit('edit', media.id)"
+      />
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="outline"
+        :aria-label="t('social.media.remove')"
+        leading-icon="hugeicons:cancel-01"
+        @click="emit('remove', media.id)"
+      />
     </div>
 
     <div
-      v-if="isDeleting"
-      class="absolute inset-0 flex items-center justify-center bg-black/40"
+      v-if="isRemoving"
+      class="absolute inset-0 flex items-center justify-center bg-overlay"
     >
-      <Spinner class="size-5 text-white" />
+      <Spinner class="size-5 text-primary-foreground" />
     </div>
   </div>
 </template>
