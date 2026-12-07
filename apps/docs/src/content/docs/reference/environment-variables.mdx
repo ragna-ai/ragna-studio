@@ -11,20 +11,19 @@ The **Default** column shows the value RAGNA Studio uses when a variable is not 
 
 ## App and domains
 
-| Variable                    | Default                     | Meaning                                                                                                                                                       |
-| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                  | `development`               | `development`, `production` or `test`                                                                                                                         |
-| `RAGNA_VERSION`             | `latest`                    | Image tag for the RAGNA Studio containers, such as `X.Y.Z`, see [GitHub releases](https://github.com/ragna-ai/ragna-studio/releases). Read by Docker Compose. |
-| `APP_URL`                   | `http://localhost:APP_PORT` | Public URL of the web app                                                                                                                                     |
-| `APP_PORT`                  | `3000`                      | Port used to build the default `APP_URL`. It does not change the port the web app listens on.                                                                 |
-| `API_PORT`                  | `3010`                      | Port the API listens on. The compose files and the health check assume `3010`.                                                                                |
-| `API_BASE_URL`              | `APP_URL` + `/`             | Public URL of the API                                                                                                                                         |
-| `NUXT_PUBLIC_API_BASE_URL`  |                             | Public API URL for the browser. Must be **https** in production.                                                                                              |
-| `TRUSTED_ORIGINS`           | `http://localhost:3000`     | Comma-separated list of allowed origins                                                                                                                       |
-| `COOKIE_DOMAIN`             |                             | Parent domain, such as `.example.com`. Needed when app and API are on separate hosts.                                                                         |
-| `NUXT_PUBLIC_I18N_BASE_URL` | `https://ragna.io`          | Base URL for language links                                                                                                                                   |
-| `LOG_LEVEL`                 | `info`                      | `trace`, `normal`, `debug`, `info`, `warn` or `error`                                                                                                         |
-| `AI_SDK_LOG_WARNINGS`       | `true`                      | Set to `false` to silence AI SDK warnings                                                                                                                     |
+| Variable                   | Default                     | Meaning                                                                                                                                                       |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                 | `development`               | `development`, `production` or `test`                                                                                                                         |
+| `RAGNA_VERSION`            | `latest`                    | Image tag for the RAGNA Studio containers, such as `X.Y.Z`, see [GitHub releases](https://github.com/ragna-ai/ragna-studio/releases). Read by Docker Compose. |
+| `APP_URL`                  | `http://localhost:APP_PORT` | Public URL of the web app                                                                                                                                     |
+| `APP_PORT`                 | `3000`                      | Port used to build the default `APP_URL`. It does not change the port the web app listens on.                                                                 |
+| `API_PORT`                 | `3010`                      | Port the API listens on. The compose files and the health check assume `3010`.                                                                                |
+| `API_BASE_URL`             | `APP_URL` + `/`             | Public URL of the API                                                                                                                                         |
+| `NUXT_PUBLIC_API_BASE_URL` |                             | Public API URL for the browser. Must be **https** in production.                                                                                              |
+| `TRUSTED_ORIGINS`          | `http://localhost:3000`     | Comma-separated list of allowed origins                                                                                                                       |
+| `COOKIE_DOMAIN`            |                             | Parent domain, such as `.example.com`. Needed when app and API are on separate hosts.                                                                         |
+| `LOG_LEVEL`                | `info`                      | `trace`, `normal`, `debug`, `info`, `warn` or `error`                                                                                                         |
+| `AI_SDK_LOG_WARNINGS`      | `true`                      | Set to `false` to silence AI SDK warnings                                                                                                                     |
 
 See [Configuration](/self-hosting/configuration#domains).
 
