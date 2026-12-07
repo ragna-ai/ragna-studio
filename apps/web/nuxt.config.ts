@@ -97,70 +97,9 @@ export default defineNuxtConfig({
     // Icon CSS sits below Tailwind utilities, so `size-*` classes win over its 1em default.
     cssLayer: 'base',
     clientBundle: {
-      scan: true,
-      // Attachment file-type icons are resolved from a filename at runtime
-      // (`getFileTypeIconName`), so the static `scan` can't discover them —
-      // list them explicitly to get bundled.
+      scan: { globInclude: ['**/*.{vue,ts,tsx,md,mdc,mdx,yml,yaml}'] },
+      // Agent marks are stored without prefix; keep in sync with AGENT_MARK_ICONS in @repo/ai.
       icons: [
-        'vscode-icons:file-type-pdf2',
-        'vscode-icons:file-type-word',
-        'vscode-icons:file-type-powerpoint',
-        'vscode-icons:file-type-excel',
-        'vscode-icons:file-type-text',
-        'vscode-icons:file-type-markdown',
-        'vscode-icons:default-file',
-        // Provider logos live in a .ts lookup (`integration-meta.ts`), which `scan` skips.
-        'logos:google-icon',
-        'logos:microsoft-icon',
-        'logos:linkedin-icon',
-        // Nav icons live in .ts lookups (`useNavItems`, `useSettingsNavItems`).
-        'hugeicons:mail-01',
-        'hugeicons:home-01',
-        'hugeicons:check-list',
-        'hugeicons:file-02',
-        'hugeicons:grid-table',
-        'hugeicons:bubble-chat',
-        'hugeicons:robotic',
-        'hugeicons:flow-connection',
-        'hugeicons:image-01',
-        'hugeicons:video-replay',
-        'hugeicons:share-08',
-        'hugeicons:building-03',
-        'hugeicons:user-group',
-        'hugeicons:grid-view',
-        'hugeicons:wallet-01',
-        'hugeicons:connect',
-        'hugeicons:plug-01',
-        'hugeicons:tag-01',
-        'hugeicons:user',
-        'hugeicons:translate',
-        'hugeicons:coins-01',
-        // Notification kind marks live in `types/kind.ts`.
-        'hugeicons:unplug',
-        'hugeicons:notification-01',
-        // Task priority and status icons live in `task-display.ts`.
-        'hugeicons:minus-sign',
-        'hugeicons:signal-low-02',
-        'hugeicons:signal-medium-02',
-        'hugeicons:signal-full-02',
-        'hugeicons:alert-02',
-        'hugeicons:circle-dashed',
-        'hugeicons:progress-01',
-        'hugeicons:progress-03',
-        'hugeicons:progress-04',
-        'hugeicons:checkmark-circle-02',
-        'hugeicons:cancel-circle',
-        // Agent tool icons live in `agent-tool-icons.ts`.
-        'hugeicons:ai-brain-01',
-        'hugeicons:notebook-02',
-        'hugeicons:globe-02',
-        'hugeicons:web-design-01',
-        'hugeicons:linkedin-01',
-        'hugeicons:google-drive',
-        // Agent lock state icons live in `useAgentLockSummary.ts`.
-        'hugeicons:square-lock-02',
-        'hugeicons:ai-cloud',
-        // Agent mark icons (AGENT_MARK_ICONS in @repo/ai) are picked at runtime.
         'hugeicons:robotic',
         'hugeicons:invoice-01',
         'hugeicons:receipt-text',

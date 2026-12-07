@@ -4,7 +4,7 @@ import { usePersonalWorkspace } from '~/features/workspace/composables/usePerson
 interface NavItem {
   id: string;
   path: string;
-  icon: string;
+  icon: `hugeicons:${string}`;
   labelKey: string;
 }
 
@@ -17,7 +17,7 @@ interface NavGroupConfig {
 export interface TranslatedNavItem {
   id: string;
   path: string;
-  icon: string;
+  icon: `hugeicons:${string}`;
   label: string;
 }
 
@@ -30,14 +30,14 @@ export interface NavGroup {
 const mailItem: NavItem = {
   id: 'mail',
   path: '/mail',
-  icon: 'mail-01',
+  icon: 'hugeicons:mail-01',
   labelKey: 'nav.mail',
 };
 
 const homeItem: NavItem = {
   id: 'home',
   path: '/',
-  icon: 'home-01',
+  icon: 'hugeicons:home-01',
   labelKey: 'nav.home',
 };
 
@@ -49,19 +49,19 @@ const labelledGroups: NavGroupConfig[] = [
       {
         id: 'tasks',
         path: '/tasks',
-        icon: 'check-list',
+        icon: 'hugeicons:check-list',
         labelKey: 'nav.tasks',
       },
       {
         id: 'document',
         path: '/document',
-        icon: 'file-02',
+        icon: 'hugeicons:file-02',
         labelKey: 'nav.docs',
       },
       {
         id: 'dataset',
         path: '/dataset',
-        icon: 'grid-table',
+        icon: 'hugeicons:grid-table',
         labelKey: 'nav.datasets',
       },
     ],
@@ -73,14 +73,19 @@ const labelledGroups: NavGroupConfig[] = [
       {
         id: 'chat',
         path: '/chat',
-        icon: 'bubble-chat',
+        icon: 'hugeicons:bubble-chat',
         labelKey: 'nav.chat',
       },
-      { id: 'agent', path: '/agent', icon: 'robotic', labelKey: 'nav.agents' },
+      {
+        id: 'agent',
+        path: '/agent',
+        icon: 'hugeicons:robotic',
+        labelKey: 'nav.agents',
+      },
       {
         id: 'workflow',
         path: '/workflow',
-        icon: 'flow-connection',
+        icon: 'hugeicons:flow-connection',
         labelKey: 'nav.workflows',
       },
     ],
@@ -92,19 +97,19 @@ const labelledGroups: NavGroupConfig[] = [
       {
         id: 'text-to-image',
         path: '/text-to-image',
-        icon: 'image-01',
+        icon: 'hugeicons:image-01',
         labelKey: 'nav.image',
       },
       {
         id: 'text-to-video',
         path: '/text-to-video',
-        icon: 'video-replay',
+        icon: 'hugeicons:video-replay',
         labelKey: 'nav.video',
       },
       {
         id: 'social',
         path: '/social',
-        icon: 'share-08',
+        icon: 'hugeicons:share-08',
         labelKey: 'nav.social',
       },
     ],
