@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ============================================================
-# Base — node + pnpm + turbo. Debian slim, not Alpine: the build
-# traces sharp (for @nuxt/image) into .output, and the runner below
-# is glibc, so the traced binary must be glibc too.
+# Base — node + pnpm + turbo.
 # ============================================================
 FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base
 
@@ -54,23 +52,6 @@ ENV NITRO_PRESET=bun
 RUN rm -rf apps/web/.nuxt && pnpm turbo build --filter=@repo/web
 
 # ============================================================
-# C++ runtime — sharp's libvips needs libstdc++ and libgcc_s, which the
-# distroless base lacks. Copy exactly the Debian 13 package files plus
-# their dpkg status entries, so image scanners still track them.
-# ============================================================
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS cxx-runtime
-
-# Install, not just copy: picks up Debian security updates newer than the base image.
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends libstdc++6 libgcc-s1 \
-  && rm -rf /var/lib/apt/lists/* \
-  && mkdir -p /rootfs/var/lib/dpkg/status.d \
-  && for pkg in libstdc++6 libgcc-s1; do \
-    dpkg -L "$pkg" | grep '^/usr/lib/.*\.so' | xargs cp -a --parents -t /rootfs; \
-    dpkg -s "$pkg" > "/rootfs/var/lib/dpkg/status.d/$pkg"; \
-  done
-
-# ============================================================
 # Runner — Bun distroless runs Nitro's node-server output; only
 # .output is needed. Numeric UID: distroless has no user 1001, but
 # prod runs as 1001.
@@ -79,7 +60,6 @@ FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c23
 
 WORKDIR /app
 
-COPY --from=cxx-runtime /rootfs /
 COPY --from=builder --chown=1001:1001 /app/apps/web/.output ./.output
 COPY --from=builder --chown=1001:1001 /app/apps/web/docker-entry.mjs ./.output/docker-entry.mjs
 

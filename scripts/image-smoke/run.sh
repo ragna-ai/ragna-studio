@@ -130,7 +130,7 @@ case "$IMAGE_NAME" in
     assert_no_shell
     start_app
     wait_until_healthy
-    assert_http_ok "http://localhost:3000/_ipx/w_32/favicon.png"
+    assert_http_ok "http://localhost:3000/favicon.png"
     assert_clean_stop
     ;;
   webbrowser)

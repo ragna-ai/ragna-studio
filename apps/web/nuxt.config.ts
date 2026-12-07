@@ -17,7 +17,6 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     '@nuxt/icon',
     '@nuxt/fonts',
-    '@nuxt/image',
     ['@pinia/nuxt', { autoImports: ['defineStore', 'acceptHMRUpdate'] }],
     '@nuxtjs/i18n',
     'nuxt-security',
@@ -198,11 +197,6 @@ export default defineNuxtConfig({
         dir: resolve('./app/assets/rg-icons'),
       },
     ],
-  },
-  // IMAGE
-  image: {
-    format: ['avif', 'webp'],
-    quality: 80,
   },
   // FONTS
   fonts: {
