@@ -5,7 +5,7 @@ import { isOwnerOrAdmin } from '~/features/organization/lib/roles';
 export interface SettingsNavItem {
   id: string;
   path: string;
-  icon: string;
+  icon: `hugeicons:${string}`;
   label: string;
   exact: boolean;
 }
@@ -29,7 +29,7 @@ export function useSettingsNavItems() {
   function item(
     id: string,
     path: string,
-    icon: string,
+    icon: `hugeicons:${string}`,
     exact = false,
   ): SettingsNavItem {
     return { id, path, icon, label: t(`settings.nav.${id}`), exact };
@@ -37,27 +37,31 @@ export function useSettingsNavItems() {
 
   const navGroups = computed<SettingsNavGroup[]>(() => {
     const organizationItems = [
-      item('general', '/settings/organization', 'building-03', true),
-      item('members', '/settings/organization/members', 'user-group'),
+      item('general', '/settings/organization', 'hugeicons:building-03', true),
+      item('members', '/settings/organization/members', 'hugeicons:user-group'),
     ];
     if (canManageOrganization.value) {
       organizationItems.push(
-        item('workspaces', '/settings/organization/workspaces', 'grid-view'),
-        item('usage', '/settings/organization/usage', 'wallet-01'),
+        item(
+          'workspaces',
+          '/settings/organization/workspaces',
+          'hugeicons:grid-view',
+        ),
+        item('usage', '/settings/organization/usage', 'hugeicons:wallet-01'),
       );
     }
 
     const integrationItems = [
-      item('connections', '/settings/connections', 'connect'),
+      item('connections', '/settings/connections', 'hugeicons:connect'),
     ];
     if (isMcpAvailable.value) {
-      integrationItems.push(item('mcp', '/settings/mcp', 'plug-01'));
+      integrationItems.push(item('mcp', '/settings/mcp', 'hugeicons:plug-01'));
     }
 
     const emailItems = [
-      item('general', '/settings/mail', 'mail-01', true),
-      item('categories', '/settings/mail/categories', 'tag-01'),
-      item('senders', '/settings/mail/senders', 'user-group'),
+      item('general', '/settings/mail', 'hugeicons:mail-01', true),
+      item('categories', '/settings/mail/categories', 'hugeicons:tag-01'),
+      item('senders', '/settings/mail/senders', 'hugeicons:user-group'),
     ];
 
     return [
@@ -65,16 +69,20 @@ export function useSettingsNavItems() {
         id: 'account',
         label: t('settings.groups.account'),
         items: [
-          item('profile', '/settings/profile', 'user'),
-          item('language', '/settings/language', 'translate'),
-          item('credits', '/settings/credits', 'coins-01'),
+          item('profile', '/settings/profile', 'hugeicons:user'),
+          item('language', '/settings/language', 'hugeicons:translate'),
+          item('credits', '/settings/credits', 'hugeicons:coins-01'),
         ],
       },
       {
         id: 'signIn',
         label: t('settings.groups.signIn'),
         items: [
-          item('passkeys', '/settings/sign-in/passkeys', 'fingerprint-scan'),
+          item(
+            'passkeys',
+            '/settings/sign-in/passkeys',
+            'hugeicons:fingerprint-scan',
+          ),
         ],
       },
       {

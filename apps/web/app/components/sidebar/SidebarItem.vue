@@ -8,7 +8,7 @@ import {
 
 interface SidebarItemProps {
   to: string;
-  icon: string;
+  icon: `hugeicons:${string}`;
   label: string;
   collapsed?: boolean;
   exact?: boolean;
@@ -37,7 +37,7 @@ const isActive = computed(() => {
             :class="{ 'sidebar-row-active': isActive }"
             :aria-label="props.label"
           >
-            <Icon :name="`hugeicons:${props.icon}`" class="sidebar-row-icon" />
+            <Icon :name="props.icon" class="sidebar-row-icon" />
             <span v-if="!props.collapsed" class="truncate">
               {{ props.label }}
             </span>
