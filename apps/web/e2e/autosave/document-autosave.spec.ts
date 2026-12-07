@@ -256,8 +256,9 @@ test('saves to the original workspace after switching workspace', async ({
   await expect.poll(() => savedUrls.length).toBe(2);
   expect(new Set(savedUrls)).toEqual(new Set([pattern]));
 
-  const stored = await request.get(pattern);
-  expect(await stored.text()).toContain('first second');
+  await expect
+    .poll(async () => (await request.get(pattern)).text())
+    .toContain('first second');
 });
 
 test('keeps saving later edits when deleting the document fails', async ({
