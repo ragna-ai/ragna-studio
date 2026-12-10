@@ -82,6 +82,9 @@ New `--text-*`, `--spacing-*` or `--shadow-*` names also go into `cn` in `app/li
 read `@theme`, so without them `cn` can't resolve conflicts like `px-card` vs `p-0`.
 Controls focus with a 2px ink ring and a 2px offset. To switch it off inside a composite (input group, cell editor),
 use `focus-visible:ring-0 focus-visible:ring-offset-0`: in Tailwind v4 the offset alone still draws the ring.
+A status or an agent is never shown by colour alone (WCAG 1.4.1): warn and danger, and several agent tones, look
+the same to colour-blind users. Every status dot, pill or coloured date carries a word or icon. Every agent mark has
+the agent's name next to it or in a tooltip with an `aria-label`.
 
 **migrations**: Local dev: push schema directly to DB with `db:push`, don't hand-write SQL. Anything destined for
 production goes through `db:generate` (commits SQL under `packages/database/drizzle/`) and is applied by the
