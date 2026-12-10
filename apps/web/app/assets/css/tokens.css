@@ -61,6 +61,7 @@
   --brand-ink: oklch(0.268 0.037 222.627);
   --brand-ink-fg: oklch(0.956 0.014 84.583);
   --brand-ink-muted: oklch(0.749 0.024 210.408);
+  --input-border: oklch(0.62 0.01 67.65);
 }
 
 @theme static {
