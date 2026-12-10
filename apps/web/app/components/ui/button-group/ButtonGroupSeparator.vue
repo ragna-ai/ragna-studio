@@ -21,7 +21,7 @@ const delegatedProps = reactiveOmit(props, 'class');
     :orientation="props.orientation"
     :class="
       cn(
-        'relative !m-0 self-stretch bg-input data-[orientation=vertical]:h-auto',
+        'relative !m-0 self-stretch bg-border data-[orientation=vertical]:h-auto dark:bg-input',
         props.class,
       )
     "

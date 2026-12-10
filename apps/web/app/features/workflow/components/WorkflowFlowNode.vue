@@ -207,11 +207,21 @@ const summary = computed(() => {
 
       <span v-if="showIndicator" class="mr-0.5 flex shrink-0 items-center">
         <Spinner v-if="isRunning" class="size-3.5 text-agent" />
-        <span
-          v-else-if="isFailed"
-          class="size-2 rounded-full bg-status-danger"
-          aria-hidden="true"
-        />
+        <TooltipProvider v-else-if="isFailed">
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span class="flex">
+                <Icon
+                  name="hugeicons:alert-circle"
+                  class="size-4 text-status-danger"
+                  role="img"
+                  :aria-label="t('workflow.node.stepFailed')"
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{{ t('workflow.node.stepFailed') }}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <TooltipProvider v-else-if="firstIssueMessage">
           <Tooltip>
             <TooltipTrigger as-child>

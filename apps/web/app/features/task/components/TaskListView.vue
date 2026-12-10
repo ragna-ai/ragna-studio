@@ -116,6 +116,12 @@ const groups = computed(() =>
             "
           >
             <template v-if="task.dueDate">
+              <Icon
+                v-if="isTaskOverdue(task)"
+                name="hugeicons:alert-circle"
+                class="mr-1 inline size-3.5 align-text-bottom"
+                aria-hidden="true"
+              />
               <span v-if="isTaskOverdue(task)" class="sr-only">{{
                 t('task.card.overdue', { date: formatDate(task.dueDate) })
               }}</span>

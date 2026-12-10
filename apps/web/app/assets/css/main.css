@@ -109,7 +109,7 @@
   --accent: var(--surface-subtle);
   --accent-foreground: var(--foreground);
   --destructive: var(--status-danger);
-  --input: var(--border);
+  --input: var(--input-border);
   /* Ink, not teal: teal is reserved for a working agent. */
   --ring: var(--foreground);
   --sidebar: var(--canvas);

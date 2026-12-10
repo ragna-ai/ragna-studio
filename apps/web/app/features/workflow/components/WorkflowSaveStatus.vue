@@ -70,6 +70,9 @@ const iconName = computed(() => {
   if (props.state === 'saved' && !props.hasUnpublishedChanges) {
     return 'hugeicons:checkmark-circle-02';
   }
+  if (props.state === 'failed') {
+    return 'hugeicons:alert-circle';
+  }
   return 'hugeicons:alert-02';
 });
 const toneClass = computed(() => {

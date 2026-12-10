@@ -70,7 +70,7 @@ const hasMeta = computed(
         "
       >
         <Icon
-          name="hugeicons:calendar-03"
+          :name="overdue ? 'hugeicons:alert-circle' : 'hugeicons:calendar-03'"
           :class="cn('size-3.5 text-icon', overdue && 'text-status-danger-fg')"
           aria-hidden="true"
         />

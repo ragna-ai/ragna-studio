@@ -948,6 +948,7 @@
     },
     "node": {
       "pickAgent": "Agent wählen",
+      "stepFailed": "Dieser Schritt ist fehlgeschlagen",
       "transformSummary": "Ergebnisse kombinieren",
       "teamSummary": "Agent-Team · {count} Agent | Agent-Team · {count} Agents",
       "operatorWithValue": "{operator} „{value}“",

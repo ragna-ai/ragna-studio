@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@tanstack/vue-form';
-import AgentMark from '~/features/agent/components/AgentMark.vue';
+import AgentMarkWithName from '~/features/agent/components/AgentMarkWithName.vue';
 import { createChatTitleSchema } from '~/features/chat/lib/chat-title-schema';
 import type { ChatHistoryItem } from '~/features/chat/composables/useChatApi';
 import { useUpdateChatTitle } from '~/features/chat/composables/useChatApi';
@@ -99,8 +99,9 @@ onKeyStroke('Escape', (event) => {
         : 'border-transparent hover:bg-border',
     ]"
   >
-    <AgentMark
+    <AgentMarkWithName
       :agent-id="chat.agent.id"
+      :name="chat.agent.name"
       :icon="chat.agent.icon"
       :tone="chat.agent.tone"
       :image-url="chat.agent.imageUrl"
