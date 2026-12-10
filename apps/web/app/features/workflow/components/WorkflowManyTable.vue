@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getWorkflowAgentIds } from '@repo/workflow';
-import AgentMark from '~/features/agent/components/AgentMark.vue';
+import AgentMarkWithName from '~/features/agent/components/AgentMarkWithName.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import {
   getNextRunAt,
@@ -171,11 +171,12 @@ function nextRunWords(workflow: WorkflowListItem): string {
           </TableCell>
           <TableCell>
             <div class="flex items-center gap-1">
-              <AgentMark
+              <AgentMarkWithName
                 v-for="agent in listedAgentsByWorkflowId.get(workflow.id)
                   ?.agents"
                 :key="agent.id"
                 :agent-id="agent.id"
+                :name="agent.name"
                 :icon="agent.icon"
                 :tone="agent.tone"
                 :image-url="agent.imageUrl"

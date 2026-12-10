@@ -945,6 +945,7 @@
     },
     "node": {
       "pickAgent": "Pick an agent",
+      "stepFailed": "This step failed",
       "transformSummary": "Combine results",
       "teamSummary": "Agent team · {count} agent | Agent team · {count} agents",
       "operatorWithValue": "{operator} “{value}”",
