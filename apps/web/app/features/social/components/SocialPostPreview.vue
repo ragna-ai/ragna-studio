@@ -105,7 +105,7 @@ watch(
 </script>
 
 <template>
-  <Card class="w-138 gap-0 overflow-hidden p-0 shadow-none">
+  <Card class="w-138 gap-0 overflow-hidden rounded-md p-0 shadow-none">
     <div class="flex items-center gap-2 px-3 pt-3 pb-2">
       <Avatar class="size-12">
         <AvatarFallback>
