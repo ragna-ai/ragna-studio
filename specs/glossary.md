@@ -42,6 +42,7 @@ Role names are always qualified. The full table, with storage and code identifie
 | agent version    | An immutable snapshot of an agent's configuration, written when it is locked or approved. Numbered 1, 2, 3 per agent (`agent_versions`). | revision, snapshot                                 |
 | agent lock       | An agent users can't change: it points at its current agent version. Only the agent itself still writes its memory.                      | freeze, read-only                                  |
 | unattended run   | A run of an agent with nobody watching: task runs, later workflows. Needs an agent version approved for unattended runs.                 | background run, autonomous run                     |
+| chat run         | One reply an agent generates in a chat, from the user's message to `done`, error or stop. At most one per chat at a time (`chatRunId`).  | turn, reply, generation, stream                    |
 | AI SDK tool      | One function the model can call, an entry in the AI SDK `ToolSet`.                                                                       | agent tool                                         |
 | tool definition  | One AI SDK tool written once for every consumer: name, description, input schema, access and `execute` (`ToolDefinition`).               | tool spec, tool config                             |
 | tool failure     | An expected tool outcome returned to the model as `{ status, message }` (`ToolFailure`), such as not connected or too large.             | tool error (for returned outcomes)                 |
