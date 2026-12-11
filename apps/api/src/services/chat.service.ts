@@ -48,6 +48,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '../exceptions';
+import { chatRunStore, startChatRun, type ChatRun } from './chat-run.service';
 import { toProblemDetails } from '../exceptions/problem-details';
 import { answerPendingApprovals, denyOpenApprovals } from './chat-approval.service';
 import { assertCanSpend } from './credit.service';
@@ -633,19 +634,6 @@ function isNewUserMessage(message: unknown): boolean {
   return newUserMessageSchema.safeParse(message).success;
 }
 
-// One in-flight run per chat: `abortChatRun` looks a chat up here to cancel it.
-const inFlightRunsByChatId = new Map<string, AbortController>();
-
-export function abortChatRun(chatId: string): boolean {
-  const controller = inFlightRunsByChatId.get(chatId);
-  if (!controller) {
-    return false;
-  }
-
-  controller.abort();
-  return true;
-}
-
 interface GeneratedTitleStream {
   titlePromise: Promise<string>;
   chatId: string;
@@ -684,293 +672,295 @@ function toStreamErrorText(error: unknown): string {
 }
 
 /**
- * Runs the full chat streaming pipeline for one turn: validates the
+ * Runs the full chat streaming pipeline for one turn of `run`: validates the
  * incoming messages, builds agent instructions, generates a title for new
  * chats, streams the model response, and persists the result. Every chunk
  * of the resulting UIMessage stream is handed to `onChunk` as it arrives;
- * this is transport-agnostic (the WS chat handler publishes each chunk on
- * `chat:<chatId>`, and previously the HTTP route piped it straight to the
- * response).
+ * this is transport-agnostic (the WS chat handler stores and publishes each
+ * chunk on `chat:<chatId>`). The caller owns the run: it starts it and
+ * finishes it after publishing the terminal frame. A run aborted before it
+ * began returns without a model call or credit check.
  */
-export async function runChatStream(
+export async function streamChatRun(
+  run: ChatRun,
   { chatId, userId, message }: RunChatStreamParams,
   onChunk: ChatStreamChunkSink,
 ): Promise<void> {
-  if (inFlightRunsByChatId.has(chatId)) {
-    throw new ConflictException('A response is already generating for this chat');
+  const abortController = run.abortController;
+  if (abortController.signal.aborted) {
+    return;
   }
 
-  // Reserve the slot synchronously, right next to the check above and before
-  // any `await`. Everything below this point is async (DB fetch, message
-  // validation, ...), so without reserving the slot first, two `message`
-  // frames for the same chat arriving back to back could both pass the
-  // check above while the first is still validating.
-  const abortController = new AbortController();
-  inFlightRunsByChatId.set(chatId, abortController);
+  const { error: userChatError, data: userChat } = await tryCatch(() =>
+    getChatByIdForUser({ chatId, userId }),
+  );
 
-  try {
-    const { error: userChatError, data: userChat } = await tryCatch(() =>
-      getChatByIdForUser({ chatId, userId }),
-    );
+  if (userChatError !== null) {
+    throw new InternalServerErrorException('Failed to fetch chat');
+  }
 
-    if (userChatError !== null) {
-      throw new InternalServerErrorException('Failed to fetch chat');
+  if (!userChat) {
+    throw new NotFoundException('Chat not found');
+  }
+
+  const { agent } = userChat;
+
+  // Refuse before any model call happens if the workspace owner is out of
+  // credits, or if the chat's model has no chargeable pricing.
+  // Throws OutOfCreditsException or InternalServerErrorException, which
+  // ws.controller.ts already maps to an error frame. `null` means
+  // CREDITS_ENABLED is off; settlement in streamText's onEnd below is
+  // skipped together with this gate.
+  const creditSpendState = await assertCanSpend({
+    workspaceId: userChat.workspaceId,
+    pricing: agent.aiModel.pricing,
+  });
+
+  // Rebuild the full conversation from persisted history plus the one new
+  // message the client sent, rather than trusting a client-sent history.
+  const isEcho = isEchoOfLastPersistedMessage(message, userChat.messages.at(-1));
+  if (!isEcho && !isNewUserMessage(message)) {
+    throw new BadRequestException('Invalid messages format');
+  }
+  const validated = await safeValidateUIMessages({
+    messages: isEcho ? userChat.messages : [...userChat.messages, message],
+  });
+
+  if (!validated.success) {
+    logger.warn(`Invalid messages for chat ${chatId}`, validated.error);
+    throw new BadRequestException('Invalid messages format');
+  }
+
+  const validUiMessages = validated.data;
+  if (isEcho) answerPendingApprovals(validUiMessages, message);
+  const deniedMessages = isEcho ? [] : denyOpenApprovals(validUiMessages);
+
+  const { error: attachmentsError, data: chatAttachments } = await tryCatch(() =>
+    getChatAttachmentsByChatId({ chatId: userChat.id }),
+  );
+
+  if (attachmentsError !== null || !chatAttachments) {
+    logger.error(`Failed to load attachments for chat ${userChat.id}`, attachmentsError);
+    throw new InternalServerErrorException('Failed to load chat attachments');
+  }
+
+  const attachmentsByMediaId = new Map(
+    chatAttachments.map((attachment): [string, Media] => [attachment.mediaId, attachment.media]),
+  );
+
+  const modelFacingMessages = await resolveModelFacingMessages(
+    mergeConsecutiveUserMessages(validUiMessages),
+    attachmentsByMediaId,
+  );
+  const validModelMessages = await convertToModelMessages(modelFacingMessages);
+  const { instructions, knowledgeScope } = await buildAgentInstructions({
+    agentId: agent.id,
+    workspaceId: agent.workspaceId,
+    toolIds: agent.toolGrants.map((grant) => grant.id),
+    systemPrompt: agent.systemPrompt,
+    context: agent.context,
+    defaultDatasetId: agent.defaultDatasetId,
+  });
+
+  const lastUiMessage = validUiMessages.at(-1);
+
+  // Persist the user message before streaming starts. `onEnd` skips
+  // persistence on abort/error, and the next turn rebuilds history from the
+  // DB alone, so saving it only on success would silently drop the message
+  // from the conversation.
+  if (lastUiMessage?.role === 'user') {
+    const rows = deniedMessages
+      .concat(lastUiMessage)
+      .map((entry) => toChatMessageRow(entry, userChat.id));
+    const { error: persistError } = await tryCatch(() => upsertChatMessages(rows));
+
+    if (persistError instanceof ChatMessageConflictError) {
+      throw new ConflictException('Message id is already in use');
     }
-
-    if (!userChat) {
-      throw new NotFoundException('Chat not found');
+    if (persistError !== null) {
+      logger.error(`Failed to persist user message for chat ${userChat.id}`, persistError);
+      throw new InternalServerErrorException('Failed to persist message');
     }
+  }
 
-    const { agent } = userChat;
+  let titlePromise: Promise<string> | null = null;
+  if (userChat.messages.length === 0 && lastUiMessage?.role === 'user') {
+    titlePromise = generateChatTitle({ uiMessage: lastUiMessage });
+  }
 
-    // Refuse before any model call happens if the workspace owner is out of
-    // credits, or if the chat's model has no chargeable pricing.
-    // Throws OutOfCreditsException or InternalServerErrorException, which
-    // ws.controller.ts already maps to an error frame. `null` means
-    // CREDITS_ENABLED is off; settlement in streamText's onEnd below is
-    // skipped together with this gate.
-    const creditSpendState = await assertCanSpend({
-      workspaceId: userChat.workspaceId,
-      pricing: agent.aiModel.pricing,
-    });
+  logger.debug(`Processing messages for chat ${chatId}`, { messages: validUiMessages });
 
-    // Rebuild the full conversation from persisted history plus the one new
-    // message the client sent, rather than trusting a client-sent history.
-    const isEcho = isEchoOfLastPersistedMessage(message, userChat.messages.at(-1));
-    if (!isEcho && !isNewUserMessage(message)) {
-      throw new BadRequestException('Invalid messages format');
-    }
-    const validated = await safeValidateUIMessages({
-      messages: isEcho ? userChat.messages : [...userChat.messages, message],
-    });
+  const uiMessageStream = createUIMessageStream({
+    originalMessages: validUiMessages,
+    generateId: createPrimaryId,
+    onError(error) {
+      logger.error(`Error in chat stream for chat ${chatId}`, error);
+      return toStreamErrorText(error);
+    },
+    execute: async ({ writer: dataStream }) => {
+      const titleWritten = titlePromise
+        ? saveAndStreamGeneratedTitle({
+            titlePromise,
+            chatId: userChat.id,
+            userId,
+            workspaceId: userChat.workspaceId,
+            writer: dataStream,
+          })
+        : Promise.resolve();
 
-    if (!validated.success) {
-      logger.warn(`Invalid messages for chat ${chatId}`, validated.error);
-      throw new BadRequestException('Invalid messages format');
-    }
+      const streamStartedAt = Date.now();
+      const modelSettings = toModelSettings(agent.settings);
 
-    const validUiMessages = validated.data;
-    if (isEcho) answerPendingApprovals(validUiMessages, message);
-    const deniedMessages = isEcho ? [] : denyOpenApprovals(validUiMessages);
+      const tools = buildAgentToolset(agent.toolGrants, {
+        writer: dataStream,
+        userId,
+        agentId: agent.id,
+        workspaceId: userChat.workspaceId,
+        knowledgeScope,
+      });
 
-    const { error: attachmentsError, data: chatAttachments } = await tryCatch(() =>
-      getChatAttachmentsByChatId({ chatId: userChat.id }),
-    );
+      const toolApproval = buildCloudDriveToolApproval(tools);
+      const needsApproval = Object.keys(toolApproval).length > 0;
 
-    if (attachmentsError !== null || !chatAttachments) {
-      logger.error(`Failed to load attachments for chat ${userChat.id}`, attachmentsError);
-      throw new InternalServerErrorException('Failed to load chat attachments');
-    }
+      // Stream the response from the language model
+      const result = streamText({
+        abortSignal: abortController.signal,
+        timeout: {
+          totalMs: 600_000, // whole multi-step run; image tools can take minutes
+          toolMs: 180_000, // single tool call (e.g. generating up to 4 images)
+        },
+        instructions: withCachedInstructions(instructions),
+        messages: withCachedLastMessage(validModelMessages),
+        model: getLanguageModel({
+          provider: agent.aiModel.provider,
+          model: agent.aiModel.model,
+        }),
+        providerOptions: withDefaultProviderOptions(),
+        temperature: modelSettings.temperature,
+        maxOutputTokens: modelSettings.maxOutputTokens,
+        reasoning: modelSettings.reasoning,
+        tools,
+        toolApproval,
+        experimental_toolApprovalSecret: needsApproval ? getToolApprovalSecret() : undefined,
+        // Matches the workflow/team-node agent step caps.
+        stopWhen: stepCountIs(15),
+        onStart(st) {
+          logger.debug('Request started', {
+            callId: st.callId,
+            modelId: st.modelId,
+            runtimeContext: st.runtimeContext,
+            instructions: st.instructions,
+          });
+        },
+        async onEnd(res) {
+          logger.debug('Request finished', {
+            callId: res.callId,
+            finishReason: res.finishReason,
+            usage: res.usage,
+          });
 
-    const attachmentsByMediaId = new Map(
-      chatAttachments.map((attachment): [string, Media] => [attachment.mediaId, attachment.media]),
-    );
+          // No gate result means CREDITS_ENABLED is off: gating and
+          // settling are always skipped together, or accounts that were
+          // never checked would get charged.
+          // A provider-side error mid-generation still
+          // consumes input tokens, but V1 charges nothing for it, same as
+          // the persistence onEnd below skips isAborted/'error' turns.
+          if (!creditSpendState || res.finishReason === 'error') {
+            return;
+          }
 
-    const modelFacingMessages = await resolveModelFacingMessages(
-      mergeConsecutiveUserMessages(validUiMessages),
-      attachmentsByMediaId,
-    );
-    const validModelMessages = await convertToModelMessages(modelFacingMessages);
-    const { instructions, knowledgeScope } = await buildAgentInstructions({
-      agentId: agent.id,
-      workspaceId: agent.workspaceId,
-      toolIds: agent.toolGrants.map((grant) => grant.id),
-      systemPrompt: agent.systemPrompt,
-      context: agent.context,
-      defaultDatasetId: agent.defaultDatasetId,
-    });
-
-    const lastUiMessage = validUiMessages.at(-1);
-
-    // Persist the user message before streaming starts. `onEnd` skips
-    // persistence on abort/error, and the next turn rebuilds history from the
-    // DB alone, so saving it only on success would silently drop the message
-    // from the conversation.
-    if (lastUiMessage?.role === 'user') {
-      const rows = deniedMessages
-        .concat(lastUiMessage)
-        .map((entry) => toChatMessageRow(entry, userChat.id));
-      const { error: persistError } = await tryCatch(() => upsertChatMessages(rows));
-
-      if (persistError instanceof ChatMessageConflictError) {
-        throw new ConflictException('Message id is already in use');
-      }
-      if (persistError !== null) {
-        logger.error(`Failed to persist user message for chat ${userChat.id}`, persistError);
-        throw new InternalServerErrorException('Failed to persist message');
-      }
-    }
-
-    let titlePromise: Promise<string> | null = null;
-    if (userChat.messages.length === 0 && lastUiMessage?.role === 'user') {
-      titlePromise = generateChatTitle({ uiMessage: lastUiMessage });
-    }
-
-    logger.debug(`Processing messages for chat ${chatId}`, { messages: validUiMessages });
-
-    const uiMessageStream = createUIMessageStream({
-      originalMessages: validUiMessages,
-      generateId: createPrimaryId,
-      onError(error) {
-        logger.error(`Error in chat stream for chat ${chatId}`, error);
-        return toStreamErrorText(error);
-      },
-      execute: async ({ writer: dataStream }) => {
-        const titleWritten = titlePromise
-          ? saveAndStreamGeneratedTitle({
-              titlePromise,
-              chatId: userChat.id,
+          // Settlement must never break a finished turn: the response is
+          // already streamed by then. A dropped charge is a bug to fix in
+          // reconciliation, not a reason to fail a completed chat turn.
+          const normUsage = normalizeUsage(agent.aiModel.provider, res.steps);
+          const { error: creditUsageError } = await tryCatch(() =>
+            settleCreditUsage({
               userId,
               workspaceId: userChat.workspaceId,
-              writer: dataStream,
-            })
-          : Promise.resolve();
+              creditAccountId: creditSpendState.creditAccountId,
+              aiModelId: agent.aiModel.id,
+              feature: 'chat',
+              refType: 'chat',
+              refId: userChat.id,
+              durationMs: Date.now() - streamStartedAt,
+              idempotencyKey: `chat:${res.callId}`,
+              billableInputTokens: normUsage.billableInputTokens,
+              billableOutputTokens: normUsage.billableOutputTokens,
+              inputTokens: normUsage.inputTokens,
+              outputTokens: normUsage.outputTokens,
+              reasoningTokens: normUsage.reasoningTokens,
+              // Deliberately no noCacheInputTokens: it's a display-only
+              // breakdown of inputTokens (usage.ts), excluded from
+              // NormalizedUsageFields by design, and derivable as
+              // inputTokens - cacheReadTokens.
+              cacheReadTokens: normUsage.cacheReadTokens,
+              cacheWriteTokens: normUsage.cacheWriteTokens,
+            }),
+          );
 
-        const streamStartedAt = Date.now();
-        const modelSettings = toModelSettings(agent.settings);
+          if (creditUsageError !== null) {
+            logger.error(`Failed to settle credit usage for chat ${userChat.id}`, creditUsageError);
+          }
+        },
+        onAbort() {
+          logger.warn('Request aborted by user');
+        },
+        onError(error) {
+          logger.error('Error in chat stream', error);
+        },
+      });
 
-        const tools = buildAgentToolset(agent.toolGrants, {
-          writer: dataStream,
-          userId,
-          agentId: agent.id,
-          workspaceId: userChat.workspaceId,
-          knowledgeScope,
-        });
+      // result.consumeStream(); // consume stream even if user has disconnected/aborted
 
-        const toolApproval = buildCloudDriveToolApproval(tools);
-        const needsApproval = Object.keys(toolApproval).length > 0;
+      dataStream.merge(
+        toUIMessageStream({
+          stream: result.stream,
+          originalMessages: validUiMessages,
+          generateMessageId: createPrimaryId,
+          sendReasoning: true,
+          onError: toStreamErrorText,
+        }),
+      );
 
-        // Stream the response from the language model
-        const result = streamText({
-          abortSignal: abortController.signal,
-          timeout: {
-            totalMs: 600_000, // whole multi-step run; image tools can take minutes
-            toolMs: 180_000, // single tool call (e.g. generating up to 4 images)
-          },
-          instructions: withCachedInstructions(instructions),
-          messages: withCachedLastMessage(validModelMessages),
-          model: getLanguageModel({
-            provider: agent.aiModel.provider,
-            model: agent.aiModel.model,
-          }),
-          providerOptions: withDefaultProviderOptions(),
-          temperature: modelSettings.temperature,
-          maxOutputTokens: modelSettings.maxOutputTokens,
-          reasoning: modelSettings.reasoning,
-          tools,
-          toolApproval,
-          experimental_toolApprovalSecret: needsApproval ? getToolApprovalSecret() : undefined,
-          // Matches the workflow/team-node agent step caps.
-          stopWhen: stepCountIs(15),
-          onStart(st) {
-            logger.debug('Request started', {
-              callId: st.callId,
-              modelId: st.modelId,
-              runtimeContext: st.runtimeContext,
-              instructions: st.instructions,
-            });
-          },
-          async onEnd(res) {
-            logger.debug('Request finished', {
-              callId: res.callId,
-              finishReason: res.finishReason,
-              usage: res.usage,
-            });
+      await titleWritten;
+    },
+    async onEnd({ responseMessage, isAborted, finishReason, outcome }) {
+      if (isAborted || finishReason === 'error' || outcome.status === 'failed') {
+        return;
+      }
 
-            // No gate result means CREDITS_ENABLED is off: gating and
-            // settling are always skipped together, or accounts that were
-            // never checked would get charged.
-            // A provider-side error mid-generation still
-            // consumes input tokens, but V1 charges nothing for it, same as
-            // the persistence onEnd below skips isAborted/'error' turns.
-            if (!creditSpendState || res.finishReason === 'error') {
-              return;
-            }
+      // The user message was already persisted before streaming; only the
+      // assistant response is saved here. Upsert by message id so retries
+      // replace instead of duplicate.
+      const { error } = await tryCatch(() =>
+        upsertChatMessages([toChatMessageRow(responseMessage, userChat.id)]),
+      );
 
-            // Settlement must never break a finished turn: the response is
-            // already streamed by then. A dropped charge is a bug to fix in
-            // reconciliation, not a reason to fail a completed chat turn.
-            const normUsage = normalizeUsage(agent.aiModel.provider, res.steps);
-            const { error: creditUsageError } = await tryCatch(() =>
-              settleCreditUsage({
-                userId,
-                workspaceId: userChat.workspaceId,
-                creditAccountId: creditSpendState.creditAccountId,
-                aiModelId: agent.aiModel.id,
-                feature: 'chat',
-                refType: 'chat',
-                refId: userChat.id,
-                durationMs: Date.now() - streamStartedAt,
-                idempotencyKey: `chat:${res.callId}`,
-                billableInputTokens: normUsage.billableInputTokens,
-                billableOutputTokens: normUsage.billableOutputTokens,
-                inputTokens: normUsage.inputTokens,
-                outputTokens: normUsage.outputTokens,
-                reasoningTokens: normUsage.reasoningTokens,
-                // Deliberately no noCacheInputTokens: it's a display-only
-                // breakdown of inputTokens (usage.ts), excluded from
-                // NormalizedUsageFields by design, and derivable as
-                // inputTokens - cacheReadTokens.
-                cacheReadTokens: normUsage.cacheReadTokens,
-                cacheWriteTokens: normUsage.cacheWriteTokens,
-              }),
-            );
+      if (error !== null) {
+        logger.error(`Failed to persist messages for chat ${userChat.id}`, error);
+      }
+    },
+  });
 
-            if (creditUsageError !== null) {
-              logger.error(
-                `Failed to settle credit usage for chat ${userChat.id}`,
-                creditUsageError,
-              );
-            }
-          },
-          onAbort() {
-            logger.warn('Request aborted by user');
-          },
-          onError(error) {
-            logger.error('Error in chat stream', error);
-          },
-        });
+  // This loop only ends after `onEnd` above has resolved: the SDK awaits it
+  // in the stream's flush. The caller publishes `done` after this returns,
+  // so a client that got `done` can reload this turn's persisted messages.
+  for await (const uiMessageChunk of uiMessageStream) {
+    onChunk(uiMessageChunk);
+  }
+}
 
-        // result.consumeStream(); // consume stream even if user has disconnected/aborted
-
-        dataStream.merge(
-          toUIMessageStream({
-            stream: result.stream,
-            originalMessages: validUiMessages,
-            generateMessageId: createPrimaryId,
-            sendReasoning: true,
-            onError: toStreamErrorText,
-          }),
-        );
-
-        await titleWritten;
-      },
-      async onEnd({ responseMessage, isAborted, finishReason, outcome }) {
-        if (isAborted || finishReason === 'error' || outcome.status === 'failed') {
-          return;
-        }
-
-        // The user message was already persisted before streaming; only the
-        // assistant response is saved here. Upsert by message id so retries
-        // replace instead of duplicate.
-        const { error } = await tryCatch(() =>
-          upsertChatMessages([toChatMessageRow(responseMessage, userChat.id)]),
-        );
-
-        if (error !== null) {
-          logger.error(`Failed to persist messages for chat ${userChat.id}`, error);
-        }
-      },
-    });
-
-    // This loop only ends after `onEnd` above has resolved: the SDK awaits it
-    // in the stream's flush. Releasing the in-flight slot below therefore
-    // guarantees the next turn's history fetch sees this turn's persisted
-    // messages.
-    for await (const uiMessageChunk of uiMessageStream) {
-      onChunk(uiMessageChunk);
-    }
-  } finally {
-    inFlightRunsByChatId.delete(chatId);
+/** Starts, streams and finishes one run, for callers that need no frames of their own. */
+export async function runChatStream(
+  params: RunChatStreamParams,
+  onChunk: ChatStreamChunkSink,
+): Promise<void> {
+  const run = await startChatRun(params.chatId, createPrimaryId());
+  try {
+    await streamChatRun(run, params, onChunk);
+    chatRunStore.finish(run, run.abortController.signal.aborted ? 'aborted' : 'done');
+  } catch (error) {
+    chatRunStore.finish(run, 'error');
+    throw error;
   }
 }

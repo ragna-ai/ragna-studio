@@ -203,5 +203,5 @@ export const chatController = new Hono()
 // Chat message streaming (previously [POST] /chat/:chatId) lives on the WS
 // `chat:<chatId>` channel (see ws.controller.ts + services/chat.service.ts's
 // runChatStream), unchanged by this migration. HTTP request teardown still
-// doesn't cancel a run for free; see chat.service.ts's in-flight run
-// registry and abortChatRun.
+// doesn't cancel a run for free; see chat-run.service.ts's chat run store
+// and the `abort` frame in ws.controller.ts.

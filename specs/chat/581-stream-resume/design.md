@@ -106,30 +106,38 @@ export interface ChatRunStore {
   or with `seq <= lastSeq`. A gap (`seq > lastSeq + 1`) or `gone` ends the stream and asks the chat
   to reload its saved messages. `reconnectToStream` subscribes with `lastSeq: -1` when
   `subscribed` reports a running run.
+- **When a subscribe carries the cursor**: the first `subscribe` of a new reply has none, because
+  the server doesn't know the run yet. Once the `message` frame was written to an open socket,
+  every resubscribe sends `{ chatRunId, lastSeq }`, with `lastSeq: -1` until a frame arrived. A
+  `message` queued while offline goes out right after the resubscribe, so that resubscribe has no
+  cursor and the run starts live at `seq 0`.
 - **`ChatConversation`**: `resume: true`. After a reload of saved messages where the last message
   is from the user and no run is running, show "Reply interrupted" with retry.
 
 ## Races and edge cases
 
-| #   | Case                                                   | Handled by                                                    | Criterion      |
-| --- | ------------------------------------------------------ | ------------------------------------------------------------- | -------------- |
-| 1   | `subscribe` and `message` handled concurrently         | Ordered control frames                                        | US-3.4         |
-| 2   | Run error sent to a closed socket                      | Run errors published and stored                               | US-1.3         |
-| 3   | Stop then send: `409`, or old `done` closes new stream | `settled` wait; client filters by `chatRunId`                 | US-3.1, US-3.2 |
-| 4   | `abort` before the run registered                      | `requestAbort` keeps unknown ids                              | US-3.3         |
-| 5   | Reconnect before `subscribed` arrived                  | Existing ack wait, covered by a test                          | US-3.4         |
-| 6   | Replay interleaved with live chunks                    | Synchronous replay block; client `seq` filter                 | US-1.1         |
-| 7   | Run finished during the drop                           | Stored `done` replayed; after TTL `gone` and reload           | US-1.2         |
-| 8   | Run errored or aborted, then evicted                   | `gone`, reload, "Reply interrupted"                           | US-1.4         |
-| 9   | API restart mid-run                                    | Same as #8                                                    | US-1.4         |
-| 10  | Reload mid-run                                         | `resume` and full replay; same assistant message id           | US-2.1         |
-| 11  | Second tab                                             | `subscribed` reports the run; tab resumes                     | US-2.2         |
-| 12  | Tool approval follow-up                                | New `chatRunId`; old frames filtered                          | US-3.2         |
-| 13  | Session expired while offline                          | Backoff, REST session check, sign-in                          | US-4.1         |
-| 14  | All clients reconnect after a deploy                   | Jitter                                                        | US-4.3         |
-| 15  | Silent drop detected late                              | `online` and `visibilitychange` triggers                      | US-4.2         |
-| 16  | Replay without access                                  | Replay only after `authorizeChannel`; lookup by chat, then id | US-2.3         |
-| 17  | Client sends a `chatRunId` already used                | `start` rejects it with `409`                                 | US-3.1         |
+| #   | Case                                                                           | Handled by                                                                          | Criterion      |
+| --- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------- |
+| 1   | `subscribe` and `message` handled concurrently                                 | Ordered control frames                                                              | US-3.4         |
+| 2   | Run error sent to a closed socket                                              | Run errors published and stored                                                     | US-1.3         |
+| 3   | Stop then send: `409`, or old `done` closes new stream                         | `settled` wait; client filters by `chatRunId`                                       | US-3.1, US-3.2 |
+| 4   | `abort` before the run registered                                              | `requestAbort` keeps unknown ids                                                    | US-3.3         |
+| 5   | Reconnect before `subscribed` arrived                                          | Existing ack wait, covered by a test                                                | US-3.4         |
+| 6   | Replay interleaved with live chunks                                            | Synchronous replay block; client `seq` filter                                       | US-1.1         |
+| 7   | Run finished during the drop                                                   | Stored `done` replayed; after TTL `gone` and reload                                 | US-1.2         |
+| 8   | Run errored or aborted, then evicted                                           | `gone`, reload, "Reply interrupted"                                                 | US-1.4         |
+| 9   | API restart mid-run                                                            | Same as #8                                                                          | US-1.4         |
+| 10  | Reload mid-run                                                                 | `resume` and full replay; same assistant message id                                 | US-2.1         |
+| 11  | Second tab                                                                     | `subscribed` reports the run; tab resumes                                           | US-2.2         |
+| 12  | Tool approval follow-up                                                        | New `chatRunId`; old frames filtered                                                | US-3.2         |
+| 13  | Session expired while offline                                                  | Backoff, REST session check, sign-in                                                | US-4.1         |
+| 14  | All clients reconnect after a deploy                                           | Jitter                                                                              | US-4.3         |
+| 15  | Silent drop detected late                                                      | `online` and `visibilitychange` triggers                                            | US-4.2         |
+| 16  | Replay without access                                                          | Replay only after `authorizeChannel`; lookup by chat, then id                       | US-2.3         |
+| 17  | Client sends a `chatRunId` already used                                        | `start` rejects it with `409`                                                       | US-3.1         |
+| 18  | Drop after `message` was sent, before its first frame                          | Resubscribe with `lastSeq: -1`, full replay                                         | US-1.1         |
+| 19  | `message` lost on a dead socket                                                | `gone` with `lastSeq: -1`, reload; user message not saved                           | US-1.4         |
+| 20  | Old socket's `message` still in its auth checks when the new socket subscribes | Accepted: answers `gone` wrongly. The 1s minimum reconnect delay makes it unlikely. | US-1.4         |
 
 ## Extension points
 

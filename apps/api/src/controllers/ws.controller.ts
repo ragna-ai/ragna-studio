@@ -16,10 +16,25 @@ import {
   publishFrame,
   sendFrame,
 } from '../services/channel.service';
-import { abortChatRun, runChatStream } from '../services/chat.service';
+import { chatRunStore, startChatRun } from '../services/chat-run.service';
+import type { ChatRun } from '../services/chat-run.service';
+import { streamChatRun } from '../services/chat.service';
 import { toProblemDetails } from '../exceptions/problem-details';
-import type { MessageFramePayload, WsErrorPayload } from '../ws/protocol';
-import { aboutBlankErrorPayload, messageFramePayloadSchema, parseWsEnvelope } from '../ws/protocol';
+import { createPrimaryId } from '@repo/utils';
+import type {
+  ChatRunFrameBody,
+  MessageFramePayload,
+  SubscribeFramePayload,
+  WsEnvelope,
+  WsErrorPayload,
+} from '../ws/protocol';
+import {
+  abortFramePayloadSchema,
+  aboutBlankErrorPayload,
+  messageFramePayloadSchema,
+  parseWsEnvelope,
+  subscribeFramePayloadSchema,
+} from '../ws/protocol';
 import type { ChatServerWebSocket } from '../ws/socket';
 import { upgradeWebSocket } from '../ws/socket';
 
@@ -35,6 +50,89 @@ function toErrorPayload(error: unknown): WsErrorPayload {
 function parseMessagePayload(payload: unknown): MessageFramePayload | null {
   const result = messageFramePayloadSchema.safeParse(payload);
   return result.success ? result.data : null;
+}
+
+type ReplayRequest =
+  | { kind: 'none' }
+  | { kind: 'invalid' }
+  | { kind: 'replay'; request: SubscribeFramePayload };
+
+function parseSubscribePayload(payload: unknown): ReplayRequest {
+  if (payload == null) {
+    return { kind: 'none' };
+  }
+  const result = subscribeFramePayloadSchema.safeParse(payload);
+  return result.success ? { kind: 'replay', request: result.data } : { kind: 'invalid' };
+}
+
+/** Sends `subscribed`, then what the client missed of its run, or `gone` when the server no longer holds it. */
+function acknowledgeAndReplay(
+  raw: ChatServerWebSocket,
+  channel: string,
+  request: ReplayRequest,
+): void {
+  const chatId = chatIdFromChannel(channel);
+  const run = chatId ? chatRunStore.get(chatId) : undefined;
+  sendFrame(raw, {
+    channel,
+    type: 'subscribed',
+    payload: { chatRun: run ? { chatRunId: run.chatRunId, status: run.status } : null },
+  });
+
+  if (request.kind !== 'replay') {
+    return;
+  }
+
+  const { chatRunId, lastSeq } = request.request;
+  if (run?.chatRunId !== chatRunId || !run.resumable) {
+    sendFrame(raw, { channel, type: 'gone', payload: { chatRunId } });
+    return;
+  }
+
+  for (const frame of run.frames.slice(lastSeq + 1)) {
+    sendFrame(raw, frame);
+  }
+}
+
+/** Aborts the run named in the payload, or the chat's running run when there is no payload. */
+function abortChatRun(chatId: string, payload: unknown): void {
+  const named = abortFramePayloadSchema.safeParse(payload);
+  if (named.success) {
+    chatRunStore.requestAbort(chatId, named.data.chatRunId);
+    return;
+  }
+
+  const run = chatRunStore.get(chatId);
+  if (run?.status === 'running') {
+    chatRunStore.requestAbort(chatId, run.chatRunId);
+  }
+}
+
+/** Appends the frame to the run, then fans it out to every subscriber of the chat. */
+function publishRunFrame(raw: ChatServerWebSocket, run: ChatRun, frame: ChatRunFrameBody): void {
+  publishFrame(raw, chatRunStore.append(run, frame));
+}
+
+/**
+ * Streams one run to the chat's subscribers and ends it with a `done` or `error`
+ * frame. Never throws: it runs detached from the socket's frame chain.
+ */
+async function streamChatRunToSubscribers(
+  raw: ChatServerWebSocket,
+  run: ChatRun,
+  channel: string,
+  params: { chatId: string; userId: string; message: unknown },
+): Promise<void> {
+  try {
+    await streamChatRun(run, params, (payload) =>
+      publishRunFrame(raw, run, { channel, type: 'chunk', payload }),
+    );
+    publishRunFrame(raw, run, { channel, type: 'done' });
+    chatRunStore.finish(run, run.abortController.signal.aborted ? 'aborted' : 'done');
+  } catch (error) {
+    publishRunFrame(raw, run, { channel, type: 'error', payload: toErrorPayload(error) });
+    chatRunStore.finish(run, 'error');
+  }
 }
 
 export const wsController = new Hono()
@@ -53,6 +151,116 @@ export const wsController = new Hono()
       // grant: only the server calls `raw.subscribe`.
       const grantedChannels = new Set<string>();
       let sessionExpiryTimer: ReturnType<typeof setTimeout> | undefined;
+
+      let frameChain: Promise<void> = Promise.resolve();
+
+      function sendError(
+        raw: ChatServerWebSocket,
+        channel: string,
+        status: number,
+        message: string,
+      ) {
+        sendFrame(raw, {
+          channel,
+          type: 'error',
+          payload: aboutBlankErrorPayload(status, message),
+        });
+      }
+
+      async function handleEnvelope(raw: ChatServerWebSocket, envelope: WsEnvelope): Promise<void> {
+        const { channel, type, payload } = envelope;
+
+        try {
+          switch (type) {
+            case 'subscribe': {
+              const replayRequest = parseSubscribePayload(payload);
+              if (replayRequest.kind === 'invalid') {
+                sendError(raw, channel, StatusCodes.BAD_REQUEST, 'Invalid subscribe payload');
+                return;
+              }
+
+              const sessionValid = await isSocketSessionValid(reqRawHeaders, session.id);
+              if (!sessionValid) {
+                closeExpiredSocket(raw, channel);
+                return;
+              }
+
+              const authorized = await authorizeChannel(channel, user.id);
+              if (!authorized) {
+                sendError(raw, channel, StatusCodes.FORBIDDEN, 'Not authorized for this channel');
+                return;
+              }
+
+              // No `await` from here on: a run frame can't be published
+              // between the subscribe and the replay.
+              raw.subscribe(channel);
+              grantedChannels.add(channel);
+              acknowledgeAndReplay(raw, channel, replayRequest);
+              return;
+            }
+
+            case 'unsubscribe': {
+              raw.unsubscribe(channel);
+              grantedChannels.delete(channel);
+              return;
+            }
+
+            case 'message': {
+              const sessionValid = await isSocketSessionValid(reqRawHeaders, session.id);
+              if (!sessionValid) {
+                closeExpiredSocket(raw, channel);
+                return;
+              }
+
+              if (!grantedChannels.has(channel)) {
+                sendError(raw, channel, StatusCodes.FORBIDDEN, 'Not subscribed to this channel');
+                return;
+              }
+
+              const chatId = chatIdFromChannel(channel);
+              const messagePayload = parseMessagePayload(payload);
+
+              if (!chatId || !messagePayload) {
+                sendError(raw, channel, StatusCodes.BAD_REQUEST, 'Invalid message payload');
+                return;
+              }
+
+              const stillAuthorized = await authorizeChannel(channel, user.id);
+              if (!stillAuthorized) {
+                raw.unsubscribe(channel);
+                grantedChannels.delete(channel);
+                sendError(raw, channel, StatusCodes.FORBIDDEN, 'Not authorized for this channel');
+                return;
+              }
+
+              const run = await startChatRun(chatId, messagePayload.chatRunId ?? createPrimaryId());
+              streamChatRunToSubscribers(raw, run, channel, {
+                chatId,
+                userId: user.id,
+                message: messagePayload.message,
+              }).catch((error: unknown) => {
+                logger.error(`Chat run ${run.chatRunId} failed to end cleanly`, error);
+                chatRunStore.finish(run, 'error');
+              });
+              return;
+            }
+
+            case 'abort': {
+              if (!grantedChannels.has(channel)) {
+                return;
+              }
+
+              const chatId = chatIdFromChannel(channel);
+              if (chatId) {
+                abortChatRun(chatId, payload);
+              }
+              return;
+            }
+          }
+        } catch (error) {
+          sendFrame(raw, { channel, type: 'error', payload: toErrorPayload(error) });
+        }
+      }
 
       return {
         onOpen(_event, ws) {
@@ -96,119 +304,11 @@ export const wsController = new Hono()
             return;
           }
 
-          const { channel, type, payload } = envelope;
-
-          try {
-            switch (type) {
-              case 'subscribe': {
-                const sessionValid = await isSocketSessionValid(reqRawHeaders, session.id);
-                if (!sessionValid) {
-                  closeExpiredSocket(raw, channel);
-                  return;
-                }
-
-                const authorized = await authorizeChannel(channel, user.id);
-                if (!authorized) {
-                  sendFrame(raw, {
-                    channel,
-                    type: 'error',
-                    payload: aboutBlankErrorPayload(
-                      StatusCodes.FORBIDDEN,
-                      'Not authorized for this channel',
-                    ),
-                  });
-                  return;
-                }
-
-                raw.subscribe(channel);
-                grantedChannels.add(channel);
-                sendFrame(raw, { channel, type: 'subscribed' });
-                return;
-              }
-
-              case 'unsubscribe': {
-                raw.unsubscribe(channel);
-                grantedChannels.delete(channel);
-                return;
-              }
-
-              case 'message': {
-                const sessionValid = await isSocketSessionValid(reqRawHeaders, session.id);
-                if (!sessionValid) {
-                  closeExpiredSocket(raw, channel);
-                  return;
-                }
-
-                if (!grantedChannels.has(channel)) {
-                  sendFrame(raw, {
-                    channel,
-                    type: 'error',
-                    payload: aboutBlankErrorPayload(
-                      StatusCodes.FORBIDDEN,
-                      'Not subscribed to this channel',
-                    ),
-                  });
-                  return;
-                }
-
-                const chatId = chatIdFromChannel(channel);
-                const messagePayload = parseMessagePayload(payload);
-
-                if (!chatId || !messagePayload) {
-                  sendFrame(raw, {
-                    channel,
-                    type: 'error',
-                    payload: aboutBlankErrorPayload(
-                      StatusCodes.BAD_REQUEST,
-                      'Invalid message payload',
-                    ),
-                  });
-                  return;
-                }
-
-                const stillAuthorized = await authorizeChannel(channel, user.id);
-                if (!stillAuthorized) {
-                  raw.unsubscribe(channel);
-                  grantedChannels.delete(channel);
-                  sendFrame(raw, {
-                    channel,
-                    type: 'error',
-                    payload: aboutBlankErrorPayload(
-                      StatusCodes.FORBIDDEN,
-                      'Not authorized for this channel',
-                    ),
-                  });
-                  return;
-                }
-
-                await runChatStream(
-                  {
-                    chatId,
-                    userId: user.id,
-                    message: messagePayload.message,
-                  },
-                  (uiMsgChunk) =>
-                    publishFrame(raw, { channel, type: 'chunk', payload: uiMsgChunk }),
-                );
-                publishFrame(raw, { channel, type: 'done' });
-                return;
-              }
-
-              case 'abort': {
-                if (!grantedChannels.has(channel)) {
-                  return;
-                }
-
-                const chatId = chatIdFromChannel(channel);
-                if (chatId) {
-                  abortChatRun(chatId);
-                }
-                return;
-              }
-            }
-          } catch (error) {
-            sendFrame(raw, { channel, type: 'error', payload: toErrorPayload(error) });
-          }
+          // Control frames of one socket run one after another, so a `message`
+          // right behind a `subscribe` sees the grant. A run itself is detached.
+          frameChain = frameChain
+            .then(() => handleEnvelope(raw, envelope))
+            .catch((error: unknown) => logger.error('Unhandled error in WS frame chain', error));
         },
 
         onClose() {

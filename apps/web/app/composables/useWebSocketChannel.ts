@@ -1,4 +1,8 @@
-import { useIntervalFn, useWebSocket } from '@vueuse/core';
+import { useEventListener, useIntervalFn, useWebSocket } from '@vueuse/core';
+import {
+  FAILED_ATTEMPTS_BEFORE_SESSION_CHECK,
+  reconnectDelayMs,
+} from '~/composables/websocket-reconnect';
 
 export type WebSocketFrameType =
   | 'subscribe'
@@ -8,7 +12,8 @@ export type WebSocketFrameType =
   | 'subscribed'
   | 'chunk'
   | 'done'
-  | 'error';
+  | 'error'
+  | 'gone';
 
 export interface WebSocketFrame<TPayload = unknown> {
   channel: string;
@@ -18,11 +23,16 @@ export interface WebSocketFrame<TPayload = unknown> {
 
 type FrameListener = (frame: WebSocketFrame) => void;
 
+export interface SubscribeOptions {
+  /** Called on every (re)subscribe; a defined result is sent as the frame payload. */
+  subscribePayload?: () => unknown;
+}
+
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const HEARTBEAT_PONG_TIMEOUT_MS = 10_000;
-const RECONNECT_DELAY_MS = 2_000;
 
 const channelListeners = new Map<string, Set<FrameListener>>();
+const subscribePayloadByChannel = new Map<string, () => unknown>();
 const outgoingQueue: WebSocketFrame[] = [];
 
 function isWebSocketFrame(value: unknown): value is WebSocketFrame {
@@ -41,13 +51,30 @@ function getWebSocketUrl(): string {
   return url.toString();
 }
 
+function sendSubscribe(channel: string) {
+  const payload = subscribePayloadByChannel.get(channel)?.();
+  const frame: WebSocketFrame = { channel, type: 'subscribe', payload };
+  // useBuffer=false: our own outgoingQueue is the single source of truth
+  // for frames sent while disconnected, not useWebSocket's internal one.
+  wsSend(JSON.stringify(frame), false);
+}
+
 /** Re-sends a `subscribe` for every channel that still has listeners. */
 function resubscribeAll() {
-  for (const channel of channelListeners.keys()) {
-    // useBuffer=false: our own outgoingQueue is the single source of truth
-    // for frames sent while disconnected, not useWebSocket's internal one.
-    wsSend(JSON.stringify({ channel, type: 'subscribe' }), false);
+  for (const channel of channelListeners.keys()) sendSubscribe(channel);
+}
+
+/** After repeated failures the cause may be an expired session. */
+async function signOutWhenSessionIsGone() {
+  const result = await getAuthSession();
+  if (result.ok && !result.session) await navigateTo('/auth/login');
+}
+
+function nextReconnectDelayMs(attempt: number): number {
+  if (attempt === FAILED_ATTEMPTS_BEFORE_SESSION_CHECK) {
+    void signOutWhenSessionIsGone();
   }
+  return reconnectDelayMs(attempt);
 }
 
 function flushQueue() {
@@ -105,7 +132,7 @@ const {
   },
   autoReconnect: {
     retries: -1,
-    delay: RECONNECT_DELAY_MS,
+    delay: nextReconnectDelayMs,
   },
   onConnected: () => {
     // Resubscribe frames must hit the wire before queued `message` frames,
@@ -120,37 +147,57 @@ function connect() {
   if (socketStatus.value === 'CLOSED') openSocket();
 }
 
-function sendOrQueue(frame: WebSocketFrame) {
+/** Skips the backoff wait when the browser says the connection is likely back. */
+function reconnectNowIfNeeded() {
+  if (channelListeners.size === 0 || socketStatus.value === 'OPEN') return;
+  openSocket();
+}
+
+// The socket is a module singleton, so these listeners live for the page.
+useEventListener('online', reconnectNowIfNeeded);
+useEventListener(document, 'visibilitychange', () => {
+  if (document.visibilityState === 'visible') reconnectNowIfNeeded();
+});
+
+export type SendOutcome = 'sent' | 'queued';
+
+function sendOrQueue(frame: WebSocketFrame): SendOutcome {
   connect();
   if (socketStatus.value === 'OPEN') {
     wsSend(JSON.stringify(frame), false);
-  } else {
-    outgoingQueue.push(frame);
+    return 'sent';
   }
+  outgoingQueue.push(frame);
+  return 'queued';
 }
 
 /**
  * One shared WebSocket connection for the whole app, multiplexed by channel.
  *
- * Connects lazily on first `subscribe`/`send` call, reconnects with a fixed
- * delay (heartbeats detect dead connections so the server side stays
- * accurate), re-subscribes every channel that still has listeners after a
+ * Connects lazily on first `subscribe`/`send` call, reconnects with
+ * exponential backoff (heartbeats detect dead connections so the server side
+ * stays accurate), re-subscribes every channel that still has listeners after a
  * reconnect, and queues outgoing frames while disconnected.
  */
 export function useWebSocketChannel() {
   /** Subscribes to a channel; returns an unsubscribe function. */
-  function subscribe(channel: string, onFrame: FrameListener): () => void {
+  function subscribe(
+    channel: string,
+    onFrame: FrameListener,
+    options: SubscribeOptions = {},
+  ): () => void {
     connect();
 
     let listeners = channelListeners.get(channel);
     if (!listeners) {
       listeners = new Set();
       channelListeners.set(channel, listeners);
+      if (options.subscribePayload) {
+        subscribePayloadByChannel.set(channel, options.subscribePayload);
+      }
       // If we're not connected yet, onConnected()'s resubscribeAll() will
       // pick this channel up once the socket opens.
-      if (socketStatus.value === 'OPEN') {
-        wsSend(JSON.stringify({ channel, type: 'subscribe' }), false);
-      }
+      if (socketStatus.value === 'OPEN') sendSubscribe(channel);
     }
     listeners.add(onFrame);
 
@@ -158,13 +205,15 @@ export function useWebSocketChannel() {
       listeners.delete(onFrame);
       if (listeners.size === 0) {
         channelListeners.delete(channel);
+        subscribePayloadByChannel.delete(channel);
         sendOrQueue({ channel, type: 'unsubscribe' });
       }
     };
   }
 
-  function send(frame: WebSocketFrame) {
-    sendOrQueue(frame);
+  /** `'sent'` when written to an open socket, `'queued'` until the next connect. */
+  function send(frame: WebSocketFrame): SendOutcome {
+    return sendOrQueue(frame);
   }
 
   return { subscribe, send };

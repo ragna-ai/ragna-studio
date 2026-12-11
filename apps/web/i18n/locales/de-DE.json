@@ -637,6 +637,10 @@
     "conversation": {
       "title": "Chat",
       "subtitle": "Unterhalte dich mit deinem KI-Agenten.",
+      "interrupted": {
+        "title": "Antwort unterbrochen",
+        "retry": "Erneut versuchen"
+      },
       "errors": {
         "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
       }

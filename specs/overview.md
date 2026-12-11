@@ -122,6 +122,12 @@ interrupting the reply. The generated title shows in the top bar, tab and chat
 list as soon as it is saved, and never replaces a title the user set.
 → [specs/chat/544-new-chat-url/prd.md](./chat/544-new-chat-url/prd.md)
 
+A reply survives a dropped connection. Every chat run's frames are numbered
+and kept in the API for 2 minutes after it ends, so a reconnect, a reload or a
+second tab resumes where it stopped. When a run can't be recovered, the chat
+shows its saved messages and offers a retry.
+→ [specs/chat/581-stream-resume/prd.md](./chat/581-stream-resume/prd.md)
+
 ### Chat search
 
 Live, debounced search across a workspace's chats by title and message
