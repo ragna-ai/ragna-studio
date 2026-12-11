@@ -133,15 +133,25 @@ test('requests no record data while the pointer passes over rows', async ({
   const counters = agents.map((agent) => countDetailRequests(page, agent));
   await openList(page, agents);
 
-  for (const agent of agents) {
-    const box = await page
-      .getByRole('link', { name: agent.name })
-      .boundingBox();
-    if (!box) throw new Error('row link has no box');
-    await page.mouse.move(box.x + 4, box.y + box.height / 2);
-  }
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(SETTLE_MS);
+  // One synchronous pass, so a slow runner can't rest on a row past the delay.
+  const names = agents.map((agent) => agent.name);
+  await page.evaluate((rowNames) => {
+    const links = rowNames.map((name) =>
+      [...document.querySelectorAll('a')].find(
+        (link) => link.textContent?.trim() === name,
+      ),
+    );
+    for (const link of links) {
+      if (!link) throw new Error('row link not found');
+      link.dispatchEvent(
+        new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+      );
+      link.dispatchEvent(
+        new PointerEvent('pointerleave', { pointerType: 'mouse' }),
+      );
+    }
+  }, names);
+  await page.waitForTimeout(PREFETCH_DELAY_MS + SETTLE_MS);
 
   expect(counters.map((count) => count())).toEqual([0, 0, 0]);
 });
