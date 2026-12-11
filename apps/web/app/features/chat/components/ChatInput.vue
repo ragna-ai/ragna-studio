@@ -118,7 +118,7 @@ onMounted(() => {
   <form class="w-full" @submit.prevent="onSubmit">
     <div
       ref="containerRef"
-      class="flex flex-col gap-2 rounded-xl border border-input bg-background px-2.5 pt-4 pb-2.5 shadow-xs focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
+      class="flex flex-col gap-2 rounded-xl border bg-background px-2.5 pt-4 pb-2.5 shadow-xs focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
     >
       <div v-if="items.length > 0" class="flex flex-wrap gap-2">
         <ChatPendingAttachment
