@@ -19,7 +19,9 @@ const description = ref(props.category.description);
 const { t } = useI18n();
 const { confirm } = useConfirmDialog();
 const { mutate: updateCategory } = useUpdateEmailCategory();
-const { mutateAsync: saveDescription } = useAutosaveEmailCategoryDescription();
+const { mutateAsync: saveDescription } = useAutosaveEmailCategoryDescription(
+  toRef(() => props.category.id),
+);
 const { mutateAsync: deleteCategory } = useDeleteEmailCategory();
 const { markChanged, discard } = useAutosave({
   getValue: () => description.value,

@@ -16,10 +16,7 @@ import type {
   TaskStatus,
   UpdateTaskRequest,
 } from '~/features/task/types';
-import {
-  autosaveMutationKey,
-  autosaveMutationOptions,
-} from '~/composables/autosave/autosave-queue';
+import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 
 type WorkspaceId = MaybeRefOrGetter<string | null | undefined>;
@@ -219,20 +216,24 @@ export function useAutosaveTask(taskId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
   return useMutation<TaskResponse, unknown, AutosaveTaskVariables>({
-    ...autosaveMutationOptions,
-    mutationKey: autosaveMutationKey('task', taskId),
+    ...autosaveMutationOptions(
+      'task',
+      taskId,
+      ({ workspaceId, taskId }: AutosaveTaskVariables) =>
+        taskKeys.detail(workspaceId, taskId),
+      ({ workspaceId, taskId, ...edit }) => {
+        queryClient.setQueryData<TaskDetailResponse>(
+          taskKeys.detail(workspaceId, taskId),
+          (previous) =>
+            previous ? { task: { ...previous.task, ...edit } } : previous,
+        );
+      },
+    ),
     mutationFn: ({ workspaceId, taskId, ...body }) =>
       $api<TaskResponse>(`${taskBasePath(workspaceId)}/${taskId}`, {
         method: 'PATCH',
         body,
       }),
-    onMutate: ({ workspaceId, taskId, ...edit }) => {
-      queryClient.setQueryData<TaskDetailResponse>(
-        taskKeys.detail(workspaceId, taskId),
-        (previous) =>
-          previous ? { task: { ...previous.task, ...edit } } : previous,
-      );
-    },
     onSuccess: (_response, variables) => {
       if ('title' in variables) {
         return invalidateTaskLists(queryClient, variables.workspaceId);

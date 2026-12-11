@@ -2,6 +2,7 @@
 import { getWorkflowAgentIds } from '@repo/workflow';
 import AgentMarkWithName from '~/features/agent/components/AgentMarkWithName.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
+import { usePrefetchWorkflow } from '~/features/workflow/composables/useWorkflowApi';
 import {
   getNextRunAt,
   getPublishedTrigger,
@@ -23,7 +24,7 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  (e: 'select', workflow: WorkflowListItem): void;
+  (e: 'toggle-preview', workflow: WorkflowListItem): void;
   (e: 'delete-workflow', workflow: WorkflowListItem): void;
 }>();
 
@@ -32,6 +33,7 @@ const { t } = useI18n();
 const formatLocale = useFormatLocale();
 const { formatShortDateTime } = useDateTimeFormat();
 const { data: agentsData } = useGetAllAgents();
+const prefetchWorkflow = usePrefetchWorkflow();
 
 // Computed
 const agentsById = computed(
@@ -115,30 +117,56 @@ function nextRunWords(workflow: WorkflowListItem): string {
         <TableRow
           v-for="workflow in workflows"
           :key="workflow.id"
-          tabindex="0"
           data-switches-panel
           :aria-selected="workflow.id === selectedId"
           :class="
-            cn(
-              'h-14 cursor-pointer focus-visible:bg-surface-subtle focus-visible:outline-hidden',
-              workflow.id === selectedId && 'bg-surface-subtle',
-            )
+            cn('group h-14', workflow.id === selectedId && 'bg-surface-subtle')
           "
-          @click="emit('select', workflow)"
-          @keydown.enter.self="emit('select', workflow)"
         >
           <TableCell>
-            <ListTitleCell
-              :title="workflow.name"
-              :description="workflow.description ?? undefined"
-            >
-              <template #lead>
-                <Icon
-                  name="hugeicons:flow-connection"
-                  class="size-4 text-icon"
-                />
-              </template>
-            </ListTitleCell>
+            <div class="flex items-center">
+              <ListTitleCell
+                class="flex-1"
+                :title="workflow.name"
+                :description="workflow.description ?? undefined"
+                :to="workflowPath(workflow)"
+                :prefetch="() => prefetchWorkflow(workflow.id)"
+              >
+                <template #lead>
+                  <Icon
+                    name="hugeicons:flow-connection"
+                    class="size-4 text-icon"
+                  />
+                </template>
+              </ListTitleCell>
+              <TooltipProvider :delay-duration="300">
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      :aria-label="t('workflow.list.preview')"
+                      :aria-expanded="workflow.id === selectedId"
+                      :class="
+                        cn(
+                          'relative z-10 -mr-1 -ml-7 shrink-0 opacity-0 group-focus-within:ml-2 group-focus-within:opacity-100 group-hover:ml-2 group-hover:opacity-100 [@media(hover:none)]:ml-2 [@media(hover:none)]:opacity-100',
+                          workflow.id === selectedId && 'ml-2 opacity-100',
+                        )
+                      "
+                      @click="emit('toggle-preview', workflow)"
+                    >
+                      <Icon
+                        name="hugeicons:square-arrow-out-up-right"
+                        class="size-3.5"
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    {{ t('workflow.list.preview') }}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </TableCell>
           <TableCell>
             <Status
@@ -192,7 +220,7 @@ function nextRunWords(workflow: WorkflowListItem): string {
               </span>
             </div>
           </TableCell>
-          <TableCell @click.stop>
+          <TableCell>
             <ListRowActions>
               <DropdownMenuItem as-child>
                 <NuxtLinkLocale :to="workflowPath(workflow)">

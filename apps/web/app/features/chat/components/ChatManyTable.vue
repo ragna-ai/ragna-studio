@@ -48,12 +48,7 @@ function chatPath(chat: ChatHistoryItem): string {
         :columns="['bar', 'bar', 'bar', 'none']"
       />
       <template v-else>
-        <TableRow
-          v-for="chat in chats"
-          :key="chat.id"
-          class="cursor-pointer"
-          @click="navigateTo(chatPath(chat))"
-        >
+        <TableRow v-for="chat in chats" :key="chat.id">
           <TableCell>
             <ListTitleCell :title="chat.title" :to="chatPath(chat)" />
           </TableCell>

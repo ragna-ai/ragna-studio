@@ -87,6 +87,11 @@ async function openRowMenu(page: Page, rowText: string) {
   await row.getByRole('button', { name: 'Actions' }).click();
 }
 
+async function openPreview(page: Page, rowText: string) {
+  const row = page.getByRole('row').filter({ hasText: rowText });
+  await row.getByRole('button', { name: 'Preview' }).click();
+}
+
 async function publish(request: APIRequestContext, workflowId: string) {
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/workflow/${workflowId}/publish`,
@@ -127,21 +132,37 @@ test('shows what starts a workflow and when it runs next', async ({
   await expect(scheduled).not.toContainText('Not scheduled');
 });
 
-test('opens the detail panel from a row and the editor from there', async ({
+test('opens the editor from a row', async ({ page, request }) => {
+  const name = uniqueName('Row workflow');
+  await seedWorkflow(request, name);
+  await page.goto('/workflow');
+
+  await page.getByRole('row').filter({ hasText: name }).click();
+
+  await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
+});
+
+test('toggles the detail panel from the Preview button and opens the editor from there', async ({
   page,
   request,
 }) => {
   const name = uniqueName('Listed workflow');
   await seedWorkflow(request, name);
   await page.goto('/workflow');
+  const row = page.getByRole('row').filter({ hasText: name });
+  const preview = row.getByRole('button', { name: 'Preview' });
 
-  await page.getByRole('row').filter({ hasText: name }).click();
+  await preview.click();
   const panel = page.getByRole('dialog');
   await expect(panel).toContainText(name);
-  await expect(page.getByRole('row').filter({ hasText: name })).toHaveClass(
-    /bg-surface-subtle/,
-  );
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await expect(preview).toHaveAttribute('aria-expanded', 'true');
 
+  await preview.click();
+  await expect(panel).toBeHidden();
+  await expect(preview).toHaveAttribute('aria-expanded', 'false');
+
+  await preview.click();
   await panel.getByRole('link', { name: 'Open editor' }).click();
 
   await expect(page).toHaveURL(/\/workflow\/[^/?]+$/);
@@ -161,7 +182,7 @@ test('opens the runs panel from the detail panel', async ({
   expect(run.ok()).toBe(true);
   await page.goto('/workflow');
 
-  await page.getByRole('row').filter({ hasText: name }).click();
+  await openPreview(page, name);
   await page
     .getByRole('dialog')
     .getByRole('link', { name: /All runs/ })
@@ -235,7 +256,7 @@ test('summarises a decision with a Yes and a No line and no step numbers', async
   await seedBranchingWorkflow(request, name);
   await page.goto('/workflow');
 
-  await page.getByRole('row').filter({ hasText: name }).click();
+  await openPreview(page, name);
   const panel = page.getByRole('dialog');
 
   await expect(panel.getByText('Check terms')).toBeVisible();

@@ -1,12 +1,36 @@
 <script setup lang="ts">
+import { useNetwork, useTimeoutFn } from '@vueuse/core';
+
 interface ListTitleCellProps {
   title: string;
-  /** Makes the title a link, so the row has a keyboard target. */
+  /**
+   * Makes the title a link stretched over the whole row (the row must be
+   * `relative`), so the row has one real link for mouse and keyboard.
+   */
   to?: string;
   description?: string;
+  /** Called once the link was hovered or focused for `PREFETCH_DELAY_MS`. */
+  prefetch?: () => void;
 }
 
-defineProps<ListTitleCellProps>();
+const PREFETCH_DELAY_MS = 100;
+
+const props = defineProps<ListTitleCellProps>();
+
+const { saveData } = useNetwork();
+
+const { start: schedulePrefetch, stop: cancelPrefetch } = useTimeoutFn(
+  () => {
+    if (saveData.value) return;
+    props.prefetch?.();
+  },
+  PREFETCH_DELAY_MS,
+  { immediate: false },
+);
+
+function schedulePrefetchForMouse(event: PointerEvent) {
+  if (event.pointerType === 'mouse') schedulePrefetch();
+}
 </script>
 
 <template>
@@ -18,8 +42,11 @@ defineProps<ListTitleCellProps>();
       <NuxtLinkLocale
         v-if="to"
         :to="to"
-        class="truncate text-body focus-visible:underline focus-visible:outline-hidden"
-        @click.stop
+        class="truncate text-body after:absolute after:inset-0 focus-visible:underline focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+        @pointerenter="schedulePrefetchForMouse"
+        @pointerleave="cancelPrefetch()"
+        @focus="schedulePrefetch()"
+        @blur="cancelPrefetch()"
       >
         {{ title }}
       </NuxtLinkLocale>

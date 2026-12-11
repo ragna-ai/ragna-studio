@@ -279,11 +279,16 @@ export function useUpdateEmailDraft() {
  * [PATCH] /email/draft/:draftId for the composer autosave. Failures are
  * retried and reported by `useAutosave`, not toasted here.
  */
-export function useAutosaveEmailDraft() {
+export function useAutosaveEmailDraft(draftId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
   return useMutation<EmailDraftResponse, unknown, UpdateEmailDraftVariables>({
-    ...autosaveMutationOptions,
+    ...autosaveMutationOptions(
+      'email-draft',
+      draftId,
+      (variables: UpdateEmailDraftVariables) =>
+        emailKeys.draft(variables.draftId),
+    ),
     mutationFn: ({ draftId, threadId: _threadId, ...patch }) =>
       $api<EmailDraftResponse>(`/email/draft/${draftId}`, {
         method: 'PATCH',

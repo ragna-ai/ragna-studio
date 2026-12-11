@@ -93,7 +93,7 @@ export function useRenameFolder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: folderKeys.all(workspaceId) });
       queryClient.invalidateQueries({
-        queryKey: documentKeys.list(workspaceId),
+        queryKey: documentKeys.all(workspaceId),
       });
       toast.success(t('folder.toast.renamed'));
     },
@@ -117,7 +117,7 @@ export function useDeleteFolder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: folderKeys.all(workspaceId) });
       queryClient.invalidateQueries({
-        queryKey: documentKeys.list(workspaceId),
+        queryKey: documentKeys.all(workspaceId),
       });
       toast.success(t('folder.toast.deleted'));
     },

@@ -71,19 +71,19 @@ async function signOut() {
       </div>
       <DropdownMenuSeparator />
       <DropdownMenuItem v-if="displayedCredits !== null" as-child>
-        <NuxtLink to="/settings/credits">
+        <NuxtLinkLocale to="/settings/credits">
           <Icon name="hugeicons:coins-01" class="size-4 text-foreground" />
           {{ $t('nav.userMenu.credits') }}
           <span class="ml-auto font-mono text-mono text-muted-foreground">
             {{ n(displayedCredits) }}
           </span>
-        </NuxtLink>
+        </NuxtLinkLocale>
       </DropdownMenuItem>
       <DropdownMenuItem as-child>
-        <NuxtLink to="/settings/profile">
+        <NuxtLinkLocale to="/settings/profile">
           <Icon name="hugeicons:settings-01" class="size-4 text-foreground" />
           {{ $t('nav.userMenu.settings') }}
-        </NuxtLink>
+        </NuxtLinkLocale>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem @click="signOut">

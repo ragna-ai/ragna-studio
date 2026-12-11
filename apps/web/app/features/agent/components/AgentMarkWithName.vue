@@ -20,7 +20,11 @@ const props = withDefaults(defineProps<Props>(), { size: 28 });
   <TooltipProvider :delay-duration="300">
     <Tooltip>
       <TooltipTrigger as-child>
-        <span class="flex shrink-0" role="img" :aria-label="props.name">
+        <span
+          class="relative z-10 flex shrink-0"
+          role="img"
+          :aria-label="props.name"
+        >
           <AgentMark
             :agent-id="props.agentId"
             :icon="props.icon"

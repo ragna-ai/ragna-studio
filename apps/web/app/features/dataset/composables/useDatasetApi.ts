@@ -17,6 +17,7 @@ import type {
   UpdateDatasetRequest,
 } from '~/features/dataset/types';
 import { toErrorMessage } from '~/lib/api-error';
+import type { ApiFetch } from '~/lib/api-fetch';
 import {
   buildExportFilename,
   downloadBlob,
@@ -42,6 +43,24 @@ export const datasetKeys = {
 
 type QueryOpts = Partial<UseQueryOptions<any>>;
 
+function datasetDetailQueryOptions(
+  api: ApiFetch,
+  workspaceId: WorkspaceId,
+  datasetId: MaybeRefOrGetter<string>,
+): UseQueryOptions<DatasetResponse> {
+  return {
+    queryKey: datasetKeys.detail(workspaceId, datasetId),
+    queryFn: ({ signal }) =>
+      api<DatasetResponse>(
+        `/workspace/${toValue(workspaceId)}/dataset/${toValue(datasetId)}`,
+        {
+          method: 'GET',
+          signal,
+        },
+      ),
+  };
+}
+
 export function useGetDataset(
   datasetId: MaybeRefOrGetter<string>,
   options: QueryOpts = {},
@@ -49,19 +68,25 @@ export function useGetDataset(
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<DatasetResponse>({
-    queryKey: datasetKeys.detail(workspaceId, datasetId),
-    queryFn: ({ signal }) =>
-      $api<DatasetResponse>(
-        `/workspace/${toValue(workspaceId)}/dataset/${toValue(datasetId)}`,
-        {
-          method: 'GET',
-          signal,
-        },
-      ),
+    ...datasetDetailQueryOptions($api, workspaceId, datasetId),
     enabled: () => !!toValue(workspaceId) && !!toValue(datasetId),
     shallow: true,
     ...options,
   });
+}
+
+/** Returns a function that warms the cache with a dataset's detail. */
+export function usePrefetchDataset() {
+  const { $api } = useNuxtApp();
+  const workspaceId = useActiveWorkspaceId();
+  const prefetchRecord = usePrefetchRecord();
+  return (datasetId: string) => {
+    if (!workspaceId.value) return;
+    prefetchRecord(
+      datasetId,
+      datasetDetailQueryOptions($api, workspaceId, datasetId),
+    );
+  };
 }
 
 /**

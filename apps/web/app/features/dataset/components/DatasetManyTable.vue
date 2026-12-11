@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePrefetchDataset } from '~/features/dataset/composables/useDatasetApi';
 import type { DatasetListItem } from '~/features/dataset/types';
 
 // Imports
@@ -18,6 +19,7 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
+const prefetchDataset = usePrefetchDataset();
 const { formatDateTime } = useDateTimeFormat();
 
 // Functions
@@ -51,17 +53,13 @@ function datasetPath(dataset: DatasetListItem): string {
         tall
       />
       <template v-else>
-        <TableRow
-          v-for="dataset in datasets"
-          :key="dataset.id"
-          class="h-14 cursor-pointer"
-          @click="navigateTo(datasetPath(dataset))"
-        >
+        <TableRow v-for="dataset in datasets" :key="dataset.id" class="h-14">
           <TableCell>
             <ListTitleCell
               :title="dataset.name"
               :description="dataset.description ?? undefined"
               :to="datasetPath(dataset)"
+              :prefetch="() => prefetchDataset(dataset.id)"
             >
               <template #lead>
                 <Icon name="hugeicons:grid-table" class="size-4 text-icon" />

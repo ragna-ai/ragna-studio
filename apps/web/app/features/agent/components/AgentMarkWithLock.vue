@@ -52,7 +52,7 @@ const badgeClass = computed(() => BADGE_CLASS[props.size]);
             role="img"
             :aria-label="summary"
             :class="[
-              'absolute -right-1 -bottom-1 flex shrink-0 items-center justify-center rounded-full bg-background text-foreground',
+              'absolute -right-1 -bottom-1 z-10 flex shrink-0 items-center justify-center rounded-full bg-background text-foreground',
               badgeClass.box,
             ]"
           >

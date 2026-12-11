@@ -45,7 +45,7 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { mutateAsync: sendEmailDraft, isPending: isSending } =
   useSendEmailDraft();
-const { mutateAsync: saveDraft } = useAutosaveEmailDraft();
+const { mutateAsync: saveDraft } = useAutosaveEmailDraft(props.draft.id);
 
 // Refs
 const to = ref<string[]>(

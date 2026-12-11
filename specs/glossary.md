@@ -88,7 +88,9 @@ Role names are always qualified. The full table, with storage and code identifie
 
 ## Editing
 
-| Term        | Meaning                                                                                               | _Avoid_                         |
-| ----------- | ----------------------------------------------------------------------------------------------------- | ------------------------------- |
-| autosave    | Saving a form's edits without a save action: after a pause, at a max wait, and when the user leaves.  | auto-save, sync, draft (for it) |
-| save status | What the user sees about an autosave: saved, saving, failed, or blocked (edits the API would reject). | sync state, save state          |
+| Term        | Meaning                                                                                                      | _Avoid_                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| autosave    | Saving a form's edits without a save action: after a pause, at a max wait, and when the user leaves.         | auto-save, sync, draft (for it)     |
+| save status | What the user sees about an autosave: saved, saving, failed, or blocked (edits the API would reject).        | sync state, save state              |
+| record      | One item a list shows and a page opens by id: an agent, dataset, document, social post, workflow or task.    | item, entity, resource (in UI code) |
+| prefetch    | Loading a record's data before the user opens it, on hover or focus of its link. Code prefetching is Nuxt's. | preload (for data), warm-up         |

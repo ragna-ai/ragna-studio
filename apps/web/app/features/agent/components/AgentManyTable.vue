@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AgentMarkWithLock from '~/features/agent/components/AgentMarkWithLock.vue';
+import { usePrefetchAgent } from '~/features/agent/composables/useAgentApi';
 import AgentToolIcons from '~/features/agent/components/AgentToolIcons.vue';
 import type { Agent } from '~/features/agent/types';
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
+const prefetchAgent = usePrefetchAgent();
 
 // Functions
 function toolIdsOf(agent: Agent): string[] {
@@ -50,17 +52,13 @@ function agentPath(agent: Agent): string {
         tall
       />
       <template v-else>
-        <TableRow
-          v-for="agent in agents"
-          :key="agent.id"
-          class="h-14 cursor-pointer"
-          @click="navigateTo(agentPath(agent))"
-        >
+        <TableRow v-for="agent in agents" :key="agent.id" class="h-14">
           <TableCell>
             <ListTitleCell
               :title="agent.name"
               :description="agent.description"
               :to="agentPath(agent)"
+              :prefetch="() => prefetchAgent(agent.id)"
             >
               <template #lead>
                 <AgentMarkWithLock
@@ -78,7 +76,9 @@ function agentPath(agent: Agent): string {
             {{ agent.aiModel?.displayName }}
           </TableCell>
           <TableCell>
-            <AgentToolIcons :tool-ids="toolIdsOf(agent)" />
+            <div class="relative z-10 w-fit">
+              <AgentToolIcons :tool-ids="toolIdsOf(agent)" />
+            </div>
           </TableCell>
           <TableCell>
             <ListRowActions>

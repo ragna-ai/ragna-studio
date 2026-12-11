@@ -31,7 +31,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="flex items-center justify-end gap-1" @click.stop>
+  <div class="relative z-10 flex items-center justify-end gap-1" @click.stop>
     <TooltipProvider>
       <Tooltip v-if="primaryAction">
         <TooltipTrigger as-child>

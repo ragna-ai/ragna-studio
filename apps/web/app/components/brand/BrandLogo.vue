@@ -3,7 +3,7 @@ const { textVisible = true } = defineProps<{ textVisible?: boolean }>();
 </script>
 
 <template>
-  <NuxtLink
+  <NuxtLinkLocale
     to="/"
     class="flex h-8 items-center gap-2"
     :class="textVisible ? 'pl-2' : 'justify-center'"
@@ -13,5 +13,5 @@ const { textVisible = true } = defineProps<{ textVisible?: boolean }>();
     <span v-if="textVisible" class="truncate text-sm font-semibold">
       RAGNA Studio
     </span>
-  </NuxtLink>
+  </NuxtLinkLocale>
 </template>

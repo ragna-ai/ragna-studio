@@ -2,6 +2,7 @@
 import SocialPostMediaThumbnail from '~/features/social/components/SocialPostMediaThumbnail.vue';
 import {
   SOCIAL_POST_STATUS_TONE,
+  usePrefetchSocialPost,
   type SocialPost,
 } from '~/features/social/composables/useSocialPostApi';
 
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const prefetchSocialPost = usePrefetchSocialPost();
 const { formatShortDate } = useDateTimeFormat();
 
 function postPath(post: SocialPost): string {
@@ -70,17 +72,13 @@ function canDelete(post: SocialPost): boolean {
         tall
       />
       <template v-else>
-        <TableRow
-          v-for="post in posts"
-          :key="post.id"
-          class="h-14 cursor-pointer"
-          @click="navigateTo(postPath(post))"
-        >
+        <TableRow v-for="post in posts" :key="post.id" class="h-14">
           <TableCell>
             <ListTitleCell
               :title="textLinesOf(post).first || t('social.list.emptyContent')"
               :description="textLinesOf(post).second"
               :to="postPath(post)"
+              :prefetch="() => prefetchSocialPost(post.id)"
               :class="{ '*:*:text-muted-foreground': !post.content }"
             >
               <template #lead>
