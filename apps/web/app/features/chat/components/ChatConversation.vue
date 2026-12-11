@@ -26,6 +26,10 @@ import {
   type ChatHistoryResponse,
   type ChatResponse,
 } from '~/features/chat/composables/useChatApi';
+import {
+  hasVisibleContent,
+  isSavedStoppedReply,
+} from '~/features/chat/lib/is-stopped-reply';
 import { useChatAttachments } from '~/features/chat/composables/useChatAttachments';
 import { WebSocketChatTransport } from '~/features/chat/lib/WebSocketChatTransport';
 import type { ChatAgent, ToolApprovalDecision } from '~/features/chat/types';
@@ -120,6 +124,10 @@ function extractGenerationPrompt(data: unknown): string {
 // `activeGeneration` computed, which is what actually clears it.
 const lastGenerationEvent = ref<ActiveGeneration | null>(null);
 
+// The saved message only carries its stopped mark after a reload, so the
+// reply stopped in this session is remembered by id.
+const liveStoppedMessageId = ref<string | null>(null);
+
 const isSubscribed = ref(false);
 // Set once a chat run was lost or a resume check found none. Together with an
 // unanswered last user message it means the reply was interrupted.
@@ -184,7 +192,13 @@ const {
   // there's nothing new to fetch.
   onFinish: ({ isAbort }) => {
     isTitlePending.value = false;
-    if (isAbort) return;
+    if (isAbort) {
+      const lastMessage = messages.value.at(-1);
+      if (lastMessage?.role === 'assistant') {
+        liveStoppedMessageId.value = lastMessage.id;
+      }
+      return;
+    }
     invalidateCreditBalance();
     queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
     refreshNuxtData(homeOverviewKey(workspaceId.value));
@@ -230,6 +244,19 @@ const activeGeneration = computed<ActiveGeneration | null>(() => {
 
   return hasResolved ? null : generation;
 });
+
+// A reply stopped before anything showed leaves only the user's message.
+const shownMessages = computed(() =>
+  messages.value.filter(
+    (message) =>
+      message.role !== 'assistant' ||
+      hasVisibleContent(message) ||
+      !(
+        message.id === liveStoppedMessageId.value ||
+        isSavedStoppedReply(message)
+      ),
+  ),
+);
 
 const isReplyInterrupted = computed(
   () =>
@@ -307,6 +334,7 @@ async function reloadSavedMessages() {
   await queryClient.refetchQueries({ queryKey, exact: true });
   const saved = queryClient.getQueryData<ChatResponse>(queryKey)?.chat.messages;
   if (saved) messages.value = structuredClone(toRaw(saved));
+  liveStoppedMessageId.value = null;
   hasNoRunningChatRun.value = true;
 }
 
@@ -384,7 +412,7 @@ async function handleSubmit(text: string) {
             class="mx-auto max-w-3xl py-6"
           >
             <MessageScrollerItem
-              v-for="(message, index) in messages"
+              v-for="(message, index) in shownMessages"
               :key="message.id"
               :message-id="message.id"
               :scroll-anchor="message.role === 'user'"
@@ -397,8 +425,9 @@ async function handleSubmit(text: string) {
                 :message="message"
                 :chat-id="chatId"
                 :agent="selectedAgent"
-                :is-last="index === messages.length - 1"
-                :is-streaming="isBusy && index === messages.length - 1"
+                :is-last="index === shownMessages.length - 1"
+                :is-streaming="isBusy && index === shownMessages.length - 1"
+                :is-stopped-live="message.id === liveStoppedMessageId"
                 @approval-response="answerApproval"
               />
               <!-- end chat message -->

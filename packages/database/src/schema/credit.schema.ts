@@ -12,6 +12,9 @@ export type CreditLedgerKind = (typeof creditLedgerKinds)[number];
 export const creditUsageFeatures = ['chat', 'workflow', 'team', 'task'] as const;
 export type CreditUsageFeature = (typeof creditUsageFeatures)[number];
 
+export const creditUsageSources = ['measured', 'estimated'] as const;
+export type CreditUsageSource = (typeof creditUsageSources)[number];
+
 // CREDIT ACCOUNT
 // The balance holder. One per organization (`organizationId` is unique).
 export const creditAccount = pgTable('credit_accounts', {
@@ -76,6 +79,8 @@ export const creditUsageEvent = pgTable(
     actualCostNanoUsd: bigint('actual_cost_nano_usd', { mode: 'bigint' }).notNull(),
     chargedMicroCredits: bigint('charged_micro_credits', { mode: 'bigint' }).notNull(),
     durationMs: integer('duration_ms'),
+    // 'estimated' = counted with a tokenizer because the provider reported no usage (a stopped step).
+    usageSource: text('usage_source').notNull().default('measured').$type<CreditUsageSource>(),
     ...timestamps,
   },
   (table) => [

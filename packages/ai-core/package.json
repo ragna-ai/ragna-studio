@@ -30,6 +30,7 @@
     "@repo/config": "workspace:*",
     "@repo/logger": "workspace:*",
     "ai": "catalog:",
+    "gpt-tokenizer": "^4.1.2",
     "zod": "catalog:"
   },
   "devDependencies": {

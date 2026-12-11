@@ -8,6 +8,7 @@ import type {
   CreditLedgerKind,
   CreditUsageEvent,
   CreditUsageFeature,
+  CreditUsageSource,
 } from '../schema';
 import { creditAccount, creditLedger, creditUsageEvent, user, workspace } from '../schema';
 
@@ -17,6 +18,7 @@ export type {
   CreditLedgerKind,
   CreditUsageEvent,
   CreditUsageFeature,
+  CreditUsageSource,
 } from '../schema';
 
 export interface CreditSpendState {
@@ -59,6 +61,8 @@ export interface SettleCreditUsageParams extends NormalizedUsageFields {
   refId: string | null;
   durationMs: number | null;
   idempotencyKey: string;
+  /** Defaults to 'measured'. 'estimated' marks counts the provider didn't report. */
+  usageSource?: CreditUsageSource;
 }
 
 export interface GrantCreditsParams {
@@ -214,6 +218,7 @@ export async function settleCreditUsage(
           actualCostNanoUsd: charge.actualCostNanoUsd,
           chargedMicroCredits: charge.chargedMicroCredits,
           durationMs: params.durationMs,
+          usageSource: params.usageSource ?? 'measured',
         })
         .returning({ id: creditUsageEvent.id });
 

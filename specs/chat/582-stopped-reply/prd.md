@@ -1,6 +1,6 @@
 # Chat: stopped replies are kept and charged (PRD)
 
-> **Status: proposed** (2026-12-11). Issue #582. Builds on #581 (PR #583).
+> **Status: implemented** (2026-12-11, PR #584). Issue #582. Builds on #581 (PR #583).
 
 When a user stops a reply, the text they already read disappears after a reload, and the tokens it
 used are never charged. This PRD keeps a stopped reply in the chat, marks it as stopped, and
@@ -70,13 +70,13 @@ what the providers bill and stopping isn't a way around billing.
 
 ## Testing
 
-| Criterion            | Level            | Folder                  |
-| -------------------- | ---------------- | ----------------------- |
-| US-1.1, US-1.3       | API (WebSocket)  | `apps/api/test/chat/`   |
-| US-1.2               | e2e (Playwright) | `apps/web/e2e/`         |
-| US-1.4, US-1.5       | API (WebSocket)  | `apps/api/test/chat/`   |
-| US-2.1 to US-2.6     | API (WebSocket)  | `apps/api/test/credit/` |
-| `estimateTokenCount` | unit             | `apps/api/test/credit/` |
+| Criterion            | Level                | Folder                  |
+| -------------------- | -------------------- | ----------------------- |
+| US-1.1, US-1.3       | API (WebSocket)      | `apps/api/test/chat/`   |
+| US-1.2               | unit + visual review | `apps/web/test/`        |
+| US-1.4, US-1.5       | API (WebSocket)      | `apps/api/test/chat/`   |
+| US-2.1 to US-2.6     | API (WebSocket)      | `apps/api/test/credit/` |
+| `estimateTokenCount` | unit                 | `apps/api/test/credit/` |
 
 ## Standards checklist
 

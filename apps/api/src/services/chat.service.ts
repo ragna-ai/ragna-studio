@@ -6,6 +6,7 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   generateChatTitle,
+  isToolUIPart,
   safeValidateUIMessages,
   stepCountIs,
   streamText,
@@ -15,7 +16,12 @@ import {
   withCachedLastMessage,
   withDefaultProviderOptions,
 } from '@repo/ai';
-import { getLanguageModel, normalizeUsage } from '@repo/ai-core';
+import {
+  estimateTokenCount,
+  getLanguageModel,
+  normalizeUsage,
+  type NormalizedUsage,
+} from '@repo/ai-core';
 import type { Chat, ChatSearchMessageSnippet, Media } from '@repo/database';
 import {
   ChatMessageConflictError,
@@ -32,6 +38,7 @@ import {
   getChatSearchMatchedChats,
   getChatSearchMessageSnippetsForChats,
   settleCreditUsage,
+  type CreditUsageSource,
   setGeneratedChatTitle,
   updateChatTitle,
   upsertChatMessages,
@@ -605,6 +612,123 @@ async function resolveModelFacingMessages(
   );
 }
 
+const FINISHED_TOOL_STATES: readonly string[] = [
+  'output-available',
+  'output-error',
+  'output-denied',
+];
+
+/**
+ * The reply as it is kept after the user stopped it: tool calls without a result are dropped
+ * (the model API rejects them in the next turn) and the message is marked `endedBy: 'stop'`.
+ * Returns null when nothing the user could read is left.
+ */
+function toStoppedReply(message: UIMessage): UIMessage | null {
+  const parts = message.parts.filter(
+    (part) => !isToolUIPart(part) || FINISHED_TOOL_STATES.includes(part.state),
+  );
+  const hasReadableContent = parts.some((part) =>
+    part.type === 'text' || part.type === 'reasoning' ? part.text.length > 0 : isToolUIPart(part),
+  );
+  if (!hasReadableContent) {
+    return null;
+  }
+
+  const metadata = z.record(z.string(), z.unknown()).safeParse(message.metadata);
+  return {
+    ...message,
+    parts,
+    metadata: { ...(metadata.success ? metadata.data : {}), endedBy: 'stop' },
+  };
+}
+
+/** What the credit ledger needs to charge one chat turn, known once the spend gate passed. */
+interface ChatUsageBilling {
+  userId: string;
+  workspaceId: string;
+  creditAccountId: string;
+  aiModelId: string;
+  chatId: string;
+  streamStartedAt: number;
+}
+
+interface ChatUsageSettlement extends ChatUsageBilling {
+  idempotencyKey: string;
+  usage: NormalizedUsage;
+  usageSource: CreditUsageSource;
+}
+
+/**
+ * Settlement must never break a finished turn: the response is already streamed by then.
+ * A dropped charge is a bug to fix in reconciliation, not a reason to fail a chat turn.
+ */
+async function settleChatUsage(settlement: ChatUsageSettlement): Promise<void> {
+  const { usage } = settlement;
+  const { error } = await tryCatch(() =>
+    settleCreditUsage({
+      userId: settlement.userId,
+      workspaceId: settlement.workspaceId,
+      creditAccountId: settlement.creditAccountId,
+      aiModelId: settlement.aiModelId,
+      feature: 'chat',
+      refType: 'chat',
+      refId: settlement.chatId,
+      durationMs: Date.now() - settlement.streamStartedAt,
+      idempotencyKey: settlement.idempotencyKey,
+      usageSource: settlement.usageSource,
+      billableInputTokens: usage.billableInputTokens,
+      billableOutputTokens: usage.billableOutputTokens,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      reasoningTokens: usage.reasoningTokens,
+      // Deliberately no noCacheInputTokens: it's a display-only breakdown of inputTokens,
+      // derivable as inputTokens - cacheReadTokens.
+      cacheReadTokens: usage.cacheReadTokens,
+      cacheWriteTokens: usage.cacheWriteTokens,
+    }),
+  );
+
+  if (error !== null) {
+    logger.error(`Failed to settle credit usage for chat ${settlement.chatId}`, error);
+  }
+}
+
+/** The model step a stop interrupted: what was sent, and the text the user saw of its answer. */
+interface CutOffStep {
+  prompt: string;
+  seenOutput: string;
+}
+
+function serializePromptForEstimate(call: {
+  instructions: unknown;
+  messages: unknown;
+  tools: unknown;
+}): string {
+  // Binary attachments would serialize to one number per byte and are not text the model reads.
+  return JSON.stringify(
+    { instructions: call.instructions, messages: call.messages, tools: call.tools },
+    (_key, value: unknown) => (value instanceof Uint8Array ? '[binary]' : value),
+  );
+}
+
+/** All input counts as uncached: the estimate has no cache-read share. */
+async function estimateStepUsage(step: CutOffStep): Promise<NormalizedUsage> {
+  const [inputTokens, outputTokens] = await Promise.all([
+    estimateTokenCount(step.prompt),
+    estimateTokenCount(step.seenOutput),
+  ]);
+  return {
+    billableInputTokens: inputTokens,
+    billableOutputTokens: outputTokens,
+    inputTokens,
+    outputTokens,
+    reasoningTokens: 0,
+    noCacheInputTokens: inputTokens,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+  };
+}
+
 function toChatMessageRow(message: UIMessage, chatId: string) {
   return {
     id: message.id,
@@ -822,6 +946,20 @@ export async function streamChatRun(
       const toolApproval = buildCloudDriveToolApproval(tools);
       const needsApproval = Object.keys(toolApproval).length > 0;
 
+      let cutOffStep: CutOffStep | null = null;
+      // No gate result means CREDITS_ENABLED is off: gating and settling are skipped together,
+      // or accounts that were never checked would get charged.
+      const usageBilling: ChatUsageBilling | null = creditSpendState
+        ? {
+            userId,
+            workspaceId: userChat.workspaceId,
+            creditAccountId: creditSpendState.creditAccountId,
+            aiModelId: agent.aiModel.id,
+            chatId: userChat.id,
+            streamStartedAt,
+          }
+        : null;
+
       // Stream the response from the language model
       const result = streamText({
         abortSignal: abortController.signal,
@@ -859,51 +997,60 @@ export async function streamChatRun(
             usage: res.usage,
           });
 
-          // No gate result means CREDITS_ENABLED is off: gating and
-          // settling are always skipped together, or accounts that were
-          // never checked would get charged.
-          // A provider-side error mid-generation still
-          // consumes input tokens, but V1 charges nothing for it, same as
-          // the persistence onEnd below skips isAborted/'error' turns.
-          if (!creditSpendState || res.finishReason === 'error') {
+          // A provider-side error mid-generation still consumes input tokens, but V1
+          // charges nothing for it, same as the persistence onEnd below skips 'error' turns.
+          if (!usageBilling || res.finishReason === 'error') {
             return;
           }
 
-          // Settlement must never break a finished turn: the response is
-          // already streamed by then. A dropped charge is a bug to fix in
-          // reconciliation, not a reason to fail a completed chat turn.
           const normUsage = normalizeUsage(agent.aiModel.provider, res.steps);
-          const { error: creditUsageError } = await tryCatch(() =>
-            settleCreditUsage({
-              userId,
-              workspaceId: userChat.workspaceId,
-              creditAccountId: creditSpendState.creditAccountId,
-              aiModelId: agent.aiModel.id,
-              feature: 'chat',
-              refType: 'chat',
-              refId: userChat.id,
-              durationMs: Date.now() - streamStartedAt,
-              idempotencyKey: `chat:${res.callId}`,
-              billableInputTokens: normUsage.billableInputTokens,
-              billableOutputTokens: normUsage.billableOutputTokens,
-              inputTokens: normUsage.inputTokens,
-              outputTokens: normUsage.outputTokens,
-              reasoningTokens: normUsage.reasoningTokens,
-              // Deliberately no noCacheInputTokens: it's a display-only
-              // breakdown of inputTokens (usage.ts), excluded from
-              // NormalizedUsageFields by design, and derivable as
-              // inputTokens - cacheReadTokens.
-              cacheReadTokens: normUsage.cacheReadTokens,
-              cacheWriteTokens: normUsage.cacheWriteTokens,
-            }),
-          );
-
-          if (creditUsageError !== null) {
-            logger.error(`Failed to settle credit usage for chat ${userChat.id}`, creditUsageError);
+          await settleChatUsage({
+            ...usageBilling,
+            idempotencyKey: `chat:${res.callId}`,
+            usage: normUsage,
+            usageSource: 'measured',
+          });
+        },
+        onLanguageModelCallStart(call) {
+          cutOffStep = {
+            prompt: serializePromptForEstimate(call),
+            seenOutput: '',
+          };
+        },
+        onChunk({ chunk }) {
+          if (cutOffStep && (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta')) {
+            cutOffStep.seenOutput += chunk.text;
           }
         },
-        onAbort() {
+        onStepEnd() {
+          cutOffStep = null;
+        },
+        async onAbort(event) {
           logger.warn('Request aborted by user');
+          if (!usageBilling) return;
+
+          // The SDK reports usage only for steps that finished before the stop. The step
+          // that was cut off has none, so it is counted with a tokenizer and flagged.
+          if (event.steps.length > 0) {
+            await settleChatUsage({
+              ...usageBilling,
+              idempotencyKey: `chat:${event.callId}:measured`,
+              usage: normalizeUsage(agent.aiModel.provider, event.steps),
+              usageSource: 'measured',
+            });
+          }
+
+          if (cutOffStep) {
+            const estimatedUsage = await estimateStepUsage(cutOffStep);
+            if (estimatedUsage.inputTokens + estimatedUsage.outputTokens > 0) {
+              await settleChatUsage({
+                ...usageBilling,
+                idempotencyKey: `chat:${event.callId}:estimated`,
+                usage: estimatedUsage,
+                usageSource: 'estimated',
+              });
+            }
+          }
         },
         onError(error) {
           logger.error('Error in chat stream', error);
@@ -925,7 +1072,12 @@ export async function streamChatRun(
       await titleWritten;
     },
     async onEnd({ responseMessage, isAborted, finishReason, outcome }) {
-      if (isAborted || finishReason === 'error' || outcome.status === 'failed') {
+      if (finishReason === 'error' || outcome.status === 'failed') {
+        return;
+      }
+
+      const savedMessage = isAborted ? toStoppedReply(responseMessage) : responseMessage;
+      if (!savedMessage) {
         return;
       }
 
@@ -933,7 +1085,7 @@ export async function streamChatRun(
       // assistant response is saved here. Upsert by message id so retries
       // replace instead of duplicate.
       const { error } = await tryCatch(() =>
-        upsertChatMessages([toChatMessageRow(responseMessage, userChat.id)]),
+        upsertChatMessages([toChatMessageRow(savedMessage, userChat.id)]),
       );
 
       if (error !== null) {

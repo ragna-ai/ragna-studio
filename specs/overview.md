@@ -128,6 +128,11 @@ second tab resumes where it stopped. When a run can't be recovered, the chat
 shows its saved messages and offers a retry.
 → [specs/chat/581-stream-resume/prd.md](./chat/581-stream-resume/prd.md)
 
+A stopped reply stays in the chat, marked "Stopped", without tool calls that had no result yet.
+It is charged for what it used: finished steps with measured usage, the step cut off by the stop
+with a tokenizer estimate recorded as `usage_source = 'estimated'`.
+→ [specs/chat/582-stopped-reply/prd.md](./chat/582-stopped-reply/prd.md)
+
 ### Chat search
 
 Live, debounced search across a workspace's chats by title and message

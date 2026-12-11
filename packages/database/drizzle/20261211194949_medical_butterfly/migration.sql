@@ -1,0 +1,1 @@
+ALTER TABLE "credit_usage_events" ADD COLUMN "usage_source" text DEFAULT 'measured' NOT NULL;

@@ -695,6 +695,7 @@
     },
     "message": {
       "branch": "Ab hier verzweigen",
+      "stopped": "Gestoppt",
       "copy": "Text kopieren",
       "copied": "In die Zwischenablage kopiert",
       "toolGroup": {

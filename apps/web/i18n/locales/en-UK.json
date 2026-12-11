@@ -692,6 +692,7 @@
     },
     "message": {
       "branch": "Branch from here",
+      "stopped": "Stopped",
       "copy": "Copy text",
       "copied": "Copied to clipboard",
       "toolGroup": {

@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "699b4f4b-8fc2-448d-ae6b-55678e8bd249",
+  "prevIds": ["2c7e1128-225a-4bb9-9798-c0e3b02c75cb"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "credit_usage_events", "usage_source"],
+      "writes": [
+        "s|col|public.credit_usage_events.usage_source",
+        "n|col|public.credit_usage_events.usage_source",
+        "e|col|public.credit_usage_events.usage_source"
+      ],
+      "reads": ["n|tbl|public.credit_usage_events", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_usage_events",
+        "name": "usage_source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'measured'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
