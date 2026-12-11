@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DocumentMoveSubmenu from '~/features/document/components/DocumentMoveSubmenu.vue';
+import { usePrefetchDocument } from '~/features/document/composables/useDocumentApi';
 import type { Document, Folder } from '~/features/document/types';
 
 export interface MoveDocumentPayload {
@@ -31,6 +32,7 @@ const emit = defineEmits<Emits>();
 
 // Composables
 const { t } = useI18n();
+const prefetchDocument = usePrefetchDocument();
 const { formatDateTime } = useDateTimeFormat();
 
 // Functions
@@ -105,14 +107,13 @@ function documentPath(document: Document): string {
           </TableCell>
         </TableRow>
 
-        <TableRow
-          v-for="document in documents"
-          :key="document.id"
-          class="h-14 cursor-pointer"
-          @click="navigateTo(documentPath(document))"
-        >
+        <TableRow v-for="document in documents" :key="document.id" class="h-14">
           <TableCell>
-            <ListTitleCell :title="document.title" :to="documentPath(document)">
+            <ListTitleCell
+              :title="document.title"
+              :to="documentPath(document)"
+              :prefetch="() => prefetchDocument(document.id)"
+            >
               <template #lead>
                 <Icon name="hugeicons:file-02" class="size-4 text-icon" />
               </template>

@@ -2,6 +2,7 @@
 import { getWorkflowAgentIds } from '@repo/workflow';
 import AgentMarkWithName from '~/features/agent/components/AgentMarkWithName.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
+import { usePrefetchWorkflow } from '~/features/workflow/composables/useWorkflowApi';
 import {
   getNextRunAt,
   getPublishedTrigger,
@@ -32,6 +33,7 @@ const { t } = useI18n();
 const formatLocale = useFormatLocale();
 const { formatShortDateTime } = useDateTimeFormat();
 const { data: agentsData } = useGetAllAgents();
+const prefetchWorkflow = usePrefetchWorkflow();
 
 // Computed
 const agentsById = computed(
@@ -118,60 +120,53 @@ function nextRunWords(workflow: WorkflowListItem): string {
           data-switches-panel
           :aria-selected="workflow.id === selectedId"
           :class="
-            cn(
-              'group h-14 cursor-pointer',
-              workflow.id === selectedId && 'bg-surface-subtle',
-            )
+            cn('group h-14', workflow.id === selectedId && 'bg-surface-subtle')
           "
-          @click="navigateTo(workflowPath(workflow))"
         >
-          <TableCell
-            :class="
-              cn(
-                'relative group-focus-within:pr-11 group-hover:pr-11 [@media(hover:none)]:pr-11',
-                workflow.id === selectedId && 'pr-11',
-              )
-            "
-          >
-            <ListTitleCell
-              :title="workflow.name"
-              :description="workflow.description ?? undefined"
-              :to="workflowPath(workflow)"
-            >
-              <template #lead>
-                <Icon
-                  name="hugeicons:flow-connection"
-                  class="size-4 text-icon"
-                />
-              </template>
-            </ListTitleCell>
-            <TooltipProvider :delay-duration="300">
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    :aria-label="t('workflow.list.preview')"
-                    :aria-expanded="workflow.id === selectedId"
-                    :class="
-                      cn(
-                        'absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
-                        workflow.id === selectedId && 'opacity-100',
-                      )
-                    "
-                    @click.stop="emit('toggle-preview', workflow)"
-                  >
-                    <Icon
-                      name="hugeicons:square-arrow-out-up-right"
-                      class="size-3.5"
-                    />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  {{ t('workflow.list.preview') }}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+          <TableCell>
+            <div class="flex items-center">
+              <ListTitleCell
+                class="flex-1"
+                :title="workflow.name"
+                :description="workflow.description ?? undefined"
+                :to="workflowPath(workflow)"
+                :prefetch="() => prefetchWorkflow(workflow.id)"
+              >
+                <template #lead>
+                  <Icon
+                    name="hugeicons:flow-connection"
+                    class="size-4 text-icon"
+                  />
+                </template>
+              </ListTitleCell>
+              <TooltipProvider :delay-duration="300">
+                <Tooltip>
+                  <TooltipTrigger as-child>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      :aria-label="t('workflow.list.preview')"
+                      :aria-expanded="workflow.id === selectedId"
+                      :class="
+                        cn(
+                          'relative z-10 -mr-1 -ml-7 shrink-0 opacity-0 group-focus-within:ml-2 group-focus-within:opacity-100 group-hover:ml-2 group-hover:opacity-100 [@media(hover:none)]:ml-2 [@media(hover:none)]:opacity-100',
+                          workflow.id === selectedId && 'ml-2 opacity-100',
+                        )
+                      "
+                      @click="emit('toggle-preview', workflow)"
+                    >
+                      <Icon
+                        name="hugeicons:square-arrow-out-up-right"
+                        class="size-3.5"
+                      />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    {{ t('workflow.list.preview') }}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </TableCell>
           <TableCell>
             <Status
@@ -225,7 +220,7 @@ function nextRunWords(workflow: WorkflowListItem): string {
               </span>
             </div>
           </TableCell>
-          <TableCell @click.stop>
+          <TableCell>
             <ListRowActions>
               <DropdownMenuItem as-child>
                 <NuxtLinkLocale :to="workflowPath(workflow)">

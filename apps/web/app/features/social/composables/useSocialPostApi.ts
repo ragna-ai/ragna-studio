@@ -3,9 +3,11 @@ import {
   useMutationState,
   useQuery,
   useQueryClient,
+  type UseQueryOptions,
 } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { toErrorMessage } from '~/lib/api-error';
+import type { ApiFetch } from '~/lib/api-fetch';
 import type { StatusTone } from '~/components/status/Status.vue';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
@@ -92,6 +94,37 @@ export interface SocialPostMediaResponse {
   media: SocialPostMedia;
 }
 
+function socialPostDetailQueryOptions(
+  api: ApiFetch,
+  workspaceId: WorkspaceId,
+  postId: MaybeRefOrGetter<string>,
+): UseQueryOptions<SocialPostResponse> {
+  return {
+    queryKey: socialPostKeys.detail(workspaceId, postId),
+    queryFn: ({ signal }) =>
+      api<SocialPostResponse>(
+        `${postsBasePath(workspaceId)}/${toValue(postId)}`,
+        {
+          method: 'GET',
+          signal,
+        },
+      ),
+  };
+}
+
+/** Returns a function that warms the cache with a post's detail. */
+export function usePrefetchSocialPost() {
+  const { $api } = useNuxtApp();
+  const workspaceId = useActiveWorkspaceId();
+  const queryClient = useQueryClient();
+  return (postId: string) => {
+    if (!workspaceId.value) return;
+    queryClient.prefetchQuery(
+      socialPostDetailQueryOptions($api, workspaceId, postId),
+    );
+  };
+}
+
 /**
  * A single post, fetched from its own detail endpoint. Its query key sits
  * under the same `social-posts` root as the list query (see
@@ -102,15 +135,7 @@ export function useGetSocialPost(postId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   const { data, isLoading, isError } = useQuery<SocialPostResponse>({
-    queryKey: socialPostKeys.detail(workspaceId, postId),
-    queryFn: ({ signal }) =>
-      $api<SocialPostResponse>(
-        `${postsBasePath(workspaceId)}/${toValue(postId)}`,
-        {
-          method: 'GET',
-          signal,
-        },
-      ),
+    ...socialPostDetailQueryOptions($api, workspaceId, postId),
     enabled: () => !!toValue(workspaceId) && !!toValue(postId),
   });
 

@@ -54,9 +54,9 @@ async function handleDelete() {
           {{ t('organization.account.ownerHint') }}
         </p>
         <Button variant="outline" as-child>
-          <NuxtLink to="/settings/organization">{{
+          <NuxtLinkLocale to="/settings/organization">{{
             t('organization.account.goToSettings')
-          }}</NuxtLink>
+          }}</NuxtLinkLocale>
         </Button>
       </template>
       <template v-else>

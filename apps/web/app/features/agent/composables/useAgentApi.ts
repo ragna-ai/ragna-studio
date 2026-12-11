@@ -16,6 +16,7 @@ import type {
   UploadedAgentImage,
 } from '~/features/agent/types';
 import { toErrorMessage } from '~/lib/api-error';
+import type { ApiFetch } from '~/lib/api-fetch';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
 
@@ -45,6 +46,21 @@ export function agentBasePath(workspaceId: WorkspaceId): string {
   return `/workspace/${toValue(workspaceId)}/agent`;
 }
 
+function agentDetailQueryOptions(
+  api: ApiFetch,
+  workspaceId: WorkspaceId,
+  agentId: MaybeRefOrGetter<string>,
+): UseQueryOptions<AgentResponse> {
+  return {
+    queryKey: agentKeys.detail(workspaceId, agentId),
+    queryFn: ({ signal }) =>
+      api<AgentResponse>(`${agentBasePath(workspaceId)}/${toValue(agentId)}`, {
+        method: 'GET',
+        signal,
+      }),
+  };
+}
+
 export function useGetAgent(
   agentId: MaybeRefOrGetter<string>,
   options: QueryOpts = {},
@@ -52,15 +68,23 @@ export function useGetAgent(
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<AgentResponse>({
-    queryKey: agentKeys.detail(workspaceId, agentId),
-    queryFn: ({ signal }) =>
-      $api<AgentResponse>(`${agentBasePath(workspaceId)}/${toValue(agentId)}`, {
-        method: 'GET',
-        signal,
-      }),
+    ...agentDetailQueryOptions($api, workspaceId, agentId),
     enabled: () => !!toValue(workspaceId) && !!toValue(agentId),
     ...options,
   });
+}
+
+/** Returns a function that warms the cache with an agent's detail. */
+export function usePrefetchAgent() {
+  const { $api } = useNuxtApp();
+  const workspaceId = useActiveWorkspaceId();
+  const queryClient = useQueryClient();
+  return (agentId: string) => {
+    if (!workspaceId.value) return;
+    queryClient.prefetchQuery(
+      agentDetailQueryOptions($api, workspaceId, agentId),
+    );
+  };
 }
 
 /**

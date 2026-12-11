@@ -50,7 +50,9 @@ function quickCreate(templateId: string) {
       </p>
     </div>
     <Button as-child>
-      <NuxtLink to="/agent/create">{{ t('chat.noAgent.create') }}</NuxtLink>
+      <NuxtLinkLocale to="/agent/create">{{
+        t('chat.noAgent.create')
+      }}</NuxtLinkLocale>
     </Button>
     <template v-if="templates.length > 0">
       <div class="flex items-center gap-3 text-caption text-muted-foreground">

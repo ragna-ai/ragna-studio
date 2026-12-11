@@ -13,6 +13,7 @@ import type {
   WorkflowRunResponse,
 } from '~/features/workflow/types';
 import { toErrorMessage } from '~/lib/api-error';
+import type { ApiFetch } from '~/lib/api-fetch';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
 type WorkspaceId = MaybeRefOrGetter<string>;
@@ -38,6 +39,24 @@ export const workflowKeys = {
 
 type QueryOpts = Partial<UseQueryOptions<any>>;
 
+function workflowDetailQueryOptions(
+  api: ApiFetch,
+  workspaceId: WorkspaceId,
+  workflowId: MaybeRefOrGetter<string>,
+): UseQueryOptions<WorkflowResponse> {
+  return {
+    queryKey: workflowKeys.detail(workspaceId, workflowId),
+    queryFn: ({ signal }) =>
+      api<WorkflowResponse>(
+        `/workspace/${toValue(workspaceId)}/workflow/${toValue(workflowId)}`,
+        {
+          method: 'GET',
+          signal,
+        },
+      ),
+  };
+}
+
 export function useGetWorkflow(
   workflowId: MaybeRefOrGetter<string>,
   options: QueryOpts = {},
@@ -45,18 +64,23 @@ export function useGetWorkflow(
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<WorkflowResponse>({
-    queryKey: workflowKeys.detail(workspaceId, workflowId),
-    queryFn: ({ signal }) =>
-      $api<WorkflowResponse>(
-        `/workspace/${toValue(workspaceId)}/workflow/${toValue(workflowId)}`,
-        {
-          method: 'GET',
-          signal,
-        },
-      ),
+    ...workflowDetailQueryOptions($api, workspaceId, workflowId),
     enabled: () => !!toValue(workspaceId) && !!toValue(workflowId),
     ...options,
   });
+}
+
+/** Returns a function that warms the cache with a workflow's detail. */
+export function usePrefetchWorkflow() {
+  const { $api } = useNuxtApp();
+  const workspaceId = useActiveWorkspaceId();
+  const queryClient = useQueryClient();
+  return (workflowId: string) => {
+    if (!workspaceId.value) return;
+    queryClient.prefetchQuery(
+      workflowDetailQueryOptions($api, workspaceId, workflowId),
+    );
+  };
 }
 
 export function useCreateWorkflow() {

@@ -146,9 +146,9 @@ async function deny() {
           {{ t('mcp.consent.disabled.message') }}
         </p>
         <Button as-child variant="outline" class="mt-6">
-          <NuxtLink to="/settings/mcp">
+          <NuxtLinkLocale to="/settings/mcp">
             {{ t('mcp.consent.disabled.settingsLink') }}
-          </NuxtLink>
+          </NuxtLinkLocale>
         </Button>
         <Button
           variant="ghost"
