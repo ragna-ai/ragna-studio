@@ -6,8 +6,10 @@ defineProps<{
 </script>
 
 <template>
-  <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-    <div class="flex min-w-0 flex-col gap-1.5">
+  <header
+    class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 md:flex-nowrap"
+  >
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <!-- Pages that show a breadcrumb trail (e.g. a detail page's parent
            list + its own name) pass #title to replace the plain <h1> with
            it, in place, so no extra bar/row is added. -->
@@ -20,7 +22,7 @@ defineProps<{
         {{ subtitle }}
       </p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex shrink-0 gap-2">
       <slot name="button" />
     </div>
   </header>
