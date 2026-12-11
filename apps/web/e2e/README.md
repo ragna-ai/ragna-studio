@@ -29,3 +29,15 @@ Playwright starts its own API (port 3110) and a production build of the web app 
 - Import `test` from `./fixtures`, never from `@playwright/test`. Read the worker's workspace id with `readWorkspaceId()` from `./worker-accounts`. The member session is the `workerAccounts.member` fixture value.
 - Keep tests independent: create what a test needs with a unique name, and never assert a count over the whole workspace. Platform-wide data (the language model) is shared by all workers: don't change it.
 - The API test suite and the e2e run share `studio_test`. They serialize through a Postgres advisory lock, so a second run waits until the first one ends.
+
+## Cost
+
+Every e2e second counts toward CI minutes. Before writing a spec:
+
+- **Lowest level that proves it.** A criterion an API or unit test can prove gets no e2e test.
+  e2e is for journeys that need the browser: the web and the API wired together.
+- **Wait for events, never for time.** Use `expect(...)` and `waitForResponse`. No
+  `waitForTimeout`, no polling loops, no raised timeouts.
+- **Mocks answer instantly.** A delayed or slow mock needs a reason no faster test can cover.
+- **Share setup.** A test that needs the same seeded data as an existing spec goes into that spec.
+- **`--repeat-each` is for local diagnosis only.** Never in CI config or package scripts.
