@@ -64,7 +64,7 @@ const {
   hasUnsavedChanges: hasUnsavedTitle,
   markChanged: markTitleChanged,
   saveNow: saveTitleNow,
-  discard: discardTitle,
+  discardAndStop: discardTitleAndStop,
 } = useAutosave({
   getValue: () => title.value,
   save: (savedTitle) => {
@@ -174,8 +174,8 @@ async function handleDelete() {
   } catch {
     return;
   }
-  discardTitle();
-  descriptionEditorRef.value?.discard();
+  discardTitleAndStop();
+  descriptionEditorRef.value?.discardAndStop();
   await navigateTo('/tasks');
 }
 </script>

@@ -141,7 +141,7 @@ const validation = computed(() =>
 const {
   status: saveState,
   saveNow,
-  discard: discardSteps,
+  discardAndStop: discardStepsAndStop,
 } = useWorkflowAutosave(
   () => props.workflow.id,
   draftDefinition,
@@ -155,7 +155,7 @@ const {
   status: settingsSaveState,
   restoreEmptyName,
   saveNow: saveSettingsNow,
-  discard: discardSettings,
+  discardAndStop: discardSettingsAndStop,
 } = useWorkflowSettingsAutosave(() => props.workflow.id, {
   name: props.workflow.name,
   description: props.workflow.description ?? '',
@@ -306,8 +306,8 @@ async function deleteThisWorkflow() {
     // The mutation already surfaced a toast; the panel stays open.
     return;
   }
-  discardSteps();
-  discardSettings();
+  discardStepsAndStop();
+  discardSettingsAndStop();
   await navigateTo('/workflow');
 }
 

@@ -73,7 +73,7 @@ const {
   status: autosaveStatus,
   markChanged,
   saveNow,
-  discard,
+  discardAndStop,
 } = useAutosave({
   getValue: () => content.value,
   save: (value) => {
@@ -236,7 +236,7 @@ async function handleDelete() {
   } catch {
     return;
   }
-  discard();
+  discardAndStop();
   await navigateTo('/social');
 }
 

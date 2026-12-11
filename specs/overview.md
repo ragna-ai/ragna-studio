@@ -92,6 +92,15 @@ stream errors use the same types. The old `code` and `error` fields stay
 for one release (#297).
 → [specs/standards/api-errors/prd.md](./standards/api-errors/prd.md)
 
+### Data prefetching
+
+Every list row is one link. Resting the mouse on a row, or focusing it with
+the keyboard, loads the record's detail query after 100 ms, so its page
+opens with content. No prefetch on touch, under data saving, or while a save
+of the record is in flight. Saves cancel running detail reads before they
+write the cache.
+→ [specs/standards/data-prefetching/prd.md](./standards/data-prefetching/prd.md)
+
 ## Chat & agents
 
 ### Chat

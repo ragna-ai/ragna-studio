@@ -52,7 +52,9 @@ export function useWorkflowSettingsAutosave(
       savedName.value = settings.name;
       savedDescription.value = settings.description;
     },
-    isEqual: (a, b) => a.name === b.name && a.description === b.description,
+    isUnchanged: (current, lastSaved) =>
+      current.name === lastSaved.name &&
+      current.description === lastSaved.description,
     canSave: hasValidName,
   });
 

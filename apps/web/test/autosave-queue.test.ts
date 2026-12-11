@@ -47,7 +47,7 @@ function createQueue(
   return createAutosaveQueue({
     getValue: () => content.value,
     save,
-    delayMs: 2000,
+    debounceMs: 2000,
     maxWaitMs: 10_000,
     ...extra,
   });
@@ -100,7 +100,7 @@ describe('autosave queue', () => {
 
     queue.markChanged();
     await vi.advanceTimersByTimeAsync(2000);
-    expect(save).toHaveBeenLastCalledWith('first', { isFlush: false });
+    expect(save).toHaveBeenLastCalledWith('first', { trigger: 'pause' });
 
     content.value = 'second';
     queue.markChanged();
@@ -111,7 +111,7 @@ describe('autosave queue', () => {
 
     await resolveNext();
     expect(save).toHaveBeenCalledTimes(2);
-    expect(save).toHaveBeenLastCalledWith('third', { isFlush: false });
+    expect(save).toHaveBeenLastCalledWith('third', { trigger: 'pause' });
   });
 
   it('lets the timers decide when the follow-up starts after a save', async () => {
@@ -144,7 +144,7 @@ describe('autosave queue', () => {
 
     await resolveNext();
     expect(save).toHaveBeenCalledTimes(2);
-    expect(save).toHaveBeenLastCalledWith('second', { isFlush: true });
+    expect(save).toHaveBeenLastCalledWith('second', { trigger: 'now' });
     expect(flushed).not.toHaveBeenCalled();
 
     await resolveNext();
@@ -158,13 +158,13 @@ describe('autosave queue', () => {
 
     queue.markChanged();
     await vi.advanceTimersByTimeAsync(2000);
-    expect(save).toHaveBeenLastCalledWith('a', { isFlush: false });
+    expect(save).toHaveBeenLastCalledWith('a', { trigger: 'pause' });
     await resolveNext();
 
     content.value = 'b';
     queue.markChanged();
     void queue.saveNow();
-    expect(save).toHaveBeenLastCalledWith('b', { isFlush: true });
+    expect(save).toHaveBeenLastCalledWith('b', { trigger: 'now' });
   });
 
   it('skips a save whose value equals the last saved one', async () => {
@@ -182,12 +182,12 @@ describe('autosave queue', () => {
     expect(queue.status.value).toBe('saved');
   });
 
-  it('sends nothing after discard, even for edits that were waiting', async () => {
+  it('sends nothing after discardAndStop, even for edits that were waiting', async () => {
     const { save } = controlledSave();
     const queue = createQueue(save);
 
     queue.markChanged();
-    queue.discard();
+    queue.discardAndStop();
     await vi.advanceTimersByTimeAsync(10_000);
     queue.markChanged();
     await queue.saveNow();
@@ -203,7 +203,7 @@ describe('autosave queue', () => {
     queue.markChanged();
     await vi.advanceTimersByTimeAsync(2000);
     queue.markChanged();
-    queue.discard();
+    queue.discardAndStop();
     await resolveNext();
     await vi.advanceTimersByTimeAsync(10_000);
 
@@ -327,7 +327,7 @@ describe('pending registry', () => {
     await flushed;
     expect(removeEventListener).not.toHaveBeenCalled();
 
-    secondQueue.discard();
+    secondQueue.discardAndStop();
     expect(removeEventListener).toHaveBeenCalledTimes(1);
   });
 

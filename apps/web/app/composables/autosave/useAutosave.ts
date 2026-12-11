@@ -49,7 +49,7 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
       if (!leaves) {
         return false;
       }
-      stuck.forEach((item) => item.discard());
+      stuck.forEach((item) => item.discardAndStop());
     }
     autosaves.forEach((item) => void item.saveNow());
     return true;

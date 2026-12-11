@@ -75,15 +75,15 @@ const {
   status: autosaveStatus,
   markChanged,
   saveNow,
-  discard: discardEdits,
+  discardAndStop,
 } = useAutosave({
   getValue: buildSnapshot,
-  save: (snapshot, { isFlush }) =>
+  save: (snapshot, { trigger }) =>
     saveDraft({
       draftId: props.draft.id,
       threadId: props.draft.threadId,
       ...snapshot,
-      flush: isFlush,
+      flush: trigger === 'now',
     }),
 });
 
@@ -95,7 +95,7 @@ watch(autosaveStatus, (status) => {
 watch(
   () => props.suppressFlush,
   (isDiscarding) => {
-    if (isDiscarding) discardEdits();
+    if (isDiscarding) discardAndStop();
   },
 );
 
@@ -172,7 +172,7 @@ async function handleSend() {
       mediaIds: media.value.map((item) => item.id),
     });
 
-    discardEdits();
+    discardAndStop();
     emit('sent', result);
   } catch {
     // Already toasted by the mutation's onError.

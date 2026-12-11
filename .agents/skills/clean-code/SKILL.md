@@ -30,6 +30,7 @@ Applies to every name another file or person sees: exported functions, types and
 4. **Search before reusing a word.** `grep` the repo for it. If it already means something else, pick another word or qualify it.
 5. **Qualify the overloaded words.** `catalog`, `meta`, `config`, `service`, `manager`, `helpers`, `utils`, `common`, `core`, `types`, `model`, `account`, `member`, `admin` and `role` never stand alone in an exported name: write `integrationCatalog`, `organizationRole`.
 6. **One concept, one name.** Don't add a synonym for something that already has a name, in the code or in the glossary.
+7. **Name callbacks and options for their role at the call site.** A reader of `useX({ ... })` must see what each option does without hovering. Name what the caller decides, not the operation: `isUnchanged(current, lastSaved)`, not `isEqual(a, b)`. Name parameters for which value is which. A method names every effect it has: `discardAndStop()`, not `discard()` when it also stops. A flag that says where a call came from is a union, not a boolean: `trigger: 'now' | 'pause'`, not `isFlush`. If a name only makes sense with its hover doc, rename it.
 
 ## TypeScript
 
