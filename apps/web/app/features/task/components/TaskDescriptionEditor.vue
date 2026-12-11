@@ -25,7 +25,7 @@ const latestContent = ref(props.description);
 const { t } = useI18n();
 const { mutateAsync: saveTask } = useAutosaveTask(props.taskId);
 
-const { status, markChanged, saveNow, discard } = useAutosave({
+const { status, markChanged, saveNow, discardAndStop } = useAutosave({
   getValue: () => latestContent.value,
   save: (description) =>
     saveTask({
@@ -54,7 +54,7 @@ watchEffect(() => {
 });
 
 // Lets the page's title field move focus here when the user presses Enter.
-defineExpose({ focus: controller.focusEnd, saveNow, discard });
+defineExpose({ focus: controller.focusEnd, saveNow, discardAndStop });
 </script>
 
 <template>

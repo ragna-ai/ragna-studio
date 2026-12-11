@@ -23,7 +23,7 @@ const { mutateAsync: saveDescription } = useAutosaveEmailCategoryDescription(
   toRef(() => props.category.id),
 );
 const { mutateAsync: deleteCategory } = useDeleteEmailCategory();
-const { markChanged, discard } = useAutosave({
+const { markChanged, discardAndStop } = useAutosave({
   getValue: () => description.value,
   save: (value) =>
     saveDescription({ categoryId: props.category.id, description: value }),
@@ -52,7 +52,7 @@ async function handleDelete() {
     // The mutation already surfaced a toast; the row keeps saving.
     return;
   }
-  discard();
+  discardAndStop();
 }
 </script>
 

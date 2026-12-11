@@ -37,7 +37,8 @@ export function useWorkflowAutosave(
         workflowId: toValue(workflowId),
         definition: value,
       }),
-    isEqual: (a, b) => definitionKey(a) === definitionKey(b),
+    isUnchanged: (current, lastSaved) =>
+      definitionKey(current) === definitionKey(lastSaved),
     canSave,
   });
 

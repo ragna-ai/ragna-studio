@@ -41,7 +41,7 @@ const {
   status: autosaveStatus,
   markChanged,
   saveNow,
-  discard: discardEdits,
+  discardAndStop,
 } = useAutosave({
   getValue: () => latestContent.value,
   save: (content) =>
@@ -112,7 +112,7 @@ async function handleDelete() {
   } catch {
     return;
   }
-  discardEdits();
+  discardAndStop();
   await navigateTo(folderId ? `/document?folder=${folderId}` : '/document');
 }
 </script>

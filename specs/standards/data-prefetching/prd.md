@@ -1,6 +1,6 @@
 # Data prefetching standard (PRD)
 
-> **Status: decided** (2026-12-11). Issue #578. Built in PR #575.
+> **Status: implemented** (2026-12-11, PR #575). Issue #578.
 
 When a user shows intent to open a record (hover or focus on its link), the web starts loading
 the data the record's page needs. By the time they click, the request is often done, and the

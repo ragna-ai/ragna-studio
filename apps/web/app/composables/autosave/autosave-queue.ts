@@ -4,23 +4,25 @@ import type { ComputedRef, MaybeRef, MaybeRefOrGetter } from 'vue';
 
 export type AutosaveStatus = 'saved' | 'saving' | 'failed' | 'blocked';
 
+/** `now` for `saveNow()` (leave, send, status button), `pause` for timer saves. */
+export type AutosaveTrigger = 'now' | 'pause';
+
 export interface AutosaveSaveContext {
-  /** True for `saveNow()` (leave, send, status button), false for timer saves. */
-  isFlush: boolean;
+  trigger: AutosaveTrigger;
 }
 
 export interface AutosaveOptions<T> {
   /** Called only when a save starts, so the editor serialises once per save, not per keystroke. */
   getValue: () => T;
   save: (value: T, context: AutosaveSaveContext) => Promise<unknown>;
-  /** Skips a save whose value equals the last saved one. Default `===`. */
-  isEqual?: (a: T, b: T) => boolean;
+  /** Skips a save when the current value matches the last saved one. Not called for the first save. Default `===`. */
+  isUnchanged?: (current: T, lastSaved: T) => boolean;
   /** False keeps the edits unsent and the status `blocked`. */
   canSave?: MaybeRefOrGetter<boolean>;
-  /** Called once when saves fail, and not again until a save succeeds. Runs after unmount too. */
+  /** Called once when saves start failing, and not again until a save succeeds. Runs after unmount too. */
   onFailed?: () => void;
   /** Quiet time after the last edit before a save starts. */
-  delayMs?: number;
+  debounceMs?: number;
   /** Longest an edit waits while the user keeps typing. */
   maxWaitMs?: number;
 }
@@ -36,11 +38,11 @@ export interface Autosave {
    * is saved (after a save in flight and its follow-up), false when it could not be.
    */
   saveNow: () => Promise<boolean>;
-  /** Drops pending edits and stops the queue without saving (delete, sent, discarded). */
-  discard: () => void;
+  /** Drops pending edits and stops the queue for good, without saving (delete, sent, discarded). */
+  discardAndStop: () => void;
 }
 
-export const AUTOSAVE_DELAY_MS = 2000;
+export const AUTOSAVE_DEBOUNCE_MS = 2000;
 export const AUTOSAVE_MAX_WAIT_MS = 10_000;
 
 const MAX_RETRIES = 4;
@@ -81,21 +83,23 @@ function trackPending(queue: object, isPending: boolean) {
  * it as one follow-up with the newest content, when the timers say so.
  */
 export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
-  const delayMs = options.delayMs ?? AUTOSAVE_DELAY_MS;
+  const debounceMs = options.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
   const maxWaitMs = options.maxWaitMs ?? AUTOSAVE_MAX_WAIT_MS;
-  const isEqual = options.isEqual ?? ((a: T, b: T) => a === b);
+  const isUnchanged =
+    options.isUnchanged ??
+    ((current: T, lastSaved: T) => current === lastSaved);
 
   const hasPendingEdits = ref(false);
   const isSaving = ref(false);
   const hasFailed = ref(false);
 
-  const token = {};
+  const queueId = {};
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let maxWaitTimer: ReturnType<typeof setTimeout> | undefined;
-  let running: Promise<boolean> | null = null;
+  let runningSaves: Promise<boolean> | null = null;
   let isDiscarded = false;
-  let flushRequested = false;
-  let followUpDue = false;
+  let saveNowRequested = false;
+  let pauseSaveDue = false;
   let hasReportedFailure = false;
   let lastSaved: { value: T } | undefined;
 
@@ -123,8 +127,8 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     maxWaitTimer = undefined;
   }
 
-  function syncPending() {
-    trackPending(token, hasUnsavedChanges.value);
+  function updateUnloadPrompt() {
+    trackPending(queueId, hasUnsavedChanges.value);
   }
 
   function reportFailure() {
@@ -136,10 +140,13 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   }
 
   /** Sends one value. Resolves false when the save failed. */
-  async function sendValue(value: T, isFlush: boolean): Promise<boolean> {
+  async function sendValue(
+    value: T,
+    trigger: AutosaveTrigger,
+  ): Promise<boolean> {
     isSaving.value = true;
     try {
-      await options.save(value, { isFlush });
+      await options.save(value, { trigger });
       lastSaved = { value };
       hasFailed.value = false;
       hasReportedFailure = false;
@@ -157,40 +164,40 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     }
   }
 
-  async function runSaves(startsAsFlush: boolean): Promise<boolean> {
-    let isFlush = startsAsFlush;
+  async function runSaves(firstTrigger: AutosaveTrigger): Promise<boolean> {
+    let trigger = firstTrigger;
     while (hasPendingEdits.value && !isDiscarded) {
       if (isBlocked()) {
         return false;
       }
       clearTimers();
-      flushRequested = false;
-      followUpDue = false;
+      saveNowRequested = false;
+      pauseSaveDue = false;
       hasPendingEdits.value = false;
       const value = options.getValue();
-      if (lastSaved && isEqual(value, lastSaved.value)) {
+      if (lastSaved && isUnchanged(value, lastSaved.value)) {
         continue;
       }
-      const isSaved = await sendValue(value, isFlush);
-      syncPending();
+      const isSaved = await sendValue(value, trigger);
+      updateUnloadPrompt();
       if (!isSaved) {
         return false;
       }
-      const startsFollowUpNow = flushRequested || followUpDue;
+      const startsFollowUpNow = saveNowRequested || pauseSaveDue;
       if (!startsFollowUpNow) {
         return true;
       }
-      isFlush = flushRequested;
+      trigger = saveNowRequested ? 'now' : 'pause';
     }
     return true;
   }
 
-  function startSaves(isFlush: boolean): Promise<boolean> {
-    running = runSaves(isFlush).finally(() => {
-      running = null;
-      syncPending();
+  function startSaves(trigger: AutosaveTrigger): Promise<boolean> {
+    runningSaves = runSaves(trigger).finally(() => {
+      runningSaves = null;
+      updateUnloadPrompt();
     });
-    return running;
+    return runningSaves;
   }
 
   function saveNow(): Promise<boolean> {
@@ -198,23 +205,23 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     if (isDiscarded) {
       return Promise.resolve(true);
     }
-    if (running) {
-      flushRequested = hasPendingEdits.value;
-      return running;
+    if (runningSaves) {
+      saveNowRequested = hasPendingEdits.value;
+      return runningSaves;
     }
     if (!hasPendingEdits.value) {
       return Promise.resolve(true);
     }
-    return startSaves(true);
+    return startSaves('now');
   }
 
   function saveAfterPause() {
-    if (running) {
-      followUpDue = true;
+    if (runningSaves) {
+      pauseSaveDue = true;
       clearTimers();
       return;
     }
-    void startSaves(false);
+    void startSaves('pause');
   }
 
   function markChanged() {
@@ -224,22 +231,22 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     hasPendingEdits.value = true;
     hasFailed.value = false;
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(saveAfterPause, delayMs);
+    debounceTimer = setTimeout(saveAfterPause, debounceMs);
     maxWaitTimer ??= setTimeout(saveAfterPause, maxWaitMs);
-    syncPending();
+    updateUnloadPrompt();
   }
 
-  function discard() {
+  function discardAndStop() {
     isDiscarded = true;
     clearTimers();
-    flushRequested = false;
-    followUpDue = false;
+    saveNowRequested = false;
+    pauseSaveDue = false;
     hasPendingEdits.value = false;
     hasFailed.value = false;
-    syncPending();
+    updateUnloadPrompt();
   }
 
-  return { status, hasUnsavedChanges, markChanged, saveNow, discard };
+  return { status, hasUnsavedChanges, markChanged, saveNow, discardAndStop };
 }
 
 interface ErrorWithResponse {

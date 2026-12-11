@@ -24,7 +24,6 @@ work first, shipped reference and dead/historical docs last.
 | [0002 · One side panel: the Sheet with options](./decisions/0002-one-side-panel-sheet.md) | decided (2026-11-10, widths renamed 2026-11-11, workflow panels revised 2026-12-02) |
 | [0003 · Workflow canvas: auto-layout, steps added through "+"](./decisions/0003-workflow-canvas-auto-layout.md) | decided (2026-12-02) |
 | [Organizations: AI model selection (PRD)](./organizations/ai-models-prd.md) | decided (2026-10-23) |
-| [Data prefetching standard (PRD)](./standards/data-prefetching/prd.md) | decided (2026-12-11) |
 
 ## Proposed
 
@@ -123,6 +122,7 @@ work first, shipped reference and dead/historical docs last.
 | [Self-hosting: run ragna-studio outside ragna.io](./self-hosting/prd.md) | implemented (2026-10-06, PR #64) |
 | [Settings area and expandable sidebar: one settings section with its own nav (PRD)](./settings/246-settings-area/prd.md) | implemented (2026-10-31, PR #247) |
 | [API errors standard: RFC 9457 problem details (PRD)](./standards/api-errors/prd.md) | implemented (2026-11-06, PR #296) |
+| [Data prefetching standard (PRD)](./standards/data-prefetching/prd.md) | implemented (2026-12-11, PR #575) |
 | [Tasks: agents work assigned tasks (PRD)](./tasks/455-agent-runs/prd.md) | implemented (2026-11-23, PR #457) |
 | [Tasks: comments (PRD)](./tasks/470-comments/prd.md) | implemented (2026-11-23, PR #472) |
 | [Agent tools: read task attachments (PRD)](./tasks/471-read-attachments/prd.md) | implemented (2026-11-23, PR #475) |
