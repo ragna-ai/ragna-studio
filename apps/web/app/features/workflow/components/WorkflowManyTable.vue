@@ -163,7 +163,7 @@ function nextRunWords(workflow: WorkflowListItem): string {
                   >
                     <Icon
                       name="hugeicons:square-arrow-out-up-right"
-                      class="size-4"
+                      class="size-3.5"
                     />
                   </Button>
                 </TooltipTrigger>
