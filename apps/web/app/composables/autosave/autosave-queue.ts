@@ -52,7 +52,7 @@ const MAX_RETRY_AFTER_MS = 60_000;
 
 const pendingQueues = new Set<object>();
 
-function promptBeforeUnload(event: BeforeUnloadEvent) {
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
   event.preventDefault();
 }
 
@@ -71,10 +71,10 @@ function trackPending(queue: object, isPending: boolean) {
     return;
   }
   if (wasEmpty && pendingQueues.size > 0) {
-    window.addEventListener('beforeunload', promptBeforeUnload);
+    window.addEventListener('beforeunload', warnBeforeLeaving);
   }
   if (!wasEmpty && pendingQueues.size === 0) {
-    window.removeEventListener('beforeunload', promptBeforeUnload);
+    window.removeEventListener('beforeunload', warnBeforeLeaving);
   }
 }
 
@@ -127,7 +127,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     maxWaitTimer = undefined;
   }
 
-  function updateUnloadPrompt() {
+  function updateLeaveWarning() {
     trackPending(queueId, hasUnsavedChanges.value);
   }
 
@@ -179,7 +179,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
         continue;
       }
       const isSaved = await sendValue(value, trigger);
-      updateUnloadPrompt();
+      updateLeaveWarning();
       if (!isSaved) {
         return false;
       }
@@ -195,7 +195,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   function startSaves(trigger: AutosaveTrigger): Promise<boolean> {
     runningSaves = runSaves(trigger).finally(() => {
       runningSaves = null;
-      updateUnloadPrompt();
+      updateLeaveWarning();
     });
     return runningSaves;
   }
@@ -233,7 +233,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(saveAfterPause, debounceMs);
     maxWaitTimer ??= setTimeout(saveAfterPause, maxWaitMs);
-    updateUnloadPrompt();
+    updateLeaveWarning();
   }
 
   function discardAndStop() {
@@ -243,7 +243,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     pauseSaveDue = false;
     hasPendingEdits.value = false;
     hasFailed.value = false;
-    updateUnloadPrompt();
+    updateLeaveWarning();
   }
 
   return { status, hasUnsavedChanges, markChanged, saveNow, discardAndStop };
