@@ -1,4 +1,4 @@
-import { resetProviderMocks, truncateAllTables } from '@repo/testing';
+import { languageModelStreamMock, resetProviderMocks, truncateAllTables } from '@repo/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
 import { app } from '../../src/app';
@@ -54,6 +54,22 @@ async function persistedMessages(chat: SeededChat) {
 
 const isStreamChunk = (chunkType: string) => (frame: Frame) =>
   z.looseObject({ type: z.literal(chunkType) }).safeParse(frame.payload).success;
+
+/** Sends the next user message on the chat and waits for its run to end. */
+async function sendFollowUp(chat: SeededChat, text: string): Promise<Frame[]> {
+  const client = await openSocket(server, chat.cookieHeader);
+  await subscribe(client, chat.channel);
+  sendMessage(client, chat.channel, Bun.randomUUIDv7(), text);
+  await client.waitFor(isDone);
+  client.socket.close();
+  return client.frames;
+}
+
+/** The prompt of the latest model call, as text. */
+function lastModelPrompt(): string {
+  const [options] = languageModelStreamMock.mock.calls.at(-1) ?? [];
+  return JSON.stringify(options?.prompt);
+}
 
 /** Sends a message, waits until the reply has started, stops it and waits for the run to end. */
 async function sendAndStop(chat: SeededChat, waitForStart: (frame: Frame) => boolean) {
@@ -136,5 +152,31 @@ describe('a stopped reply', () => {
     const toolPart = reply?.parts.find((part) => part.type === 'tool-googleDriveSearch');
     expect(toolPart?.state).toBe('output-available');
     expect(reply?.metadata).toEqual({ endedBy: 'stop' });
+  });
+
+  test('lets the user continue after a stop before any text, with both messages sent to the model', async () => {
+    const chat = await seedChat();
+    scriptStalledStep([{ type: 'stream-start', warnings: [] }]);
+    await sendAndStop(chat, isStreamChunk('start'));
+
+    const frames = await sendFollowUp(chat, 'Second question');
+
+    expect(frames.filter((frame) => frame.type === 'error')).toEqual([]);
+    expect(frames.some(isTextDelta)).toBe(true);
+    expect(lastModelPrompt()).toContain('Hello');
+    expect(lastModelPrompt()).toContain('Second question');
+  });
+
+  test('lets the user continue after a stop with text, with the stopped text sent to the model', async () => {
+    const chat = await seedChat();
+    scriptStalledStep(textStart('seen', 'Half an answ'));
+    await sendAndStop(chat, isTextDelta);
+
+    const frames = await sendFollowUp(chat, 'Second question');
+
+    expect(frames.filter((frame) => frame.type === 'error')).toEqual([]);
+    expect(frames.some(isTextDelta)).toBe(true);
+    expect(lastModelPrompt()).toContain('Half an answ');
+    expect(lastModelPrompt()).toContain('Second question');
   });
 });

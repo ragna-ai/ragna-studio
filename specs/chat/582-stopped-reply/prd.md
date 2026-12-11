@@ -52,6 +52,11 @@ agent wrote.
 - **US-1.5** Given a stopped reply with tool calls that finished, when the chat shows it, then those
   tool results are kept.
 
+- **US-1.6** Given a reply the user stopped before any text arrived, when they send a new message,
+  then the agent replies normally and answers with both of their messages in view.
+- **US-1.7** Given a stopped reply with text, when the user sends a new message, then the agent
+  replies normally.
+
 ### US-2 A stopped reply is charged for what it used (P1)
 
 As an organization owner, I want stopped replies charged for what they used, so that credits match
@@ -74,7 +79,7 @@ what the providers bill and stopping isn't a way around billing.
 | -------------------- | -------------------- | ----------------------- |
 | US-1.1, US-1.3       | API (WebSocket)      | `apps/api/test/chat/`   |
 | US-1.2               | unit + visual review | `apps/web/test/`        |
-| US-1.4, US-1.5       | API (WebSocket)      | `apps/api/test/chat/`   |
+| US-1.4 to US-1.7     | API (WebSocket)      | `apps/api/test/chat/`   |
 | US-2.1 to US-2.6     | API (WebSocket)      | `apps/api/test/credit/` |
 | `estimateTokenCount` | unit                 | `apps/api/test/credit/` |
 
