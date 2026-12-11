@@ -806,6 +806,7 @@
         "agents": "Agenten"
       },
       "notScheduled": "Kein Zeitplan",
+      "preview": "Vorschau",
       "paused": "Pausiert"
     },
     "create": {

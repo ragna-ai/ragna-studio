@@ -53,6 +53,11 @@ watch(selectedWorkflow, (workflow) => {
 });
 
 // Functions
+function togglePreview(workflow: WorkflowListItem) {
+  selectedWorkflowId.value =
+    selectedWorkflowId.value === workflow.id ? null : workflow.id;
+}
+
 function requestDelete(workflow: WorkflowListItem) {
   workflowToDelete.value = workflow;
   isDeleteOpen.value = true;
@@ -121,7 +126,7 @@ async function deleteSelected() {
             :workflows="data?.workflows ?? []"
             :is-loading="isPending"
             :selected-id="selectedWorkflowId"
-            @select="(workflow) => (selectedWorkflowId = workflow.id)"
+            @toggle-preview="togglePreview"
             @delete-workflow="requestDelete"
           />
           <ListPagination

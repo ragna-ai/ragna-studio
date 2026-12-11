@@ -23,7 +23,7 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  (e: 'select', workflow: WorkflowListItem): void;
+  (e: 'toggle-preview', workflow: WorkflowListItem): void;
   (e: 'delete-workflow', workflow: WorkflowListItem): void;
 }>();
 
@@ -115,22 +115,28 @@ function nextRunWords(workflow: WorkflowListItem): string {
         <TableRow
           v-for="workflow in workflows"
           :key="workflow.id"
-          tabindex="0"
           data-switches-panel
           :aria-selected="workflow.id === selectedId"
           :class="
             cn(
-              'h-14 cursor-pointer focus-visible:bg-surface-subtle focus-visible:outline-hidden',
+              'group h-14 cursor-pointer',
               workflow.id === selectedId && 'bg-surface-subtle',
             )
           "
-          @click="emit('select', workflow)"
-          @keydown.enter.self="emit('select', workflow)"
+          @click="navigateTo(workflowPath(workflow))"
         >
-          <TableCell>
+          <TableCell
+            :class="
+              cn(
+                'relative group-focus-within:pr-11 group-hover:pr-11',
+                workflow.id === selectedId && 'pr-11',
+              )
+            "
+          >
             <ListTitleCell
               :title="workflow.name"
               :description="workflow.description ?? undefined"
+              :to="workflowPath(workflow)"
             >
               <template #lead>
                 <Icon
@@ -139,6 +145,31 @@ function nextRunWords(workflow: WorkflowListItem): string {
                 />
               </template>
             </ListTitleCell>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  :aria-label="t('workflow.list.preview')"
+                  :aria-expanded="workflow.id === selectedId"
+                  :class="
+                    cn(
+                      'absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+                      workflow.id === selectedId && 'opacity-100',
+                    )
+                  "
+                  @click.stop="emit('toggle-preview', workflow)"
+                >
+                  <Icon
+                    name="hugeicons:square-arrow-out-up-right"
+                    class="size-4"
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {{ t('workflow.list.preview') }}
+              </TooltipContent>
+            </Tooltip>
           </TableCell>
           <TableCell>
             <Status
