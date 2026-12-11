@@ -79,10 +79,11 @@ export function useGetDataset(
 export function usePrefetchDataset() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
-  const queryClient = useQueryClient();
+  const prefetchRecord = usePrefetchRecord();
   return (datasetId: string) => {
     if (!workspaceId.value) return;
-    queryClient.prefetchQuery(
+    prefetchRecord(
+      datasetId,
       datasetDetailQueryOptions($api, workspaceId, datasetId),
     );
   };

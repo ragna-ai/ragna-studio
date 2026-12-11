@@ -27,7 +27,7 @@ export function useWorkflowAutosave(
   canSave: MaybeRefOrGetter<boolean>,
 ): Autosave {
   const workspaceId = useActiveWorkspaceId();
-  const { mutateAsync: updateWorkflow } = useAutosaveWorkflow();
+  const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 
   const autosave = useAutosave({
     getValue: () => toValue(definition),

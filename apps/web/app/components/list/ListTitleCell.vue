@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTimeoutFn } from '@vueuse/core';
+import { useNetwork, useTimeoutFn } from '@vueuse/core';
 
 interface ListTitleCellProps {
   title: string;
@@ -17,11 +17,20 @@ const PREFETCH_DELAY_MS = 100;
 
 const props = defineProps<ListTitleCellProps>();
 
+const { saveData } = useNetwork();
+
 const { start: schedulePrefetch, stop: cancelPrefetch } = useTimeoutFn(
-  () => props.prefetch?.(),
+  () => {
+    if (saveData.value) return;
+    props.prefetch?.();
+  },
   PREFETCH_DELAY_MS,
   { immediate: false },
 );
+
+function schedulePrefetchForMouse(event: PointerEvent) {
+  if (event.pointerType === 'mouse') schedulePrefetch();
+}
 </script>
 
 <template>
@@ -34,7 +43,7 @@ const { start: schedulePrefetch, stop: cancelPrefetch } = useTimeoutFn(
         v-if="to"
         :to="to"
         class="truncate text-body after:absolute after:inset-0 focus-visible:underline focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-        @pointerenter="schedulePrefetch()"
+        @pointerenter="schedulePrefetchForMouse"
         @pointerleave="cancelPrefetch()"
         @focus="schedulePrefetch()"
         @blur="cancelPrefetch()"

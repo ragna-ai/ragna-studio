@@ -17,10 +17,7 @@ import {
   folderKeys,
   type WorkspaceId,
 } from '~/features/document/composables/queryKeys';
-import {
-  autosaveMutationKey,
-  autosaveMutationOptions,
-} from '~/composables/autosave/autosave-queue';
+import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 import type { ApiFetch } from '~/lib/api-fetch';
 import {
@@ -105,10 +102,11 @@ export function useGetDocument(
 export function usePrefetchDocument() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
-  const queryClient = useQueryClient();
+  const prefetchRecord = usePrefetchRecord();
   return (documentId: string) => {
     if (!workspaceId.value) return;
-    queryClient.prefetchQuery(
+    prefetchRecord(
+      documentId,
       documentDetailQueryOptions($api, workspaceId, documentId),
     );
   };
@@ -192,8 +190,21 @@ export function useAutosaveDocument(documentId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
   return useMutation<DocumentResponse, unknown, AutosaveDocumentVariables>({
-    ...autosaveMutationOptions,
-    mutationKey: autosaveMutationKey('document', documentId),
+    ...autosaveMutationOptions(
+      'document',
+      documentId,
+      ({ workspaceId, documentId }: AutosaveDocumentVariables) =>
+        documentKeys.detail(workspaceId, documentId),
+      ({ workspaceId, documentId, content }) => {
+        queryClient.setQueryData<DocumentResponse>(
+          documentKeys.detail(workspaceId, documentId),
+          (previous) =>
+            previous
+              ? { document: { ...previous.document, content } }
+              : previous,
+        );
+      },
+    ),
     mutationFn: ({ workspaceId, documentId, content }) =>
       $api<DocumentResponse>(
         `/workspace/${workspaceId}/document/${documentId}`,
@@ -202,13 +213,6 @@ export function useAutosaveDocument(documentId: MaybeRef<string>) {
           body: { content },
         },
       ),
-    onMutate: ({ workspaceId, documentId, content }) => {
-      queryClient.setQueryData<DocumentResponse>(
-        documentKeys.detail(workspaceId, documentId),
-        (previous) =>
-          previous ? { document: { ...previous.document, content } } : previous,
-      );
-    },
   });
 }
 

@@ -78,10 +78,11 @@ export function useGetAgent(
 export function usePrefetchAgent() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
-  const queryClient = useQueryClient();
+  const prefetchRecord = usePrefetchRecord();
   return (agentId: string) => {
     if (!workspaceId.value) return;
-    queryClient.prefetchQuery(
+    prefetchRecord(
+      agentId,
       agentDetailQueryOptions($api, workspaceId, agentId),
     );
   };

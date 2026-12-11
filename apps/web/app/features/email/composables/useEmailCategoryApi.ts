@@ -81,7 +81,9 @@ interface AutosaveEmailCategoryDescriptionVariables {
 }
 
 /** Description update for the row autosave. Failures are retried and reported by `useAutosave`, not toasted here. */
-export function useAutosaveEmailCategoryDescription() {
+export function useAutosaveEmailCategoryDescription(
+  categoryId: MaybeRef<string>,
+) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
   return useMutation<
@@ -89,7 +91,9 @@ export function useAutosaveEmailCategoryDescription() {
     unknown,
     AutosaveEmailCategoryDescriptionVariables
   >({
-    ...autosaveMutationOptions,
+    ...autosaveMutationOptions('email-category', categoryId, () =>
+      emailKeys.categories(),
+    ),
     mutationFn: ({ categoryId, description }) =>
       $api<EmailCategoryResponse>(`/email/category/${categoryId}`, {
         method: 'PATCH',

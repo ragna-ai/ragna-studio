@@ -74,10 +74,11 @@ export function useGetWorkflow(
 export function usePrefetchWorkflow() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
-  const queryClient = useQueryClient();
+  const prefetchRecord = usePrefetchRecord();
   return (workflowId: string) => {
     if (!workspaceId.value) return;
-    queryClient.prefetchQuery(
+    prefetchRecord(
+      workflowId,
       workflowDetailQueryOptions($api, workspaceId, workflowId),
     );
   };
@@ -169,14 +170,19 @@ export function requireActiveWorkspaceId(
  * after a workspace switch still hits the workflow's own workspace.
  * Failures are retried and reported by `useAutosave`, not toasted here.
  */
-export function useAutosaveWorkflow() {
+export function useAutosaveWorkflow(workflowId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
   return useMutation<WorkflowResponse, unknown, AutosaveWorkflowVariables>({
-    ...autosaveMutationOptions,
-    mutationFn: ({ workspaceId, workflowId, ...body }) =>
+    ...autosaveMutationOptions(
+      'workflow',
+      computed(() => toValue(workflowId)),
+      ({ workspaceId, workflowId }: AutosaveWorkflowVariables) =>
+        workflowKeys.detail(workspaceId, workflowId),
+    ),
+    mutationFn: ({ workspaceId, workflowId: savedWorkflowId, ...body }) =>
       $api<WorkflowResponse>(
-        `/workspace/${workspaceId}/workflow/${workflowId}`,
+        `/workspace/${workspaceId}/workflow/${savedWorkflowId}`,
         {
           method: 'PATCH',
           body,

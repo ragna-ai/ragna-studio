@@ -26,7 +26,7 @@ export function useWorkflowSettingsAutosave(
   initial: WorkflowSettings,
 ): WorkflowSettingsAutosave {
   const workspaceId = useActiveWorkspaceId();
-  const { mutateAsync: updateWorkflow } = useAutosaveWorkflow();
+  const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 
   const savedName = ref(initial.name);
   const savedDescription = ref(initial.description);

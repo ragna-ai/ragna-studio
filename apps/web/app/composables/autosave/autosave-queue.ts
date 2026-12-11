@@ -1,3 +1,4 @@
+import { useQueryClient, type QueryClient } from '@tanstack/vue-query';
 import { computed, ref, toValue } from 'vue';
 import type { ComputedRef, MaybeRef, MaybeRefOrGetter } from 'vue';
 
@@ -293,7 +294,7 @@ export function autosaveRetryDelay(
   return Math.max(delay, retryAfterMs(error));
 }
 
-function shouldRetrySave(failureCount: number, error: unknown): boolean {
+export function shouldRetrySave(failureCount: number, error: unknown): boolean {
   return (
     failureCount < MAX_RETRIES &&
     isRetryableSaveError(error) &&
@@ -301,13 +302,12 @@ function shouldRetrySave(failureCount: number, error: unknown): boolean {
   );
 }
 
-/** Spread into every autosave mutation. Offline pauses the retries until the connection returns. */
-export const autosaveMutationOptions = {
-  retry: shouldRetrySave,
-  retryDelay: autosaveRetryDelay,
-};
-
-export type AutosaveResource = 'document' | 'task';
+export type AutosaveResource =
+  | 'document'
+  | 'task'
+  | 'workflow'
+  | 'email-draft'
+  | 'email-category';
 
 /** Identifies the saves of one resource, e.g. to wait for them before showing it again. */
 export function autosaveMutationKey(
@@ -315,4 +315,44 @@ export function autosaveMutationKey(
   id: MaybeRef<string>,
 ) {
   return ['autosave', resource, id] as const;
+}
+
+/**
+ * Spread into every autosave mutation. Offline pauses the retries until the
+ * connection returns. Sets the mutation key and cancels the record's running
+ * detail reads before the save writes the cache, so a late read can't put old
+ * content back. `onMutate` is the feature's own cache write and runs after the
+ * cancel. Call it inside a composable (it reads the query client).
+ */
+export function autosaveMutationOptions<TVariables>(
+  resource: AutosaveResource,
+  id: MaybeRef<string>,
+  detailKey: (variables: TVariables) => readonly unknown[],
+  onMutate?: (variables: TVariables) => void | Promise<void>,
+) {
+  const queryClient = useQueryClient();
+  return {
+    retry: shouldRetrySave,
+    retryDelay: autosaveRetryDelay,
+    mutationKey: autosaveMutationKey(resource, id),
+    onMutate: async (variables: TVariables) => {
+      await queryClient.cancelQueries({ queryKey: detailKey(variables) });
+      await onMutate?.(variables);
+    },
+  };
+}
+
+/** True while any autosave of the record is running, whatever its resource. */
+export function hasPendingAutosave(
+  queryClient: QueryClient,
+  recordId: string,
+): boolean {
+  return (
+    queryClient.isMutating({
+      predicate: ({ options }) => {
+        const [scope, , id] = options.mutationKey ?? [];
+        return scope === 'autosave' && id === recordId;
+      },
+    }) > 0
+  );
 }

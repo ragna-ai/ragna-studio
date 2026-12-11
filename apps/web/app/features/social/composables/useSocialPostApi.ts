@@ -116,10 +116,11 @@ function socialPostDetailQueryOptions(
 export function usePrefetchSocialPost() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
-  const queryClient = useQueryClient();
+  const prefetchRecord = usePrefetchRecord();
   return (postId: string) => {
     if (!workspaceId.value) return;
-    queryClient.prefetchQuery(
+    prefetchRecord(
+      postId,
       socialPostDetailQueryOptions($api, workspaceId, postId),
     );
   };

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import {
   type AutosaveOptions,
-  autosaveMutationOptions,
+  shouldRetrySave,
   autosaveRetryDelay,
   createAutosaveQueue,
   isRetryableSaveError,
@@ -357,14 +357,14 @@ describe('autosave retry rules', () => {
   });
 
   it('retries at most four times', () => {
-    const { retry } = autosaveMutationOptions;
+    const retry = shouldRetrySave;
     const error = { status: 500 };
     expect(retry(3, error)).toBe(true);
     expect(retry(4, error)).toBe(false);
   });
 
   it('never retries an invalid request', () => {
-    expect(autosaveMutationOptions.retry(0, { status: 400 })).toBe(false);
+    expect(shouldRetrySave(0, { status: 400 })).toBe(false);
   });
 
   it('doubles the delay from 2 s with up to a quarter of jitter', () => {
@@ -384,8 +384,8 @@ describe('autosave retry rules', () => {
       status: 429,
       response: { headers: new Headers({ 'retry-after': '60' }) },
     };
-    expect(autosaveMutationOptions.retry(0, tooLong)).toBe(false);
-    expect(autosaveMutationOptions.retry(0, acceptable)).toBe(true);
+    expect(shouldRetrySave(0, tooLong)).toBe(false);
+    expect(shouldRetrySave(0, acceptable)).toBe(true);
   });
 
   it('waits at least as long as Retry-After on too many requests', () => {
