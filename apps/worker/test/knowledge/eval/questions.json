@@ -819,5 +819,190 @@
     "answers": [
       "Danach hat die Mindestlohnkommission alle zwei Jahre über Anpassungen der Höhe des Mindestlohns zu beschließen."
     ]
+  },
+  {
+    "id": "q101",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "how does an AI system need to be designed that is directly interacting with natural persons?",
+    "answers": [
+      "the mechanism to inform should be embedded in the design and development of the system",
+      "multimodal and accessible disclosure approaches is recommended as a best practice"
+    ]
+  },
+  {
+    "id": "q102",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "for a SaaS having a Chatbot interface, how do users need to be informed? is on signup sufficient? or must there be an always visible label? or clickable info-box? how?",
+    "answers": [
+      "Disclosures contained only in terms and conditions, URLs, or documentation",
+      "A single, prominent notification before the first interaction of the AI system with a particular natural person is likely to suffice in most instances",
+      "Information will be considered to be provided in a clear manner where it is noticeable"
+    ]
+  },
+  {
+    "id": "q103",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "do developers using our coding assistant need to be told it is an AI",
+    "answers": [
+      "AI-powered code assistance and code review chatbots available only to professional developers"
+    ]
+  },
+  {
+    "id": "q104",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "are my employees separate deployers when they use the AI tool at work",
+    "answers": [
+      "individual employees that act under the instructions and under the control of that legal person"
+    ]
+  },
+  {
+    "id": "q105",
+    "kind": "paraphrase",
+    "language": "en",
+    "question": "can AI-written news text go out unlabelled if a person checked it",
+    "answers": [
+      "the AI generated or manipulated text must have undergone human review or editorial control"
+    ]
+  },
+  {
+    "id": "q106",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "(141) Article 50(5)",
+    "answers": [
+      "Pursuant to Article 50(5) AI Act, the information to be provided in accordance with Article 50(1) to (4) AI Act should be provided to the natural persons concerned in a clear and distinguishable manner"
+    ]
+  },
+  {
+    "id": "q107",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Article 3(60) deep fake definition",
+    "answers": [
+      "AI-generated or manipulated image, audio or video content that resembles existing persons, objects, places, entities or events"
+    ]
+  },
+  {
+    "id": "q108",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "EUR 15 000 000 or 3% of worldwide annual turnover",
+    "answers": [
+      "may be fined up to EUR 15 000 000 or, if the offender is an undertaking, up to 3% of its total worldwide annual turnover"
+    ]
+  },
+  {
+    "id": "q109",
+    "kind": "exact-term",
+    "language": "en",
+    "question": "Article 113 AI Act 2 August 2026",
+    "answers": [
+      "According to Article 113 AI Act, Article 50 AI Act will apply as from 2 August 2026."
+    ]
+  },
+  {
+    "id": "q110",
+    "kind": "section",
+    "language": "en",
+    "question": "exception for law enforcement in Article 50(4) deep fakes",
+    "answers": [
+      "If the use of a deep fake (e.g. an AI-generated video simulating events that never happened) is authorised by law to detect, prevent, investigate or prosecute criminal offences"
+    ]
+  },
+  {
+    "id": "q111",
+    "kind": "section",
+    "language": "en",
+    "question": "interplay between Article 50 and the Digital Services Act",
+    "answers": [
+      "Recital 136 AI Act further highlights the particular relevance of the transparency obligations under Article 50(1), (2) and (4) AI Act to facilitate the effective implementation of the DSA.",
+      "are in particular encouraged to preserve and enable identification of the marks"
+    ]
+  },
+  {
+    "id": "q112",
+    "kind": "section",
+    "language": "en",
+    "question": "transitional period for generative AI systems already on the market",
+    "answers": [
+      "It gives providers of those existing systems a transitional period to bring their systems in conformity by 2 December 2026."
+    ]
+  },
+  {
+    "id": "q113",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Muss ich Nutzer über Emotionserkennung informieren, auch Kinder?",
+    "answers": [
+      "Article 50(3) AI Act requires that deployers inform all natural persons exposed to the operation of the AI system, including children."
+    ]
+  },
+  {
+    "id": "q114",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Gilt die Transparenzpflicht auch für Privatpersonen, die KI nur privat nutzen?",
+    "answers": [
+      "Any activity through which natural persons gain an economic benefit on a regular basis or are otherwise involved in a professional, business, trade, occupational or freelance activity"
+    ]
+  },
+  {
+    "id": "q115",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Wie hoch sind die Bußgelder bei Verstößen gegen die Transparenzpflichten, auch für Startups?",
+    "answers": [
+      "EU institutions, bodies and agencies that violate the transparency obligations may be subject to administrative fines of up to EUR 750 000.",
+      "each fine shall be up to the above percentages or amount, whichever is lower"
+    ]
+  },
+  {
+    "id": "q116",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Müssen KI-Agenten offenlegen, dass sie KI sind und für wen sie handeln?",
+    "answers": [
+      "AI agents must be designed and developed in such a way that they disclose both their artificial nature and the person on whose behalf they are acting"
+    ]
+  },
+  {
+    "id": "q117",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Reicht ein Wasserzeichen in den Metadaten, um KI-Inhalte zu kennzeichnen?",
+    "answers": [
+      "Fulfilling only one element (e.g. for machine-readable marking of outputs without the means for their detection being available) will not suffice"
+    ]
+  },
+  {
+    "id": "q118",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Wann ist eine KI-Interaktion so offensichtlich, dass kein Hinweis nötig ist?",
+    "answers": [
+      "The exception should be interpreted restrictively given that it deprives natural persons"
+    ]
+  },
+  {
+    "id": "q119",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Müssen Texte, die vor August 2026 erstellt wurden, noch gekennzeichnet werden?",
+    "answers": [
+      "if texts that have been generated or manipulated before 2 August 2026 are published on or after that date, they need to be labelled"
+    ]
+  },
+  {
+    "id": "q120",
+    "kind": "cross-language",
+    "language": "de",
+    "question": "Wer trägt die redaktionelle Verantwortung bei KI-Texten und muss das öffentlich sein?",
+    "answers": [
+      "the identity and contact details of the legal person, the natural person or the function with editorial responsibility should be made publicly available"
+    ]
   }
 ]
