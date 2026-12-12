@@ -7,7 +7,7 @@ const EVAL_DIRECTORY = import.meta.dir;
 describe('the committed corpus and questions', () => {
   it('loads with every span found exactly once', async () => {
     const inputs = await loadEvalInputs(EVAL_DIRECTORY);
-    expect(inputs.questions).toHaveLength(100);
+    expect(inputs.questions).toHaveLength(120);
     expect(inputs.inputsHash).toMatch(/^[0-9a-f]{64}$/);
   });
 

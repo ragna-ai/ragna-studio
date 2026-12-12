@@ -1,43 +1,43 @@
 {
   "engineId": "legacy",
   "embeddingModelId": "text-embedding-3-small",
-  "inputsHash": "ad9d2fb72397b2326a76f3a57c8a11cd62f3335affbbd24ebf1e5bc7f249c19f",
+  "inputsHash": "46307a84f3c84376f509cbcc1a84079e69576a78b062202f3556d53947edd997",
   "limit": 8,
   "overall": {
-    "questions": 100,
-    "hitAtLimit": 0.85,
-    "recallAtLimit": 0.85,
-    "mrrAtLimit": 0.609857142857143,
-    "averageCharsReturned": 11506
+    "questions": 120,
+    "hitAtLimit": 0.8333333333333334,
+    "recallAtLimit": 0.8194444444444444,
+    "mrrAtLimit": 0.5980059523809526,
+    "averageCharsReturned": 11496.258333333333
   },
   "byKind": {
     "cross-language": {
-      "questions": 50,
-      "hitAtLimit": 0.82,
-      "recallAtLimit": 0.82,
-      "mrrAtLimit": 0.5357142857142856,
-      "averageCharsReturned": 11430.78
+      "questions": 58,
+      "hitAtLimit": 0.8103448275862069,
+      "recallAtLimit": 0.8103448275862069,
+      "mrrAtLimit": 0.5271962233169128,
+      "averageCharsReturned": 11450.5
     },
     "exact-term": {
-      "questions": 16,
-      "hitAtLimit": 0.9375,
-      "recallAtLimit": 0.9375,
-      "mrrAtLimit": 0.6770833333333333,
-      "averageCharsReturned": 11611.9375
+      "questions": 20,
+      "hitAtLimit": 0.9,
+      "recallAtLimit": 0.9,
+      "mrrAtLimit": 0.6891666666666666,
+      "averageCharsReturned": 11494.9
     },
     "paraphrase": {
-      "questions": 22,
-      "hitAtLimit": 0.7727272727272727,
-      "recallAtLimit": 0.7727272727272727,
-      "mrrAtLimit": 0.5696969696969698,
-      "averageCharsReturned": 11620.454545454546
+      "questions": 27,
+      "hitAtLimit": 0.7407407407407407,
+      "recallAtLimit": 0.6975308641975309,
+      "mrrAtLimit": 0.5209876543209877,
+      "averageCharsReturned": 11624.555555555555
     },
     "section": {
-      "questions": 12,
+      "questions": 15,
       "hitAtLimit": 1,
-      "recallAtLimit": 1,
-      "mrrAtLimit": 0.9027777777777777,
-      "averageCharsReturned": 11468.333333333334
+      "recallAtLimit": 0.9666666666666667,
+      "mrrAtLimit": 0.8888888888888888,
+      "averageCharsReturned": 11444.066666666668
     }
   },
   "byLanguagePair": {
@@ -49,11 +49,11 @@
       "averageCharsReturned": 12007.56
     },
     "de→en": {
-      "questions": 25,
-      "hitAtLimit": 0.72,
-      "recallAtLimit": 0.72,
-      "mrrAtLimit": 0.5257142857142858,
-      "averageCharsReturned": 11333.2
+      "questions": 33,
+      "hitAtLimit": 0.7272727272727273,
+      "recallAtLimit": 0.7272727272727273,
+      "mrrAtLimit": 0.5131673881673882,
+      "averageCharsReturned": 11391.515151515152
     },
     "en→de": {
       "questions": 25,
@@ -63,11 +63,11 @@
       "averageCharsReturned": 11528.36
     },
     "en→en": {
-      "questions": 25,
-      "hitAtLimit": 0.92,
-      "recallAtLimit": 0.92,
-      "mrrAtLimit": 0.7246666666666667,
-      "averageCharsReturned": 11154.88
+      "questions": 37,
+      "hitAtLimit": 0.8648648648648649,
+      "recallAtLimit": 0.8198198198198198,
+      "mrrAtLimit": 0.6783783783783783,
+      "averageCharsReturned": 11222.513513513513
     }
   },
   "questions": [
@@ -112,7 +112,7 @@
       "hit": false,
       "recall": 0,
       "reciprocalRank": 0,
-      "charsReturned": 10634,
+      "charsReturned": 10971,
       "topPassages": [
         "n use, with the access level of tools that have one. Knowledge files and data the agent reads can change without a new approval. The approver is responsible for the agent's actions in unattended runs.Before unlocking, a dialog shows how many workflows use the agent and how many open tasks are assign",
         "*Unlock**                              | Opens the configuration for edits again.                                                       | The user who locked it, or a user of the same rank or above. |An approved version can only be unlocked by a user who may also revoke the approval. The lock action",
@@ -126,7 +126,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 12837,
+      "charsReturned": 10919,
       "topPassages": []
     },
     {
@@ -146,7 +146,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 10227,
+      "charsReturned": 11359,
       "topPassages": []
     },
     {
@@ -173,11 +173,15 @@
       "id": "q10",
       "kind": "exact-term",
       "languagePair": "en→en",
-      "hit": true,
-      "recall": 1,
-      "reciprocalRank": 0.25,
-      "charsReturned": 11235,
-      "topPassages": []
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 10347,
+      "topPassages": [
+        "tra app registration lacks the optional claim `xms_edov`, see [Configuration](/self-hosting/configuration#microsoft-entra-id).                                                                         |## Using RAGNA Studio\n\n| Symptom                           | Likely cause and fix                   ",
+        "on of deployers not adhering to such a code, see Section 8.1 below.\n\n### 6.2.3. Exception from the transparency obligation for text under human review or editorial control and editorial responsibility(133) Article 50(4), second subparagraph, AI Act foresees an exception to the transparency obligatio",
+        "hat provision. For further information regarding the effects of adherence to such a code and supervision of deployers who do not adhere to such a code, see Section 8.1.\n\n*ii. Editorial responsibility*(138) The second condition for the exception to Article 50(4), second subparagraph, AI Act to apply "
+      ]
     },
     {
       "id": "q11",
@@ -502,7 +506,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 11398,
+      "charsReturned": 11605,
       "topPassages": []
     },
     {
@@ -714,7 +718,7 @@
       "hit": true,
       "recall": 1,
       "reciprocalRank": 1,
-      "charsReturned": 10481,
+      "charsReturned": 10238,
       "topPassages": []
     },
     {
@@ -1130,6 +1134,222 @@
       "reciprocalRank": 1,
       "charsReturned": 11191,
       "topPassages": []
+    },
+    {
+      "id": "q101",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 0.5,
+      "reciprocalRank": 0.2,
+      "charsReturned": 11344,
+      "topPassages": []
+    },
+    {
+      "id": "q102",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 0.3333333333333333,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 12506,
+      "topPassages": []
+    },
+    {
+      "id": "q103",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11304,
+      "topPassages": [
+        "ts and target audiences of the AI system to remain effective, user-friendly and avoid, to the extent, possible disruptions of the user experience or habituation effects (so-called “banner blindness”).(40) A single, prominent notification before the first interaction of the AI system with a particula",
+        "botic companion pet, looking highly similar to its natural equivalent and designed to mimic typical human-pet interaction, creating ambiguity as to whether the interaction is with an AI system or not.**-**AI systems embedded in immersive environments (e.g. virtual or augmented reality) using realist",
+        "nsure that their AI systems (including AI agents and GPAI systems) are designed and developed in such a way that the natural persons concerned are informed that they are interacting with an AI system.(33) While the mechanism to inform should be embedded in the design and development of the system an"
+      ]
+    },
+    {
+      "id": "q104",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12607,
+      "topPassages": []
+    },
+    {
+      "id": "q105",
+      "kind": "paraphrase",
+      "languagePair": "en→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 12276,
+      "topPassages": [
+        "mation can be included in a publication’s colophon or edition notice.\n\n**Examples of text subject to human review or editorial control with a legal or natural person holding editorial responsibility**- An AI-manipulated article in a newspaper or AI-generated summary of an article that has been subje",
+        "tters of public** **interest under Article 50(4) AI Act Act which must be labelled as artificially generated or** **manipulated unless subject to human review/editorial control (see Section 6.2.3.):**- AI-generated summary of a human-authored article on a newspaper’s website discussing a recent deci",
+        "t for a client advice regarding measures to be taken for <u>regulatory compliance with applicable legislation.</u>\n### 6.2.2. The disclosure obligation under Article 50(4), second subparagraph, AI Act(132) Article 50(4), second subparagraph, AI Act obliges deployers of AI systems that generate or ma"
+      ]
+    },
+    {
+      "id": "q106",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.2,
+      "charsReturned": 10784,
+      "topPassages": []
+    },
+    {
+      "id": "q107",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11490,
+      "topPassages": []
+    },
+    {
+      "id": "q108",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11693,
+      "topPassages": []
+    },
+    {
+      "id": "q109",
+      "kind": "exact-term",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 9896,
+      "topPassages": []
+    },
+    {
+      "id": "q110",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11334,
+      "topPassages": []
+    },
+    {
+      "id": "q111",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 0.5,
+      "reciprocalRank": 0.5,
+      "charsReturned": 12289,
+      "topPassages": []
+    },
+    {
+      "id": "q112",
+      "kind": "section",
+      "languagePair": "en→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10418,
+      "topPassages": []
+    },
+    {
+      "id": "q113",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.125,
+      "charsReturned": 12280,
+      "topPassages": []
+    },
+    {
+      "id": "q114",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 11894,
+      "topPassages": []
+    },
+    {
+      "id": "q115",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 12196,
+      "topPassages": []
+    },
+    {
+      "id": "q116",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 11544,
+      "topPassages": []
+    },
+    {
+      "id": "q117",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 11653,
+      "topPassages": [
+        " the requirements for effectiveness, interoperability, robustness and reliability to the legally required degree, as provided by the second sentence of Article 50(2) AI Act (see Section 4.2.3. below).(73) Recital 133 AI Act provides examples of such techniques to include watermarks, metadata identif",
+        "s are detectable as AI-generated or manipulated content.\n\nThis means that the provider is obliged to ensure that the means of detection are available to the persons potentially exposed to the content.Furthermore, pursuant to Article 50(5) AI Act, such detection solutions should be able to produce hu",
+        "nd mitigate systemic risks that may arise from the dissemination of content that has been artificially generated or manipulated, in particular the risk of the actual or foreseeable negative effects ondemocratic processes, civic discourse and electoral processes, including through disinformation (Art"
+      ]
+    },
+    {
+      "id": "q118",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 0.3333333333333333,
+      "charsReturned": 12488,
+      "topPassages": []
+    },
+    {
+      "id": "q119",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": true,
+      "recall": 1,
+      "reciprocalRank": 1,
+      "charsReturned": 10365,
+      "topPassages": []
+    },
+    {
+      "id": "q120",
+      "kind": "cross-language",
+      "languagePair": "de→en",
+      "hit": false,
+      "recall": 0,
+      "reciprocalRank": 0,
+      "charsReturned": 9963,
+      "topPassages": [
+        "mation can be included in a publication’s colophon or edition notice.\n\n**Examples of text subject to human review or editorial control with a legal or natural person holding editorial responsibility**- An AI-manipulated article in a newspaper or AI-generated summary of an article that has been subje",
+        "sponsibility for the publication. Where relevant, deployers may rely on relevant applicable professional or deontological standards to demonstrate compliance with those requirements as outlined below.*i. Text under human review or editorial control*\n(134) The first condition for the exception to Art",
+        "editorial approval without substantive engagement by the human reviewer or the\n\neditorial entity, cannot fulfil the conditions for human review or editorial control for the purposes of this exception.(136) Where AI systems are used to modify, supplement, or reformulate content following editorial si"
+      ]
     }
   ]
 }

@@ -3,19 +3,19 @@
     "file": "bundesurlaubsgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/burlg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "arbeitszeitgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/arbzg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "entgeltfortzahlungsgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/entgfg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "self-hosting-configuration.md",
@@ -51,37 +51,37 @@
     "file": "arbeitsschutzgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/arbschg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "kuendigungsschutzgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/kschg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "mindestlohngesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/milog/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "mutterschutzgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/muschg_2018/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "nachweisgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/nachwg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "teilzeit-befristungsgesetz.md",
     "language": "de",
     "sourceUrl": "https://www.gesetze-im-internet.de/tzbfg/",
-    "license": "Public domain, official work (\u00a7 5 UrhG)"
+    "license": "Public domain, official work (§ 5 UrhG)"
   },
   {
     "file": "agents-overview.md",
@@ -154,5 +154,11 @@
     "language": "en",
     "sourceUrl": "https://github.com/ragna-ai/ragna-studio/blob/main/apps/docs/src/content/docs/self-hosting/troubleshooting.mdx",
     "license": "AGPL-3.0-only (RAGNA Studio)"
+  },
+  {
+    "file": "art50-transparency-guidelines.md",
+    "language": "en",
+    "sourceUrl": "https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems",
+    "license": "CC BY 4.0, © European Union, 2026 (Commission reuse policy)"
   }
 ]
