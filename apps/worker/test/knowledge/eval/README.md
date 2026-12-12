@@ -6,6 +6,7 @@ hit when one of the returned passages contains one of its answer spans verbatim 
 
 Why it is built this way: [517 design.md, "Retrieval eval"](../../../../../specs/agent/517-knowledge-bases/design.md#retrieval-eval).
 Why these metrics and this many questions: [retrieval-eval-research-2026-12-04.md](../../../../../specs/agent/reference/retrieval-eval-research-2026-12-04.md).
+How the `ragna` engine searches (chunks, embeddings, full text, rank fusion): [knowledge-search-explained.md](../../../../../specs/agent/reference/knowledge-search-explained.md).
 Results so far: [retrieval-eval-results-2026-12-04.md](../../../../../specs/agent/reference/retrieval-eval-results-2026-12-04.md).
 
 ## How it works

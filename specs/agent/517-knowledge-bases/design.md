@@ -237,6 +237,9 @@ searchable when the switch completes.
   the eval set.
 - Exact scan, no vector index: one knowledge base holds at most a few thousand chunks.
 
+How the two lists are fused, with worked examples and an introduction for newcomers to RAG:
+[knowledge-search-explained.md](../reference/knowledge-search-explained.md).
+
 ## Retrieval and tools
 
 `retrieveKnowledge({ scope, query })` in the core, one plain function with named steps:
