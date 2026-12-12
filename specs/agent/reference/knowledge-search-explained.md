@@ -129,7 +129,10 @@ The 8 chunks pass two more steps in `retrieveKnowledge` (`@repo/knowledge` core)
 sees them:
 
 1. **Authorize.** Drop every chunk whose file is not ready, not in the agent's scope or not in the
-   workspace. This is the security boundary; the search itself only narrows.
+   workspace. The search never sees other knowledge bases: its first step already limits it to the
+   agent's knowledge bases, and the scope comes from the agent's own row, never from the model. This
+   check re-verifies each result against our own file table, so a bug in an engine's filter (ours
+   or a future vendor's) can't leak a passage. It is the security boundary.
 2. **Merge neighbours.** Chunks next to each other in the same file are joined into one passage.
 
 The agent gets the passages with file name and heading path. If a passage is cut off, it calls
