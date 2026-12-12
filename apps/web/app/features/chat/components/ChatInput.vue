@@ -13,6 +13,7 @@ import {
   type ChatInputAction,
   type ChatInputTrigger,
 } from '~/features/chat/lib/chat-input-action';
+import { filesToAttachFromPaste } from '~/features/chat/lib/pasted-files';
 
 const SUBMIT_ICON: Record<ChatStatus, string> = {
   ready: 'hugeicons:arrow-up-02',
@@ -92,7 +93,12 @@ function focus() {
 }
 
 function onPaste(event: ClipboardEvent) {
-  const files = Array.from(event.clipboardData?.files ?? []);
+  const clipboard = event.clipboardData;
+  if (!clipboard || clipboard.files.length === 0) return;
+  const files = filesToAttachFromPaste(
+    Array.from(clipboard.files),
+    clipboard.getData('text/html'),
+  );
   if (files.length > 0) emit('files', files);
 }
 
