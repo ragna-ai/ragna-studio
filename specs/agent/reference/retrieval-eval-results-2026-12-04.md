@@ -72,6 +72,33 @@ questions ragna had lost were rewritten, so the change could only remove ragna's
 is the fair comparison. What round 3 does show: ragna's losses were sensitive to wording. Two
 became hits for both engines, and one a miss for both.
 
+## Round 4: 120 questions (2026-12-12)
+
+One document and 20 questions added (q101 to q120): the European Commission's guidelines on the
+Article 50 AI Act transparency obligations, English, 172k characters. It is converted from PDF
+with RAGNA's own extraction and left unedited, so page headers, footnotes and broken lines stay in,
+as in a real upload. The first 100 questions are the round 3 versions.
+
+| Engine | hit@8 | mrr@8 | Characters per question |
+| ------ | ----- | ----- | ----------------------- |
+| legacy | 0.833 | 0.598 | 11,496                  |
+| ragna  | 0.917 | 0.732 | 7,168                   |
+
+| Questions          | n   | legacy hit@8 | ragna hit@8 | legacy mrr@8 | ragna mrr@8 |
+| ------------------ | --- | ------------ | ----------- | ------------ | ----------- |
+| q01 to q100        | 100 | 0.840        | 0.940       | 0.607        | 0.751       |
+| q101 to q120 (PDF) | 20  | 0.800        | 0.800       | 0.551        | 0.638       |
+
+Ragna fixed 14 and broke 4 (q81, q101, q111, q114). McNemar p = 0.031.
+
+- **This p-value carries round 3's bias.** The first 100 questions include the four rewrites made
+  only for ragna's losses. The fair new evidence is q101 to q120.
+- **On the PDF text the engines draw on hits.** Both find 16 of 20. Ragna fixed 3 (q103, q105,
+  q120) and broke 3 (q101, q111, q114). It still ranks better (`mrr@8` +0.09) and returns fewer
+  characters. A likely reason: chunking along Markdown structure helps less when the structure is PDF noise.
+- **A new document is also a new distractor.** Legacy now misses q10, which it hit in round 3: two
+  Article 50 passages took its slots. Ragna's results on q01 to q100 are unchanged.
+
 ## What it means
 
 - **The success signal is not met as written.** The `hit@8` gain is not significant at 0.05, and
