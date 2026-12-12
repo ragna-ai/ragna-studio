@@ -8,6 +8,11 @@ import ChatAddMenu from '~/features/chat/components/ChatAddMenu.vue';
 import ChatPendingAttachment from '~/features/chat/components/ChatPendingAttachment.vue';
 import type { PendingAttachment } from '~/features/chat/composables/useChatAttachments';
 import { CHAT_ATTACHMENT_ACCEPT } from '~/features/chat/lib/attachment-mime';
+import {
+  chatInputActionFor,
+  type ChatInputAction,
+  type ChatInputTrigger,
+} from '~/features/chat/lib/chat-input-action';
 
 const SUBMIT_ICON: Record<ChatStatus, string> = {
   ready: 'hugeicons:arrow-up-02',
@@ -40,6 +45,7 @@ const emit = defineEmits<{
 // Refs
 const text = defineModel<string>({ required: true });
 const containerRef = useTemplateRef<HTMLDivElement>('containerRef');
+let busySince: number | null = null;
 
 // Composables
 const { t } = useI18n();
@@ -90,17 +96,44 @@ function onPaste(event: ClipboardEvent) {
   if (files.length > 0) emit('files', files);
 }
 
-function onSubmit(event: Event) {
-  event.preventDefault();
-  if (props.isBusy) {
-    emit('stop');
-    return;
-  }
+function sendAndClearText() {
   if (!canSubmit.value) return;
   const trimmedText = text.value.trim();
   text.value = '';
   emit('submit', trimmedText);
 }
+
+function sendOrStop(trigger: ChatInputTrigger): ChatInputAction {
+  const msSinceBusy =
+    busySince === null ? Infinity : performance.now() - busySince;
+  const action = chatInputActionFor(trigger, {
+    isBusy: props.isBusy,
+    msSinceBusy,
+  });
+  if (action === 'send') sendAndClearText();
+  if (action === 'stop') emit('stop');
+  return action;
+}
+
+function onEnter() {
+  sendOrStop({ kind: 'enter' });
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (sendOrStop({ kind: 'escape' }) === 'stop') event.preventDefault();
+}
+
+function onSendOrStopClick(event: MouseEvent) {
+  sendOrStop({ kind: 'button', clickCount: event.detail });
+}
+
+watch(
+  () => props.isBusy,
+  (isBusy) => {
+    busySince = isBusy ? performance.now() : null;
+  },
+  { immediate: true },
+);
 
 // Hooks
 defineExpose({ focus });
@@ -115,7 +148,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <form class="w-full" @submit.prevent="onSubmit">
+  <form class="w-full" @submit.prevent>
     <div
       ref="containerRef"
       class="flex flex-col gap-2 rounded-xl border bg-background px-2.5 pt-4 pb-2.5 shadow-xs focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
@@ -141,7 +174,8 @@ onMounted(() => {
             isEmpty && 'min-h-14',
           )
         "
-        @keydown.enter.exact.prevent="onSubmit"
+        @keydown.enter.exact.prevent="onEnter"
+        @keydown.escape="onEscape"
         @paste="onPaste"
       />
 
@@ -155,6 +189,7 @@ onMounted(() => {
             :disabled="!isBusy && !canSubmit"
             :aria-label="submitLabel"
             class="ml-0.5 size-8 rounded-md"
+            @click.prevent="onSendOrStopClick"
           >
             <Icon :name="submitIcon" :class="submitIconClass" />
           </PromptInputSubmit>

@@ -18,7 +18,13 @@ const idSchema = z.object({ id: z.string() });
 const frameSchema = z.object({
   channel: z.string(),
   type: z.string(),
-  payload: z.object({ code: z.number(), message: z.string() }).optional(),
+  payload: z
+    .object({
+      code: z.number().optional(),
+      message: z.string().optional(),
+      chatRun: z.null().optional(),
+    })
+    .optional(),
 });
 
 let server: ReturnType<typeof Bun.serve>;

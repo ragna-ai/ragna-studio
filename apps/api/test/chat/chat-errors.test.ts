@@ -22,15 +22,9 @@ const idSchema = z.object({ id: z.string() });
 const frameSchema = z.object({
   channel: z.string(),
   type: z.string(),
-  payload: z
-    .object({
-      type: z.string(),
-      status: z.number(),
-      title: z.string(),
-      code: z.number(),
-      message: z.string(),
-    })
-    .optional(),
+  chatRunId: z.string().optional(),
+  seq: z.number().optional(),
+  payload: z.unknown().optional(),
 });
 const errorChunkSchema = z.looseObject({ type: z.string(), errorText: z.string().optional() });
 
@@ -127,6 +121,8 @@ describe('chat WS errors', () => {
     expect(await nextFrame(frames)).toEqual({
       channel,
       type: 'error',
+      chatRunId: expect.any(String),
+      seq: 0,
       payload: {
         type: OUT_OF_CREDITS_TYPE,
         status: 402,

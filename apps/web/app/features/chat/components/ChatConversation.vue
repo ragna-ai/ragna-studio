@@ -9,6 +9,7 @@ import {
   type FileUIPart,
   type UIMessage,
 } from 'ai';
+import { Button } from '~/components/ui/button';
 import { toast } from '~/lib/toast';
 import ChatAgentSelect from '~/features/chat/components/ChatAgentSelect.vue';
 import ChatAgentTools from '~/features/chat/components/ChatAgentTools.vue';
@@ -25,6 +26,10 @@ import {
   type ChatHistoryResponse,
   type ChatResponse,
 } from '~/features/chat/composables/useChatApi';
+import {
+  hasVisibleContent,
+  isSavedStoppedReply,
+} from '~/features/chat/lib/is-stopped-reply';
 import { useChatAttachments } from '~/features/chat/composables/useChatAttachments';
 import { WebSocketChatTransport } from '~/features/chat/lib/WebSocketChatTransport';
 import type { ChatAgent, ToolApprovalDecision } from '~/features/chat/types';
@@ -119,69 +124,94 @@ function extractGenerationPrompt(data: unknown): string {
 // `activeGeneration` computed, which is what actually clears it.
 const lastGenerationEvent = ref<ActiveGeneration | null>(null);
 
+// The saved message only carries its stopped mark after a reload, so the
+// reply stopped in this session is remembered by id.
+const liveStoppedMessageId = ref<string | null>(null);
+
 const isSubscribed = ref(false);
-const chatTransport = new WebSocketChatTransport(
-  () => chatId.value,
-  (subscribed) => {
+// Set once a chat run was lost or a resume check found none. Together with an
+// unanswered last user message it means the reply was interrupted.
+const hasNoRunningChatRun = ref(false);
+const chatTransport = new WebSocketChatTransport(() => chatId.value, {
+  onSubscribedChange: (subscribed) => {
     isSubscribed.value = subscribed;
   },
-);
+  onRunLost: reloadSavedMessages,
+  // The run may have finished after the messages were loaded.
+  onNoRunToResume: () => {
+    if (messages.value.at(-1)?.role === 'user') reloadSavedMessages();
+  },
+});
 
-const { messages, sendMessage, addToolApprovalResponse, status, error, stop } =
-  useChat({
-    messages: initialMessages,
-    generateId: createPrimaryId,
-    // Continue after tool results and after the user answered every approval.
-    sendAutomaticallyWhen: ({ messages: current }) =>
-      lastAssistantMessageIsCompleteWithToolCalls({ messages: current }) ||
-      lastAssistantMessageIsCompleteWithApprovalResponses({
-        messages: current,
-      }),
-    transport: chatTransport,
-    onData: (dataPart) => {
-      switch (dataPart.type) {
-        case 'data-imageGen':
-          lastGenerationEvent.value = {
-            kind: 'imageGen',
-            prompt: extractGenerationPrompt(dataPart.data),
-          };
-          break;
-        case 'data-videoGen':
-          lastGenerationEvent.value = {
-            kind: 'videoGen',
-            prompt: extractGenerationPrompt(dataPart.data),
-          };
-          break;
-        case 'data-chatTitle':
-          isTitlePending.value = false;
-          applyGeneratedTitle((dataPart.data as { title: string }).title);
-          break;
-        default:
-          // TODO: check if we should clear lastGenerationEvent.value here when a non-gen data part arrives.
-          return;
+const {
+  messages,
+  sendMessage,
+  regenerate,
+  resumeStream,
+  addToolApprovalResponse,
+  status,
+  error,
+  stop,
+} = useChat({
+  messages: initialMessages,
+  generateId: createPrimaryId,
+  // Continue after tool results and after the user answered every approval.
+  sendAutomaticallyWhen: ({ messages: current }) =>
+    lastAssistantMessageIsCompleteWithToolCalls({ messages: current }) ||
+    lastAssistantMessageIsCompleteWithApprovalResponses({
+      messages: current,
+    }),
+  transport: chatTransport,
+  onData: (dataPart) => {
+    switch (dataPart.type) {
+      case 'data-imageGen':
+        lastGenerationEvent.value = {
+          kind: 'imageGen',
+          prompt: extractGenerationPrompt(dataPart.data),
+        };
+        break;
+      case 'data-videoGen':
+        lastGenerationEvent.value = {
+          kind: 'videoGen',
+          prompt: extractGenerationPrompt(dataPart.data),
+        };
+        break;
+      case 'data-chatTitle':
+        isTitlePending.value = false;
+        applyGeneratedTitle((dataPart.data as { title: string }).title);
+        break;
+      default:
+        // TODO: check if we should clear lastGenerationEvent.value here when a non-gen data part arrives.
+        return;
+    }
+  },
+  // A turn that wasn't aborted just settled a charge server-side,
+  // so the cached balance is stale, and the chat is now the most recently
+  // active one in the chat lists.
+  // Aborted turns charge nothing (onEnd's early return on `isAborted`), so
+  // there's nothing new to fetch.
+  onFinish: ({ isAbort }) => {
+    isTitlePending.value = false;
+    if (isAbort) {
+      const lastMessage = messages.value.at(-1);
+      if (lastMessage?.role === 'assistant') {
+        liveStoppedMessageId.value = lastMessage.id;
       }
-    },
-    // A turn that wasn't aborted just settled a charge server-side,
-    // so the cached balance is stale, and the chat is now the most recently
-    // active one in the chat lists.
-    // Aborted turns charge nothing (onEnd's early return on `isAborted`), so
-    // there's nothing new to fetch.
-    onFinish: ({ isAbort }) => {
-      isTitlePending.value = false;
-      if (isAbort) return;
-      invalidateCreditBalance();
-      queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
-      refreshNuxtData(homeOverviewKey(workspaceId.value));
-    },
-    // Out of credits also gets a toast; every other error is rendered
-    // inline below.
-    onError: (streamError) => {
-      isTitlePending.value = false;
-      if (getProblemType(streamError) === 'out-of-credits') {
-        toast.error(t('credit.outOfCredits'));
-      }
-    },
-  });
+      return;
+    }
+    invalidateCreditBalance();
+    queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
+    refreshNuxtData(homeOverviewKey(workspaceId.value));
+  },
+  // Out of credits also gets a toast; every other error is rendered
+  // inline below.
+  onError: (streamError) => {
+    isTitlePending.value = false;
+    if (getProblemType(streamError) === 'out-of-credits') {
+      toast.error(t('credit.outOfCredits'));
+    }
+  },
+});
 
 const isNewChatEmpty = computed(
   () =>
@@ -215,7 +245,34 @@ const activeGeneration = computed<ActiveGeneration | null>(() => {
   return hasResolved ? null : generation;
 });
 
+// A reply stopped before anything showed leaves only the user's message.
+const shownMessages = computed(() =>
+  messages.value.filter(
+    (message) =>
+      message.role !== 'assistant' ||
+      hasVisibleContent(message) ||
+      !(
+        message.id === liveStoppedMessageId.value ||
+        isSavedStoppedReply(message)
+      ),
+  ),
+);
+
+const isReplyInterrupted = computed(
+  () =>
+    hasNoRunningChatRun.value &&
+    !isBusy.value &&
+    messages.value.at(-1)?.role === 'user',
+);
+
 watch(isTitlePending, (isPending) => emit('titlePending', isPending));
+watch(isBusy, (busy) => {
+  if (busy) hasNoRunningChatRun.value = false;
+});
+
+onMounted(() => {
+  if (props.chatId) resumeStream();
+});
 
 // Functions
 function onAgentSelect(agentId: string) {
@@ -266,6 +323,23 @@ function applyGeneratedTitle(title: string) {
     chatKeys.recent(workspaceId),
     withTitle,
   );
+}
+
+// The server no longer holds the chat run, so what it saved is the truth.
+async function reloadSavedMessages() {
+  const currentChatId = chatId.value;
+  if (!currentChatId) return;
+
+  const queryKey = chatKeys.detail(workspaceId, currentChatId);
+  await queryClient.refetchQueries({ queryKey, exact: true });
+  const saved = queryClient.getQueryData<ChatResponse>(queryKey)?.chat.messages;
+  if (saved) messages.value = structuredClone(toRaw(saved));
+  liveStoppedMessageId.value = null;
+  hasNoRunningChatRun.value = true;
+}
+
+function retryInterruptedReply() {
+  regenerate();
 }
 
 function answerApproval(decision: ToolApprovalDecision) {
@@ -338,7 +412,7 @@ async function handleSubmit(text: string) {
             class="mx-auto max-w-3xl py-6"
           >
             <MessageScrollerItem
-              v-for="(message, index) in messages"
+              v-for="(message, index) in shownMessages"
               :key="message.id"
               :message-id="message.id"
               :scroll-anchor="message.role === 'user'"
@@ -351,8 +425,9 @@ async function handleSubmit(text: string) {
                 :message="message"
                 :chat-id="chatId"
                 :agent="selectedAgent"
-                :is-last="index === messages.length - 1"
-                :is-streaming="isBusy && index === messages.length - 1"
+                :is-last="index === shownMessages.length - 1"
+                :is-streaming="isBusy && index === shownMessages.length - 1"
+                :is-stopped-live="message.id === liveStoppedMessageId"
                 @approval-response="answerApproval"
               />
               <!-- end chat message -->
@@ -372,6 +447,22 @@ async function handleSubmit(text: string) {
             <p v-if="error" class="text-small text-status-danger-fg">
               {{ toErrorMessage(error, t('chat.conversation.errors.generic')) }}
             </p>
+            <div
+              v-if="isReplyInterrupted"
+              role="status"
+              class="flex items-center gap-2 text-small text-status-warn-fg"
+            >
+              <Icon name="hugeicons:alert-02" class="size-4" />
+              <span>{{ $t('chat.conversation.interrupted.title') }}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="retryInterruptedReply"
+              >
+                {{ $t('chat.conversation.interrupted.retry') }}
+              </Button>
+            </div>
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton direction="end" />

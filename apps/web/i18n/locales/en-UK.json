@@ -634,6 +634,10 @@
     "conversation": {
       "title": "Chat",
       "subtitle": "Chat with your AI agent.",
+      "interrupted": {
+        "title": "Reply interrupted",
+        "retry": "Try again"
+      },
       "errors": {
         "generic": "Something went wrong. Please try again."
       }
@@ -688,6 +692,7 @@
     },
     "message": {
       "branch": "Branch from here",
+      "stopped": "Stopped",
       "copy": "Copy text",
       "copied": "Copied to clipboard",
       "toolGroup": {

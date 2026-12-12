@@ -637,6 +637,10 @@
     "conversation": {
       "title": "Chat",
       "subtitle": "Unterhalte dich mit deinem KI-Agenten.",
+      "interrupted": {
+        "title": "Antwort unterbrochen",
+        "retry": "Erneut versuchen"
+      },
       "errors": {
         "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
       }
@@ -691,6 +695,7 @@
     },
     "message": {
       "branch": "Ab hier verzweigen",
+      "stopped": "Gestoppt",
       "copy": "Text kopieren",
       "copied": "In die Zwischenablage kopiert",
       "toolGroup": {

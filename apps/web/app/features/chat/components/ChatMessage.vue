@@ -11,6 +11,7 @@ import {
   getFileTypeIconName,
   isImageMediaType,
 } from '~/features/chat/lib/attachment-mime';
+import { isSavedStoppedReply } from '~/features/chat/lib/is-stopped-reply';
 import { groupMessageParts } from '~/features/chat/lib/group-message-parts';
 import type {
   ChatAgentOption,
@@ -23,6 +24,7 @@ interface Props {
   agent?: ChatAgentOption;
   isLast?: boolean;
   isStreaming?: boolean;
+  isStoppedLive?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -74,6 +76,12 @@ function copyText() {
 function resolveAttachmentHref(url: string): string {
   return url.startsWith('/') ? `${apiBaseUrl}${url}` : url;
 }
+
+const isStopped = computed(
+  () =>
+    props.message.role === 'assistant' &&
+    (props.isStoppedLive || isSavedStoppedReply(props.message)),
+);
 
 const renderItems = computed(() => groupMessageParts(props.message.parts));
 </script>
@@ -144,6 +152,15 @@ const renderItems = computed(() => groupMessageParts(props.message.parts));
           </a>
         </template>
       </template>
+    </div>
+
+    <div
+      v-if="isStopped"
+      role="status"
+      class="flex items-center gap-2 text-small text-muted-foreground"
+    >
+      <Icon name="hugeicons:stop" class="size-4" />
+      <span>{{ $t('chat.message.stopped') }}</span>
     </div>
 
     <ChatMessageActions

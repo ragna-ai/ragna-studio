@@ -63,6 +63,8 @@ work first, shipped reference and dead/historical docs last.
 | [Better Auth 1.7 upgrade](./auth/better-auth-1.7-upgrade-prd.md) | implemented (2026-08-20, commit 89147fa6 on main, no PR) |
 | [Chat redesign: start page, conversation, composer and history (PRD)](./chat/315-chat-redesign/prd.md) | implemented (2026-11-08, PR #316) |
 | [Chat: a new chat gets its own address and title (PRD)](./chat/544-new-chat-url/prd.md) | implemented (2026-12-06, PR #545) |
+| [Chat: replies survive a connection drop (PRD)](./chat/581-stream-resume/prd.md) | implemented (2026-12-11, PR #583) |
+| [Chat: stopped replies are kept and charged (PRD)](./chat/582-stopped-reply/prd.md) | implemented (2026-12-11, PR #584) |
 | [Chat branching (PRD)](./chat/branching.md) | implemented (2026-08-08) |
 | [Chat search (PRD)](./chat/search-prd.md) | implemented (2026-09-08, commits f3af3d05, 603d63fe, 6f4614bf on main, no PR) |
 | [API tests in CI (PRD)](./ci-cd/api-tests-prd.md) | implemented (2026-09-29, PR #47) |
