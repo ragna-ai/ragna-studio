@@ -25,7 +25,7 @@
   "dependencies": {
     "@hono/bun": "^1.0.1",
     "@hono/zod-validator": "^0.9.1",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@repo/ai": "workspace:*",
     "@repo/ai-core": "workspace:*",
     "@repo/api-errors": "workspace:*",
