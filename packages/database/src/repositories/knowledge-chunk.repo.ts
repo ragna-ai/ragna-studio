@@ -272,16 +272,16 @@ export async function hybridSearchKnowledgeChunks({
         ${fileFilter}
     ),
     vector_ranked AS (
-      SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ${vector}::vector) AS rank
+      SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ${vector}::vector, id) AS rank
       FROM scoped
-      ORDER BY embedding <=> ${vector}::vector
+      ORDER BY embedding <=> ${vector}::vector, id
       LIMIT ${VECTOR_CANDIDATES}
     ),
     text_ranked AS (
-      SELECT scoped.id, ROW_NUMBER() OVER (ORDER BY ts_rank(scoped.search, query.value) DESC) AS rank
+      SELECT scoped.id, ROW_NUMBER() OVER (ORDER BY ts_rank(scoped.search, query.value) DESC, scoped.id) AS rank
       FROM scoped, plainto_tsquery('simple', ${queryText}) AS query(value)
       WHERE scoped.search @@ query.value
-      ORDER BY ts_rank(scoped.search, query.value) DESC
+      ORDER BY ts_rank(scoped.search, query.value) DESC, scoped.id
       LIMIT ${FULL_TEXT_CANDIDATES}
     ),
     fused AS (
