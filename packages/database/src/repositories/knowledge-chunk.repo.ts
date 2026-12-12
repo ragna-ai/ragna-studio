@@ -1,59 +1,13 @@
-import { and, asc, between, cosineDistance, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
 import type { NewKnowledgeChunk } from '../schema';
 import { knowledgeChunk, knowledgeFile } from '../schema';
-import { getActiveKnowledgeIndexVersion, knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
+import { knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
 
 export type { KnowledgeChunk, NewKnowledgeChunk } from '../schema';
 
 export async function deleteKnowledgeChunksByFileId({ fileId }: { fileId: string }): Promise<void> {
   await db.delete(knowledgeChunk).where(eq(knowledgeChunk.fileId, fileId));
-}
-
-export interface KnowledgeChunkSearchResult {
-  fileName: string;
-  content: string;
-  distance: number;
-}
-
-// Exact cosine scan over the chunks of one agent's knowledge base in the active index version,
-// joined to `ready` files so a file mid-replace drops out of search even if its old chunks still
-// exist for a moment.
-export async function searchKnowledgeChunks({
-  agentId,
-  queryEmbedding,
-  limit,
-}: {
-  agentId: string;
-  queryEmbedding: number[];
-  limit: number;
-}): Promise<KnowledgeChunkSearchResult[]> {
-  const activeVersion = await getActiveKnowledgeIndexVersion();
-  if (!activeVersion) {
-    return [];
-  }
-
-  const distance = sql<number>`${cosineDistance(knowledgeChunk.embedding, queryEmbedding)}`;
-
-  const rows = await db
-    .select({
-      fileName: knowledgeFile.name,
-      content: knowledgeChunk.content,
-      distance,
-    })
-    .from(knowledgeChunk)
-    .innerJoin(knowledgeFile, eq(knowledgeChunk.fileId, knowledgeFile.id))
-    .where(
-      and(
-        inArray(knowledgeChunk.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)),
-        eq(knowledgeChunk.indexVersion, activeVersion.id),
-        eq(knowledgeFile.status, 'ready'),
-      ),
-    )
-    .orderBy(asc(distance))
-    .limit(limit);
-
-  return rows;
 }
 
 export interface KnowledgeFileMeta {
@@ -168,6 +122,35 @@ export async function listAuthorizedKnowledgeFiles({
         pinnedFileIds ? inArray(knowledgeFile.id, pinnedFileIds) : undefined,
       ),
     );
+}
+
+export interface ListReadyKnowledgeFileIdsInput {
+  workspaceId: string;
+  knowledgeBaseIds: string[];
+  /** When set, only these files are considered. */
+  pinnedFileIds?: string[];
+}
+
+/** Ids of the ready files in the workspace's knowledge bases, narrowed to the pinned files when given. */
+export async function listReadyKnowledgeFileIds({
+  workspaceId,
+  knowledgeBaseIds,
+  pinnedFileIds,
+}: ListReadyKnowledgeFileIdsInput): Promise<string[]> {
+  if (knowledgeBaseIds.length === 0 || pinnedFileIds?.length === 0) return [];
+
+  const rows = await db
+    .select({ id: knowledgeFile.id })
+    .from(knowledgeFile)
+    .where(
+      and(
+        eq(knowledgeFile.workspaceId, workspaceId),
+        inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIds),
+        eq(knowledgeFile.status, 'ready'),
+        pinnedFileIds ? inArray(knowledgeFile.id, pinnedFileIds) : undefined,
+      ),
+    );
+  return rows.map((row) => row.id);
 }
 
 export interface EngineChunkInput {
@@ -289,16 +272,16 @@ export async function hybridSearchKnowledgeChunks({
         ${fileFilter}
     ),
     vector_ranked AS (
-      SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ${vector}::vector) AS rank
+      SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> ${vector}::vector, id) AS rank
       FROM scoped
-      ORDER BY embedding <=> ${vector}::vector
+      ORDER BY embedding <=> ${vector}::vector, id
       LIMIT ${VECTOR_CANDIDATES}
     ),
     text_ranked AS (
-      SELECT scoped.id, ROW_NUMBER() OVER (ORDER BY ts_rank(scoped.search, query.value) DESC) AS rank
+      SELECT scoped.id, ROW_NUMBER() OVER (ORDER BY ts_rank(scoped.search, query.value) DESC, scoped.id) AS rank
       FROM scoped, plainto_tsquery('simple', ${queryText}) AS query(value)
       WHERE scoped.search @@ query.value
-      ORDER BY ts_rank(scoped.search, query.value) DESC
+      ORDER BY ts_rank(scoped.search, query.value) DESC, scoped.id
       LIMIT ${FULL_TEXT_CANDIDATES}
     ),
     fused AS (

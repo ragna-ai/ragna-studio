@@ -145,6 +145,9 @@ These are common in RAG systems. Each one is added when the eval shows the need,
 - **Reranking:** a second model re-scores the top candidates against the query. Better order,
   more latency and cost.
 - **Query rewriting:** a model rephrases or expands the query before search.
+- **BM25 ranking:** the full-text side ranks with `ts_rank`, which has no IDF and no length
+  normalization. BM25 extensions keep statistics across all tenants, so we passed on them:
+  [bm25-full-text-ranking-2026-12-12.md](./bm25-full-text-ranking-2026-12-12.md).
 - **Vector index (HNSW):** approximate search for large collections. One knowledge base holds a
   few thousand chunks, so an exact scan over all of them is fast enough and never misses.
 

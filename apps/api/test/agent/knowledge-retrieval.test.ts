@@ -77,6 +77,18 @@ async function knowledgeToolsFor(
   };
 }
 
+/** The number of passages a search asks the engine for. */
+const SEARCH_LIMIT = 8;
+
+/** A document of sections that each repeat the topic, every one long enough to be its own passage. */
+function manySectionsMarkdown(topic: string, sections: number): string {
+  const filler = 'filler '.repeat(150).trim();
+  return Array.from(
+    { length: sections },
+    (_, index) => `## Part ${index}\n\n${topic}. ${filler}.`,
+  ).join('\n\n');
+}
+
 async function seedBigAgent() {
   const engine = createInMemoryKnowledgeEngine();
   const agent = await seedKnowledgeAgent();
@@ -259,6 +271,58 @@ describe('knowledge search and read tools', () => {
     const result = await tools.searchKnowledge('refunds detail');
 
     expect(result.passages).toEqual([]);
+  });
+
+  test.each(['pending', 'ingesting', 'failed'] as const)(
+    'search still returns a ready file when a %s file has more matching passages than the limit',
+    async (status) => {
+      const { engine, agent } = await seedBigAgent();
+      await addKnowledgeFile({
+        agent,
+        engine,
+        name: 'ready.md',
+        markdown: '# Ready\n\nThe warranty applies.',
+        extractedText: SEARCH_MODE_TEXT,
+      });
+      await addKnowledgeFile({
+        agent,
+        engine,
+        name: 'not-ready.md',
+        markdown: manySectionsMarkdown('warranty terms', SEARCH_LIMIT + 2),
+        status,
+      });
+      const tools = await knowledgeToolsFor(agent, engine);
+
+      const result = await tools.searchKnowledge('warranty terms');
+
+      expect(result.passages.map((passage) => passage.fileName)).toEqual(['ready.md']);
+    },
+  );
+
+  test('a run whose pinned files are all not ready searches nothing', async () => {
+    const { engine, agent } = await seedBigAgent();
+    const pinnedId = await addKnowledgeFile({
+      agent,
+      engine,
+      name: 'pinned.md',
+      markdown: '# Pinned\n\nThe warranty terms.',
+      extractedText: SEARCH_MODE_TEXT,
+    });
+    let retrieveCalls = 0;
+    const countingEngine: KnowledgeEngine = {
+      ...engine,
+      retrieve: async (input) => {
+        retrieveCalls++;
+        return engine.retrieve(input);
+      },
+    };
+    const run = await knowledgeToolsFor(agent, countingEngine, [pinnedId]);
+    await setKnowledgeFileStatus(pinnedId, 'pending');
+
+    const result = await run.searchKnowledge('warranty terms');
+
+    expect(result.passages).toEqual([]);
+    expect(retrieveCalls).toBe(0);
   });
 
   test('neighbouring passages of one document are merged without their repeated overlap', async () => {

@@ -1,4 +1,4 @@
-import { listAuthorizedKnowledgeFiles } from '@repo/database';
+import { listAuthorizedKnowledgeFiles, listReadyKnowledgeFileIds } from '@repo/database';
 import { getKnowledgeEngine } from '../engine/knowledge-engine-registry';
 import type { KnowledgeEngine, KnowledgePassage } from '../engine/knowledge-engine.types';
 
@@ -36,18 +36,23 @@ export interface ReadKnowledgePassagesInput {
   engine?: KnowledgeEngine;
 }
 
-/** Finds passages for a query: engine search, authorization, then merging of neighbours. */
+/** Finds passages for a query: engine search over the ready files, authorization, then merging of neighbours. */
 export async function retrieveKnowledge({
   scope,
   query,
   engine = getKnowledgeEngine(scope.workspaceId),
 }: RetrieveKnowledgeInput): Promise<KnowledgeSearchPassage[]> {
-  if (scope.fileIds?.length === 0) return [];
+  const readyFileIds = await listReadyKnowledgeFileIds({
+    workspaceId: scope.workspaceId,
+    knowledgeBaseIds: scope.knowledgeBaseIds,
+    pinnedFileIds: scope.fileIds,
+  });
+  if (readyFileIds.length === 0) return [];
 
   const passages = await engine.retrieve({
     workspaceId: scope.workspaceId,
     knowledgeBaseIds: scope.knowledgeBaseIds,
-    fileIds: scope.fileIds,
+    fileIds: readyFileIds,
     query,
     limit: RETRIEVE_LIMIT,
   });
