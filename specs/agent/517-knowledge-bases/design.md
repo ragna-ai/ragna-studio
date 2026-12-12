@@ -332,17 +332,20 @@ queue (concurrency 1), so uploads don't wait behind it.
 
 ## Retrieval eval
 
+How to run it and change its inputs: [the eval README](../../../apps/worker/test/knowledge/eval/README.md).
+
 Built first, before any pipeline change, so today's pipeline gives the baseline. Research and
 sources: [retrieval-eval-research-2026-12-04.md](../reference/retrieval-eval-research-2026-12-04.md).
 
-- **Corpus:** 26 documents, about 400k characters (all of `apps/docs` is about 220k), committed under `apps/worker/test/knowledge/eval/corpus/`, with a
+- **Corpus:** 27 documents, about 570k characters (all of `apps/docs` is about 220k; 26 documents and 400k until 2026-12-12), committed under `apps/worker/test/knowledge/eval/corpus/`, with a
   `manifest.json` naming each file's language. Only texts we may redistribute: English from our own
-  docs (`apps/docs`), German from federal laws (official works, § 5 UrhG). Separate documents per
+  docs (`apps/docs`) and the Commission's Article 50 guidelines (CC BY 4.0, PDF extraction left
+  unedited), German from federal laws (official works, § 5 UrhG). Separate documents per
   language, never translations of each other. Headings, at least one table, product codes and
   clause numbers. Same-topic distractors (several labour laws, many docs pages), so 8 passages are
   a small share of the corpus as in a real knowledge base. With 8 documents and about 70 chunks,
   today's pipeline already reached `hit@8` 0.98.
-- **Questions:** 100 in `questions.json` (60 until 2026-12-04), each `{ id, kind, language, question, answers }`. `kind`
+- **Questions:** 120 in `questions.json` (60 until 2026-12-04, 100 until 2026-12-12), each `{ id, kind, language, question, answers }`. `kind`
   is `paraphrase`, `exact-term`, `section` or `cross-language`. `answers` lists one or more short
   text spans (one sentence at most); `section` questions may need several. Balanced over DE to DE,
   EN to EN, DE to EN and EN to DE. A model may draft them; a person rewrites every `paraphrase`

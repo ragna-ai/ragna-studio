@@ -19,6 +19,9 @@ Rebuild a package after editing it: `pnpm --filter @repo/<pkg> build`.
 - `support/job.ts`: `buildJob({ name, data, attempts?, attemptsMade? })`.
 - `<domain>/*.test.ts`: one folder per feature area.
 
+The retrieval eval in `knowledge/eval/` is a script, not part of the suite: see its
+[README](./knowledge/eval/README.md).
+
 Tests call the exported `process<Name>Job(job)` handlers directly. The queue is
 mocked, so no Redis is needed.
 
