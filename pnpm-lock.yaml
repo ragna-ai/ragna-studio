@@ -396,6 +396,9 @@ importers:
       culori:
         specifier: ^4.0.2
         version: 4.0.2
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@noble/hashes@2.4.0)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5

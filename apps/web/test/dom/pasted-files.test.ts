@@ -45,4 +45,10 @@ describe('filesToAttachFromPaste', () => {
 
     expect(filesToAttachFromPaste([png], html)).toEqual([]);
   });
+
+  it('ignores the text of a script element', () => {
+    const html = '<img src="a.png"><script>track("paste")</script>';
+
+    expect(filesToAttachFromPaste([png], html)).toEqual([png]);
+  });
 });
