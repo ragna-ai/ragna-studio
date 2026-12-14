@@ -56,7 +56,7 @@ catalogs:
       specifier: ^4.3.5
       version: 4.3.5
     tsdown:
-      specifier: ^0.23.8
+      specifier: 0.23.8
       version: 0.23.8
     typescript:
       specifier: 6.0.3
