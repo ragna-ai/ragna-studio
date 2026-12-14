@@ -97,7 +97,8 @@ const textClass = computed(() =>
 <template>
   <TooltipProvider>
     <div class="flex min-w-0 items-center gap-2">
-      <Tooltip>
+      <!-- Remount when the trigger element changes, or the tooltip stays anchored to the removed one. -->
+      <Tooltip :key="state === 'blocked' ? 'button' : 'text'">
         <TooltipTrigger as-child>
           <Button
             v-if="state === 'blocked'"
