@@ -100,6 +100,16 @@
       allowedVersions: '<=0.23.9',
     },
     {
+      // The rolldown override pins one version for the whole tree; see the tsdown hold above.
+      matchPackageNames: ['rolldown'],
+      allowedVersions: '<1.5.0',
+    },
+    {
+      // jsdom 31.1+ crashes under Bun (oven-sh/bun#50422); hold until Bun ships the fix.
+      matchPackageNames: ['jsdom'],
+      allowedVersions: '<31.1.0',
+    },
+    {
       groupName: 'github actions',
       matchManagers: ['github-actions'],
     },

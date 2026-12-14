@@ -43,9 +43,12 @@ overrides:
   # drop both once write-excel-file moves to archiver-node 9
   'readdir-glob>minimatch': 11.0.10
   'archiver-node>minimatch': 11.0.10
-  # @nuxt/nitro-v3-server 4.7.1 pins rolldown ~1.3 while vite, astro and tsdown use 1.4; two rolldown versions
-  # inject duplicate @repo/* copies (instanceof breaks). Drop once nuxt moves to rolldown 1.4.
-  '@nuxt/nitro-v3-server>rolldown': 1.4.0
+  # One rolldown for the whole tree: Maizzle's toolchain (@repo/mail) takes rolldown as a peer, and two versions
+  # inject duplicate @repo/* copies (instanceof breaks). Move it by hand, together with the tsdown hold.
+  rolldown: 1.4.0
+  # jsdom 31.1+ calls undici's interceptors.decompress, which Bun's built-in undici lacks (oven-sh/bun#50422).
+  # Drop once Bun ships the fix.
+  'isomorphic-dompurify>jsdom': 31.0.1
   # cheerio-select, svgo and css-select 5/6 pin css-what ^6/^7 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff); drop once they allow >=8.1.0
   css-what: ^8.1.0
   # node-pre-gyp pins tar ^7 (node-tar getDirs DoS); nft never runs the tar-using commands; drop once node-pre-gyp allows >=8
