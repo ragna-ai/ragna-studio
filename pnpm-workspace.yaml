@@ -68,17 +68,17 @@ catalog:
   zod: 4.6.7
   oxfmt: ^0.82.0
   oxlint: ^1.97.0
-  ai: ^7.1.3
-  '@ai-sdk/anthropic': ^4.0.118
-  '@ai-sdk/black-forest-labs': ^2.0.94
-  '@ai-sdk/google': ^4.0.136
-  '@ai-sdk/google-vertex': ^5.0.158
-  '@ai-sdk/mcp': ^2.0.110
-  '@ai-sdk/mistral': ^4.0.97
-  '@ai-sdk/openai': ^4.0.132
-  '@ai-sdk/openai-compatible': ^3.0.102
+  ai: ^7.1.4
+  '@ai-sdk/anthropic': ^4.0.119
+  '@ai-sdk/black-forest-labs': ^2.0.95
+  '@ai-sdk/google': ^4.0.138
+  '@ai-sdk/google-vertex': ^5.0.160
+  '@ai-sdk/mcp': ^2.0.114
+  '@ai-sdk/mistral': ^4.0.98
+  '@ai-sdk/openai': ^4.0.133
+  '@ai-sdk/openai-compatible': ^3.0.104
   '@ai-sdk/provider': ^4.0.40
-  '@ai-sdk/vue': ^4.0.193
+  '@ai-sdk/vue': ^4.0.194
   mdream: 2.2.1
   oauth4webapi: 3.8.9
 
