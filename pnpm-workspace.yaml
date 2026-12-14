@@ -43,6 +43,9 @@ overrides:
   # drop both once write-excel-file moves to archiver-node 9
   'readdir-glob>minimatch': 11.0.10
   'archiver-node>minimatch': 11.0.10
+  # @nuxt/nitro-v3-server 4.7.1 pins rolldown ~1.3 while vite, astro and tsdown use 1.4; two rolldown versions
+  # inject duplicate @repo/* copies (instanceof breaks). Drop once nuxt moves to rolldown 1.4.
+  '@nuxt/nitro-v3-server>rolldown': 1.4.0
   # cheerio-select, svgo and css-select 5/6 pin css-what ^6/^7 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff); drop once they allow >=8.1.0
   css-what: ^8.1.0
   # node-pre-gyp pins tar ^7 (node-tar getDirs DoS); nft never runs the tar-using commands; drop once node-pre-gyp allows >=8
@@ -62,9 +65,9 @@ catalog:
   '@tailwindcss/postcss': ^4.3.5
   '@types/node': 26.6.6
   tailwindcss: ^4.3.5
-  # hold: tsdown >0.23.8 needs a newer rolldown than nuxt, astro and vite; the split injects duplicate
-  # @repo/* copies (instanceof breaks). Unpin together with the tsdown rule in .github/renovate.json5.
-  tsdown: 0.23.8
+  # hold: 0.23.10 moves to rolldown 1.5 while nuxt, astro and vite are on 1.4; two rolldown versions inject
+  # duplicate @repo/* copies (instanceof breaks). Unpin together with the tsdown rule in .github/renovate.json5.
+  tsdown: 0.23.9
   typescript: 6.0.3
   zod: 4.6.7
   oxfmt: ^0.82.0
