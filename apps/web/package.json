@@ -18,7 +18,7 @@
   "dependencies": {
     "@ai-sdk/vue": "catalog:",
     "@internationalized/date": "^3.12.4",
-    "@lucide/vue": "^1.89.0",
+    "@lucide/vue": "^1.90.0",
     "@nuxt/fonts": "1.2.2",
     "@nuxt/icon": "2.6.5",
     "@nuxtjs/i18n": "10.8.0",
@@ -57,8 +57,8 @@
     "uuidv7": "^1.2.1",
     "vue": "^3.5.47",
     "vue-draggable-plus": "^0.6.1",
-    "vue-router": "^5.6.1",
-    "vue-sonner": "^2.0.9",
+    "vue-router": "^5.7.0",
+    "vue-sonner": "^2.1.0",
     "vue-stream-markdown": "1.0.4",
     "zod": "catalog:"
   },
@@ -66,7 +66,7 @@
     "@iconify-json/hugeicons": "^1.2.36",
     "@iconify-json/logos": "^1.2.21",
     "@iconify-json/vscode-icons": "^1.2.105",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "culori": "^4.0.2",
     "jsdom": "^31.0.1",
