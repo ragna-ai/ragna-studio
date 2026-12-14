@@ -94,6 +94,12 @@
       matchPackageNames: ['oxlint', 'oxfmt', 'tsdown'],
     },
     {
+      // Hold until nuxt, astro, vite and tsdown share one rolldown minor; otherwise pnpm
+      // injects duplicate @repo/* copies and instanceof checks break (PR #596).
+      matchPackageNames: ['tsdown'],
+      allowedVersions: '<=0.23.9',
+    },
+    {
       groupName: 'github actions',
       matchManagers: ['github-actions'],
     },
