@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EdgeLabelRenderer, type GraphNode } from '@vue-flow/core';
+import { EdgeLabelRenderer, type InternalNode } from '@xyflow/vue';
 import WorkflowAddStepButton from '~/features/workflow/components/canvas/WorkflowAddStepButton.vue';
 import { computeEdgeGeometry } from '~/features/workflow/components/canvas/edge-geometry';
 import type {
@@ -15,7 +15,7 @@ interface Props {
   targetX: number;
   targetY: number;
   data?: CanvasEdgeData;
-  sourceNode?: GraphNode;
+  sourceNode?: InternalNode;
 }
 
 defineOptions({ inheritAttrs: false });

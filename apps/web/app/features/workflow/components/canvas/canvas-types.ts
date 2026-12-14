@@ -9,15 +9,15 @@ export interface AddStepPayload {
 export type BranchHandle = 'true' | 'false';
 
 /** Vue Flow `data` of a canvas edge. No `insertTarget` means no "+" (read-only canvas). */
-export interface CanvasEdgeData {
+export type CanvasEdgeData = {
   insertTarget?: FlowInsertTarget;
   branch?: BranchHandle;
-}
+};
 
 /** Vue Flow `data` of an end slot node. No `insertTarget` means no "+" (read-only canvas). */
-export interface CanvasEndSlotData {
+export type CanvasEndSlotData = {
   insertTarget?: FlowInsertTarget;
-}
+};
 
 export const END_SLOT_NODE_TYPE = 'endSlot';
 export const CANVAS_EDGE_TYPE = 'workflow';

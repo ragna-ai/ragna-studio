@@ -6,13 +6,8 @@ import type {
   WorkflowNode,
   WorkflowNodeType,
 } from '@repo/workflow';
-import type {
-  Edge,
-  Node,
-  NodeMouseEvent,
-  NodeProps,
-  VueFlowStore,
-} from '@vue-flow/core';
+import type { Edge, Node, NodeMouseEvent, NodeProps } from '@xyflow/vue';
+import { setupVueFlow, useVueFlowStore } from '@xyflow/vue';
 import { layoutFlow, NODE_TYPES } from '@repo/workflow';
 import { Canvas } from '~/components/ai-elements/canvas';
 import WorkflowCanvasControls from '~/features/workflow/components/canvas/WorkflowCanvasControls.vue';
@@ -66,7 +61,6 @@ const emit = defineEmits<{
 // Refs
 const nodes = defineModel<WorkflowNode[]>('nodes', { required: true });
 const edges = defineModel<WorkflowEdge[]>('edges', { required: true });
-const flow = shallowRef<VueFlowStore | null>(null);
 
 // Computed
 const layout = computed<FlowLayout>(() =>
@@ -118,8 +112,12 @@ const selectedBox = computed<CanvasBox | null>(() => {
 const layoutKey = computed(() => JSON.stringify(layout.value.positions));
 
 // Composables
+// Created here so the viewport helpers below can drive the flow that <Canvas> renders.
+const flow = setupVueFlow();
+const flowState = useVueFlowStore();
 const { fit, revealSelection } = useCanvasViewport({
   flow,
+  flowState,
   contentBox,
   selectedBox,
   panelOpen: toRef(props, 'panelOpen'),
@@ -183,13 +181,8 @@ function writePositionsBack() {
 // nodes reach these slots, so this narrows them back for the typed child.
 function toWorkflowNodeProps(
   nodeProps: NodeProps,
-): NodeProps<WorkflowNodeData, object, WorkflowNodeType> {
-  return nodeProps as NodeProps<WorkflowNodeData, object, WorkflowNodeType>;
-}
-
-function onPaneReady(instance: VueFlowStore) {
-  flow.value = instance;
-  fit();
+): NodeProps<Node<WorkflowNodeData, WorkflowNodeType>> {
+  return nodeProps as NodeProps<Node<WorkflowNodeData, WorkflowNodeType>>;
 }
 
 function onNodeClick({ node }: NodeMouseEvent) {
@@ -219,7 +212,7 @@ watch([layoutKey, () => props.selectedNodeId, () => props.panelOpen], () =>
     :delete-key-code="null"
     :fit-view-on-init="false"
     :min-zoom="0.2"
-    @pane-ready="onPaneReady"
+    @init="fit"
     @node-click="onNodeClick"
     @pane-click="onPaneClick"
   >

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Handle, Position } from '@vue-flow/core';
+import { Handle, Position } from '@xyflow/vue';
 import WorkflowAddStepButton from '~/features/workflow/components/canvas/WorkflowAddStepButton.vue';
 import type {
   AddStepPayload,

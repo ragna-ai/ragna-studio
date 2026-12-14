@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from 'vue';
 import Card from '@/components/ui/card/Card.vue';
 import { cn } from '@/lib/utils';
-import { Handle, Position } from '@vue-flow/core';
+import { Handle, Position } from '@xyflow/vue';
 import { reactiveOmit } from '@vueuse/core';
 
 interface NodeHandles {

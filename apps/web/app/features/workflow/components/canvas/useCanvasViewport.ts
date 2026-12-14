@@ -1,4 +1,4 @@
-import type { VueFlowStore } from '@vue-flow/core';
+import type { VueFlowInstance, VueFlowState } from '@xyflow/vue';
 import type { Ref } from 'vue';
 
 export interface CanvasBox {
@@ -9,7 +9,9 @@ export interface CanvasBox {
 }
 
 export interface CanvasViewportOptions {
-  flow: Readonly<Ref<VueFlowStore | null>>;
+  flow: VueFlowInstance;
+  /** Reactive flow state: viewport dimensions and the zoom limit. */
+  flowState: VueFlowState;
   /** Flow-space box around every node and end slot. */
   contentBox: Readonly<Ref<CanvasBox | null>>;
   /** Flow-space box of the selected step, if any. */
@@ -54,40 +56,36 @@ function shiftIntoRange(
 export function useCanvasViewport(
   options: CanvasViewportOptions,
 ): CanvasViewport {
-  const { flow, contentBox, selectedBox, panelOpen } = options;
+  const { flow, flowState, contentBox, selectedBox, panelOpen } = options;
 
   function visibleSize() {
-    const store = flow.value;
-    if (!store) return null;
-    const { width, height } = store.dimensions.value;
+    const { width, height } = flowState.dimensions;
     const overlap = panelOpen.value ? PANEL_OVERLAP_REM * rootFontSize() : 0;
     return { width: Math.max(width - overlap, 0), height };
   }
 
   function fit() {
-    const store = flow.value;
     const visible = visibleSize();
-    if (!store || !visible || !contentBox.value) return;
+    if (!visible || !contentBox.value) return;
     const box = contentBox.value;
     const fitZoom = Math.min(
       (visible.width - 2 * FIT_SIDE_PADDING) / box.width,
       (visible.height - FIT_TOP_PADDING - FIT_BOTTOM_PADDING) / box.height,
     );
-    const zoom = Math.min(Math.max(fitZoom, store.minZoom.value), FIT_MAX_ZOOM);
+    const zoom = Math.min(Math.max(fitZoom, flowState.minZoom), FIT_MAX_ZOOM);
     const transform = {
       x: visible.width / 2 - (box.x + box.width / 2) * zoom,
       y: FIT_TOP_PADDING - box.y * zoom,
       zoom,
     };
-    store.setViewport(transform, { duration: ANIMATION_MS });
+    flow.setViewport(transform, { duration: ANIMATION_MS });
   }
 
   function revealSelection() {
-    const store = flow.value;
     const visible = visibleSize();
     const box = selectedBox.value;
-    if (!store || !visible || !box) return;
-    const { x, y, zoom } = store.viewport.value;
+    if (!visible || !box) return;
+    const { x, y, zoom } = flow.viewport.value;
     const left = box.x * zoom + x;
     const top = box.y * zoom + y;
     const shiftX = shiftIntoRange(
@@ -103,7 +101,7 @@ export function useCanvasViewport(
       visible.height - REVEAL_MARGIN,
     );
     if (shiftX === 0 && shiftY === 0) return;
-    store.setViewport(
+    flow.setViewport(
       { x: x + shiftX, y: y + shiftY, zoom },
       { duration: ANIMATION_MS },
     );
