@@ -76,6 +76,10 @@ const displayNodes = computed<Node[]>(() => [
   ...layout.value.endSlots.map(toEndSlotNode),
 ]);
 
+const labelByNodeId = computed(
+  () => new Map(nodes.value.map((node) => [node.id, node.data.label])),
+);
+
 const displayEdges = computed<Edge[]>(() => [
   ...edges.value.map((edge): Edge<CanvasEdgeData> => ({
     id: edge.id,
@@ -85,6 +89,7 @@ const displayEdges = computed<Edge[]>(() => [
     type: CANVAS_EDGE_TYPE,
     data: {
       branch: edge.sourceHandle,
+      sourceLabel: labelByNodeId.value.get(edge.source),
       insertTarget: props.readonly
         ? undefined
         : { kind: 'edge', edgeId: edge.id },

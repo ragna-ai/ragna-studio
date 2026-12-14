@@ -12,6 +12,8 @@ export type BranchHandle = 'true' | 'false';
 export type CanvasEdgeData = {
   insertTarget?: FlowInsertTarget;
   branch?: BranchHandle;
+  /** Label of the edge's source step, used in the "+" button's aria-label. */
+  sourceLabel?: string;
 };
 
 /** Vue Flow `data` of an end slot node. No `insertTarget` means no "+" (read-only canvas). */
