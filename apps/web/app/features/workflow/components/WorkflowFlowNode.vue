@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { WorkflowNodeType } from '@repo/workflow';
-import type { NodeProps } from '@vue-flow/core';
-import { Handle, Position } from '@vue-flow/core';
+import type { Node, NodeProps } from '@xyflow/vue';
+import { Handle, Position } from '@xyflow/vue';
 import AgentMark from '~/features/agent/components/AgentMark.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunStatusBadge.vue';
@@ -17,7 +17,7 @@ import { cn } from '~/lib/utils';
 
 // Imports
 
-interface Props extends NodeProps<WorkflowNodeData, object, WorkflowNodeType> {
+interface Props extends NodeProps<Node<WorkflowNodeData, WorkflowNodeType>> {
   issues?: readonly WorkflowFieldIssue[];
   /** Run status badge in the title row; the run view turns it on. */
   showStatus?: boolean;

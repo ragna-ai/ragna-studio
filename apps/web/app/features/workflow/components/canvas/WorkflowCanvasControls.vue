@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useVueFlow } from '@vue-flow/core';
+import { useVueFlow } from '@xyflow/vue';
 
 // Emits
 const emit = defineEmits<{

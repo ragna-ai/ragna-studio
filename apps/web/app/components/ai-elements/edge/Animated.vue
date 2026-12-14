@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import type { EdgeProps, GraphNode, HandleElement } from '@vue-flow/core';
-import { BaseEdge, getBezierPath, Position } from '@vue-flow/core';
+import type { EdgeProps, HandleType, InternalNode } from '@xyflow/vue';
+import {
+  BaseEdge,
+  getBezierPath,
+  Position,
+  useInternalNode,
+} from '@xyflow/vue';
 import { computed } from 'vue';
 
 const props = defineProps<EdgeProps>();
 
+const sourceNode = useInternalNode(() => props.source);
+const targetNode = useInternalNode(() => props.target);
+
 function getHandleCoordsByPosition(
-  node: GraphNode,
+  node: InternalNode,
   handlePosition: Position,
 ): readonly [number, number] {
   // Choose the handle type based on position - Left is for target, Right is for source
-  const handleType: HandleElement['type'] =
+  const handleType: HandleType =
     handlePosition === Position.Left ? 'target' : 'source';
 
-  const handle = node.handleBounds?.[handleType]?.find(
+  const handle = node.internals.handleBounds?.[handleType]?.find(
     (h) => h.position === handlePosition,
   );
 
@@ -42,13 +50,13 @@ function getHandleCoordsByPosition(
       throw new Error(`Invalid handle position: ${handlePosition}`);
   }
 
-  const x = node.computedPosition.x + handle.x + offsetX;
-  const y = node.computedPosition.y + handle.y + offsetY;
+  const x = node.internals.positionAbsolute.x + handle.x + offsetX;
+  const y = node.internals.positionAbsolute.y + handle.y + offsetY;
 
   return [x, y] as const;
 }
 
-function getEdgeParams(source: GraphNode, target: GraphNode) {
+function getEdgeParams(source: InternalNode, target: InternalNode) {
   const sourcePos = Position.Right;
   const [sx, sy] = getHandleCoordsByPosition(source, sourcePos);
   const targetPos = Position.Left;
@@ -57,13 +65,11 @@ function getEdgeParams(source: GraphNode, target: GraphNode) {
 }
 
 const path = computed(() => {
-  const sourceNode = props.sourceNode;
-  const targetNode = props.targetNode;
-  if (!sourceNode || !targetNode) return '';
+  if (!sourceNode.value || !targetNode.value) return '';
 
   const { sx, sy, tx, ty, sourcePos, targetPos } = getEdgeParams(
-    sourceNode,
-    targetNode,
+    sourceNode.value,
+    targetNode.value,
   );
 
   const [edgePath] = getBezierPath({

@@ -24,12 +24,12 @@ export type WorkflowNodeConfig =
  * nodes are tinted by their run step outcome and show how many tool calls
  * that step made; the editor never sets either.
  */
-export interface WorkflowNodeData {
+export type WorkflowNodeData = {
   label: string;
   config: WorkflowNodeConfig;
   stepStatus?: WorkflowStepStatus;
   stepToolCallCount?: number;
-}
+};
 
 /**
  * A WorkflowNode with the run view's optional step-status tint (and tool

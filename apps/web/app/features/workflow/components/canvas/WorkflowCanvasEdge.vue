@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EdgeLabelRenderer, type GraphNode } from '@vue-flow/core';
+import { EdgeLabelRenderer } from '@xyflow/vue';
 import WorkflowAddStepButton from '~/features/workflow/components/canvas/WorkflowAddStepButton.vue';
 import { computeEdgeGeometry } from '~/features/workflow/components/canvas/edge-geometry';
 import type {
@@ -15,7 +15,6 @@ interface Props {
   targetX: number;
   targetY: number;
   data?: CanvasEdgeData;
-  sourceNode?: GraphNode;
 }
 
 defineOptions({ inheritAttrs: false });
@@ -49,7 +48,7 @@ const branchLabel = computed(() =>
 );
 
 const addStepLabel = computed(() =>
-  t('workflow.addStep.after', { name: props.sourceNode?.data.label ?? '' }),
+  t('workflow.addStep.after', { name: props.data?.sourceLabel ?? '' }),
 );
 
 // Functions

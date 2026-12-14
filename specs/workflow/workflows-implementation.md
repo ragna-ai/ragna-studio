@@ -131,7 +131,7 @@ Save (`POST /workflow`) validates only the shape (`workflowDefinitionSchema`), s
 
 ## Web (`apps/web`)
 
-- Canvas components via `npx ai-elements-vue@latest add canvas node edge` (Vue Flow based: `@vue-flow/core`, `@vue-flow/background`), landing next to the existing vendored components in `app/components/ai-elements/`.
+- Canvas components via `npx ai-elements-vue@latest add canvas node edge`, landing next to the existing vendored components in `app/components/ai-elements/`. They run on Vue Flow 2 (`@xyflow/vue`, MIT). We moved off `@vue-flow/*` 1.x in #605 when its repo was archived and development moved to xyflow. `Canvas.vue` sets `elevateEdgesOnSelect: false` (v2 defaults to `true`), so connection lines of a selected node don't cover the "+" buttons on the edges.
 - Feature module `app/features/workflow/` following `features/agent/` (types, `useWorkflowApi` composable on `useApi()` + TanStack vue-query, components).
 - Pages under `app/pages/workflow/`: `index.vue` (list), `create.vue`, `[workflowId]/index.vue` (editor), `[workflowId]/run/[runId].vue` (run view).
 - Editor: node palette, canvas, side panel with a per-node-type config form (TanStack vue-form, shadcn-vue inputs, matching `AgentUpsertForm.vue` conventions), save / publish / run actions. Canvas state serializes 1:1 into `definition`.

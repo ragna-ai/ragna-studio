@@ -2,17 +2,22 @@
 import type {
   ConnectionLineProps,
   EdgeProps,
-  FlowEmits,
-  FlowProps,
-  FlowSlots,
   NodeProps,
-} from '@vue-flow/core';
-import { VueFlow } from '@vue-flow/core';
-import '@vue-flow/core/dist/style.css';
-import '@vue-flow/core/dist/theme-default.css';
+  VueFlowEmits,
+  VueFlowProps,
+  VueFlowSlots,
+} from '@xyflow/vue';
+import { VueFlow } from '@xyflow/vue';
+import '@xyflow/vue/base.css';
 import { useForwardPropsEmits } from 'reka-ui';
 
-const props = withDefaults(defineProps<FlowProps>(), {
+// onBeforeDelete is `| null` in VueFlowProps, which clashes with the `on*` handler signature when spreading onto <VueFlow>.
+type CanvasProps = Omit<VueFlowProps, 'onBeforeDelete'>;
+
+const props = withDefaults(defineProps<CanvasProps>(), {
+  forceColorMode: 'light',
+  proOptions: () => ({ hideAttribution: true }),
+  elevateEdgesOnSelect: false,
   deleteKeyCode: () => ['Backspace', 'Delete'],
   fitViewOnInit: true,
   panOnDrag: false,
@@ -21,11 +26,11 @@ const props = withDefaults(defineProps<FlowProps>(), {
   zoomOnDoubleClick: false,
 });
 
-const emits = defineEmits<FlowEmits>();
-const slots = defineSlots<FlowSlots>();
+const emits = defineEmits<VueFlowEmits>();
+const slots = defineSlots<VueFlowSlots>();
 
 type EmitByName = (name: string, ...args: unknown[]) => void;
-// Through unknown on purpose: letting TS relate FlowEmits' dozens of overloads to reka-ui's
+// Through unknown on purpose: letting TS relate VueFlowEmits' dozens of overloads to reka-ui's
 // emit parameter took ~265 s of type-check time. Runtime forwarding is unchanged.
 const forwarded = useForwardPropsEmits(props, emits as unknown as EmitByName);
 
@@ -33,9 +38,7 @@ const forwarded = useForwardPropsEmits(props, emits as unknown as EmitByName);
 // shape, so the union can't be assigned to any single slot's expected type.
 // Casting through the intersection <slot> actually expects keeps this typed
 // without resorting to `any`.
-type ForwardedSlotProps = NodeProps<any, object, string> &
-  EdgeProps<any, object, string> &
-  ConnectionLineProps;
+type ForwardedSlotProps = NodeProps & EdgeProps & ConnectionLineProps;
 function forwardSlotProps(slotProps: unknown) {
   return slotProps as ForwardedSlotProps;
 }
