@@ -1,3 +1,6 @@
+/* Vue Flow's @layer xyflow loads later; without this order it would outrank our utilities. */
+@layer theme, base, xyflow, components, utilities;
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './tokens.css';
