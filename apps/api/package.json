@@ -42,7 +42,7 @@
     "@repo/storage": "workspace:*",
     "@repo/utils": "workspace:*",
     "@repo/workflow": "workspace:*",
-    "hono": "^5.0.0",
+    "hono": "^5.0.1",
     "http-status-codes": "^2.3.0",
     "zod": "catalog:"
   },

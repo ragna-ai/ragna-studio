@@ -29,7 +29,7 @@
     "@repo/storage": "workspace:*",
     "@repo/utils": "workspace:*",
     "ai": "catalog:",
-    "chunkdown": "^3.6.2",
+    "chunkdown": "^3.6.3",
     "zod": "catalog:"
   },
   "devDependencies": {
