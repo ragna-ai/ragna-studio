@@ -1139,6 +1139,9 @@ importers:
       bullmq:
         specifier: ^6.7.13
         version: 6.7.13(ioredis@5.11.1(supports-color@10.2.2))(pg@8.23.1)
+      ioredis:
+        specifier: ^5.11.1
+        version: 5.11.1(supports-color@10.2.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -12211,8 +12214,7 @@ snapshots:
       vue: 3.5.47(typescript@6.0.3)
       vue-i18n: 11.4.25(vue@3.5.47(typescript@6.0.3))
 
-  '@ioredis/commands@1.10.0':
-    optional: true
+  '@ioredis/commands@1.10.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
@@ -15771,8 +15773,7 @@ snapshots:
 
   clsx@2.1.1: {}
 
-  cluster-key-slot@1.1.1:
-    optional: true
+  cluster-key-slot@1.1.1: {}
 
   codsen-format-diagnostic-value@1.1.1: {}
 
@@ -16170,8 +16171,7 @@ snapshots:
 
   delayed-stream@1.0.0: {}
 
-  denque@2.1.0:
-    optional: true
+  denque@2.1.0: {}
 
   depd@2.0.0: {}
 
@@ -17037,7 +17037,6 @@ snapshots:
       standard-as-callback: 2.1.0
     transitivePeerDependencies:
       - supports-color
-    optional: true
 
   iron-webcrypto@1.2.1: {}
 
@@ -19208,13 +19207,11 @@ snapshots:
 
   readdirp@5.1.1: {}
 
-  redis-errors@1.2.0:
-    optional: true
+  redis-errors@1.2.0: {}
 
   redis-parser@3.0.0:
     dependencies:
       redis-errors: 1.2.0
-    optional: true
 
   reflect-metadata@0.2.2: {}
 
@@ -19650,8 +19647,7 @@ snapshots:
 
   srvx@1.0.8: {}
 
-  standard-as-callback@2.1.0:
-    optional: true
+  standard-as-callback@2.1.0: {}
 
   statuses@2.0.2: {}
 
