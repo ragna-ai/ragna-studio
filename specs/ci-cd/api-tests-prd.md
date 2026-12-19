@@ -100,3 +100,5 @@ required status checks, so a red PR cannot merge.
   `code` is `true`. This keeps the "docs-only changes skip CI" decision in
   [prd.md](./prd.md) working with required checks.
 - The ruleset lives in the GitHub settings, not in the repo.
+- Since 2026-12-19 it also requires `images`, signed commits and CodeQL results. Current rules and
+  reasons: [main-merge-protection-2026-12-19.md](./reference/main-merge-protection-2026-12-19.md).
