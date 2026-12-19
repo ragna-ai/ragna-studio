@@ -125,6 +125,11 @@ case "$IMAGE_NAME" in
     start_app
     wait_until_healthy
     assert_clean_stop
+    run_once \
+      -v "$SCRIPT_DIR/backend.mjs:/app/image-smoke.mjs:ro" \
+      -v "$SCRIPT_DIR/bullmq-round-trip.mjs:/app/bullmq-round-trip.mjs:ro" \
+      "$IMAGE_REF" bun image-smoke.mjs ||
+      fail "backend smoke script failed"
     ;;
   frontend)
     assert_no_shell
@@ -141,6 +146,7 @@ case "$IMAGE_NAME" in
     assert_no_shell
     docker run --rm --network "$NETWORK" "${APP_ENV[@]}" \
       -v "$SCRIPT_DIR/worker.mjs:/app/image-smoke.mjs:ro" \
+      -v "$SCRIPT_DIR/bullmq-round-trip.mjs:/app/bullmq-round-trip.mjs:ro" \
       -v "$SCRIPT_DIR/fixtures:/fixtures:ro" \
       "$IMAGE_REF" bun image-smoke.mjs /fixtures/h264-aac.mp4 /fixtures/vp9-opus.webm ||
       fail "worker smoke script failed"

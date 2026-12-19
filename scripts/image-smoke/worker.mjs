@@ -2,9 +2,9 @@
 // packages resolve exactly as the worker resolves them.
 // Usage: bun image-smoke.mjs <video>...   (needs REDIS_HOST / REDIS_PORT)
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { extractText } from '@repo/media';
 import { applyVideoWatermark, probeVideoDimensions } from '@repo/media-transform';
+import { checkBullmqRoundTrip } from './bullmq-round-trip.mjs';
 
 const PDF_TEXT = 'RAGNA image smoke';
 
@@ -46,30 +46,6 @@ async function checkVideoWatermark(videoPath) {
   console.log(
     `watermark ok: ${videoPath} -> ${buffer.length} bytes, ${dimensions.width}x${dimensions.height}`,
   );
-}
-
-async function checkBullmqRoundTrip() {
-  const queueRequire = createRequire(
-    createRequire(import.meta.url).resolve('@repo/queue/package.json'),
-  );
-  const { Queue, Worker } = queueRequire('bullmq');
-  const connection = { host: process.env.REDIS_HOST, port: Number(process.env.REDIS_PORT) };
-  const name = `image-smoke-${Date.now()}`;
-  const queue = new Queue(name, { connection });
-  const worker = new Worker(name, async (job) => job.data.value * 2, { connection });
-  try {
-    const job = await queue.add('double', { value: 21 });
-    for (let attempt = 0; attempt < 50 && !(await job.isCompleted()); attempt++)
-      await Bun.sleep(200);
-    const finished = await queue.getJob(job.id);
-    if (finished?.returnvalue !== 42)
-      throw new Error(`bullmq: unexpected result ${finished?.returnvalue}`);
-    console.log('bullmq round trip ok');
-  } finally {
-    await worker.close();
-    await queue.obliterate({ force: true });
-    await queue.close();
-  }
 }
 
 await checkPdfExtraction();
