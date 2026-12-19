@@ -56,7 +56,7 @@ RUN rm -rf apps/web/.nuxt && pnpm turbo build --filter=@repo/web
 # .output is needed. Numeric UID: distroless has no user 1001, but
 # prod runs as 1001.
 # ============================================================
-FROM oven/bun:1.4.5-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS runner
+FROM oven/bun:1.5.0-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2 AS runner
 
 WORKDIR /app
 
