@@ -24,6 +24,7 @@
     "@repo/logger": "workspace:*",
     "@repo/utils": "workspace:*",
     "bullmq": "^6.7.13",
+    "ioredis": "^5.11.1",
     "zod": "catalog:"
   },
   "devDependencies": {
