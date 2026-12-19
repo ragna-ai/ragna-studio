@@ -62,7 +62,7 @@ describe('processPurgeJob', () => {
 
       const job = buildJob({ name: PURGE_ORGANIZATION_JOB, data: { organizationId } });
 
-      expect(processPurgeJob(job)).rejects.toThrow('Could not delete all media objects');
+      await expect(processPurgeJob(job)).rejects.toThrow('Could not delete all media objects');
       expect(await organizationExists(organizationId)).toBe(true);
     });
 
@@ -160,7 +160,7 @@ describe('processPurgeJob', () => {
     test('rejects a payload without a valid organization id', async () => {
       const job = buildJob({ name: PURGE_ORGANIZATION_JOB, data: { organizationId: 'nope' } });
 
-      expect(processPurgeJob(job)).rejects.toThrow();
+      await expect(processPurgeJob(job)).rejects.toThrow();
     });
   });
 
@@ -188,7 +188,7 @@ describe('processPurgeJob', () => {
         data: { objects: [{ bucket: 'docs', key: 'x.pdf' }] },
       });
 
-      expect(processPurgeJob(job)).rejects.toThrow('Could not delete all media objects');
+      await expect(processPurgeJob(job)).rejects.toThrow('Could not delete all media objects');
     });
 
     test('rejects a payload with a malformed object', async () => {
@@ -197,7 +197,7 @@ describe('processPurgeJob', () => {
         data: { objects: [{ bucket: 'docs' }] },
       });
 
-      expect(processPurgeJob(job)).rejects.toThrow();
+      await expect(processPurgeJob(job)).rejects.toThrow();
       expect(deleteObjectsMock).not.toHaveBeenCalled();
     });
   });
@@ -205,6 +205,6 @@ describe('processPurgeJob', () => {
   test('unknown job name throws', async () => {
     const job = buildJob({ name: 'not-a-real-job', data: {} });
 
-    expect(processPurgeJob(job)).rejects.toThrow('Unknown purge job: not-a-real-job');
+    await expect(processPurgeJob(job)).rejects.toThrow('Unknown purge job: not-a-real-job');
   });
 });

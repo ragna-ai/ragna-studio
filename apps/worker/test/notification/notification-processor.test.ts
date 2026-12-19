@@ -37,6 +37,8 @@ describe('processNotificationJob', () => {
   test('unknown job name throws', async () => {
     const job = buildJob({ name: 'not-a-real-job', data: {} });
 
-    expect(processNotificationJob(job)).rejects.toThrow('Unknown notification job: not-a-real-job');
+    await expect(processNotificationJob(job)).rejects.toThrow(
+      'Unknown notification job: not-a-real-job',
+    );
   });
 });
