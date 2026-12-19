@@ -79,7 +79,7 @@ and Redis on a private Docker network and removes everything on exit.
 | Image      | Checks                                                                                                                                  |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | migrate    | no shell, migrate and seed on a fresh database                                                                                          |
-| backend    | no shell, healthy, clean stop                                                                                                           |
+| backend    | no shell, healthy, clean stop, `backend.mjs` (BullMQ round trip)                                                                        |
 | frontend   | no shell, healthy, `/_ipx` resize, clean stop                                                                                           |
 | worker     | no shell, `worker.mjs` (PDF extraction, watermark of mp4 and webm fixtures, BullMQ round trip), boot on a migrated database, clean stop |
 | webbrowser | healthy                                                                                                                                 |
