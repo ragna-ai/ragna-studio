@@ -20,6 +20,9 @@
   minimumReleaseAgeBehaviour: 'timestamp-required',
   lockFileMaintenance: {
     enabled: true,
+    // A refresh has no release timestamp, so 'timestamp-required' held it pending forever.
+    // pnpm's own minimumReleaseAge still applies to every package it resolves.
+    minimumReleaseAge: null,
   },
   // Dependabot security updates open the fix PRs; this avoids a duplicate PR per alert.
   vulnerabilityAlerts: {
