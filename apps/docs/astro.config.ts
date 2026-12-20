@@ -74,7 +74,8 @@ export default defineConfig({
   redirects: {
     '/getting-started/workspaces': '/workspaces',
     '/getting-started/sign-in': '/basics/sign-in',
-    '/getting-started/dashboard-and-navigation': '/basics/dashboard-and-navigation',
+    '/getting-started/dashboard-and-navigation': '/basics/account-and-settings',
+    '/basics/dashboard-and-navigation': '/basics/account-and-settings',
   },
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for
   // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under
