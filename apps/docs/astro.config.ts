@@ -26,7 +26,7 @@ const nimbusConfig = defineNimbusConfig({
           { label: 'Integrations', autogenerate: { directory: 'integrations' } },
           { label: 'Media', autogenerate: { directory: 'media' } },
           { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
-          { label: 'App basics', autogenerate: { directory: 'basics' } },
+          { label: 'Account', autogenerate: { directory: 'account' } },
         ],
       },
       {
@@ -73,9 +73,8 @@ export default defineConfig({
   build: { format: 'file' },
   redirects: {
     '/getting-started/workspaces': '/workspaces',
-    '/getting-started/sign-in': '/basics/sign-in',
-    '/getting-started/dashboard-and-navigation': '/basics/account-and-settings',
-    '/basics/dashboard-and-navigation': '/basics/account-and-settings',
+    '/getting-started/sign-in': '/account/sign-in',
+    '/getting-started/dashboard-and-navigation': '/account/settings',
   },
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for
   // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under

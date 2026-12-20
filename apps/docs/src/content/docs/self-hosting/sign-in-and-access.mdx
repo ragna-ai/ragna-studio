@@ -3,7 +3,7 @@ title: Sign-in and access
 description: Set up the sign-in providers, single sign-on with Microsoft Entra ID and the list of users who may sign in.
 ---
 
-The operator sets up which providers users can sign in with and which users may sign in. How users sign in is on [Sign in](/basics/sign-in).
+The operator sets up which providers users can sign in with and which users may sign in. How users sign in is on [Sign in](/account/sign-in).
 
 <Aside type="note" title="No passwords">
   RAGNA Studio doesn't support sign-in with an email address and password yet. Set up at least one
@@ -63,6 +63,6 @@ ALLOWED_LOGIN_EMAILS="you@example.com,teammate@example.com"
 
 An empty value allows every user.
 
-The list applies to every sign-in, including [passkeys](/basics/sign-in#passkeys). Removing an email blocks that user on their next sign-in.
+The list applies to every sign-in, including [passkeys](/account/sign-in#passkeys). Removing an email blocks that user on their next sign-in.
 
 To take away access from a user who already signed in, an organization owner or admin removes them from the organization, see [Organizations](/workspaces/organizations#manage-members).

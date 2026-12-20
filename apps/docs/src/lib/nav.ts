@@ -28,7 +28,7 @@ export const docsTabs: readonly DocsTab[] = [
       'integrations',
       'media',
       'workspaces',
-      'basics',
+      'account',
     ],
   },
   {
