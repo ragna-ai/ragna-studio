@@ -8,6 +8,8 @@
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import BaseLayout from "./BaseLayout.astro";
 import Header from "@/components/Header.astro";
+import MobileTabs from "@/components/MobileTabs.astro";
+import { ImageZoom } from "@/components/ui/image-zoom";
 import { Banner } from "@/components/ui/banner";
 import { Sidebar, SidebarFilter } from "@/components/ui/sidebar";
 import { TOC, MobileTOC } from "@/components/ui/toc";
@@ -77,7 +79,7 @@ const hasPagination = Astro.slots.has("pagination");
 
 <BaseLayout title={title} description={description} noindex={noindex || draft} markdownUrl={markdownUrl} socialImage={socialImage} lastUpdated={lastUpdated} head={head} collection={collection} entryId={entryId}>
   <div class="flex flex-col min-h-screen">
-    {hasHeader ? <slot name="header" /> : <Header collection={collection} entryId={entryId} showSidebar={showSidebar} />}
+    {hasHeader ? <slot name="header" /> : <Header showSidebar={showSidebar} />}
 
     {isCustom ? (
       <main id="main-content" tabindex="-1" transition:name="nb-content" class="flex-1">
@@ -277,6 +279,7 @@ const hasPagination = Astro.slots.has("pagination");
             <Icon name="ph:x" class="w-5 h-5" />
           </button>
         </div>
+        <MobileTabs />
         <nav class="px-4 pb-8 pt-5">
           {hasSidebar ? <slot name="sidebar" /> : (
             <Fragment>
@@ -288,6 +291,8 @@ const hasPagination = Astro.slots.has("pagination");
       </div>
     </dialog>
   )}
+
+  <ImageZoom />
 
   <script>
     import { mount, lockScroll, unlockScroll, generateId } from "@cloudflare/nimbus-docs/client";

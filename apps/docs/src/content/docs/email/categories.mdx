@@ -1,0 +1,24 @@
+---
+title: Categories
+description: How RAGNA sorts new mail into categories, and how to manage them.
+sidebar:
+  order: 3
+---
+
+RAGNA sorts new incoming mail into categories with a small AI model. New accounts start with five categories: **To Respond**, **FYI**, **Newsletters**, **Marketing** and **Notifications**. Click a category in the sidebar to see its mail.
+
+Only recent mail is classified. By default that means mail less than one day old, so a first sync does not label the whole inbox.
+
+To manage categories, open **Settings** from the user menu and choose **Categories** under **Email**.
+
+1. Give the category a name and a color.
+2. Write a description of what belongs in it. The AI reads this text as written, so be specific.
+3. Switch **Auto-draft** on if replies in this category should get a draft. See [Reply drafts](/email/reply-drafts#draft-automatically).
+
+Deleting a category keeps the history of messages in it, just without a category.
+
+<Aside type="note" title="Self-hosted instances">
+  Sorting uses an Anthropic model. On a self-hosted instance it needs an Anthropic key, see
+  [Providers](/self-hosting/optional-providers). Without it, new mail stays without a category, and
+  only senders on the auto-draft list get drafts.
+</Aside>

@@ -1,40 +1,27 @@
 ---
-import type { SidebarSection } from "@cloudflare/nimbus-docs/types";
 import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import { Button } from "./ui/button";
 import { LinkButton } from "./ui/link-button";
 import { ThemeToggle } from "./ui/theme-toggle";
 import SearchTrigger from "./ui/search/SearchTrigger.astro";
 import { config } from "virtual:nimbus/config";
-import { getSidebarSections, stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
+import { getDocsTabLinks } from "../lib/nav";
+import { stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
 
 interface Props {
-  /** Astro collection id for the current page, forwarded from DocsLayout. */
-  collection?: string;
-  /** Astro entry id for the current page, forwarded from DocsLayout. */
-  entryId?: string;
   /**
    * Whether the page has a sidebar to open. When `false`, the mobile
-   * menu button is hidden — pages that opted out via `sidebar: false`
-   * shouldn't show a button that opens an empty dialog. Default `true`.
+   * menu button is hidden. Default `true`.
    */
   showSidebar?: boolean;
-  sections?: SidebarSection[];
 }
 
-// `entryId` is part of Props as a forward-compat hook (the version-switcher
-// recipe reads it) but the base Header doesn't use it — leave it off the
-// destructure to avoid an unused-var warning.
-const { collection, showSidebar = true, sections: sectionsProp } = Astro.props;
+const { showSidebar = true } = Astro.props;
 
-// Normalize trailing slash so isActive matches sidebar hrefs.
+// Normalize trailing slash so the active tab matches the page's folder.
 const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
-const sections =
-  sectionsProp ?? (await getSidebarSections(currentSlug, { collection }));
-const showSections = sections.length >= 2;
+const tabs = getDocsTabLinks(currentSlug);
 const homeHref = withBase("/", import.meta.env.BASE_URL);
-const resolveSectionHref = (href: string): string =>
-  withBase(href, import.meta.env.BASE_URL);
 ---
 
 <header class="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg">
@@ -48,20 +35,22 @@ const resolveSectionHref = (href: string): string =>
         </a>
       </slot>
 
-      {showSections && (
+      {(
         <nav aria-label="Sections" class="hidden md:flex items-center gap-1 ml-4 pl-4 border-l border-border h-6 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {sections.map((section) => (
+          {tabs.map((tab) => (
             <a
-              href={resolveSectionHref(section.href)}
-              aria-current={section.isActive ? "page" : undefined}
+              href={tab.isExternal ? tab.href : withBase(tab.href, import.meta.env.BASE_URL)}
+              target={tab.isExternal ? "_blank" : undefined}
+              rel={tab.isExternal ? "noopener" : undefined}
+              aria-current={tab.isActive ? "page" : undefined}
               class:list={[
                 "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
-                section.isActive
+                tab.isActive
                   ? "text-foreground bg-accent"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
               ]}
             >
-              {section.label}
+              {tab.label}
             </a>
           ))}
         </nav>

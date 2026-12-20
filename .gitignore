@@ -54,6 +54,7 @@ yarn-error.log*
 *.jpeg
 *.gif
 !apps/web/public/auth/*.jpg
+!apps/docs/src/assets/screenshots/*.png
 
 # Backup files
 *.bak

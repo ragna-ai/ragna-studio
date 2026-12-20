@@ -25,7 +25,7 @@ The **Default** column shows the value RAGNA Studio uses when a variable is not 
 | `LOG_LEVEL`                | `info`                      | `trace`, `normal`, `debug`, `info`, `warn` or `error`                                                                                                         |
 | `AI_SDK_LOG_WARNINGS`      | `true`                      | Set to `false` to silence AI SDK warnings                                                                                                                     |
 
-See [Configuration](/self-hosting/configuration#domains).
+See [Domains and secrets](/self-hosting/configuration#domains).
 
 ## Values set by `.env.example`
 
@@ -52,7 +52,7 @@ These variables have a different value in `.env.example` than in the code. The i
 | `APP_KEY`            |         | Encrypts connection tokens (`base64:` plus 32 random bytes). Set once, never regenerate. See [Setting APP_KEY](/self-hosting/optional-providers#setting-app_key). |
 | `APP_PREVIOUS_KEYS`  |         | Comma-separated old keys, used only to read tokens written before a key rotation.                                                                                 |
 
-See [Configuration](/self-hosting/configuration#secrets).
+See [Domains and secrets](/self-hosting/configuration#secrets).
 
 ## Database
 
@@ -104,7 +104,7 @@ See [Storage](/self-hosting/storage).
 | `MICROSOFT_TENANT_ID`     | `organizations` | `organizations` for work accounts only, `common` to allow personal accounts, or a tenant ID to lock to one organization |
 | `ALLOWED_LOGIN_EMAILS`    |                 | Comma-separated allowlist. Empty allows every user.                                                                     |
 
-See [Configuration](/self-hosting/configuration#oauth).
+See [Sign-in and access](/self-hosting/sign-in-and-access#oauth).
 
 ## AI providers
 
@@ -136,7 +136,7 @@ Set at least one chat provider. Each `*_API_BASE_URL` is optional and overrides 
 | `EMBEDDING_API_BASE_URL` |                 | Base URL of the embedding API. Required for `openai-compatible`, unused by the other profiles.          |
 | `EMBEDDING_API_KEY`      |                 | Key for the embedding API. Optional, used only by `openai-compatible`.                                  |
 
-Changing the profile, model or dimensions re-indexes all documents once. See [Configuration](/self-hosting/configuration#knowledge-search).
+Changing the profile, model or dimensions re-indexes all documents once. See [Domains and secrets](/self-hosting/configuration#knowledge-search).
 
 ## Web search and browser
 

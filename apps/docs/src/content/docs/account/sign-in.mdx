@@ -1,0 +1,60 @@
+---
+title: Sign in
+description: Sign in to RAGNA Studio with Google, Microsoft or a passkey. Passwords are not supported yet.
+sidebar:
+  order: 0
+---
+
+Users sign in with an account at Google or Microsoft, or with a passkey they added to their RAGNA Studio account.
+
+<Aside type="note" title="No passwords">
+  RAGNA Studio doesn't support sign-in with an email address and password yet. Every account starts
+  with a Google or Microsoft sign-in.
+</Aside>
+
+![RAGNA Studio sign-in page with Continue with Google, Continue with Microsoft (marked Last used) and Sign in with a passkey on the left, and the dark brand panel on the right.](../../../assets/screenshots/sign-in.png)
+
+## Sign-in options
+
+| Option    | Button on the sign-in page  | Creates the account             | Needs                                                                                     |
+| --------- | --------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| Google    | **Continue with Google**    | Yes, on the first sign-in       | A Google account                                                                          |
+| Microsoft | **Continue with Microsoft** | Yes, on the first sign-in       | A Microsoft work or school account. Personal accounts only when the operator allows them. |
+| Passkey   | **Sign in with a passkey**  | No, added after a first sign-in | A browser and device that support passkeys                                                |
+
+Both provider buttons always show. A provider works only when the operator set it up.
+
+## Sign in with a provider
+
+On the sign-in page, choose **Continue with Google** or **Continue with Microsoft** and pick the account at the provider. The first sign-in creates the RAGNA Studio account.
+
+## Passkeys
+
+A passkey signs the user in with the fingerprint, face or PIN of their device. No provider page opens. A passkey is an extra way in: the account is always created with a provider first, and the provider sign-in keeps working.
+
+### Add a passkey
+
+1. Open **Settings** and choose **Passkeys** under **Sign-in**.
+2. Choose **Add a passkey**.
+3. Enter a name for the device, for example `Work laptop`. A name has 1 to 64 characters.
+4. Confirm on the device.
+
+The passkey appears in the list with its name and the date it was added. RAGNA Studio sends the user an email for every new passkey. An unexpected email means another user added a passkey to the account: delete it right away (see below).
+
+A user can add several passkeys, one per device or password manager. Some password managers sync a passkey across the user's devices.
+
+### Sign in with a passkey
+
+On the sign-in page, choose **Sign in with a passkey** and confirm on the device. The button only shows in browsers that support passkeys.
+
+When the user cancels the prompt, or the device holds no passkey for RAGNA Studio, the sign-in page shows an error and nothing else changes.
+
+### Rename or delete a passkey
+
+In **Settings > Sign-in > Passkeys**, choose **Rename** or **Delete** next to the passkey. A deleted passkey can no longer sign in. Other ways to sign in keep working.
+
+Deleting a passkey doesn't sign out sessions that were started with it. They end when they expire.
+
+## Who can sign in
+
+The operator decides which providers work and which email addresses may sign in, see [Sign-in and access](/self-hosting/sign-in-and-access). An organization owner or admin takes away a user's access by removing them from the organization, see [Organizations](/workspaces/organizations#manage-members).

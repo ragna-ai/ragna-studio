@@ -11,5 +11,23 @@
       "@/*": "src/*"
     }
   },
-  "components": []
+  "components": [
+    {
+      "slug": "image-zoom",
+      "type": "registry:ui",
+      "version": "0.21.0",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:52ca763f3411d9a0f1ff61bba78dda1566d03bde18fc791a3fa811a8e2888703",
+      "files": [
+        "src/components/ui/image-zoom/ImageZoom.astro",
+        "src/components/ui/image-zoom/image-zoom.client.ts",
+        "src/components/ui/image-zoom/index.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/image-zoom/ImageZoom.astro": "sha256:dc6d9119dc03ad3d6ff1953605ec4fa1df88d3798db15dc0e818b54186b8c150",
+        "src/components/ui/image-zoom/image-zoom.client.ts": "sha256:7865c10c9828af45f6c3599724547be6f4b2799c6eac59ff5f14fa1d16c52f37",
+        "src/components/ui/image-zoom/index.ts": "sha256:31989de4cafc336db9bb8442a446b8a5779d6610a780d9c06ee3aa747a1e9b62"
+      }
+    }
+  ]
 }

@@ -24,7 +24,7 @@ Then it asks for the domains, OAuth client, storage and AI keys, and starts the 
 
 ## Domains
 
-Enter the public URLs the reverse proxy will serve, for example `https://app.example.com` and `https://api.example.com`. The installer sets `APP_URL`, `API_BASE_URL`, their public counterparts, `TRUSTED_ORIGINS` and `COOKIE_DOMAIN`, see [Configuration](/self-hosting/configuration#domains). The OAuth redirect URI it prints uses the API URL.
+Enter the public URLs the reverse proxy will serve, for example `https://app.example.com` and `https://api.example.com`. The installer sets `APP_URL`, `API_BASE_URL`, their public counterparts, `TRUSTED_ORIGINS` and `COOKIE_DOMAIN`, see [Domains and secrets](/self-hosting/configuration#domains). The OAuth redirect URI it prints uses the API URL.
 
 If app and API don't share a parent domain, the installer can't derive `COOKIE_DOMAIN` and asks for it to be set by hand.
 

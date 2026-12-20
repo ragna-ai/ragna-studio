@@ -295,6 +295,10 @@
 /* Native disclosure. Scope guard: FileTree builds classless <details>
    internally (`.file-tree :global(details)`), so exclude its subtree —
    without this the rows below would grow double carets and borders. */
+.docs-content :where(img:not([class])) {
+  border-radius: 0.5rem;
+}
+
 .docs-content :where(details:not([class]):not(.file-tree *)) {
   border: 1px solid var(--nb-border);
   border-radius: 0.5rem;

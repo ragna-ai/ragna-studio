@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import nimbus, { defineConfig as defineNimbusConfig } from '@cloudflare/nimbus-docs';
 import { tableScroll } from '@cloudflare/nimbus-docs/markdown';
+import { tabLabel } from './src/lib/nav';
 
 const nimbusConfig = defineNimbusConfig({
   site: 'https://docs.ragna.io',
@@ -12,25 +13,61 @@ const nimbusConfig = defineNimbusConfig({
   editPattern: 'https://github.com/ragna-ai/ragna-studio/edit/main/apps/docs/{path}',
   socialImageAlt: 'RAGNA documentation preview',
   sidebar: {
-    defaultCollapsed: true,
+    scope: 'section',
+    defaultCollapsed: false,
     items: [
       {
-        label: 'Getting started',
-        autogenerate: { directory: 'getting-started' },
-        collapsed: false,
+        label: tabLabel.guides,
+        items: [
+          {
+            label: 'Getting started',
+            autogenerate: { directory: 'getting-started' },
+          },
+          { label: 'Agents', autogenerate: { directory: 'agents' } },
+          { label: 'Workflows', autogenerate: { directory: 'workflows' } },
+          { label: 'Email', autogenerate: { directory: 'email' } },
+          { label: 'Datasets, tasks and documents', autogenerate: { directory: 'content' } },
+          { label: 'AI images, videos and posts', autogenerate: { directory: 'media' } },
+          { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
+          { label: 'Integrations', autogenerate: { directory: 'integrations' } },
+          { label: 'Account', autogenerate: { directory: 'account' } },
+        ],
       },
-      { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
-      { label: 'Agents', autogenerate: { directory: 'agents' } },
-      { label: 'Datasets, documents and tasks', autogenerate: { directory: 'content' } },
-      { label: 'Media', autogenerate: { directory: 'media' } },
-      { label: 'Workflows', autogenerate: { directory: 'workflows' } },
-      { label: 'Integrations', autogenerate: { directory: 'integrations' } },
-      { label: 'Self-hosting', autogenerate: { directory: 'self-hosting' } },
-      { label: 'Reference', autogenerate: { directory: 'reference' } },
-      { label: 'API errors', autogenerate: { directory: 'errors' } },
       {
-        label: 'Contributing',
-        link: 'https://github.com/ragna-ai/ragna-studio/blob/main/CONTRIBUTING.md',
+        label: tabLabel.selfHosting,
+        items: [
+          { label: 'Overview', link: '/self-hosting' },
+          {
+            label: 'Install',
+            autogenerate: { directory: 'self-hosting/install-options' },
+          },
+          {
+            label: 'Configure',
+            items: [
+              'self-hosting/configuration',
+              'self-hosting/storage',
+              'self-hosting/optional-providers',
+              'self-hosting/reverse-proxy',
+              'self-hosting/white-labeling',
+            ],
+          },
+          {
+            label: 'Security',
+            items: ['self-hosting/sign-in-and-access', 'self-hosting/security'],
+          },
+          {
+            label: 'Operate',
+            items: ['self-hosting/upgrades-and-backups', 'self-hosting/troubleshooting'],
+          },
+          'self-hosting/architecture',
+        ],
+      },
+      {
+        label: tabLabel.reference,
+        items: [
+          'reference/environment-variables',
+          { label: 'API errors', autogenerate: { directory: 'errors' } },
+        ],
       },
     ],
   },
@@ -44,6 +81,11 @@ export default defineConfig({
   build: { format: 'file' },
   redirects: {
     '/getting-started/workspaces': '/workspaces',
+    '/getting-started/sign-in': '/account/sign-in',
+    '/integrations/email': '/email',
+    '/integrations/social-posts': '/media/social-posts',
+    '/getting-started/dashboard-and-navigation': '/account/settings',
+    '/workflows/team-node': '/workflows/agent-teams',
   },
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for
   // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under

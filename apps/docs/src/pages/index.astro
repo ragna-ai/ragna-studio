@@ -2,26 +2,32 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import { config } from "virtual:nimbus/config";
+import { contributingUrl } from "../lib/nav";
 import { getIndexedEntries, withBase } from "@cloudflare/nimbus-docs/runtime";
 
 // Prerender explicitly so the homepage stays a static route under
 // `output: "server"` — an adapter alone must add zero on-demand routes.
 export const prerender = true;
 
-// Link through each page's entry: its `url` follows the site's
+// Internal cards link through the page's entry: its `url` follows the site's
 // `trailingSlash`, and a card whose page is gone drops out instead of 404ing.
-const cards = [
-  { id: "getting-started/introduction", label: "Introduction", blurb: "What RAGNA Studio is" },
-  { id: "getting-started/quickstart", label: "Quickstart", blurb: "Try it on localhost" },
-  { id: "workspaces", label: "Workspaces", blurb: "Organize work and access" },
-  { id: "agents", label: "Agents", blurb: "Build your AI co-workers" },
-  { id: "workflows", label: "Workflows", blurb: "Automate work with agents" },
-  { id: "self-hosting", label: "Self-hosting", blurb: "Run RAGNA on your own server" },
+interface EntryPoint {
+  label: string;
+  blurb: string;
+  id?: string;
+  href?: string;
+}
+const entryPoints: EntryPoint[] = [
+  { id: "self-hosting", label: "Run it on your server", blurb: "Install, configure and operate RAGNA Studio" },
+  { id: "getting-started/introduction", label: "Use RAGNA Studio", blurb: "Agents, datasets, workflows and more" },
+  { id: "reference/environment-variables", label: "Build on the API", blurb: "Environment variables and API errors" },
+  { href: contributingUrl, label: "Contribute", blurb: "Set up the repository and open a pull request" },
 ];
 const entries = await getIndexedEntries();
-const links = cards.flatMap((card) => {
-  const entry = entries.find((e) => e.collection === "docs" && e.entry.id === card.id);
-  return entry ? [{ ...card, href: withBase(entry.url, import.meta.env.BASE_URL) }] : [];
+const links = entryPoints.flatMap((point) => {
+  if (point.href) return [{ ...point, href: point.href }];
+  const entry = entries.find((e) => e.collection === "docs" && e.entry.id === point.id);
+  return entry ? [{ ...point, href: withBase(entry.url, import.meta.env.BASE_URL) }] : [];
 });
 ---
 
@@ -40,7 +46,7 @@ const links = cards.flatMap((card) => {
       </p>
 
       {links.length > 0 && (
-        <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {links.map((link) => (
             <a
               href={link.href}
@@ -52,6 +58,10 @@ const links = cards.flatMap((card) => {
           ))}
         </div>
       )}
+
+      <p class="mt-6 text-sm text-muted-foreground">
+        For AI agents: <a href="/llms.txt" class="underline">llms.txt</a>
+      </p>
     </main>
   </div>
 </BaseLayout>

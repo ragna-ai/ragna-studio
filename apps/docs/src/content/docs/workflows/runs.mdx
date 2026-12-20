@@ -56,9 +56,9 @@ Use the trace to find out why an agent gave an answer or which tool failed.
 
 ## When a run fails
 
-If a node fails, RAGNA Studio tries the run again. It makes up to three attempts in total. Nodes that already completed are not run again. The run resumes at the node that failed.
+If a step fails, RAGNA Studio tries the run again. It makes up to three attempts in total. Steps that already completed are not run again. The run resumes at the step that failed.
 
-If the last attempt fails too, the run is marked **Failed**. The failed node shows the error. The run keeps the version of the workflow it started with.
+If the last attempt fails too, the run is marked **Failed**. The failed step shows the error. The run keeps the version of the workflow it started with.
 
 There is no button to retry a failed run by hand. Fix the cause, then click **Run** again. This starts a new run from the beginning.
 

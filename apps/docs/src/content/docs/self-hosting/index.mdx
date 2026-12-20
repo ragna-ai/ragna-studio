@@ -28,18 +28,9 @@ This section covers running RAGNA Studio on the operator's own server, behind th
 
 Postgres 18 with pgvector and Redis ship in the compose file.
 
-## The stack
+## Architecture
 
-| Service      | Role                                                            |
-| ------------ | --------------------------------------------------------------- |
-| `frontend`   | The web app, on port 3000                                       |
-| `backend`    | The API, on port 3010                                           |
-| `worker`     | Background jobs and scheduled workflows                         |
-| `webbrowser` | Headless browser for agents that read web pages                 |
-| `postgres`   | Database, with pgvector                                         |
-| `redis`      | Queues                                                          |
-| `migrate`    | Applies the schema on start, then exits                         |
-| `seed`       | Adds the model catalog and a starter agent template, then exits |
+The install runs as eight containers. Only the web app and the API are reachable from outside, through a reverse proxy. See [Architecture](/self-hosting/architecture) for the services and for what goes in and out of the server.
 
 ## Steps
 
@@ -49,16 +40,16 @@ Postgres 18 with pgvector and Redis ship in the compose file.
     Compose by hand.
   </Step>
   <Step title="Configure">
-    Set domains, secrets and OAuth in [Configuration](/self-hosting/configuration), and buckets in
-    [Storage](/self-hosting/storage).
+    Set [domains and secrets](/self-hosting/configuration),
+    [sign-in](/self-hosting/sign-in-and-access) and [storage buckets](/self-hosting/storage).
   </Step>
   <Step title="Expose">
     Put a [reverse proxy](/self-hosting/reverse-proxy) with TLS in front of the RAGNA Studio
     frontend and API.
   </Step>
   <Step title="Extend">
-    Turn on [optional providers](/self-hosting/optional-providers) such as embeddings, image
-    generation or email.
+    Turn on [providers](/self-hosting/optional-providers) such as embeddings, image generation or
+    email.
   </Step>
   <Step title="Secure">
     Go through the [security checklist](/self-hosting/security) before sharing RAGNA Studio.

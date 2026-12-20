@@ -8,6 +8,8 @@ sidebar:
 
 A workflow is a chain of steps that RAGNA Studio runs automatically. Each step is a card on a canvas. Steps are connected, and the output of one step becomes the input of the next. Use workflows to automate multi-step tasks with [agents](/agents), branching and text templates.
 
+![Workflow canvas with a schedule trigger (every weekday at 08:00), an agent step, a selected agent team step with three agents and a send step; the team's setup panel is open on the right.](../../../assets/screenshots/workflow-canvas.png)
+
 ## Create a workflow
 
 1. Open **Workflows** in the sidebar.
@@ -43,12 +45,12 @@ Add a step with the **+** button:
 
 The menu offers these steps:
 
-| Step                  | What it does                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| **Ask an agent**      | Runs an [agent](/agents) with an instruction. Pick a saved agent. An agent is required.  |
-| **Agent team**        | A lead agent delegates work to specialist agents. See [Team node](/workflows/team-node). |
-| **Check a condition** | Checks the result of the step before it and sends the flow down a Yes or a No branch.    |
-| **Combine results**   | Puts earlier results together in one text.                                               |
+| Step                  | What it does                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| **Ask an agent**      | Runs an [agent](/agents) with an instruction. Pick a saved agent. An agent is required.      |
+| **Agent team**        | A lead agent delegates work to specialist agents. See [Agent teams](/workflows/agent-teams). |
+| **Check a condition** | Checks the result of the step before it and sends the flow down a Yes or a No branch.        |
+| **Combine results**   | Puts earlier results together in one text.                                                   |
 
 Every workflow starts with its trigger, which is already on the canvas. It starts the workflow manually or on a schedule (see [Triggers and schedules](/workflows/triggers)).
 
@@ -142,5 +144,5 @@ Publishing also needs exactly one trigger and no loops. A message explains which
 
 <Aside type="note">
   Workflows that call agents use the configured AI models. On a self-hosted install the model
-  providers need API keys. See [Optional providers](/self-hosting/optional-providers).
+  providers need API keys. See [Providers](/self-hosting/optional-providers).
 </Aside>

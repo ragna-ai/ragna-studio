@@ -1,0 +1,103 @@
+---
+title: Architecture
+description: The services of a RAGNA Studio install, and what goes in and out of the server.
+sidebar:
+  order: 1
+---
+
+RAGNA Studio runs as a set of containers on one Docker network. Only two of them are reachable from outside, through the reverse proxy. The operator sets up three things at the edge of the server: inbound traffic, outbound traffic and the data to back up.
+
+<pre class="mermaid">{`
+flowchart LR
+  subgraph Clients[Clients]
+    Browser([User's browser])
+    AIApp([AI app, MCP client])
+  end
+
+  subgraph Host[Server]
+    Proxy[Reverse proxy<br/>TLS on 80 and 443]
+    subgraph Net[Docker network]
+      Frontend[frontend<br/>web app]
+      subgraph App[Application]
+        Backend[backend<br/>API]
+        Redis[(redis<br/>job queues)]
+        Worker[worker<br/>jobs, workflows, crons]
+      end
+      Postgres[(postgres<br/>data and vectors)]
+      Webbrowser[webbrowser<br/>headless browser]
+    end
+  end
+
+  subgraph External[External services]
+    Buckets[(S3 buckets<br/>images, documents)]
+    Providers[AI providers<br/>Google, Microsoft, LinkedIn<br/>SMTP or Brevo]
+    Web[Public web]
+  end
+
+  Browser -->|HTTPS, WSS| Proxy
+  AIApp -->|HTTPS| Proxy
+  Proxy -->|127.0.0.1:3000| Frontend
+  Proxy -->|127.0.0.1:3010| Backend
+  Backend -->|jobs| Redis -->|jobs| Worker
+  App -->|SQL| Postgres
+  App -->|HTTP| Webbrowser
+  Webbrowser -->|HTTPS| Web
+  App -->|HTTPS| Providers
+  App -->|S3 API| Buckets
+  Browser -.->|public images| Buckets
+`}</pre>
+
+Arrows show the direction of requests. Jobs go from `backend` through Redis to `worker`. An arrow from **Application** stands for both `backend` and `worker`. The dashed arrow is the only path that bypasses the server: the browser loads images from the public images bucket at `MEDIA_URL`. The one-shot `migrate` and `seed` containers are left out.
+
+## Inbound
+
+| Domain     | Proxies to       | Carries                                                                                                           |
+| ---------- | ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| App domain | `127.0.0.1:3000` | The web app (`frontend`). It runs in the browser and calls the API domain directly.                               |
+| API domain | `127.0.0.1:3010` | The API (`backend`): REST, WebSocket, sign-in and connection callbacks, and MCP for [AI apps](/integrations/mcp). |
+
+See [Reverse proxy](/self-hosting/reverse-proxy) for the proxy config and [Domains and secrets](/self-hosting/configuration#domains) for the URLs.
+
+## Outbound
+
+`backend` and `worker` call external services. Each one is used only when its env vars are set. See [Providers](/self-hosting/optional-providers).
+
+| Destination                                                                     | Used for                                                 |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| AI providers (Anthropic, OpenAI, Mistral, Google, Black Forest Labs, LM Studio) | Chat, embeddings, image and video generation             |
+| Google, Microsoft                                                               | Sign-in, mailboxes and Google Drive                      |
+| LinkedIn                                                                        | Publishing social posts                                  |
+| SerpAPI                                                                         | Web search                                               |
+| The S3 endpoint (`S3_ENDPOINT`)                                                 | Uploads and generated media                              |
+| The SMTP host or Brevo                                                          | Verify, welcome and invitation emails                    |
+| Any web page                                                                    | The `webbrowser` service, when an agent reads a web page |
+
+Each `*_API_BASE_URL` changes a provider's host, for example to a proxy or a self-hosted model. Egress rules then need that host instead.
+
+## Data to back up
+
+| What                         | Holds                                                 |
+| ---------------------------- | ----------------------------------------------------- |
+| `postgres_data` volume       | All application data, including knowledge search      |
+| `redis_data` volume          | Queued and scheduled background jobs                  |
+| Images and documents buckets | Uploaded files and generated media                    |
+| `.env`                       | Secrets, including `APP_KEY` and `BETTER_AUTH_SECRET` |
+
+Without the secrets in `.env`, stored connection tokens in a restored database can't be read. See [Upgrades and backups](/self-hosting/upgrades-and-backups#backups).
+
+## Services
+
+| Service      | Role                                                            |
+| ------------ | --------------------------------------------------------------- |
+| `frontend`   | The web app, on port 3000                                       |
+| `backend`    | The API, on port 3010                                           |
+| `worker`     | Background jobs and scheduled workflows                         |
+| `webbrowser` | Headless browser for agents that read web pages                 |
+| `postgres`   | Database, with pgvector                                         |
+| `redis`      | Queues                                                          |
+| `migrate`    | Applies the schema on start, then exits                         |
+| `seed`       | Adds the model catalog and a starter agent template, then exits |
+
+`migrate` and `seed` finish before `backend` and `worker` start.
+
+For the code-level view (agents, tools, queues and packages), see [Architecture](https://github.com/ragna-ai/ragna-studio/blob/main/specs/architecture.md) in the repository.
