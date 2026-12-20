@@ -24,6 +24,7 @@ export const docsTabs: readonly DocsTab[] = [
       'getting-started',
       'agents',
       'workflows',
+      'email',
       'content',
       'integrations',
       'media',

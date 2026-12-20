@@ -1,0 +1,55 @@
+---
+title: Connect a mailbox
+description: Connect Gmail or Outlook, keep the connection alive, and disconnect it again.
+sidebar:
+  order: 1
+---
+
+<Aside type="note">
+  On a self-hosted instance the mail connection needs Google or Microsoft OAuth and an `APP_KEY`.
+  See [Optional providers](/self-hosting/optional-providers).
+</Aside>
+
+## Connect a mailbox
+
+1. Open **Mail**.
+2. Choose **Connect Gmail** or **Connect Outlook**.
+3. Sign in at Google or Microsoft and grant the mail access. The account email must equal the sign-in email.
+4. The browser returns to RAGNA Studio. It shows **Syncing your mailbox…** while it imports the most recent 50 inbox threads.
+
+The mailbox uses a [connection](/integrations/connections) of its own. Signing in with Google or Microsoft asks for no mail permission.
+
+An instance upgraded from a release where the mailbox used the sign-in account asks to connect the mailbox again. The old mailbox and its synced mail are removed during the upgrade.
+
+Older mail is not imported up front. When an older thread is opened, RAGNA loads it from the mail provider.
+
+## Keep the connection alive
+
+RAGNA checks the mailbox for changes every 5 minutes by default. Use **Sync now** (the refresh button at the bottom of the sidebar) to check right away. The sidebar shows the status: **Syncing...**, **Synced** with a time, or **Sync error**.
+
+Sometimes the mail provider revokes access, for example after a password change. The status then reads **Reconnect needed**, and RAGNA shows a toast that the mailbox access expired. The connection shows **Needs reconnect** under [Connections](/integrations/connections). To fix it:
+
+1. Open **Settings** from the user menu and choose **General** under **Email**.
+2. Choose **Reconnect Gmail** or **Reconnect Outlook**.
+3. Grant access again.
+
+Syncing resumes. Categories and settings stay. If connecting fails on a self-hosted instance, see [Troubleshooting](/self-hosting/troubleshooting).
+
+## Disconnect a mailbox
+
+Open **Settings** from the user menu, choose **General** under **Email** and choose **Disconnect mailbox**. Disconnecting:
+
+- removes the synced mail, categories and drafts.
+- revokes and deletes the connection of the mailbox.
+- keeps the user signed in.
+
+The same happens when an organization member is removed from the organization or leaves it.
+
+### Access at Google and Microsoft
+
+- **Gmail:** disconnecting also asks Google to revoke RAGNA Studio's access. Google then invalidates all tokens it issued to RAGNA Studio for the account.
+- **Outlook:** Microsoft offers apps no way to revoke access, so only the stored tokens are deleted. To remove the access by hand:
+  - Work or school account: open [My Apps](https://myapps.microsoft.com), choose RAGNA Studio, then **Manage your application** and **Revoke permissions**. If it isn't listed, ask the Microsoft administrator to remove it in Entra under **Enterprise applications**.
+  - Personal account (outlook.com, hotmail): open [account.live.com/consent/Manage](https://account.live.com/consent/Manage) and remove RAGNA Studio.
+
+RAGNA Studio appears at Google and Microsoft under the name the operator registered it with.

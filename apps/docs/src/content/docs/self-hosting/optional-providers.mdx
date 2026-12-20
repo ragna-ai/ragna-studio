@@ -11,6 +11,7 @@ Each provider is enabled by its own env vars. The [environment variables](/refer
 - A Black Forest Labs key for FLUX images and video, or Google Vertex for Imagen and Veo
 - A SerpAPI key for web search
 - Google or Microsoft OAuth for the email client
+- An Anthropic key (`ANTHROPIC_API_KEY`) to sort new mail into [categories](/email/categories). Without it, mail stays without a category.
 - A LinkedIn app for publishing drafts
 - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`). The verify, welcome and invitation emails need it. Without SMTP, invitations still work: the invite link shown in the org settings can be shared by hand.
 - An email allowlist (`ALLOWED_LOGIN_EMAILS`), see [Restricting sign-up](/self-hosting/sign-in-and-access#restricting-sign-up)

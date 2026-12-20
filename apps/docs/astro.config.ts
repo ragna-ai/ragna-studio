@@ -22,9 +22,10 @@ const nimbusConfig = defineNimbusConfig({
           { label: 'Getting started', autogenerate: { directory: 'getting-started' } },
           { label: 'Agents', autogenerate: { directory: 'agents' } },
           { label: 'Workflows', autogenerate: { directory: 'workflows' } },
+          { label: 'Email', autogenerate: { directory: 'email' } },
           { label: 'Datasets, documents and tasks', autogenerate: { directory: 'content' } },
           { label: 'Integrations', autogenerate: { directory: 'integrations' } },
-          { label: 'Media', autogenerate: { directory: 'media' } },
+          { label: 'Create', autogenerate: { directory: 'media' } },
           { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
           { label: 'Account', autogenerate: { directory: 'account' } },
         ],
@@ -74,6 +75,8 @@ export default defineConfig({
   redirects: {
     '/getting-started/workspaces': '/workspaces',
     '/getting-started/sign-in': '/account/sign-in',
+    '/integrations/email': '/email',
+    '/integrations/social-posts': '/media/social-posts',
     '/getting-started/dashboard-and-navigation': '/account/settings',
   },
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for

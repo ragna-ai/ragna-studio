@@ -1,0 +1,42 @@
+---
+title: Email
+description: A built-in email client for Gmail and Outlook that sorts new mail and lets an agent draft replies.
+sidebar:
+  order: 0
+  label: Overview
+---
+
+RAGNA Studio has a built-in email client for connected mailboxes. Gmail and Outlook are supported. Users read, search, reply and organize mail. RAGNA sorts new mail into categories. An agent chosen by the user can write reply drafts. RAGNA never sends anything without the user's review.
+
+Each user connects one mailbox. No other user in the workspace can see it.
+
+## How the automation works
+
+<pre class="mermaid">{`
+flowchart LR
+  A[New mail arrives] --> B[RAGNA syncs the mailbox]
+  B --> C[AI sorts it into a category]
+  C --> D{Auto-draft category or sender on the list?}
+  D -->|Yes| E[Agent writes a reply draft]
+  D -->|No| F[Mail waits in its category]
+  F -->|Draft with AI| E
+  E --> G[User reviews, edits and sends]
+`}</pre>
+
+1. RAGNA checks the mailbox for new mail every 5 minutes. See [Connect a mailbox](/email/connect).
+2. A small AI model sorts each new message into one of the user's [categories](/email/categories).
+3. When the category has **Auto-draft** on, or the sender is on the auto-draft list, the user's draft agent writes a reply. Any other thread gets a draft on request with **Draft with AI**. See [Reply drafts](/email/reply-drafts).
+4. The draft waits in **Drafts**. The user reviews it, edits it and sends it. Nothing is sent automatically.
+
+## Mail lives in the private workspace
+
+The mailbox, its drafts and attachments belong to the user's private workspace. The **Mail** page only works while that workspace is active. In any other workspace, the page shows **Mail lives in your private workspace** with a **Switch to your private workspace** button. RAGNA does not switch automatically.
+
+Draft agents and attachments from the media library also come from the private workspace only. To use an agent or a file from a shared workspace, copy it to the private workspace first. See [Workspaces](/workspaces).
+
+## Next steps
+
+- [Connect a mailbox](/email/connect)
+- [Read and write mail](/email/read-and-write)
+- [Categories](/email/categories)
+- [Reply drafts](/email/reply-drafts)
