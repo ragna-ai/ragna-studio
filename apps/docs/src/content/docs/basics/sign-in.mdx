@@ -1,11 +1,26 @@
 ---
 title: Sign in
-description: Sign in to RAGNA Studio with Google, Microsoft or a passkey.
+description: Sign in to RAGNA Studio with Google, Microsoft or a passkey. Passwords are not supported yet.
 sidebar:
-  order: 3
+  order: 0
 ---
 
-RAGNA Studio has no passwords. Users sign in with an account at Google or Microsoft, or with a passkey they added to their RAGNA Studio account.
+Users sign in with an account at Google or Microsoft, or with a passkey they added to their RAGNA Studio account.
+
+<Aside type="note" title="No passwords">
+  RAGNA Studio doesn't support sign-in with an email address and password yet. Every account starts
+  with a Google or Microsoft sign-in.
+</Aside>
+
+## Sign-in options
+
+| Option    | Button on the sign-in page  | Creates the account             | Needs                                                                                     |
+| --------- | --------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| Google    | **Continue with Google**    | Yes, on the first sign-in       | A Google account                                                                          |
+| Microsoft | **Continue with Microsoft** | Yes, on the first sign-in       | A Microsoft work or school account. Personal accounts only when the operator allows them. |
+| Passkey   | **Sign in with a passkey**  | No, added after a first sign-in | A browser and device that support passkeys                                                |
+
+Both provider buttons always show. A provider works only when the operator set it up.
 
 ## Sign in with a provider
 
@@ -40,13 +55,4 @@ Deleting a passkey doesn't sign out sessions that were started with it. They end
 
 ## Who can sign in
 
-The same rules apply to every sign-in method:
-
-- A user removed from their organization can't sign in, with a provider or a passkey. See [Organizations](/workspaces/organizations#manage-members).
-- On a self-hosted instance with a list of allowed sign-in emails, only those emails can sign in. Removing an email from the list also blocks that user's passkeys. See [Configuration](/self-hosting/configuration#restricting-sign-up).
-
-<Aside type="caution" title="Turning off a user at the provider">
-  A passkey doesn't go through Google or Microsoft. Disabling a user's account at the provider stops
-  their provider sign-in, but not their passkeys. To take away access, remove the user from the
-  organization.
-</Aside>
+The operator decides which providers work and which email addresses may sign in, see [Sign-in and access](/self-hosting/sign-in-and-access). An organization owner or admin takes away a user's access by removing them from the organization, see [Organizations](/workspaces/organizations#manage-members).

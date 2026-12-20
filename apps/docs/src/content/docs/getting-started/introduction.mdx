@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: What RAGNA Studio is and the two ways to run it.
+description: What RAGNA Studio is and where it runs.
 sidebar:
   order: 0
 ---
@@ -14,14 +14,9 @@ RAGNA Studio is an AI workspace where agents work as co-workers. Agents read doc
 - **[Datasets](/content/datasets)** are tables with typed columns. Users edit them in a grid. Agents read and write them through tools, so a dataset works as a queue and as durable agent state.
 - **[Workflows](/workflows)** run on a visual canvas and a cron schedule. A team node lets a lead agent delegate to up to five specialists in parallel. Every run keeps a full trace.
 
-## Two ways to run it
+## Where it runs
 
-|       | Hosted                               | Self-hosted               |
-| ----- | ------------------------------------ | ------------------------- |
-| Where | [app.ragna.io](https://app.ragna.io) | The operator's own server |
-| Setup | Sign in and start                    | Docker Compose on one VM  |
-
-The self-hosted version is open source under [AGPL-3.0](https://github.com/ragna-ai/ragna-studio/blob/main/LICENSE). The operator hosts it, owns the data and brings their own model keys or runs local models.
+RAGNA Studio runs on the operator's own server, with Docker Compose on one VM. It is open source under [AGPL-3.0](https://github.com/ragna-ai/ragna-studio/blob/main/LICENSE). The operator owns the data and brings their own model keys or runs local models.
 
 To try it on a local machine, follow the [Quickstart](/getting-started/quickstart). To run it for a team, see [Self-hosting](/self-hosting).
 

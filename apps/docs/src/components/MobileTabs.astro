@@ -1,0 +1,26 @@
+---
+import { stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
+import { getDocsTabLinks } from "../lib/nav";
+
+const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
+const tabs = getDocsTabLinks(currentSlug);
+---
+
+<nav aria-label="Sections" class="md:hidden flex flex-wrap gap-1 border-b border-border px-4 py-3">
+  {tabs.map((tab) => (
+    <a
+      href={tab.isExternal ? tab.href : withBase(tab.href, import.meta.env.BASE_URL)}
+      target={tab.isExternal ? "_blank" : undefined}
+      rel={tab.isExternal ? "noopener" : undefined}
+      aria-current={tab.isActive ? "page" : undefined}
+      class:list={[
+        "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors whitespace-nowrap",
+        tab.isActive
+          ? "text-foreground bg-accent"
+          : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+      ]}
+    >
+      {tab.label}
+    </a>
+  ))}
+</nav>

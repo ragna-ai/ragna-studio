@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Domains, secrets, OAuth sign-in, who may sign up and knowledge search.
+description: Domains, secrets and knowledge search.
 sidebar:
   order: 2
 ---
@@ -45,38 +45,9 @@ To set one by hand, use `openssl rand -hex 32`. Use hex: `DB_PASSWORD` becomes p
   That affects connected Gmail, Outlook and LinkedIn accounts. Every session also ends.
 </Aside>
 
-## OAuth
+## Sign-in
 
-Sign-in uses OAuth. Configure at least one provider: Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) or Microsoft (`MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID`).
-
-Create an OAuth client at the provider to get the client ID and secret. Google calls it an OAuth client (Google Auth Platform, Clients). Microsoft calls it an app registration (Microsoft Entra ID).
-
-The redirect URI per provider is:
-
-```text
-https://api.example.com/auth/callback/<provider>
-```
-
-Use `google` or `microsoft` as `<provider>`. LinkedIn is not a sign-in option. It is used only to publish posts and needs the connections redirect URI instead, see [Connections](/self-hosting/optional-providers#connections).
-
-### Microsoft (Entra ID)
-
-Two extra settings in the app registration:
-
-- **Optional claim `xms_edov`:** under Token configuration, add it to the ID token. Entra sends no standard `email_verified` claim. Without `xms_edov`, RAGNA Studio can't confirm the email address. A user who signed up with another provider then can't sign in with Microsoft.
-- **API permissions:** for Outlook mailboxes, add the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.Send`. Mailboxes connect through [connections](/integrations/connections), see [Connections](/self-hosting/optional-providers#connections).
-
-## Restricting sign-up
-
-By default every user who can reach RAGNA Studio and has an account at the OAuth provider can sign in. Restrict it with a comma-separated list:
-
-```bash title=".env"
-ALLOWED_LOGIN_EMAILS="you@example.com,teammate@example.com"
-```
-
-An empty value allows every user.
-
-The list applies to every sign-in, including [passkeys](/getting-started/sign-in#passkeys). Removing an email blocks that user on their next sign-in.
+Sign-in providers and the list of users allowed to sign in are set up in `.env` as well. See [Sign-in and access](/self-hosting/sign-in-and-access).
 
 ## Knowledge search
 

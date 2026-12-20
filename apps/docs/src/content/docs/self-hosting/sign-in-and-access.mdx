@@ -1,0 +1,68 @@
+---
+title: Sign-in and access
+description: Set up the sign-in providers, single sign-on with Microsoft Entra ID and the list of users who may sign in.
+---
+
+The operator sets up which providers users can sign in with and which users may sign in. How users sign in is on [Sign in](/basics/sign-in).
+
+<Aside type="note" title="No passwords">
+  RAGNA Studio doesn't support sign-in with an email address and password yet. Set up at least one
+  provider: without one, no user can create an account.
+</Aside>
+
+## Sign-in options
+
+| Option    | Set up at the provider                      | Settings in `.env`                                                                                     |
+| --------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Google    | An OAuth client in the Google Auth Platform | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                             |
+| Microsoft | An app registration in Microsoft Entra ID   | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_TENANT_ID`                                |
+| Passkey   | Nothing. Always on.                         | None. Passkeys are bound to the host of `APP_URL`, see [Domains](/self-hosting/configuration#domains). |
+
+Single sign-on (SSO) in RAGNA Studio means sign-in through the organization's Google or Microsoft Entra ID account. SAML and other OpenID Connect providers are not supported.
+
+## OAuth
+
+Google and Microsoft sign-in use OAuth. Configure at least one of them with the settings in the table above.
+
+Create an OAuth client at the provider to get the client ID and secret. Google calls it an OAuth client (Google Auth Platform, Clients). Microsoft calls it an app registration (Microsoft Entra ID).
+
+The redirect URI per provider is:
+
+```text
+https://api.example.com/auth/callback/<provider>
+```
+
+Use `google` or `microsoft` as `<provider>`. LinkedIn is not a sign-in option. It is used only to publish posts and needs the connections redirect URI instead, see [Connections](/self-hosting/optional-providers#connections).
+
+### Microsoft (Entra ID)
+
+Two extra settings in the app registration:
+
+- **Optional claim `xms_edov`:** under Token configuration, add it to the ID token. Entra sends no standard `email_verified` claim. Without `xms_edov`, RAGNA Studio can't confirm the email address. A user who signed up with another provider then can't sign in with Microsoft.
+- **API permissions:** for Outlook mailboxes, add the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.Send`. Mailboxes connect through [connections](/integrations/connections), see [Connections](/self-hosting/optional-providers#connections).
+
+### Lock Microsoft sign-in to one organization
+
+`MICROSOFT_TENANT_ID` decides which Microsoft accounts can sign in:
+
+| Value                     | Who can sign in                                         |
+| ------------------------- | ------------------------------------------------------- |
+| `organizations` (default) | Work or school accounts from any organization           |
+| `common`                  | Work or school accounts and personal Microsoft accounts |
+| A tenant ID               | Only accounts of that one Microsoft Entra organization  |
+
+Set the tenant ID of the operator's organization to use Microsoft sign-in as single sign-on. Google sign-in has no such setting. To limit it, use the allowlist below.
+
+## Restricting sign-up
+
+By default every user who can reach RAGNA Studio and has an account at the OAuth provider can sign in. Restrict it with a comma-separated list:
+
+```bash title=".env"
+ALLOWED_LOGIN_EMAILS="you@example.com,teammate@example.com"
+```
+
+An empty value allows every user.
+
+The list applies to every sign-in, including [passkeys](/basics/sign-in#passkeys). Removing an email blocks that user on their next sign-in.
+
+To take away access from a user who already signed in, an organization owner or admin removes them from the organization, see [Organizations](/workspaces/organizations#manage-members).

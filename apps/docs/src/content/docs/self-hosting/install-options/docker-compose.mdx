@@ -44,14 +44,14 @@ chmod 600 .env
 
 Keep `.env` out of version control. Then set these values:
 
-| Setting              | Value                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `RAGNA_VERSION`      | The release from step 1 (`X.Y.Z`). Add this line, `.env.example` doesn't have it.                                                   |
-| `BETTER_AUTH_SECRET` | Output of `openssl rand -hex 32`                                                                                                    |
-| `DB_PASSWORD`        | Output of `openssl rand -hex 24`                                                                                                    |
-| `REDIS_PASSWORD`     | Output of `openssl rand -hex 24`                                                                                                    |
-| OAuth client         | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, or the `MICROSOFT_*` values. See [Configuration](/self-hosting/configuration#oauth). |
-| AI key               | At least one of `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENAI_API_KEY` or `MISTRAL_API_KEY`                                  |
+| Setting              | Value                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RAGNA_VERSION`      | The release from step 1 (`X.Y.Z`). Add this line, `.env.example` doesn't have it.                                                             |
+| `BETTER_AUTH_SECRET` | Output of `openssl rand -hex 32`                                                                                                              |
+| `DB_PASSWORD`        | Output of `openssl rand -hex 24`                                                                                                              |
+| `REDIS_PASSWORD`     | Output of `openssl rand -hex 24`                                                                                                              |
+| OAuth client         | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, or the `MICROSOFT_*` values. See [Sign-in and access](/self-hosting/sign-in-and-access#oauth). |
+| AI key               | At least one of `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENAI_API_KEY` or `MISTRAL_API_KEY`                                            |
 
 Use hex secrets. `DB_PASSWORD` becomes part of the database URL, so characters like `/` break the connection.
 
