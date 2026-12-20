@@ -20,13 +20,13 @@ const nimbusConfig = defineNimbusConfig({
         label: tabLabel.guides,
         items: [
           { label: 'Getting started', autogenerate: { directory: 'getting-started' } },
-          { label: 'App basics', autogenerate: { directory: 'basics' } },
-          { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
           { label: 'Agents', autogenerate: { directory: 'agents' } },
-          { label: 'Datasets, documents and tasks', autogenerate: { directory: 'content' } },
-          { label: 'Media', autogenerate: { directory: 'media' } },
           { label: 'Workflows', autogenerate: { directory: 'workflows' } },
+          { label: 'Datasets, documents and tasks', autogenerate: { directory: 'content' } },
           { label: 'Integrations', autogenerate: { directory: 'integrations' } },
+          { label: 'Media', autogenerate: { directory: 'media' } },
+          { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
+          { label: 'App basics', autogenerate: { directory: 'basics' } },
         ],
       },
       {

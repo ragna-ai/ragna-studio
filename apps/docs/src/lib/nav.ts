@@ -22,13 +22,13 @@ export const docsTabs: readonly DocsTab[] = [
     isExternal: false,
     directories: [
       'getting-started',
-      'basics',
-      'workspaces',
       'agents',
-      'content',
-      'media',
       'workflows',
+      'content',
       'integrations',
+      'media',
+      'workspaces',
+      'basics',
     ],
   },
   {

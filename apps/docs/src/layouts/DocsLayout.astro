@@ -9,6 +9,7 @@ import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import BaseLayout from "./BaseLayout.astro";
 import Header from "@/components/Header.astro";
 import MobileTabs from "@/components/MobileTabs.astro";
+import { ImageZoom } from "@/components/ui/image-zoom";
 import { Banner } from "@/components/ui/banner";
 import { Sidebar, SidebarFilter } from "@/components/ui/sidebar";
 import { TOC, MobileTOC } from "@/components/ui/toc";
@@ -290,6 +291,8 @@ const hasPagination = Astro.slots.has("pagination");
       </div>
     </dialog>
   )}
+
+  <ImageZoom />
 
   <script>
     import { mount, lockScroll, unlockScroll, generateId } from "@cloudflare/nimbus-docs/client";
