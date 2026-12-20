@@ -19,14 +19,17 @@ const nimbusConfig = defineNimbusConfig({
       {
         label: tabLabel.guides,
         items: [
-          { label: 'Getting started', autogenerate: { directory: 'getting-started' } },
+          {
+            label: 'Getting started',
+            autogenerate: { directory: 'getting-started' },
+          },
           { label: 'Agents', autogenerate: { directory: 'agents' } },
           { label: 'Workflows', autogenerate: { directory: 'workflows' } },
           { label: 'Email', autogenerate: { directory: 'email' } },
-          { label: 'Datasets, documents and tasks', autogenerate: { directory: 'content' } },
-          { label: 'Integrations', autogenerate: { directory: 'integrations' } },
-          { label: 'Create', autogenerate: { directory: 'media' } },
+          { label: 'Datasets, tasks and documents', autogenerate: { directory: 'content' } },
+          { label: 'AI images, videos and posts', autogenerate: { directory: 'media' } },
           { label: 'Workspaces', autogenerate: { directory: 'workspaces' } },
+          { label: 'Integrations', autogenerate: { directory: 'integrations' } },
           { label: 'Account', autogenerate: { directory: 'account' } },
         ],
       },
@@ -34,7 +37,10 @@ const nimbusConfig = defineNimbusConfig({
         label: tabLabel.selfHosting,
         items: [
           { label: 'Overview', link: '/self-hosting' },
-          { label: 'Install', autogenerate: { directory: 'self-hosting/install-options' } },
+          {
+            label: 'Install',
+            autogenerate: { directory: 'self-hosting/install-options' },
+          },
           {
             label: 'Configure',
             items: [
@@ -53,13 +59,14 @@ const nimbusConfig = defineNimbusConfig({
             label: 'Operate',
             items: ['self-hosting/upgrades-and-backups', 'self-hosting/troubleshooting'],
           },
+          'self-hosting/architecture',
         ],
       },
       {
         label: tabLabel.reference,
         items: [
           'reference/environment-variables',
-          { label: 'API errors', autogenerate: { directory: 'errors' }, collapsed: true },
+          { label: 'API errors', autogenerate: { directory: 'errors' } },
         ],
       },
     ],
@@ -78,6 +85,7 @@ export default defineConfig({
     '/integrations/email': '/email',
     '/integrations/social-posts': '/media/social-posts',
     '/getting-started/dashboard-and-navigation': '/account/settings',
+    '/workflows/team-node': '/workflows/agent-teams',
   },
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for
   // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under

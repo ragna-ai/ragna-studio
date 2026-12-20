@@ -51,7 +51,7 @@ Operators with their own API clients should switch to `type` and `status` before
 
 ## Backups
 
-The state to protect is Postgres, Redis and both buckets. Backups are the operator's job.
+The state to protect is Postgres, Redis, both buckets and `.env`. Backups are the operator's job. See [Data to back up](/self-hosting/architecture#data-to-back-up).
 
 <Aside type="caution" title="Keep the secrets with the backups">
   Encrypted values in the database, such as stored OAuth tokens, are only readable with the same

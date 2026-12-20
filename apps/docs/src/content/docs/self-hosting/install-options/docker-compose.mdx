@@ -3,6 +3,7 @@ title: Install using Docker Compose
 description: Set up RAGNA Studio by hand with the release's compose files.
 sidebar:
   order: 2
+  label: Docker Compose
 ---
 
 ## Who this is for
@@ -55,7 +56,7 @@ Keep `.env` out of version control. Then set these values:
 
 Use hex secrets. `DB_PASSWORD` becomes part of the database URL, so characters like `/` break the connection.
 
-For localhost, the URLs in `.env.example` already fit. On a server, set the domains as in [Configuration](/self-hosting/configuration#domains). Storage is optional, see [Storage](/self-hosting/storage).
+For localhost, the URLs in `.env.example` already fit. On a server, set the domains as in [Domains and secrets](/self-hosting/configuration#domains). Storage is optional, see [Storage](/self-hosting/storage).
 
 <Aside type="danger" title="Never rotate BETTER_AUTH_SECRET">
   Pick the secrets once. Changing `BETTER_AUTH_SECRET` later makes stored OAuth tokens unreadable.

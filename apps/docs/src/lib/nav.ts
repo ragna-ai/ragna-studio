@@ -1,7 +1,7 @@
 export const contributingUrl = 'https://github.com/ragna-ai/ragna-studio/blob/main/CONTRIBUTING.md';
 
 export const tabLabel = {
-  guides: 'Guides',
+  guides: 'User guide',
   selfHosting: 'Self-hosting',
   reference: 'Reference',
   contributing: 'Contributing',
