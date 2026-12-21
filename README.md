@@ -30,7 +30,7 @@ Create one for sales, one for content, one for the back office. Agents only see 
 
 Each agent is a specialist. It has its own instructions, model, and tools. It learns from the documents you give it, and switches to retrieval on its own when the knowledge base grows large. It also keeps a memory that it writes itself and carries into every later chat.
 
-<!-- TODO: screenshot: agent config with knowledge documents and tool toggles -->
+![Agent settings for Invoice Checker with the Tools section open: built-in tools Think, Web Search, Datasets and Tasks are ticked, and the connected app Google Drive is ticked with read-only access.](apps/docs/src/assets/screenshots/agent-tools.png)
 
 ## Datasets your agents work in
 
@@ -38,7 +38,7 @@ A dataset is a table with typed columns. You edit it in a grid. Agents read and 
 
 That makes a dataset a work queue, durable agent state, and a shared surface in one. A status column says what is todo, drafted, or done. Runs resume where the last one stopped. Every row records whether a user, an agent, or an outside app wrote it, and bad writes fail loudly against the column schema.
 
-<!-- TODO: screenshot: dataset grid with agent-written rows and the row detail panel -->
+![Dataset grid named Open Invoices with text, number, date and select columns (Invoice, Customer, Amount, Due, Status) and rows of demo invoices.](apps/docs/src/assets/screenshots/dataset-grid.png)
 
 ## Teams that run on their own
 
@@ -46,7 +46,7 @@ Build workflows on a visual canvas and give them a cron schedule. A team node le
 
 Every run keeps a full trace: each decision, delegation, and tool call, with timing and token use. Failed runs retry and resume from the last completed step.
 
-<!-- TODO: screenshot: run trace with an expanded delegation -->
+![Workflow canvas with a schedule trigger (every weekday at 08:00), an agent step, a selected agent team step with three agents and a send step; the team's setup panel is open on the right.](apps/docs/src/assets/screenshots/workflow-canvas.png)
 
 ## How it fits together
 
@@ -65,7 +65,7 @@ Every run keeps a full trace: each decision, delegation, and tool call, with tim
       <p>Connect Gmail or Outlook. Mail is sorted into categories you define. An agent drafts replies from its own knowledge, and you review every one.</p>
     </td>
     <td width="60%">
-      <!-- TODO: screenshot: mail view with an AI draft above the thread -->
+      <img src="apps/docs/src/assets/screenshots/email-drafting.png" alt="The Mail page with a thread open; above the message, the Reply drafting agent shows Drafting a reply..., and the inbox list shows AI categories on each thread." />
     </td>
   </tr>
   <tr>
@@ -83,7 +83,7 @@ Every run keeps a full trace: each decision, delegation, and tool call, with tim
       <p>A rich-text editor and a Kanban board, shared by you and your agents. Agents create, update, and move tasks like any teammate.</p>
     </td>
     <td width="60%">
-      <!-- TODO: screenshot: Kanban board with agent-created tasks -->
+      <img src="apps/docs/src/assets/screenshots/task-board.png" alt="Task board with Backlog, Todo, In Progress, In Review and Done columns; each task card shows its ID, title, label and due date." />
     </td>
   </tr>
   <tr>
