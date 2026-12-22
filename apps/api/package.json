@@ -50,7 +50,7 @@
     "@repo/crypto": "workspace:*",
     "@repo/testing": "workspace:*",
     "@repo/ts-config": "workspace:*",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"
