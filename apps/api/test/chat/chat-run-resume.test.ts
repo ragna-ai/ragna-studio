@@ -44,6 +44,7 @@ const subscribedPayloadSchema = z.strictObject({
 const goneFrameSchema = frameSchema.extend({ payload: z.strictObject({ chatRunId: z.string() }) });
 const errorFrameSchema = frameSchema.extend({ payload: z.looseObject({ status: z.number() }) });
 const textChunkSchema = z.looseObject({ type: z.literal('text-delta'), delta: z.string() });
+const titleChunkSchema = z.looseObject({ type: z.literal('data-chatTitle') });
 
 type StreamResult = Awaited<ReturnType<typeof languageModelStreamMock>>;
 type StreamPart = StreamResult['stream'] extends ReadableStream<infer Part> ? Part : never;
@@ -154,6 +155,7 @@ async function subscribe(client: TestSocket, channel: string, payload?: object) 
 
 const isDone = (frame: Frame) => frame.type === 'done';
 const isTextDelta = (frame: Frame) => textChunkSchema.safeParse(frame.payload).success;
+const isChatTitle = (frame: Frame) => titleChunkSchema.safeParse(frame.payload).success;
 
 function framesOfRun(client: TestSocket, chatRunId: string): Frame[] {
   return client.frames.filter((frame) => frame.chatRunId === chatRunId);
@@ -342,6 +344,7 @@ describe('chat run resume', () => {
     await subscribe(first, channel);
     sendMessage(first, channel, chatRunId);
     await first.waitFor(isTextDelta);
+    await first.waitFor(isChatTitle);
 
     const second = await openSocket(cookieHeader);
     await subscribe(second, channel);
