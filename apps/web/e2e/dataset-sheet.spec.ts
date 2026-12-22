@@ -508,6 +508,7 @@ test('picks a date from the calendar', async ({ page, request }) => {
   await expect(cellAt(page, 0, bornColumn)).toContainText('15');
 
   await cellAt(page, 0, bornColumn).dblclick();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(cellAt(page, 0, bornColumn)).toContainText('15');
