@@ -41,6 +41,8 @@ const isSettled = useAutosaveSettled(
 // Refs
 const rootEl = useTemplateRef<HTMLDivElement>('rootEl');
 const isSaving = ref(false);
+const hasFailed = ref(false);
+const composerRef = useTemplateRef('composerRef');
 // Flips true right after a save settles, then auto-resets (VueUse
 // refAutoReset) so the "Saved" hint fades on its own instead of needing a
 // timer wired up and torn down by hand.
@@ -68,6 +70,7 @@ const recipientsAutofocus = computed(() => props.draft.kind !== 'reply');
 // Functions
 function showSaveStatus(status: AutosaveStatus) {
   isSaving.value = status === 'saving';
+  hasFailed.value = status === 'failed';
   // Also takes "Saved" back when the next edit can't be saved.
   justSaved.value = status === 'saved';
 }
@@ -108,7 +111,18 @@ defineExpose({
           <SparklesIcon v-if="props.draft.origin === 'ai'" class="size-3.5" />
           {{ kindLabel }}
         </div>
-        <span v-if="isSaving">{{ t('email.draft.panel.saving') }}</span>
+        <Button
+          v-if="hasFailed"
+          type="button"
+          variant="link"
+          size="sm"
+          class="h-auto gap-1 px-0 text-caption text-destructive"
+          @click="composerRef?.saveNow()"
+        >
+          <Icon name="hugeicons:alert-circle" class="size-3.5" />
+          {{ t('common.saveStatus.failed') }}
+        </Button>
+        <span v-else-if="isSaving">{{ t('email.draft.panel.saving') }}</span>
         <span v-else-if="justSaved">{{ t('email.draft.panel.saved') }}</span>
       </div>
       <div v-if="!isSettled" class="flex justify-center py-4">
@@ -116,6 +130,7 @@ defineExpose({
       </div>
       <EmailComposer
         v-else
+        ref="composerRef"
         :draft="props.draft"
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"

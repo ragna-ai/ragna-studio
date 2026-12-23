@@ -6,12 +6,14 @@ import {
   useAutosaveTask,
   useRemoveCachedTask,
 } from '~/features/task/composables/useTaskApi';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{
   workspaceId: string;
   taskId: string;
+  taskTitle: string;
   description: string;
   readonly?: boolean;
 }>();
@@ -21,15 +23,14 @@ const saveStatus = defineModel<AutosaveStatus>('saveStatus', {
   default: 'saved',
 });
 
-// Refs
-const latestContent = ref(props.description);
-
 // Composables
 const { t } = useI18n();
 const { mutateAsync: saveTask } = useAutosaveTask(props.taskId);
 const removeCachedTask = useRemoveCachedTask();
 
-const { status, markChanged, saveNow, discardAndStop } = useAutosave({
+const autosave = useAutosave<string>({
+  autosaveKey: autosaveKeys.taskDescription(props.taskId),
+  getItemName: () => props.taskTitle,
   getValue: () => latestContent.value,
   save: (description) =>
     saveTask({
@@ -40,8 +41,11 @@ const { status, markChanged, saveNow, discardAndStop } = useAutosave({
   onLeaveWithoutSaving: () => removeCachedTask(props.workspaceId, props.taskId),
 });
 
+const latestContent: Ref<string> = ref(
+  autosave.restoredValue ?? props.description,
+);
 const controller = useRichTextEditor({
-  content: props.description,
+  content: latestContent.value,
   profile: 'document',
   placeholder: t('task.detail.descriptionPlaceholder'),
   onUpdate: (markdown) => {
@@ -49,6 +53,7 @@ const controller = useRichTextEditor({
     markChanged();
   },
 });
+const { status, markChanged, saveNow, discardAndStop } = autosave;
 
 watchEffect(() => {
   controller.editor.value?.setEditable(!props.readonly, false);

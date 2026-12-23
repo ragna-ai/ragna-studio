@@ -167,22 +167,24 @@ export function useCreateSocialPost() {
   });
 }
 
+interface UpdateSocialPostVariables {
+  /** The post's workspace, not the one active when the request starts. */
+  workspaceId: string;
+  id: string;
+  content: string;
+}
+
 export function useUpdateSocialPost() {
   const { $api } = useNuxtApp();
-  const workspaceId = useActiveWorkspaceId();
   const queryClient = useQueryClient();
 
-  return useMutation<
-    SocialPostResponse,
-    unknown,
-    { id: string; content: string }
-  >({
-    mutationFn: ({ id, content }) =>
+  return useMutation<SocialPostResponse, unknown, UpdateSocialPostVariables>({
+    mutationFn: ({ workspaceId, id, content }) =>
       $api<SocialPostResponse>(`${postsBasePath(workspaceId)}/${id}`, {
         method: 'PATCH',
         body: { content },
       }),
-    onSuccess: () => {
+    onSuccess: (_response, { workspaceId }) => {
       queryClient.invalidateQueries({
         queryKey: socialPostKeys.all(workspaceId),
       });

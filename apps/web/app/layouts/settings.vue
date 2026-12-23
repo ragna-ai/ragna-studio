@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Toaster } from '~/components/ui/sonner';
 import OrganizationDeletedScreen from '~/features/organization/components/OrganizationDeletedScreen.vue';
 import { useGetOrganization } from '~/features/organization/composables/useOrganizationApi';
 
@@ -50,7 +49,6 @@ const { navGroups } = useSettingsNavItems();
           </main>
         </div>
       </div>
-      <Toaster position="top-center" />
     </Body>
   </Html>
 </template>

@@ -8,7 +8,8 @@
       "rejectedToast": "Deine Änderungen konnten nicht gespeichert werden.",
       "leaveTitle": "Ohne Speichern verlassen?",
       "leaveMessage": "Deine letzten Änderungen sind noch nicht gespeichert. Wenn du jetzt gehst, gehen sie verloren.",
-      "leaveConfirm": "Verlassen"
+      "leaveConfirm": "Verlassen",
+      "retry": "Erneut versuchen"
     },
     "settings": "Einstellungen",
     "descriptionPlaceholder": "Beschreibung hinzufügen...",

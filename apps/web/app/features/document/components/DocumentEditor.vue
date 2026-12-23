@@ -16,13 +16,13 @@ import {
 import { useGetFolders } from '~/features/document/composables/useFolderApi';
 import type { Document, DocumentExportFormat } from '~/features/document/types';
 import { toast } from '~/lib/toast';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ document: Document }>();
 
 // Refs
-const latestContent = ref(props.document.content);
 const isRenameOpen = ref(false);
 
 // Composables
@@ -40,11 +40,14 @@ const { mutate: exportDocument, isPending: isExporting } = useExportDocument(
 // Sends the content only, so a save never overwrites a title renamed
 // through the dialog.
 const {
+  restoredValue,
   status: autosaveStatus,
   markChanged,
   saveNow,
   discardAndStop,
-} = useAutosave({
+} = useAutosave<string>({
+  autosaveKey: autosaveKeys.documentContent(props.document.id),
+  getItemName: () => props.document.title,
   getValue: () => latestContent.value,
   save: (content) =>
     saveDocument({
@@ -56,8 +59,9 @@ const {
     removeCachedDocument(props.document.workspaceId, props.document.id),
 });
 
+const latestContent: Ref<string> = ref(restoredValue ?? props.document.content);
 const controller = useRichTextEditor({
-  content: props.document.content,
+  content: latestContent.value,
   profile: 'document',
   autofocus: 'start',
   placeholder: t('document.editor.contentPlaceholder'),

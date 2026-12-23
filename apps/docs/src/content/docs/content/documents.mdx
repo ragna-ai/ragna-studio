@@ -19,6 +19,9 @@ The editor saves changes on its own. The save button in the top bar shows the st
 - **Leaving:** pending changes are saved when the user opens another page or switches to another browser tab. Opening another page does not wait for the save.
 - **Weak connection:** a failed save is retried for about 30 seconds. While the browser is offline, saving waits and continues once the connection returns.
 - **Failure:** when the retries run out, the button turns red and one message appears: **Could not save your changes. Check your connection and try again.** The changes stay in the editor.
+- **Failure after leaving:** when a save fails after the user has opened another page, the message names the item and has a **Retry** button. Closing the message discards the unsaved changes.
+- **Opening it again:** instead of retrying from the message, the user can open the item. It shows the unsaved changes as **Not saved. Click to retry.** and sends nothing until the user retries or keeps editing.
+- **Signing out:** unsaved changes are discarded. Signing in again also loads the page anew, so they do not survive an expired session.
 - **Leaving after a failure:** opening another page asks **Leave without saving?** first. Closing or reloading the tab with unsaved changes shows the browser's own warning.
 
 Task titles and descriptions, workflows and email drafts save the same way.

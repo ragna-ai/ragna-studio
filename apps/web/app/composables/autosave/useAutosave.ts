@@ -1,18 +1,22 @@
 import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
-  createAutosaveQueue,
   isRetryableSaveError,
   type Autosave,
-  type AutosaveOptions,
 } from '~/composables/autosave/autosave-queue';
+import {
+  createKeyedAutosave,
+  discardLeftBehindAutosave,
+  type KeyedAutosave,
+  type KeyedAutosaveOptions,
+} from '~/composables/autosave/keyed-autosave';
 import { toErrorMessage } from '~/lib/api-error';
 import { toast } from '~/lib/toast';
 
-export interface UseAutosaveOptions<T> extends AutosaveOptions<T> {
-  /** Runs when the user confirms leaving and so loses this autosave's unsaved edits. */
-  onLeaveWithoutSaving?: () => void;
-}
+export type UseAutosaveOptions<T> = Omit<
+  KeyedAutosaveOptions<T>,
+  'showRetryMessage'
+>;
 
 interface MountedAutosave {
   autosave: Autosave;
@@ -31,24 +35,42 @@ function needsDecisionBeforeLeaving({ autosave }: MountedAutosave): boolean {
 /**
  * Saves edits after a pause and at least every `maxWaitMs`, one request at a
  * time. Adds what needs a component: saving when the user leaves, the tab is
- * hidden or the component unmounts, and the one error toast.
+ * hidden or the component unmounts, and the error toast.
  */
-export function useAutosave<T>({
-  onLeaveWithoutSaving,
-  ...options
-}: UseAutosaveOptions<T>): Autosave {
+export function useAutosave<T>(
+  options: UseAutosaveOptions<T>,
+): KeyedAutosave<T> {
+  const { autosaveKey, onLeaveWithoutSaving } = options;
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
-  const autosave = createAutosaveQueue({
+
+  // A rejected save won't pass on a later try, so don't blame the connection.
+  function failureMessage(error: unknown): string {
+    return isRetryableSaveError(error)
+      ? t('common.saveStatus.failedToast')
+      : toErrorMessage(error, t('common.saveStatus.rejectedToast'));
+  }
+
+  let failureToastId: string | number | undefined;
+
+  const autosave = createKeyedAutosave({
     ...options,
     onFailed: (error) => {
-      // A rejected save won't pass on a later try, so don't blame the connection.
-      toast.error(
-        isRetryableSaveError(error)
-          ? t('common.saveStatus.failedToast')
-          : toErrorMessage(error, t('common.saveStatus.rejectedToast')),
-      );
+      failureToastId = toast.error(failureMessage(error));
       options.onFailed?.(error);
+    },
+    showRetryMessage: (error, { retry, giveUp }, itemName) => {
+      // A save that failed just before the component went was already reported without a retry.
+      if (failureToastId !== undefined) {
+        toast.dismiss(failureToastId);
+        failureToastId = undefined;
+      }
+      const id = toast.error(failureMessage(error), {
+        description: itemName,
+        action: { label: t('common.saveStatus.retry'), onClick: retry },
+        onDismiss: giveUp,
+      });
+      return () => toast.dismiss(id);
     },
   });
   const mounted: MountedAutosave = { autosave, onLeaveWithoutSaving };
@@ -75,7 +97,7 @@ export function useAutosave<T>({
         item.onLeaveWithoutSaving?.();
       });
     }
-    autosaves.forEach((item) => void item.autosave.saveNow());
+    autosaves.forEach((item) => void item.autosave.saveEdits());
     return true;
   }
 
@@ -87,14 +109,20 @@ export function useAutosave<T>({
 
   tryOnScopeDispose(() => {
     mountedAutosaves.delete(mounted);
-    void autosave.saveNow();
+    autosave.leaveBehind();
   });
 
   useEventListener(document, 'visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      void autosave.saveNow();
+      void autosave.saveEdits();
     }
   });
 
-  return autosave;
+  // For a record that was deleted, sent or discarded, so older text of it goes too.
+  function discardAndStop() {
+    autosave.discardAndStop();
+    discardLeftBehindAutosave(autosaveKey);
+  }
+
+  return { ...autosave, discardAndStop };
 }

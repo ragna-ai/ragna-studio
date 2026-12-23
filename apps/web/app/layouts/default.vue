@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Toaster } from '~/components/ui/sonner';
 import OrganizationDeletedScreen from '~/features/organization/components/OrganizationDeletedScreen.vue';
 import { useGetOrganization } from '~/features/organization/composables/useOrganizationApi';
 import WorkspaceEmptyState from '~/features/workspace/components/WorkspaceEmptyState.vue';
@@ -37,7 +36,6 @@ const hasNoWorkspace = computed(
           </div>
         </div>
       </div>
-      <Toaster position="top-center" />
     </Body>
   </Html>
 </template>

@@ -4,7 +4,7 @@
 
 ## Shape
 
-Three files in `apps/web/app/composables/autosave/`. Each form keeps its own mutation and
+Five files in `apps/web/app/composables/autosave/`. Each form keeps its own mutation and
 passes a save function in. The folder is outside Nuxt's auto-import scan on purpose: callers
 import `useAutosave` explicitly, and the queue's low-level exports stay out of the global names.
 
@@ -13,6 +13,11 @@ import `useAutosave` explicitly, and the queue's low-level exports stay out of t
   status and the failure callback. The same file exports the retry rules
   (`isRetryableSaveError`, `autosaveRetryDelay`), `autosaveMutationOptions` and the pending
   registry (below). Unit-tested with Vitest.
+- `keyed-autosave.ts`: plain TypeScript around one queue. Knows which record and field it saves
+  (`autosaveKey`), so it can stay retryable after its component is gone (see Leaving the page).
+  Unit-tested with Vitest.
+- `autosave-keys.ts`: one typed key per autosaving field. The type is the text a reopened form
+  takes over, so handing it on needs no cast.
 - `useAutosave.ts`: the composable forms call. It creates the queue and adds what needs a
   component: route leave, `visibilitychange`, cleanup on unmount. Covered by e2e.
 - `useAutosaveSettled.ts`: holds a detail page's editor back until no save of that resource is
@@ -77,7 +82,7 @@ State: `isDirty`, `inFlight: Promise | null`, `hasFailed`, `isDiscarded`, `lastS
 
 The failure toast is the queue's `onFailed` callback, bound to `t` and `toast` when the
 composable creates the queue. It still fires after the component unmounted, so a save that
-fails after the user left is reported.
+fails after the user left is reported, with a retry button (see Leaving the page).
 
 Status, in order: `blocked` when `canSave` is false and edits wait; `failed` when `hasFailed`;
 `saving` when dirty, a timer runs or a save is in flight; else `saved`.
@@ -128,13 +133,40 @@ listener. Several autosaves on one page (task title and description) share it.
   callback removes the record's cached copies, so the next visit reads the server (US-3.6). The
   account-wide draft list is only refetched, because it is shown beside the open thread. No
   snapshot and rollback in `onError`: task title and description save separately and would
-  overwrite each other. A save that fails after the user already left keeps its cached text.
+  overwrite each other. A save that fails after the user already left keeps its cached text,
+  until the user closes its error message.
 - **Params change:** `onBeforeRouteUpdate` runs the same logic, so switching the email thread or
   opening a subtask counts as leaving. A query-only change (filters) neither asks nor saves.
-- **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The rich-text editor is destroyed
-  in `onUnmounted`, so it can still be read then. While a save is in flight, `saveNow()` reads the
-  follow-up's content at once. The queue stays in the
-  registry until its saves settle, so a save in flight and its follow-up still run (US-3.5).
+- **Unmount:** `onScopeDispose` calls `leaveBehind()`. It detaches the queue: unsent content is
+  read at once (the rich-text editor is destroyed in `onUnmounted`) and `getValue` and `canSave`
+  are never called again, as the page may already show another record. Then it saves. The queue
+  stays in the registry until its saves settle, so a save in flight and its follow-up still run
+  (US-3.5). Blocked edits can't be saved later, so they are dropped and don't hold the tab.
+- **Failure after leaving:** a detached queue keeps the failed value and reports every failure.
+  The error toast names the item (`getItemName`) and has a Retry button (US-3.7, US-3.8). Closing
+  or swiping away the toast discards the queue and calls `onLeaveWithoutSaving` (US-3.9). A
+  failure while the component is mounted shows the toast without a button: the page has its own
+  status.
+- **Takeover:** there is one owner of unsaved text, the toast or the open form. A new autosave of
+  the same key discards the left-behind one, closes its toast and returns `restoredValue`. The
+  form seeds its fields with it before creating editors, instead of the cached or server value
+  (US-3.10). The queue starts `failed` with that value, or `saving` while a send of exactly that
+  value still runs, and follows its result.
+- **Untouched restored text:** `saveNow()` is what the user asks for. Blur, hidden tab, leaving
+  and closing a panel call `saveEdits()`, which leaves restored text unsent until it is edited or
+  retried. If the form goes without a navigation, the text goes back to the toast (US-3.11).
+- **Targets:** a `save` function must reach the original record at any later time. It reads no
+  route, active workspace or editor. Workflows, social posts and the task title fix their ids
+  when the form is created.
+- **Same record again:** a successful save under a key drops text left behind under it, and so do
+  delete, send and discard. A second one left behind replaces the first. Saves of one key run one
+  after another, and a discarded one that still waits is skipped, so older text never lands after
+  newer text (US-3.12).
+- **Sign-out:** the auth client plugin drops everything after a successful `/auth/sign-out`,
+  whichever button started it (US-3.13). Nothing checks for another user: every sign-in loads
+  the page again.
+- **Expired session:** the text stays in memory only, with no browser storage, so signing in
+  again loses it and the tab-close warning is the protection.
 - **Tab hidden:** `visibilitychange` to `hidden` calls `saveNow()` (US-3.4). No `keepalive`:
   it caps the body at 64 KiB, which a large document exceeds.
 - **Tab close or reload:** the registry's `beforeunload` listener is registered only while the

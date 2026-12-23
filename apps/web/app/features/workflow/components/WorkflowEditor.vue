@@ -146,6 +146,14 @@ const {
   () => props.workflow.id,
   draftDefinition,
   () => validation.value.canSave,
+  {
+    getItemName: () => props.workflow.name,
+    applyRestored: (definition) => {
+      // Not cloned: they hold reactive proxies, and their old canvas is gone.
+      nodes.value = definition.nodes;
+      edges.value = definition.edges;
+    },
+  },
 );
 
 const {
@@ -156,6 +164,7 @@ const {
   invalidReason: settingsInvalidReason,
   restoreEmptyName,
   saveNow: saveSettingsNow,
+  saveEdits: saveSettingsEdits,
   discardAndStop: discardSettingsAndStop,
 } = useWorkflowSettingsAutosave(() => props.workflow.id, {
   name: props.workflow.name,
@@ -363,7 +372,7 @@ async function publishDraft(): Promise<boolean> {
 watch(isSettingsPanelShown, (isShown) => {
   if (!isShown) {
     restoreEmptyName();
-    saveSettingsNow();
+    saveSettingsEdits();
   }
 });
 

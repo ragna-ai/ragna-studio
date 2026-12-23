@@ -4,6 +4,7 @@ import {
   requireActiveWorkspaceId,
   useAutosaveWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 /**
@@ -17,6 +18,12 @@ function definitionKey(definition: WorkflowDefinition): string {
   });
 }
 
+interface WorkflowAutosaveHandlers {
+  getItemName: () => string;
+  /** Puts steps that were left unsaved back on the canvas. */
+  applyRestored: (definition: WorkflowDefinition) => void;
+}
+
 /**
  * Saves the definition of one workflow after every change. `blocked` means
  * the draft has changes the API would reject, so nothing is sent.
@@ -25,15 +32,19 @@ export function useWorkflowAutosave(
   workflowId: MaybeRefOrGetter<string>,
   definition: MaybeRefOrGetter<WorkflowDefinition>,
   canSave: MaybeRefOrGetter<boolean>,
+  { getItemName, applyRestored }: WorkflowAutosaveHandlers,
 ): Autosave {
-  const workspaceId = useActiveWorkspaceId();
+  // The workflow's workspace, also for a retry after the user switched to another one.
+  const workflowWorkspaceId = useActiveWorkspaceId().value;
   const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 
   const autosave = useAutosave({
+    autosaveKey: autosaveKeys.workflowDefinition(toValue(workflowId)),
+    getItemName,
     getValue: () => toValue(definition),
     save: (value) =>
       updateWorkflow({
-        workspaceId: requireActiveWorkspaceId(workspaceId),
+        workspaceId: requireActiveWorkspaceId(workflowWorkspaceId),
         workflowId: toValue(workflowId),
         definition: value,
       }),
@@ -41,6 +52,11 @@ export function useWorkflowAutosave(
       definitionKey(current) === definitionKey(lastSaved),
     canSave,
   });
+
+  // Before the watch, so restored steps don't count as an edit.
+  if (autosave.restoredValue) {
+    applyRestored(autosave.restoredValue);
+  }
 
   const currentKey = computed(() => definitionKey(toValue(definition)));
   watch(currentKey, autosave.markChanged);
