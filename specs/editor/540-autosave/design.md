@@ -106,6 +106,14 @@ before it mounts the editor, so a refetch can't show content older than a pendin
 (`extractConflictingDraft`) inside its `save` function. A later version check can map them to
 a `conflict` status without changing the callers.
 
+## Discarding
+
+A queue with `isRecordDiscarded` drops its edits instead of saving them, and reports no failure.
+An email draft answers from the mutation cache: the discard is pending or done. It holds from the
+moment any caller of `useDiscardEmailDraft` starts, before the draft leaves the cached lists and
+the composer unmounts. A failed discard counts as not discarded, so saving works again. A save in
+flight skips its refetch then, which would bring the draft back.
+
 ## Leaving the page
 
 **Pending registry.** A module-level set in `autosave-queue.ts` holds every queue with unsaved
@@ -139,7 +147,7 @@ listener. Several autosaves on one page (task title and description) share it.
 | Task title                 | `pages/tasks/[taskId]/index.vue`                               |                                                                                                        |
 | Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | `isEqual` compares `definitionKey`, so position-only changes stay unsaved; `canSave` maps to `blocked` |
 | Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name                                                                            |
-| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent or discarded calls `discard()`     |
+| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent calls `discard()`; see Discarding  |
 | Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)                                |
 
 `AUTOSAVE_DELAY_MS` in the workflow composables and the per-file constants go away.

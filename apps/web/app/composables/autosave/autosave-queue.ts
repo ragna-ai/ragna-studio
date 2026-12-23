@@ -19,6 +19,8 @@ export interface AutosaveOptions<T> {
   isUnchanged?: (current: T, lastSaved: T) => boolean;
   /** False keeps the edits unsent and the status `blocked`. */
   canSave?: MaybeRefOrGetter<boolean>;
+  /** True while the record is being deleted and afterwards: edits are dropped, not saved. */
+  isRecordDiscarded?: () => boolean;
   /** Called once when saves start failing, and not again until a save succeeds. Runs after unmount too. */
   onFailed?: (error: unknown) => void;
   /** Quiet time after the last edit before a save starts. */
@@ -50,17 +52,24 @@ const RETRY_BASE_DELAY_MS = 2000;
 const RETRY_JITTER_RATIO = 0.25;
 const MAX_RETRY_AFTER_MS = 60_000;
 
-const pendingQueues = new Set<object>();
+interface PendingQueue {
+  isRecordDiscarded: () => boolean;
+}
+
+const pendingQueues = new Set<PendingQueue>();
 
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
-  event.preventDefault();
+  // A save that failed before its record was discarded has nothing left to lose.
+  if ([...pendingQueues].some((queue) => !queue.isRecordDiscarded())) {
+    event.preventDefault();
+  }
 }
 
 /**
  * Queues with unsaved edits or a save in flight, also after their component
  * unmounted. The one `beforeunload` listener lives only while this is not empty.
  */
-function trackPending(queue: object, isPending: boolean) {
+function trackPending(queue: PendingQueue, isPending: boolean) {
   const wasEmpty = pendingQueues.size === 0;
   if (isPending) {
     pendingQueues.add(queue);
@@ -93,7 +102,8 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   const isSaving = ref(false);
   const hasFailed = ref(false);
 
-  const queueId = {};
+  const isRecordDiscarded = () => options.isRecordDiscarded?.() ?? false;
+  const pendingQueue: PendingQueue = { isRecordDiscarded };
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let maxWaitTimer: ReturnType<typeof setTimeout> | undefined;
   let runningSaves: Promise<boolean> | null = null;
@@ -129,7 +139,16 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   }
 
   function updateLeaveWarning() {
-    trackPending(queueId, hasUnsavedChanges.value);
+    trackPending(pendingQueue, hasUnsavedChanges.value);
+  }
+
+  function dropPendingEdits() {
+    clearTimers();
+    saveNowRequested = false;
+    pauseSaveDue = false;
+    capturedFollowUp = undefined;
+    hasPendingEdits.value = false;
+    hasFailed.value = false;
   }
 
   function reportFailure(error: unknown) {
@@ -153,7 +172,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
       hasReportedFailure = false;
       return true;
     } catch (error) {
-      if (isDiscarded) {
+      if (isDiscarded || isRecordDiscarded()) {
         return false;
       }
       hasPendingEdits.value = true;
@@ -168,6 +187,10 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   async function runSaves(firstTrigger: AutosaveTrigger): Promise<boolean> {
     let trigger = firstTrigger;
     while (hasPendingEdits.value && !isDiscarded) {
+      if (isRecordDiscarded()) {
+        dropPendingEdits();
+        return true;
+      }
       if (isBlocked()) {
         return false;
       }
@@ -247,11 +270,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
 
   function discardAndStop() {
     isDiscarded = true;
-    clearTimers();
-    saveNowRequested = false;
-    pauseSaveDue = false;
-    hasPendingEdits.value = false;
-    hasFailed.value = false;
+    dropPendingEdits();
     updateLeaveWarning();
   }
 

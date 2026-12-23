@@ -288,6 +288,13 @@ interface AutosaveEmailDraftVariables extends EmailDraftEditableFields {
   flush: boolean;
 }
 
+/** The cached draft lists a draft shows up in. A `new` draft has no thread. */
+function draftListKeys(threadId: string | null): QueryKey[] {
+  return threadId
+    ? [emailKeys.allDrafts(), emailKeys.drafts(threadId)]
+    : [emailKeys.allDrafts()];
+}
+
 /** Writes the edits into every cached copy of the draft, so reopening it never shows older text. */
 async function writeDraftToCache(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -307,19 +314,17 @@ async function writeDraftToCache(
           attachments: variables.attachments,
         }
       : draft;
-  const draftListKeys: QueryKey[] = threadId
-    ? [emailKeys.allDrafts(), emailKeys.drafts(threadId)]
-    : [emailKeys.allDrafts()];
+  const listKeys = draftListKeys(threadId);
 
   // A running read would put the old content back. The detail read is already cancelled.
   await Promise.all(
-    draftListKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
+    listKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
   );
   queryClient.setQueryData<EmailDraftResponse>(
     emailKeys.draft(draftId),
     (previous) => (previous ? { draft: withEdits(previous.draft) } : previous),
   );
-  for (const queryKey of draftListKeys) {
+  for (const queryKey of listKeys) {
     queryClient.setQueryData<EmailDraftListResponse>(queryKey, (previous) =>
       previous ? { drafts: previous.drafts.map(withEdits) } : previous,
     );
@@ -346,9 +351,47 @@ export function useAutosaveEmailDraft(draftId: MaybeRef<string>) {
         method: 'PATCH',
         body: patch,
       }),
-    onSuccess: (_, { draftId, threadId }) =>
-      invalidateDraftQueries(queryClient, { draftId, threadId }),
+    onSuccess: (_, { draftId, threadId }) => {
+      // A refetch before the discard is through would bring the draft back.
+      if (isDraftDiscarded(queryClient, draftId)) return;
+      invalidateDraftQueries(queryClient, { draftId, threadId });
+    },
   });
+}
+
+const DISCARD_DRAFT_MUTATION_KEY = ['email', 'discard-draft'] as const;
+
+function isVariablesOfDraft(variables: unknown, draftId: string): boolean {
+  return (
+    typeof variables === 'object' &&
+    variables !== null &&
+    'draftId' in variables &&
+    variables.draftId === draftId
+  );
+}
+
+/**
+ * True while the draft is being discarded and afterwards, false again when
+ * discarding failed. Reads the mutation cache, so it holds from the moment
+ * any caller of `useDiscardEmailDraft` starts.
+ */
+function isDraftDiscarded(
+  queryClient: ReturnType<typeof useQueryClient>,
+  draftId: string,
+): boolean {
+  return queryClient
+    .getMutationCache()
+    .findAll({ mutationKey: DISCARD_DRAFT_MUTATION_KEY })
+    .some(
+      ({ state }) =>
+        state.status !== 'error' &&
+        isVariablesOfDraft(state.variables, draftId),
+    );
+}
+
+export function useIsEmailDraftDiscarded(draftId: string): () => boolean {
+  const queryClient = useQueryClient();
+  return () => isDraftDiscarded(queryClient, draftId);
 }
 
 interface DiscardEmailDraftVariables {
@@ -363,23 +406,24 @@ export function useDiscardEmailDraft() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   return useMutation<EmailDraftResponse, unknown, DiscardEmailDraftVariables>({
+    mutationKey: DISCARD_DRAFT_MUTATION_KEY,
     mutationFn: ({ draftId }) =>
       $api<EmailDraftResponse>(`/email/draft/${draftId}/discard`, {
         method: 'POST',
       }),
-    onMutate: ({ draftId }) => {
-      // Optimistically remove the draft from the list so it disappears from
-      // the UI immediately, even before the server responds. If the discard
-      // fails, we'll roll back to the previous state by invalidating the queries in onSettled.
-      queryClient.setQueryData<EmailDraftListResponse | undefined>(
-        emailKeys.drafts(draftId),
-        (oldData) => {
-          if (!oldData) return oldData;
-          return {
-            drafts: oldData.drafts.filter((draft) => draft.id !== draftId),
-          };
-        },
+    // Gone at once. The refetch in onSettled brings it back if discarding failed.
+    onMutate: async ({ draftId, threadId }) => {
+      const listKeys = draftListKeys(threadId);
+      await Promise.all(
+        listKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
       );
+      for (const queryKey of listKeys) {
+        queryClient.setQueryData<EmailDraftListResponse>(queryKey, (previous) =>
+          previous
+            ? { drafts: previous.drafts.filter(({ id }) => id !== draftId) }
+            : previous,
+        );
+      }
     },
     onError: (error) =>
       toast.error(toErrorMessage(error, t('email.toast.draftDiscardFailed'))),

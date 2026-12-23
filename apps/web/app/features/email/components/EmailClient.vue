@@ -449,7 +449,11 @@ async function handleCompose() {
       >
         {{ t('email.draft.notFound') }}
       </p>
-      <EmailDraftPanel v-else :draft="standaloneDraft" />
+      <EmailDraftPanel
+        v-else
+        :draft="standaloneDraft"
+        :refetch-draft="standaloneDraftQuery.refetch"
+      />
     </div>
     <div
       v-else

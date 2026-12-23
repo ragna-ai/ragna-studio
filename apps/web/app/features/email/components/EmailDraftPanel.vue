@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { SparklesIcon } from '@lucide/vue';
-import { useQueryClient } from '@tanstack/vue-query';
 import { refAutoReset } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
@@ -8,7 +7,6 @@ import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 import EmailComposer from '~/features/email/components/EmailComposer.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
-import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
 
 // The one draft surface, used by all five entry points (new, reply,
@@ -19,7 +17,11 @@ import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
 // discard action; EmailComposer.vue owns the autosave/send mutations
 // themselves (see its header comment) and reports saving state up via
 // `saving`/`saved`.
-const props = defineProps<{ draft: EmailDraft }>();
+const props = defineProps<{
+  draft: EmailDraft;
+  /** Reads the query `draft` comes from again. */
+  refetchDraft: () => Promise<unknown>;
+}>();
 
 const emit = defineEmits<{
   sent: [SendEmailResponse];
@@ -29,12 +31,11 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { mutate: discardDraft, isPending: isDiscarding } =
   useDiscardEmailDraft();
-const queryClient = useQueryClient();
 // The composer seeds once, so it waits for saves still running from an earlier visit.
 const isSettled = useAutosaveSettled(
   'email-draft',
   () => props.draft.id,
-  refetchDraft,
+  props.refetchDraft,
 );
 
 // Refs
@@ -44,14 +45,6 @@ const isSaving = ref(false);
 // refAutoReset) so the "Saved" hint fades on its own instead of needing a
 // timer wired up and torn down by hand.
 const justSaved = refAutoReset(false, 2000);
-// Set synchronously the moment Discard is clicked, and never reset - unlike
-// `isDiscarding` (the mutation's own `isPending`), which flips back to
-// `false` as soon as the discard request settles, well before the query
-// invalidation it triggers actually removes this draft from the parent's
-// view and unmounts EmailComposer. `isDiscarding` would already read
-// `false` by the time EmailComposer's unmount-flush guard runs; this flag
-// doesn't have that timing gap.
-const isDiscarded = ref(false);
 
 // Computed
 const kindLabel = computed(() => {
@@ -73,15 +66,6 @@ const bodyAutofocus = computed<'start' | 'end' | undefined>(() =>
 const recipientsAutofocus = computed(() => props.draft.kind !== 'reply');
 
 // Functions
-function refetchDraft() {
-  return Promise.all([
-    queryClient.refetchQueries({
-      queryKey: emailKeys.drafts(props.draft.threadId),
-    }),
-    queryClient.refetchQueries({ queryKey: emailKeys.draft(props.draft.id) }),
-  ]);
-}
-
 function showSaveStatus(status: AutosaveStatus) {
   isSaving.value = status === 'saving';
   // Also takes "Saved" back when the next edit can't be saved.
@@ -89,7 +73,6 @@ function showSaveStatus(status: AutosaveStatus) {
 }
 
 function handleDiscard() {
-  isDiscarded.value = true;
   discardDraft({ draftId: props.draft.id, threadId: props.draft.threadId });
 }
 
@@ -136,7 +119,6 @@ defineExpose({
         :draft="props.draft"
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"
-        :suppress-flush="isDiscarded"
         @save-status="showSaveStatus"
         @sent="emit('sent', $event)"
       >

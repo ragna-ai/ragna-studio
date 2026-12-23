@@ -1,4 +1,4 @@
-import { useIsMutating } from '@tanstack/vue-query';
+import { useIsMutating, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter } from 'vue';
 import {
@@ -17,6 +17,7 @@ export function useAutosaveSettled(
   id: MaybeRefOrGetter<string>,
   refetch: () => Promise<unknown>,
 ) {
+  const queryClient = useQueryClient();
   const idRef = computed(() => toValue(id));
   const runningSaves = useIsMutating({
     mutationKey: autosaveMutationKey(resource, idRef),
@@ -37,6 +38,12 @@ export function useAutosaveSettled(
       if (sawRunningSave) {
         sawRunningSave = false;
         await refetch();
+        // A follow-up save cancels the read and `refetch` still resolves. The count above lags.
+        const mutationKey = autosaveMutationKey(resource, currentId);
+        if (queryClient.isMutating({ mutationKey }) > 0) {
+          sawRunningSave = true;
+          return;
+        }
       }
       settledId.value = currentId;
     },

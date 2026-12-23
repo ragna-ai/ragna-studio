@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type {
+  CreateEmailDraftRequest,
   EmailDraft,
   EmailDraftListResponse,
   EmailDraftResponse,
@@ -35,9 +36,14 @@ export interface StubMailbox {
   patches: DraftPatch[];
   /** Holds the next draft save until the returned function is called. */
   holdNextSave: () => () => void;
+  /** Holds the next discard until the returned function is called. */
+  holdNextDiscard: () => () => void;
+  failNextDiscard: () => void;
   /** Later reads report the draft as being written again, which closes its composer. */
   markGenerating: (draftId: string) => void;
 }
+
+const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
 
 export const ALPHA: StubThread = {
   threadId: '01900000-0000-7000-8000-00000000000a',
@@ -123,6 +129,15 @@ function reply(route: Route, json: object) {
   return route.fulfill({ json, headers: CORS_HEADERS });
 }
 
+function problem(route: Route, status: number, title: string) {
+  return route.fulfill({
+    status,
+    contentType: 'application/problem+json',
+    body: JSON.stringify({ type: 'about:blank', title }),
+    headers: CORS_HEADERS,
+  });
+}
+
 /** Answers every `/email/*` request from memory, so no mail account is needed. A PATCH changes later reads. */
 export async function stubMailbox(page: Page): Promise<StubMailbox> {
   const threads = [ALPHA, BRAVO];
@@ -130,14 +145,32 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     threads.map((thread) => [thread.draftId, toDraft(thread)]),
   );
   const patches: DraftPatch[] = [];
-  let gate: Promise<void> | null = null;
+  let saveGate: Promise<void> | null = null;
+  let discardGate: Promise<void> | null = null;
+  let discardFails = false;
 
-  function holdNextSave() {
+  function createGate() {
     let release!: () => void;
-    gate = new Promise<void>((resolve) => {
+    const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
+    return { gate, release };
+  }
+
+  function holdNextSave() {
+    const { gate, release } = createGate();
+    saveGate = gate;
     return release;
+  }
+
+  function holdNextDiscard() {
+    const { gate, release } = createGate();
+    discardGate = gate;
+    return release;
+  }
+
+  function failNextDiscard() {
+    discardFails = true;
   }
 
   function markGenerating(draftId: string) {
@@ -150,12 +183,15 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
   async function saveDraft(route: Route, draftId: string) {
     const body: UpdateEmailDraftRequest = route.request().postDataJSON();
     patches.push({ draftId, body });
-    const held = gate;
-    gate = null;
+    const held = saveGate;
+    saveGate = null;
     await held;
     const current = drafts.get(draftId);
     if (!current) {
       return route.fulfill({ status: 404, headers: CORS_HEADERS });
+    }
+    if (current.status === 'discarded') {
+      return problem(route, 400, 'Draft is already discarded');
     }
     const { flush: _flush, ...fields } = body;
     const draft: EmailDraft = { ...current, ...fields };
@@ -164,11 +200,49 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     return reply(route, response);
   }
 
+  async function discardDraft(route: Route, draftId: string) {
+    const held = discardGate;
+    discardGate = null;
+    await held;
+    const current = drafts.get(draftId);
+    if (!current || discardFails) {
+      discardFails = false;
+      return problem(route, 500, 'Server Error');
+    }
+    const draft: EmailDraft = { ...current, status: 'discarded' };
+    drafts.set(draftId, draft);
+    return reply(route, { draft });
+  }
+
+  function createDraft(route: Route) {
+    const { kind, threadId }: CreateEmailDraftRequest = route
+      .request()
+      .postDataJSON();
+    const thread = threads.find((candidate) => candidate.threadId === threadId);
+    if (!thread) {
+      return problem(route, 404, 'Not Found');
+    }
+    const draft: EmailDraft = {
+      ...toDraft(thread),
+      id: CREATED_DRAFT_ID,
+      kind,
+      subject: `Fwd: ${thread.subject}`,
+    };
+    drafts.set(draft.id, draft);
+    return reply(route, { draft });
+  }
+
   await page.route(`${API_URL}/email/**`, (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const [, , resource, id] = url.pathname.split('/');
+    const [, , resource, id, action] = url.pathname.split('/');
 
+    if (resource === 'draft' && id && action === 'discard') {
+      return discardDraft(route, id);
+    }
+    if (resource === 'draft' && !id && request.method() === 'POST') {
+      return createDraft(route);
+    }
     if (resource === 'draft' && id && request.method() === 'PATCH') {
       return saveDraft(route, id);
     }
@@ -179,7 +253,9 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
       const threadId = url.searchParams.get('threadId');
       const response: EmailDraftListResponse = {
         drafts: [...drafts.values()].filter(
-          (draft) => !threadId || draft.threadId === threadId,
+          (draft) =>
+            draft.status !== 'discarded' &&
+            (!threadId || draft.threadId === threadId),
         ),
       };
       return reply(route, response);
@@ -210,5 +286,11 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     return reply(route, { attachments: [] });
   });
 
-  return { patches, holdNextSave, markGenerating };
+  return {
+    patches,
+    holdNextSave,
+    holdNextDiscard,
+    failNextDiscard,
+    markGenerating,
+  };
 }

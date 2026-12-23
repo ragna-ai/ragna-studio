@@ -50,7 +50,8 @@ const { confirm } = useConfirmDialog();
 const threadIdRef = computed(() => props.threadId);
 const filtersRef = computed(() => props.filters);
 const { data, isLoading, isError } = useGetEmailThread(threadIdRef);
-const { data: draftsData } = useGetThreadDrafts(threadIdRef);
+const { data: draftsData, refetch: refetchDrafts } =
+  useGetThreadDrafts(threadIdRef);
 const isDraftTriggerPending = useIsDraftTriggerPending(threadIdRef);
 const { data: accountData } = useGetEmailAccount();
 const { data: categoriesData } = useGetEmailCategories();
@@ -379,6 +380,7 @@ function handleToggleRead() {
           :key="activeDraft.id"
           ref="draftPanel"
           :draft="activeDraft"
+          :refetch-draft="refetchDrafts"
         />
         <!-- The trigger's server-side row (which EmailDraftPanel's own
              'generating' state renders off) only exists once the worker

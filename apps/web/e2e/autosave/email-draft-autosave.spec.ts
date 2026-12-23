@@ -1,12 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../fixtures';
 import { ALPHA, BRAVO, stubMailbox, type StubThread } from './email-stub';
-import { AUTOSAVE_DELAY_MS, typeInEditor } from './helpers';
+import {
+  AUTOSAVE_DELAY_MS,
+  AUTOSAVE_MAX_WAIT_MS,
+  typeInEditor,
+} from './helpers';
 
 const LEAVE_QUESTION = 'Leave without saving?';
+const SAVE_ERROR = 'Could not save your changes.';
 
-async function openMail(page: Page, thread: StubThread) {
-  await page.goto(`/mail/${thread.threadId}`);
+async function openMail(page: Page, thread: StubThread, query = '') {
+  await page.goto(`/mail/${thread.threadId}${query}`);
   // Mail only opens in the private workspace, the worker starts in a shared one.
   await page
     .getByRole('button', { name: 'Switch to your private workspace' })
@@ -25,6 +30,16 @@ function subjectField(page: Page) {
 
 function editorBody(page: Page) {
   return page.locator('[contenteditable="true"]');
+}
+
+function composerDiscardButton(page: Page) {
+  return page.locator('form').getByRole('button', { name: 'Discard' });
+}
+
+function discardAnswered(page: Page) {
+  return page.waitForResponse((response) =>
+    response.url().endsWith('/discard'),
+  );
 }
 
 /** Changes only the query of the open address, as browser history would. */
@@ -179,4 +194,127 @@ test('neither asks nor saves when only the query changes', async ({ page }) => {
   await changeQuery(page, `/mail/${ALPHA.threadId}?starred=1`);
   await starredApplied;
   await expect(page.getByText(LEAVE_QUESTION)).toHaveCount(0);
+});
+
+const DISCARD_WAYS = [
+  {
+    way: 'the composer button',
+    query: '',
+    discard: (page: Page) => composerDiscardButton(page).click(),
+  },
+  {
+    way: 'the drafts list',
+    query: '?folder=drafts',
+    discard: (page: Page) =>
+      page
+        .getByRole('listitem')
+        .filter({ hasText: ALPHA.draftSubject })
+        .getByRole('button', { name: 'Discard' })
+        .click(),
+  },
+  {
+    way: 'replacing it with a forward',
+    query: '',
+    discard: async (page: Page) => {
+      await page.getByRole('button', { name: 'Forward', exact: true }).click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Discard' })
+        .click();
+    },
+  },
+];
+
+for (const { way, query, discard } of DISCARD_WAYS) {
+  test(`removes a draft at once and saves nothing when discarded through ${way}`, async ({
+    page,
+  }) => {
+    const mailbox = await stubMailbox(page);
+    await page.clock.install();
+    await openMail(page, ALPHA, query);
+    const answerDiscard = mailbox.holdNextDiscard();
+
+    await typeInEditor(page, 'unsaved ');
+    await discard(page);
+    await expect(page.getByText('unsaved')).toHaveCount(0);
+    const answered = discardAnswered(page);
+    answerDiscard();
+    await answered;
+    await page.clock.fastForward(AUTOSAVE_MAX_WAIT_MS);
+
+    expect(mailbox.patches).toHaveLength(0);
+    await expect(page.getByText(SAVE_ERROR)).toHaveCount(0);
+  });
+}
+
+test('brings the draft back and keeps saving when discarding fails', async ({
+  page,
+}) => {
+  const mailbox = await stubMailbox(page);
+  await page.clock.install();
+  await openMail(page, ALPHA);
+  mailbox.failNextDiscard();
+
+  const answered = discardAnswered(page);
+  await composerDiscardButton(page).click();
+  await answered;
+  await expect(page.getByText('Failed to discard draft')).toBeVisible();
+  await expect(editorBody(page)).toContainText(ALPHA.body);
+  await typeInEditor(page, 'after failure ');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+
+  await expect
+    .poll(() => mailbox.patches.at(-1)?.body.text)
+    .toContain('after failure');
+});
+
+test('keeps a discarded draft away when a running save succeeds', async ({
+  page,
+}) => {
+  const mailbox = await stubMailbox(page);
+  await page.clock.install();
+  await openMail(page, ALPHA);
+  const answerSave = mailbox.holdNextSave();
+  const answerDiscard = mailbox.holdNextDiscard();
+
+  await typeInEditor(page, 'in flight ');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect.poll(() => mailbox.patches.length).toBe(1);
+  await composerDiscardButton(page).click();
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  );
+  answerSave();
+  await saved;
+
+  await expect(editorBody(page)).toHaveCount(0);
+  const answered = discardAnswered(page);
+  answerDiscard();
+  await answered;
+  await expect(editorBody(page)).toHaveCount(0);
+  expect(mailbox.patches).toHaveLength(1);
+});
+
+test('shows no error when a running save is rejected after the discard', async ({
+  page,
+}) => {
+  const mailbox = await stubMailbox(page);
+  await page.clock.install();
+  await openMail(page, ALPHA, '?folder=drafts');
+  const answerSave = mailbox.holdNextSave();
+
+  await typeInEditor(page, 'in flight ');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect.poll(() => mailbox.patches.length).toBe(1);
+  const answered = discardAnswered(page);
+  await DISCARD_WAYS[1]?.discard(page);
+  await answered;
+  const rejected = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  );
+  answerSave();
+  await rejected;
+
+  await expect(editorBody(page)).toHaveCount(0);
+  await expect(page.getByText(SAVE_ERROR)).toHaveCount(0);
 });
