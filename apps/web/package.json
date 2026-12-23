@@ -29,6 +29,7 @@
     "@repo/editor": "workspace:*",
     "@repo/integrations": "workspace:*",
     "@repo/mail": "workspace:*",
+    "@repo/utils": "workspace:*",
     "@repo/workflow": "workspace:*",
     "@tanstack/vue-form": "^1.33.6",
     "@tanstack/vue-query": "^5.108.7",

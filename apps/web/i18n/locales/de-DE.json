@@ -1297,7 +1297,6 @@
       "languageUpdateFailed": "Sprache konnte nicht aktualisiert werden"
     },
     "validation": {
-      "nameMinLength": "Der Name muss mindestens 4 Zeichen lang sein.",
       "emailInvalid": "Bitte gib eine gültige E-Mail-Adresse ein."
     },
     "tabs": {

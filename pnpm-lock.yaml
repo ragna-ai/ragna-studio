@@ -283,6 +283,9 @@ importers:
       '@repo/mail':
         specifier: workspace:*
         version: link:../../packages/mail
+      '@repo/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       '@repo/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
@@ -1233,9 +1236,6 @@ importers:
 
   packages/utils:
     dependencies:
-      '@repo/config':
-        specifier: workspace:*
-        version: link:../config
       uuid:
         specifier: ^14.0.3
         version: 14.0.3

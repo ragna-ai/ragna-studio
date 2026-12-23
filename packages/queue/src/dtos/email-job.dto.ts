@@ -15,7 +15,7 @@ export const invitationEmailJobSchema = z.object({
   email: z.email(),
   inviterName: z.string().trim().min(1),
   organizationName: z.string().trim().min(1),
-  url: z.string().trim().min(1),
+  url: z.url(),
   locale: userLocaleSchema.default(DEFAULT_USER_LOCALE),
 });
 
