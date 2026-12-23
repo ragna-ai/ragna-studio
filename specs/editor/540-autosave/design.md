@@ -127,15 +127,15 @@ listener. Several autosaves on one page (task title and description) share it.
 
 ## Call sites
 
-| Form                       | File today                                                     | Notes                                                                                                  |
-| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Document content           | `features/document/components/DocumentEditor.vue`              | New `useAutosaveDocument` mutation: no folder or list refetch                                          |
-| Task description           | `features/task/components/TaskDescriptionEditor.vue`           |                                                                                                        |
-| Task title                 | `pages/tasks/[taskId]/index.vue`                               |                                                                                                        |
-| Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | `isEqual` compares `definitionKey`, so position-only changes stay unsaved; `canSave` maps to `blocked` |
-| Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name                                                                            |
-| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent or discarded calls `discard()`     |
-| Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)                                |
+| Form                       | File today                                                     | Notes                                                                                                                                |
+| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Document content           | `features/document/components/DocumentEditor.vue`              | New `useAutosaveDocument` mutation: no folder or list refetch                                                                        |
+| Task description           | `features/task/components/TaskDescriptionEditor.vue`           |                                                                                                                                      |
+| Task title                 | `pages/tasks/[taskId]/index.vue`                               |                                                                                                                                      |
+| Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | `isEqual` compares `definitionKey`, so position-only changes stay unsaved; `canSave` maps to `blocked`                               |
+| Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name or a too long description                                                                                |
+| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent or discarded calls `discard()`; `blocked` for a too long subject |
+| Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)                                                              |
 
 `AUTOSAVE_DELAY_MS` in the workflow composables and the per-file constants go away.
 `WorkflowSaveState` becomes `AutosaveStatus`. `StatusSaveButton` keeps `SaveStatus` for the
