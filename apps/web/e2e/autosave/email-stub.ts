@@ -39,6 +39,8 @@ export interface StubMailbox {
   /** Holds the next discard until the returned function is called. */
   holdNextDiscard: () => () => void;
   failNextDiscard: () => void;
+  /** Rejects the next draft save with an error that is never retried. */
+  failNextSave: () => void;
   /** Later reads report the draft as being written again, which closes its composer. */
   markGenerating: (draftId: string) => void;
 }
@@ -148,6 +150,7 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
   let saveGate: Promise<void> | null = null;
   let discardGate: Promise<void> | null = null;
   let discardFails = false;
+  let saveFails = false;
 
   function createGate() {
     let release!: () => void;
@@ -173,6 +176,10 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     discardFails = true;
   }
 
+  function failNextSave() {
+    saveFails = true;
+  }
+
   function markGenerating(draftId: string) {
     const draft = drafts.get(draftId);
     if (draft) {
@@ -186,6 +193,10 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     const held = saveGate;
     saveGate = null;
     await held;
+    if (saveFails) {
+      saveFails = false;
+      return problem(route, 400, 'Bad Request');
+    }
     const current = drafts.get(draftId);
     if (!current) {
       return route.fulfill({ status: 404, headers: CORS_HEADERS });
@@ -291,6 +302,7 @@ export async function stubMailbox(page: Page): Promise<StubMailbox> {
     holdNextSave,
     holdNextDiscard,
     failNextDiscard,
+    failNextSave,
     markGenerating,
   };
 }

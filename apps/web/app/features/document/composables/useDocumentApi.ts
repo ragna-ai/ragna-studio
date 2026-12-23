@@ -216,6 +216,16 @@ export function useAutosaveDocument(documentId: MaybeRef<string>) {
   });
 }
 
+/** Makes the next visit read the document from the server, not from unsaved text in the cache. */
+export function useRemoveCachedDocument() {
+  const queryClient = useQueryClient();
+  return (workspaceId: string, documentId: string) =>
+    queryClient.removeQueries({
+      queryKey: documentKeys.detail(workspaceId, documentId),
+      exact: true,
+    });
+}
+
 export function useDeleteDocument() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

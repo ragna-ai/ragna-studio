@@ -9,10 +9,20 @@ import {
 import { toErrorMessage } from '~/lib/api-error';
 import { toast } from '~/lib/toast';
 
-/** The autosaves of the page that is open. Route leave treats them as one group. */
-const mountedAutosaves = new Set<Autosave>();
+export interface UseAutosaveOptions<T> extends AutosaveOptions<T> {
+  /** Runs when the user confirms leaving and so loses this autosave's unsaved edits. */
+  onLeaveWithoutSaving?: () => void;
+}
 
-function needsDecisionBeforeLeaving(autosave: Autosave): boolean {
+interface MountedAutosave {
+  autosave: Autosave;
+  onLeaveWithoutSaving?: () => void;
+}
+
+/** The autosaves of the page that is open. Route leave treats them as one group. */
+const mountedAutosaves = new Set<MountedAutosave>();
+
+function needsDecisionBeforeLeaving({ autosave }: MountedAutosave): boolean {
   return (
     autosave.status.value === 'failed' || autosave.status.value === 'blocked'
   );
@@ -23,7 +33,10 @@ function needsDecisionBeforeLeaving(autosave: Autosave): boolean {
  * time. Adds what needs a component: saving when the user leaves, the tab is
  * hidden or the component unmounts, and the one error toast.
  */
-export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
+export function useAutosave<T>({
+  onLeaveWithoutSaving,
+  ...options
+}: UseAutosaveOptions<T>): Autosave {
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
   const autosave = createAutosaveQueue({
@@ -38,7 +51,8 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
       options.onFailed?.(error);
     },
   });
-  mountedAutosaves.add(autosave);
+  const mounted: MountedAutosave = { autosave, onLeaveWithoutSaving };
+  mountedAutosaves.add(mounted);
 
   // Never awaits the saves: a slow connection must not freeze navigation.
   // One question covers every autosave of the page.
@@ -56,9 +70,12 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
       if (!leaves) {
         return false;
       }
-      stuck.forEach((item) => item.discardAndStop());
+      stuck.forEach((item) => {
+        item.autosave.discardAndStop();
+        item.onLeaveWithoutSaving?.();
+      });
     }
-    autosaves.forEach((item) => void item.saveNow());
+    autosaves.forEach((item) => void item.autosave.saveNow());
     return true;
   }
 
@@ -69,7 +86,7 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
   );
 
   tryOnScopeDispose(() => {
-    mountedAutosaves.delete(autosave);
+    mountedAutosaves.delete(mounted);
     void autosave.saveNow();
   });
 

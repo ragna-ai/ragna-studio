@@ -134,6 +134,64 @@ test('asks before leaving after a failed save, and staying keeps the edits', asy
   await expect(page.getByText('keep me')).toBeVisible();
 });
 
+test('shows the last saved text after leaving with a failed save', async ({
+  page,
+  request,
+}) => {
+  const documentId = await seedDocument(request, uniqueText('Dropped'));
+  const pattern = savePattern('document', documentId);
+  const editor = page.locator('[contenteditable="true"]');
+  await page.clock.install();
+  await page.goto(`/document/${documentId}`);
+  await typeInEditor(page, 'saved text');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect(saveStatusButton(page, 'Saved')).toBeVisible();
+
+  await rejectSaves(page, pattern);
+  await page.keyboard.type(' lost text');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect(saveStatusButton(page, FAILED_SAVE_BUTTON)).toBeVisible();
+  await page.getByRole('link', { name: 'Documents' }).first().click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(page).toHaveURL(/\/document$/);
+  await stopRejectingSaves(page, pattern);
+  await page.goBack();
+
+  await expect(editor).toHaveText('saved text');
+});
+
+test('keeps the text of a save that fails after the user has left', async ({
+  page,
+  request,
+}) => {
+  const documentId = await seedDocument(request, uniqueText('Late failure'));
+  const pattern = savePattern('document', documentId);
+  let rejectHeldSave = () => {};
+  const held = new Promise<void>((resolve) => {
+    rejectHeldSave = resolve;
+  });
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'PATCH') {
+      return route.fallback();
+    }
+    await held;
+    return route.fulfill({ status: 400 });
+  });
+  await page.clock.install();
+  await page.goto(`/document/${documentId}`);
+
+  await typeInEditor(page, 'still in the cache');
+  await page.getByRole('link', { name: 'Documents' }).first().click();
+  await expect(page).toHaveURL(/\/document$/);
+  rejectHeldSave();
+  await expect(page.getByText('Could not save your changes.')).toBeVisible();
+  await page.goBack();
+
+  await expect(page.locator('[contenteditable="true"]')).toHaveText(
+    'still in the cache',
+  );
+});
+
 test('asks the browser to confirm closing the tab with unsaved edits', async ({
   page,
   request,

@@ -122,7 +122,13 @@ listener. Several autosaves on one page (task title and description) share it.
 
 - **Route change:** `onBeforeRouteLeave` calls `saveNow()` on every queue of the page without
   awaiting (US-3.1). If any is `failed` or `blocked`, one confirm dialog asks first (US-3.2,
-  US-5.3). Leaving anyway calls `discard()`.
+  US-5.3). Leaving anyway calls `discardAndStop()` on those queues, then each one's
+  `onLeaveWithoutSaving` option of `useAutosave`.
+- **Dropping the text:** `onMutate` already wrote the unsaved text into the query caches. The
+  callback removes the record's cached copies, so the next visit reads the server (US-3.6). The
+  account-wide draft list is only refetched, because it is shown beside the open thread. No
+  snapshot and rollback in `onError`: task title and description save separately and would
+  overwrite each other. A save that fails after the user already left keeps its cached text.
 - **Params change:** `onBeforeRouteUpdate` runs the same logic, so switching the email thread or
   opening a subtask counts as leaving. A query-only change (filters) neither asks nor saves.
 - **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The rich-text editor is destroyed
