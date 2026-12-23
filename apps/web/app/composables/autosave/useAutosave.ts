@@ -1,9 +1,5 @@
 import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
-import {
-  onBeforeRouteLeave,
-  onBeforeRouteUpdate,
-  type RouteParams,
-} from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
   createAutosaveQueue,
   isRetryableSaveError,
@@ -20,10 +16,6 @@ function needsDecisionBeforeLeaving(autosave: Autosave): boolean {
   return (
     autosave.status.value === 'failed' || autosave.status.value === 'blocked'
   );
-}
-
-function haveSameParams(to: RouteParams, from: RouteParams): boolean {
-  return JSON.stringify(to) === JSON.stringify(from);
 }
 
 /**
@@ -73,8 +65,7 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
   onBeforeRouteLeave(saveOrAskBeforeLeaving);
   // Changing only the params (another thread or task) runs no leave guard.
   onBeforeRouteUpdate(
-    (to, from) =>
-      haveSameParams(to.params, from.params) || saveOrAskBeforeLeaving(),
+    (to, from) => to.path === from.path || saveOrAskBeforeLeaving(),
   );
 
   tryOnScopeDispose(() => {
