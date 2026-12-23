@@ -101,8 +101,8 @@ export function useCreateWorkflow() {
       });
       toast.success(t('workflow.toast.created'));
     },
-    onError: () => {
-      toast.error(t('workflow.toast.createFailed'));
+    onError: (error) => {
+      toast.error(toErrorMessage(error, t('workflow.toast.createFailed')));
     },
   });
 }
@@ -143,8 +143,8 @@ export function useUpdateWorkflow({
         toast.success(t('workflow.toast.saved'));
       }
     },
-    onError: () => {
-      toast.error(t('workflow.toast.saveFailed'));
+    onError: (error) => {
+      toast.error(toErrorMessage(error, t('workflow.toast.saveFailed')));
     },
   });
 }

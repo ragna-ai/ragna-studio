@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AGENT_MEMORY_MAX_LENGTH } from '@repo/utils/field-schemas';
 import MarkdownEditorField from '~/components/editor/MarkdownEditorField.vue';
 
 type AgentMemoryPanelProps = {
@@ -13,7 +14,12 @@ withDefaults(defineProps<AgentMemoryPanelProps>(), { readonly: false });
 const content = defineModel<string>({ required: true });
 
 // Composables
-const { t } = useI18n();
+const { n, t } = useI18n();
+
+// Computed
+const isOverLimit = computed(
+  () => content.value.length > AGENT_MEMORY_MAX_LENGTH,
+);
 </script>
 
 <template>
@@ -24,6 +30,8 @@ const { t } = useI18n();
     <MarkdownEditorField
       v-model="content"
       :readonly="readonly"
+      :invalid="isOverLimit"
+      :max-length="AGENT_MEMORY_MAX_LENGTH"
       aria-labelledby="agent-memory-label"
       :placeholder="t('agent.upsert.memoryPlaceholder')"
       :panel-title="t('agent.upsert.memoryLabel')"
@@ -35,5 +43,8 @@ const { t } = useI18n();
         </Label>
       </template>
     </MarkdownEditorField>
+    <p v-if="isOverLimit" role="alert" class="text-small text-destructive">
+      {{ t('common.maxLength', { max: n(AGENT_MEMORY_MAX_LENGTH) }) }}
+    </p>
   </div>
 </template>

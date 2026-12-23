@@ -1,3 +1,4 @@
+import { WORKFLOW_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import type { Autosave } from '~/composables/autosave/autosave-queue';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 import {
@@ -16,16 +17,19 @@ export interface WorkflowSettingsAutosave extends Autosave {
   savedDescription: Ref<string>;
   nameDraft: Ref<string>;
   descriptionDraft: Ref<string>;
+  /** Why the draft can't be saved, undefined when it can. */
+  invalidReason: ComputedRef<string | undefined>;
   /** Puts the saved name back when the draft name is empty, so the empty draft is dropped. */
   restoreEmptyName: () => void;
 }
 
-/** Saves the name and description of one workflow after typing stops. `blocked` means the name is empty. */
+/** Saves the name and description of one workflow after typing stops. `blocked` means `invalidReason` is set. */
 export function useWorkflowSettingsAutosave(
   workflowId: MaybeRefOrGetter<string>,
   initial: WorkflowSettings,
 ): WorkflowSettingsAutosave {
   const workspaceId = useActiveWorkspaceId();
+  const { n, t } = useI18n();
   const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 
   const savedName = ref(initial.name);
@@ -35,7 +39,15 @@ export function useWorkflowSettingsAutosave(
 
   const trimmedName = computed(() => nameDraft.value.trim());
   const trimmedDescription = computed(() => descriptionDraft.value.trim());
-  const hasValidName = computed(() => trimmedName.value !== '');
+  const hasName = computed(() => trimmedName.value !== '');
+  const invalidReason = computed(() => {
+    if (!hasName.value) return t('common.nameRequired');
+    if (trimmedDescription.value.length > WORKFLOW_DESCRIPTION_MAX_LENGTH) {
+      const max = n(WORKFLOW_DESCRIPTION_MAX_LENGTH);
+      return `${t('common.description')}: ${t('common.maxLength', { max })}`;
+    }
+    return undefined;
+  });
 
   const autosave = useAutosave<WorkflowSettings>({
     getValue: () => ({
@@ -55,11 +67,11 @@ export function useWorkflowSettingsAutosave(
     isUnchanged: (current, lastSaved) =>
       current.name === lastSaved.name &&
       current.description === lastSaved.description,
-    canSave: hasValidName,
+    canSave: () => invalidReason.value === undefined,
   });
 
   function restoreEmptyName() {
-    if (!hasValidName.value) {
+    if (!hasName.value) {
       nameDraft.value = savedName.value;
     }
   }
@@ -72,6 +84,7 @@ export function useWorkflowSettingsAutosave(
     savedDescription,
     nameDraft,
     descriptionDraft,
+    invalidReason,
     restoreEmptyName,
   };
 }

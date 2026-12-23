@@ -5,6 +5,7 @@ import {
   seedEmailDraft,
   seedEmailThreadWithMessage,
   seedOrganizationMember,
+  sendDraftMock,
   sendMock,
   truncateAllTables,
 } from '@repo/testing';
@@ -18,6 +19,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
+import { expectValidationProblem } from '../expect-validation-problem';
 import { createAgentForWorkspace, seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
 
@@ -463,5 +465,126 @@ describe('POST /email/draft/:draftId/send', () => {
     });
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+const INVALID_ADDRESS = 'not-an-address';
+const SUBJECT_LIMIT = 1_000;
+const CONTENT_LIMIT = 1_000_000;
+
+async function seedSendableDraft() {
+  const { cookieHeader, workspaceId, accountId } = await connectAccount();
+  const agentId = await createAgentForWorkspace(cookieHeader, workspaceId);
+  const seeded = await seedEmailThreadWithMessage({ accountId });
+  const draft = await seedEmailDraft({
+    accountId,
+    threadId: seeded.thread.id,
+    agentId,
+    status: 'ready',
+    content: 'Draft body.',
+  });
+  return { cookieHeader, draftId: draft.id };
+}
+
+function sendDraftRequest(
+  cookieHeader: string,
+  draftId: string,
+  fields: Record<string, FormValue>,
+) {
+  return app.request(`/email/draft/${draftId}/send`, {
+    method: 'POST',
+    headers: { cookie: cookieHeader },
+    body: buildFormData({
+      to: 'recipient@example.test',
+      subject: 'Hello',
+      text: 'Body text',
+      ...fields,
+    }),
+  });
+}
+
+describe('send routes - recipient addresses', () => {
+  test.each(['to', 'cc', 'bcc'])('send rejects an invalid address in %s', async (field) => {
+    const { cookieHeader } = await connectAccount();
+
+    const response = await sendEmailRequest(cookieHeader, {
+      to: 'recipient@example.test',
+      subject: 'Hello',
+      text: 'Body text',
+      [field]: ['valid@example.test', INVALID_ADDRESS],
+    });
+
+    await expectValidationProblem(response, { pointer: `#/${field}/1`, rule: 'invalid_format' });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  test.each(['to', 'cc', 'bcc'])('draft send rejects an invalid address in %s', async (field) => {
+    const { cookieHeader, draftId } = await seedSendableDraft();
+
+    const response = await sendDraftRequest(cookieHeader, draftId, { [field]: INVALID_ADDRESS });
+
+    await expectValidationProblem(response, { pointer: `#/${field}/0`, rule: 'invalid_format' });
+    expect(sendDraftMock).not.toHaveBeenCalled();
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  test('send accepts valid addresses in to, cc and bcc', async () => {
+    const { cookieHeader } = await connectAccount();
+
+    const response = await sendEmailRequest(cookieHeader, {
+      to: 'a@example.test',
+      cc: 'b@example.test',
+      bcc: 'c@example.test',
+      subject: 'Hello',
+      text: 'Body text',
+    });
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+  });
+});
+
+describe('send routes - length limits', () => {
+  async function sendWithSubject(length: number) {
+    const { cookieHeader } = await connectAccount();
+    return sendEmailRequest(cookieHeader, {
+      to: 'recipient@example.test',
+      subject: 'a'.repeat(length),
+      text: 'Body text',
+    });
+  }
+
+  async function sendDraftWith(field: string, length: number) {
+    const { cookieHeader, draftId } = await seedSendableDraft();
+    return sendDraftRequest(cookieHeader, draftId, { [field]: 'a'.repeat(length) });
+  }
+
+  test('send accepts a subject at the limit', async () => {
+    const response = await sendWithSubject(SUBJECT_LIMIT);
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+  });
+
+  test('send rejects a subject over the limit', async () => {
+    const response = await sendWithSubject(SUBJECT_LIMIT + 1);
+
+    await expectValidationProblem(response, { pointer: '#/subject', rule: 'too_big' });
+  });
+
+  test.each([
+    ['subject', SUBJECT_LIMIT],
+    ['content', CONTENT_LIMIT],
+  ])('draft send accepts a %s of %i characters', async (field, length) => {
+    const response = await sendDraftWith(field, length);
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+  });
+
+  test.each([
+    ['subject', SUBJECT_LIMIT + 1],
+    ['content', CONTENT_LIMIT + 1],
+  ])('draft send rejects a %s of %i characters', async (field, length) => {
+    const response = await sendDraftWith(field, length);
+
+    await expectValidationProblem(response, { pointer: `#/${field}`, rule: 'too_big' });
   });
 });

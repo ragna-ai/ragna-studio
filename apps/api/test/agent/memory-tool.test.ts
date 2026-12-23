@@ -1,5 +1,5 @@
 import { buildAgentToolset } from '@repo/ai';
-import { getMemoryByAgentId } from '@repo/database';
+import { getMemoryByAgentId, upsertMemory } from '@repo/database';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
@@ -32,6 +32,13 @@ async function setUpMemoryTool() {
     agentId: agent.id,
     remember: (input: Record<string, string>) => execute(input, stubToolExecutionOptions),
   };
+}
+
+const MEMORY_LIMIT = 30_000;
+
+async function storedMemory(agentId: string) {
+  const memory = await getMemoryByAgentId({ agentId });
+  return memory?.content;
 }
 
 describe('memory tool', () => {
@@ -72,5 +79,47 @@ describe('memory tool', () => {
     const result = failureSchema.parse(await remember({ action: 'replace', old: 'tea' }));
 
     expect(result.status).toBe('ambiguous');
+  });
+
+  test('appends up to the memory limit', async () => {
+    const { agentId, remember } = await setUpMemoryTool();
+    await upsertMemory({ agentId, content: 'a'.repeat(MEMORY_LIMIT - 3) });
+
+    savedSchema.parse(await remember({ action: 'append', text: 'b' }));
+
+    expect(await storedMemory(agentId)).toHaveLength(MEMORY_LIMIT);
+  });
+
+  test('refuses an append that would pass the memory limit and keeps the memory', async () => {
+    const { agentId, remember } = await setUpMemoryTool();
+    const content = 'a'.repeat(MEMORY_LIMIT - 3);
+    await upsertMemory({ agentId, content });
+
+    const result = failureSchema.parse(await remember({ action: 'append', text: 'bb' }));
+
+    expect(result.status).toBe('invalid_input');
+    expect(result.message).toContain('30000');
+    expect(result.message).toContain('Shorten');
+    expect(await storedMemory(agentId)).toBe(content);
+  });
+
+  test('refuses a replace that would pass the memory limit', async () => {
+    const { agentId, remember } = await setUpMemoryTool();
+    const content = `x${'a'.repeat(MEMORY_LIMIT - 1)}`;
+    await upsertMemory({ agentId, content });
+
+    const result = failureSchema.parse(await remember({ action: 'replace', old: 'x', new: 'xy' }));
+
+    expect(result.status).toBe('invalid_input');
+    expect(await storedMemory(agentId)).toBe(content);
+  });
+
+  test('allows shortening a memory that is already over the limit', async () => {
+    const { agentId, remember } = await setUpMemoryTool();
+    await upsertMemory({ agentId, content: `remove me${'a'.repeat(MEMORY_LIMIT + 100)}` });
+
+    savedSchema.parse(await remember({ action: 'replace', old: 'remove me' }));
+
+    expect(await storedMemory(agentId)).toBe('a'.repeat(MEMORY_LIMIT + 100));
   });
 });

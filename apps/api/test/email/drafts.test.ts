@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
+import { expectValidationProblem } from '../expect-validation-problem';
 import { createAgentForWorkspace, seedConnectedGmailAccount } from './support/email-fixtures';
 import { emailDraftAddMock, resetEmailQueueMock } from './support/email-queue.mock';
 
@@ -979,5 +980,38 @@ describe('PATCH /email/draft/:draftId - Gmail write-back reads html/text straigh
     const input = createDraftMock.mock.calls[0]?.[0] as { html?: string; text?: string };
     expect(input.html).toBe('<p>My new reply.</p><blockquote><p>Quoted body.</p></blockquote>');
     expect(input.text).toBe('My new reply.Quoted body.');
+  });
+});
+
+describe('PATCH /email/draft/:draftId length limits', () => {
+  async function patchDraftWith(field: string, length: number) {
+    const { cookieHeader, accountId, agentId } = await connectAccountWithAgent();
+    const seeded = await seedEmailThreadWithMessage({ accountId });
+    const draft = await seedEmailDraft({ accountId, threadId: seeded.thread.id, agentId });
+    return app.request(`/email/draft/${draft.id}`, {
+      method: 'PATCH',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ [field]: 'a'.repeat(length) }),
+    });
+  }
+
+  test.each([
+    ['subject', 1_000],
+    ['content', 1_000_000],
+    ['text', 1_000_000],
+  ])('accepts a %s of %i characters', async (field, length) => {
+    const response = await patchDraftWith(field, length);
+
+    expect(response.status).toBe(StatusCodes.OK);
+  });
+
+  test.each([
+    ['subject', 1_001],
+    ['content', 1_000_001],
+    ['text', 1_000_001],
+  ])('rejects a %s of %i characters', async (field, length) => {
+    const response = await patchDraftWith(field, length);
+
+    await expectValidationProblem(response, { pointer: `#/${field}`, rule: 'too_big' });
   });
 });

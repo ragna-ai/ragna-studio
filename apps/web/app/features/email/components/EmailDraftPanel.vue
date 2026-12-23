@@ -3,6 +3,7 @@ import { SparklesIcon } from '@lucide/vue';
 import { refAutoReset } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import EmailComposer from '~/features/email/components/EmailComposer.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
 import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
@@ -62,6 +63,12 @@ const bodyAutofocus = computed<'start' | 'end' | undefined>(() =>
 const recipientsAutofocus = computed(() => props.draft.kind !== 'reply');
 
 // Functions
+function showSaveStatus(status: AutosaveStatus) {
+  isSaving.value = status === 'saving';
+  // Also takes "Saved" back when the next edit can't be saved.
+  justSaved.value = status === 'saved';
+}
+
 function handleDiscard() {
   isDiscarded.value = true;
   discardDraft({ draftId: props.draft.id, threadId: props.draft.threadId });
@@ -107,8 +114,7 @@ defineExpose({
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"
         :suppress-flush="isDiscarded"
-        @saving="isSaving = $event"
-        @saved="justSaved = true"
+        @save-status="showSaveStatus"
         @sent="emit('sent', $event)"
       >
         <template #extra-actions>

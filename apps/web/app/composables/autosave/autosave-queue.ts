@@ -20,7 +20,7 @@ export interface AutosaveOptions<T> {
   /** False keeps the edits unsent and the status `blocked`. */
   canSave?: MaybeRefOrGetter<boolean>;
   /** Called once when saves start failing, and not again until a save succeeds. Runs after unmount too. */
-  onFailed?: () => void;
+  onFailed?: (error: unknown) => void;
   /** Quiet time after the last edit before a save starts. */
   debounceMs?: number;
   /** Longest an edit waits while the user keeps typing. */
@@ -131,12 +131,12 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     trackPending(queueId, hasUnsavedChanges.value);
   }
 
-  function reportFailure() {
+  function reportFailure(error: unknown) {
     if (hasReportedFailure) {
       return;
     }
     hasReportedFailure = true;
-    options.onFailed?.();
+    options.onFailed?.(error);
   }
 
   /** Sends one value. Resolves false when the save failed. */
@@ -151,13 +151,13 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
       hasFailed.value = false;
       hasReportedFailure = false;
       return true;
-    } catch {
+    } catch (error) {
       if (isDiscarded) {
         return false;
       }
       hasPendingEdits.value = true;
       hasFailed.value = true;
-      reportFailure();
+      reportFailure(error);
       return false;
     } finally {
       isSaving.value = false;

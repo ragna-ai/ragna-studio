@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { WORKFLOW_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { useForm } from '@tanstack/vue-form';
 import { z } from 'zod';
+import {
+  fieldMessageId,
+  isFieldErrorVisible,
+} from '~/components/form/field-error';
 import { useCreateWorkflow } from '~/features/workflow/composables/useWorkflowApi';
 import { createWorkflowNode } from '~/features/workflow/lib/default-node';
 
@@ -9,7 +14,7 @@ const open = defineModel<boolean>('open', { default: false });
 
 // Composables
 const { isPending, mutateAsync: createWorkflow } = useCreateWorkflow();
-const { t } = useI18n();
+const { n, t } = useI18n();
 
 const workflowCreateSchema = z.object({
   name: z
@@ -17,7 +22,14 @@ const workflowCreateSchema = z.object({
     .trim()
     .min(1, { message: t('workflow.create.nameRequired') })
     .max(255),
-  description: z.string(),
+  description: z
+    .string()
+    .trim()
+    .max(WORKFLOW_DESCRIPTION_MAX_LENGTH, {
+      message: t('common.maxLength', {
+        max: n(WORKFLOW_DESCRIPTION_MAX_LENGTH),
+      }),
+    }),
 });
 
 const form = useForm({
@@ -40,6 +52,8 @@ const form = useForm({
     });
   },
 });
+
+const submissionAttempts = form.useStore((state) => state.submissionAttempts);
 
 // Hooks
 watch(open, (isOpen) => {
@@ -93,6 +107,10 @@ watch(open, (isOpen) => {
                 class="h-20 resize-none"
                 :model-value="state.value"
                 :placeholder="t('workflow.create.descriptionPlaceholder')"
+                :aria-invalid="
+                  isFieldErrorVisible(field, submissionAttempts) || undefined
+                "
+                :aria-describedby="fieldMessageId(field)"
                 @update:model-value="(v) => field.handleChange(String(v))"
                 @blur="field.handleBlur"
               />

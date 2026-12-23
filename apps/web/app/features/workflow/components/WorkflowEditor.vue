@@ -153,6 +153,7 @@ const {
   nameDraft,
   descriptionDraft,
   status: settingsSaveState,
+  invalidReason: settingsInvalidReason,
   restoreEmptyName,
   saveNow: saveSettingsNow,
   discardAndStop: discardSettingsAndStop,
@@ -174,9 +175,7 @@ const pillSaveState = computed(() =>
     ? saveState.value
     : settingsSaveState.value,
 );
-const isSettingsNameMissing = computed(
-  () => settingsSaveState.value === 'blocked',
-);
+const isSettingsBlocked = computed(() => settingsSaveState.value === 'blocked');
 const statusTone = computed(() => {
   if (props.workflow.schedulePaused) {
     return 'warn';
@@ -332,7 +331,7 @@ function showWhyBlocked() {
 
 /** A problem without a step to open (the workflow as a whole) is explained in a toast. */
 function showWhyNotSaved() {
-  if (isSettingsNameMissing.value) {
+  if (isSettingsBlocked.value) {
     openSettings();
     return;
   }
@@ -469,7 +468,7 @@ onMounted(() => {
             :has-unpublished-changes="hasUnpublishedChanges"
             :steps-needing-attention="validation.nodeIssues.size"
             :blocked-detail="
-              isSettingsNameMissing ? t('common.nameRequired') : undefined
+              isSettingsBlocked ? settingsInvalidReason : undefined
             "
             @retry="
               settingsSaveState === 'failed' ? saveSettingsNow() : saveNow()
@@ -504,6 +503,7 @@ onMounted(() => {
         v-model:description="descriptionDraft"
         :saved-name="name"
         :save-state="settingsSaveState"
+        :blocked-detail="settingsInvalidReason"
         :run-count="runsData?.runs.length"
         :created-at="workflow.createdAt"
         :updated-at="workflow.updatedAt"

@@ -22,6 +22,7 @@ import {
   validSocialPostMediaParams,
   validUpdateSocialPostBody,
   validUpdateSocialPostMediaBody,
+  validUploadSocialPostMediaForm,
 } from '../validation';
 
 export const socialPostController = new Hono()
@@ -113,30 +114,35 @@ export const socialPostController = new Hono()
    * optional `altText` field. Drafts only, JPEG/PNG/GIF only, 10 MB cap, and
    * at most 9 images per post (enforced in the service).
    */
-  .post('/:socialPostId/media', singleUploadBodyLimit, validSocialPostIdParam, async (c) => {
-    const user = c.get('user');
-    const workspace = c.get('workspace');
-    const param = c.req.valid('param');
+  .post(
+    '/:socialPostId/media',
+    singleUploadBodyLimit,
+    validSocialPostIdParam,
+    validUploadSocialPostMediaForm,
+    async (c) => {
+      const user = c.get('user');
+      const workspace = c.get('workspace');
+      const param = c.req.valid('param');
+      const { altText } = c.req.valid('form');
 
-    const body = await c.req.parseBody();
-    const file = body.file;
+      const body = await c.req.parseBody();
+      const file = body.file;
 
-    if (!(file instanceof File)) {
-      throw new BadRequestException('A file is required');
-    }
+      if (!(file instanceof File)) {
+        throw new BadRequestException('A file is required');
+      }
 
-    const altText = typeof body.altText === 'string' ? body.altText : undefined;
+      const media = await attachSocialPostMedia({
+        workspaceId: workspace.id,
+        socialPostId: param.socialPostId,
+        userId: user.id,
+        file,
+        altText,
+      });
 
-    const media = await attachSocialPostMedia({
-      workspaceId: workspace.id,
-      socialPostId: param.socialPostId,
-      userId: user.id,
-      file,
-      altText,
-    });
-
-    return c.json({ media }, StatusCodes.CREATED);
-  })
+      return c.json({ media }, StatusCodes.CREATED);
+    },
+  )
   /**
    * [PATCH] /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId
    * Updates an attached image's alt text. Drafts only.

@@ -5,6 +5,7 @@ import {
   getDocumentsByWorkspaceId,
   updateDocument,
 } from '@repo/database';
+import { DOCUMENT_CONTENT_MAX_LENGTH, isEditWithinMaxLength } from '@repo/utils/field-schemas';
 import * as z from 'zod';
 import { failOnForeignReference } from './foreign-reference-failure';
 import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-definition';
@@ -100,7 +101,7 @@ const readDocumentDefinition: ToolDefinition<
 
 const createDocumentInputSchema = z.object({
   title: z.string().min(1).max(255).describe('The document title.'),
-  content: z.string().describe('The document body as markdown.'),
+  content: z.string().max(DOCUMENT_CONTENT_MAX_LENGTH).describe('The document body as markdown.'),
   folderId: optionalNonEmptyString().describe(
     'Id of the folder to file this document under. Null or omit to leave it at root level.',
   ),
@@ -214,6 +215,11 @@ function applyEdit(content: string, input: z.infer<typeof editDocumentInputSchem
   return replaceText(content, input.old, input.new ?? '');
 }
 
+const CONTENT_TOO_LONG: EditDocumentFailure = {
+  status: 'invalid_input',
+  message: `The document would exceed ${DOCUMENT_CONTENT_MAX_LENGTH} characters. Shorten existing text first. Nothing was changed.`,
+};
+
 // Read-modify-write, same shape as the memory tool (memory.tool.ts): safe
 // because tool calls within a turn run sequentially, so the workspace-scoped
 // update below is the only last-writer-wins boundary.
@@ -238,6 +244,15 @@ const editDocumentDefinition: ToolDefinition<
     const edit = applyEdit(documentRecord.content, input);
     if ('status' in edit) {
       return edit;
+    }
+
+    const isWithinLimit = isEditWithinMaxLength({
+      currentLength: documentRecord.content.length,
+      resultLength: edit.content.length,
+      maxLength: DOCUMENT_CONTENT_MAX_LENGTH,
+    });
+    if (!isWithinLimit) {
+      return CONTENT_TOO_LONG;
     }
 
     const updatedDocument = await updateDocument({

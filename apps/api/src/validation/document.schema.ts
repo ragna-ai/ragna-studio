@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
+import { DOCUMENT_CONTENT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
 
 export const validDocumentIdParam = myzValidator(
@@ -22,7 +23,7 @@ export const validCreateDocumentBody = myzValidator(
   'json',
   z.object({
     title: z.string().min(1).max(255),
-    content: z.string().max(1_000_000).optional(),
+    content: z.string().max(DOCUMENT_CONTENT_MAX_LENGTH).optional(),
     folderId: primaryIdSchema.nullish(),
   }),
 );
@@ -31,7 +32,7 @@ export const validUpdateDocumentBody = myzValidator(
   'json',
   z.object({
     title: z.string().min(1).max(255).optional(),
-    content: z.string().max(1_000_000).optional(),
+    content: z.string().max(DOCUMENT_CONTENT_MAX_LENGTH).optional(),
     folderId: primaryIdSchema.nullish(),
   }),
 );

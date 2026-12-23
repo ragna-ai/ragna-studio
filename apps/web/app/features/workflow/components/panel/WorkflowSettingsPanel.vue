@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WORKFLOW_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import WorkflowSaveStatus from '~/features/workflow/components/WorkflowSaveStatus.vue';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
@@ -10,6 +11,8 @@ interface Props {
   /** The last saved name; the panel's meta line shows it, not the draft. */
   savedName: string;
   saveState: AutosaveStatus;
+  /** Why the draft isn't saved while `saveState` is `blocked`. */
+  blockedDetail?: string;
   /** Counts the runs the delete dialog names; unknown until the runs are loaded. */
   runCount?: number;
   createdAt: string;
@@ -17,7 +20,10 @@ interface Props {
 }
 
 // Props
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+  runCount: undefined,
+  blockedDetail: undefined,
+});
 
 // Emits
 const emit = defineEmits<{
@@ -30,14 +36,18 @@ const name = defineModel<string>('name', { required: true });
 const description = defineModel<string>('description', { required: true });
 const nameFieldId = useId();
 const descriptionFieldId = useId();
+const descriptionErrorId = useId();
 const isDeleteOpen = ref(false);
 
 // Composables
-const { t } = useI18n();
+const { n, t } = useI18n();
 const { formatShortDate, formatShortDateTime } = useDateTimeFormat();
 
 // Computed
 const isNameMissing = computed(() => name.value.trim() === '');
+const isDescriptionTooLong = computed(
+  () => description.value.trim().length > WORKFLOW_DESCRIPTION_MAX_LENGTH,
+);
 </script>
 
 <template>
@@ -64,8 +74,21 @@ const isNameMissing = computed(() => name.value.trim() === '');
           v-model="description"
           class="h-20 resize-none"
           :placeholder="t('common.descriptionPlaceholder')"
+          :aria-invalid="isDescriptionTooLong"
+          :aria-describedby="
+            isDescriptionTooLong ? descriptionErrorId : undefined
+          "
         />
-        <p class="text-small text-muted-foreground">
+        <p
+          v-if="isDescriptionTooLong"
+          :id="descriptionErrorId"
+          class="text-small text-destructive"
+        >
+          {{
+            t('common.maxLength', { max: n(WORKFLOW_DESCRIPTION_MAX_LENGTH) })
+          }}
+        </p>
+        <p v-else class="text-small text-muted-foreground">
           {{ t('workflow.settings.descriptionHint') }}
         </p>
       </div>
@@ -92,7 +115,7 @@ const isNameMissing = computed(() => name.value.trim() === '');
           :state="saveState"
           :has-unpublished-changes="false"
           :steps-needing-attention="0"
-          :blocked-detail="t('common.nameRequired')"
+          :blocked-detail="blockedDetail"
           always-show-text
           @retry="emit('retry')"
         />

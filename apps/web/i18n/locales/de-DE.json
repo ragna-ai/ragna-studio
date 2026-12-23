@@ -5,6 +5,7 @@
       "saving": "Speichert...",
       "failed": "Nicht gespeichert. Zum Wiederholen klicken.",
       "failedToast": "Deine Änderungen konnten nicht gespeichert werden. Prüfe deine Verbindung und versuche es erneut.",
+      "rejectedToast": "Deine Änderungen konnten nicht gespeichert werden.",
       "leaveTitle": "Ohne Speichern verlassen?",
       "leaveMessage": "Deine letzten Änderungen sind noch nicht gespeichert. Wenn du jetzt gehst, gehen sie verloren.",
       "leaveConfirm": "Verlassen"
@@ -2161,6 +2162,7 @@
       "cc": "Cc",
       "bcc": "Bcc",
       "addCcBcc": "Cc/Bcc hinzufügen",
+      "invalidRecipient": "Keine gültige E-Mail-Adresse: {address}",
       "subject": "Betreff",
       "subjectPlaceholder": "Betreff",
       "bodyPlaceholder": "Schreib deine Nachricht oder tippe / für Befehle",

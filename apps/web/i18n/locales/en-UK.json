@@ -5,6 +5,7 @@
       "saving": "Saving...",
       "failed": "Not saved. Click to retry.",
       "failedToast": "Could not save your changes. Check your connection and try again.",
+      "rejectedToast": "Could not save your changes.",
       "leaveTitle": "Leave without saving?",
       "leaveMessage": "Your latest changes are not saved yet. If you leave now, they are lost.",
       "leaveConfirm": "Leave"
@@ -2158,6 +2159,7 @@
       "cc": "Cc",
       "bcc": "Bcc",
       "addCcBcc": "Add Cc/Bcc",
+      "invalidRecipient": "Not a valid email address: {address}",
       "subject": "Subject",
       "subjectPlaceholder": "Subject",
       "bodyPlaceholder": "Write your message, or type / for commands",
