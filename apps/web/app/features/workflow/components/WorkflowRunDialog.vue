@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WORKFLOW_RUN_INPUT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { useCreateWorkflowRun } from '~/features/workflow/composables/useWorkflowApi';
 import type { Workflow } from '~/features/workflow/types';
 
@@ -18,15 +19,21 @@ const props = defineProps<Props>();
 const open = defineModel<boolean>('open', { default: false });
 const input = ref('');
 const isPublishing = ref(false);
+const inputErrorId = useId();
 
 // Composables
 const { mutateAsync: createRun, isPending: isCreatingRun } =
   useCreateWorkflowRun(() => props.workflow.id);
-const { t } = useI18n();
+const { n, t } = useI18n();
 
 // Computed
 const isPublished = computed(() => props.workflow.publishedDefinition !== null);
 const isBusy = computed(() => isPublishing.value || isCreatingRun.value);
+// Trimmed, like the value that is sent.
+const isInputTooLong = computed(
+  () => input.value.trim().length > WORKFLOW_RUN_INPUT_MAX_LENGTH,
+);
+const isRunDisabled = computed(() => isBusy.value || isInputTooLong.value);
 
 // Functions
 async function startRun() {
@@ -90,8 +97,18 @@ async function handlePublishAndRun() {
           id="workflow-run-input"
           v-model="input"
           class="h-28 resize-none"
+          :aria-invalid="isInputTooLong"
+          :aria-describedby="isInputTooLong ? inputErrorId : undefined"
         />
-        <p class="text-small text-muted-foreground">
+        <p
+          v-if="isInputTooLong"
+          :id="inputErrorId"
+          role="alert"
+          class="text-small text-destructive"
+        >
+          {{ t('common.maxLength', { max: n(WORKFLOW_RUN_INPUT_MAX_LENGTH) }) }}
+        </p>
+        <p v-else class="text-small text-muted-foreground">
           {{ t('workflow.runDialog.inputHint') }}
         </p>
       </div>
@@ -101,13 +118,13 @@ async function handlePublishAndRun() {
           <Button
             v-if="isPublished"
             variant="outline"
-            :disabled="isBusy"
+            :disabled="isRunDisabled"
             @click="handleRun"
           >
             {{ t('workflow.runDialog.runPublished') }}
           </Button>
           <Button
-            :disabled="isBusy"
+            :disabled="isRunDisabled"
             :loading="isBusy"
             @click="handlePublishAndRun"
           >
@@ -118,7 +135,11 @@ async function handlePublishAndRun() {
           <Button variant="outline" @click="open = false">
             {{ t('common.cancel') }}
           </Button>
-          <Button :disabled="isBusy" :loading="isBusy" @click="handleRun">
+          <Button
+            :disabled="isRunDisabled"
+            :loading="isBusy"
+            @click="handleRun"
+          >
             {{ t('common.run') }}
           </Button>
         </template>

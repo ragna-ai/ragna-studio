@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SOCIAL_POST_ALT_TEXT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
 } from '~/features/social/composables/useSocialPostApi';
 
 const ALT_TEXT_INPUT_ID = 'social-post-media-alt-text';
+const ALT_TEXT_ERROR_ID = 'social-post-media-alt-text-error';
 
 // Props
 interface Props {
@@ -35,7 +37,7 @@ const emit = defineEmits<{
 const altText = ref('');
 
 // Composables
-const { t } = useI18n();
+const { n, t } = useI18n();
 const { mutate: saveAltText, isPending: isSaving } =
   useUpdateSocialPostMediaAltText();
 const { mutate: deleteMedia, isPending: isRemoving } =
@@ -43,6 +45,9 @@ const { mutate: deleteMedia, isPending: isRemoving } =
 
 // Computed
 const isBusy = computed(() => isSaving.value || isRemoving.value);
+const isAltTextTooLong = computed(
+  () => altText.value.length > SOCIAL_POST_ALT_TEXT_MAX_LENGTH,
+);
 
 watch(
   () => props.media?.id,
@@ -97,7 +102,19 @@ function handleRemove() {
             v-model="altText"
             rows="5"
             :placeholder="t('social.mediaDialog.altPlaceholder')"
+            :aria-invalid="isAltTextTooLong"
+            :aria-describedby="isAltTextTooLong ? ALT_TEXT_ERROR_ID : undefined"
           />
+          <p
+            v-if="isAltTextTooLong"
+            :id="ALT_TEXT_ERROR_ID"
+            role="alert"
+            class="text-caption text-destructive"
+          >
+            {{
+              t('common.maxLength', { max: n(SOCIAL_POST_ALT_TEXT_MAX_LENGTH) })
+            }}
+          </p>
           <DialogDescription class="text-caption text-muted-foreground">
             {{ t('social.mediaDialog.altHelp') }}
           </DialogDescription>
@@ -118,7 +135,11 @@ function handleRemove() {
           <Button variant="outline" :disabled="isBusy" @click="emit('close')">
             {{ t('common.cancel') }}
           </Button>
-          <Button :loading="isSaving" :disabled="isBusy" @click="handleSave">
+          <Button
+            :loading="isSaving"
+            :disabled="isBusy || isAltTextTooLong"
+            @click="handleSave"
+          >
             {{ t('common.save') }}
           </Button>
         </div>

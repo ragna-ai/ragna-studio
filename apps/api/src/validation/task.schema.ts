@@ -1,6 +1,7 @@
 import { MAX_TASK_COMMENT_BODY_LENGTH } from '@repo/database';
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
+import { TASK_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
 
 const taskStatus = z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled']);
@@ -69,7 +70,7 @@ export const validCreateTaskBody = myzValidator(
   'json',
   z.object({
     title: z.string().min(1).max(255),
-    description: z.string().max(1_000_000).optional(),
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
     status: taskStatus.optional(),
     priority: taskPriority.optional(),
     dueDate: z.coerce.date().nullish(),
@@ -87,7 +88,7 @@ export const validUpdateTaskBody = myzValidator(
   'json',
   z.object({
     title: z.string().min(1).max(255).optional(),
-    description: z.string().max(1_000_000).optional(),
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
     priority: taskPriority.optional(),
     dueDate: z.coerce.date().nullish(),
     remindDaysBeforeDue: z.number().int().min(0).nullish(),

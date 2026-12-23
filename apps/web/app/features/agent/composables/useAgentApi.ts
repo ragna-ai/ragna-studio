@@ -122,8 +122,8 @@ export function useCreateAgent() {
       queryClient.invalidateQueries({ queryKey: agentKeys.all(workspaceId) });
       toast.success(t('agent.toast.created'));
     },
-    onError: () => {
-      toast.error(t('agent.toast.createFailed'));
+    onError: (error) => {
+      toast.error(toErrorMessage(error, t('agent.toast.createFailed')));
     },
   });
 }
@@ -150,8 +150,8 @@ export function useUpdateAgent() {
       });
       toast.success(t('agent.toast.updated'));
     },
-    onError: () => {
-      toast.error(t('agent.toast.updateFailed'));
+    onError: (error) => {
+      toast.error(toErrorMessage(error, t('agent.toast.updateFailed')));
     },
   });
 }
@@ -229,8 +229,8 @@ export function useUpdateAgentMemory() {
         queryKey: agentKeys.memory(workspaceId, agentId),
       });
     },
-    onError: () => {
-      toast.error(t('agent.toast.memoryUpdateFailed'));
+    onError: (error) => {
+      toast.error(toErrorMessage(error, t('agent.toast.memoryUpdateFailed')));
     },
   });
 }

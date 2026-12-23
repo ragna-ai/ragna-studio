@@ -1,12 +1,15 @@
 import { isMailIntegrationId, type MailIntegrationId } from '@repo/mail/provider';
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
+import { EMAIL_SUBJECT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
 
 // 3 or 6 digit hex color, e.g. #f00 or #ff0000, mirrors task-label.schema.ts.
 const hexColor = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'color must be a hex string, e.g. #4287f5');
+
+const EMAIL_BODY_MAX_LENGTH = 1_000_000;
 
 // --- Account ----------------------------------------------------------
 
@@ -232,13 +235,13 @@ export const validUpdateEmailDraftBody = myzValidator(
     to: z.array(emailParticipantSchema).optional(),
     cc: z.array(emailParticipantSchema).optional(),
     bcc: z.array(emailParticipantSchema).optional(),
-    subject: z.string().nullable().optional(),
-    content: z.string().optional(),
+    subject: z.string().max(EMAIL_SUBJECT_MAX_LENGTH).nullable().optional(),
+    content: z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
     // Plain-text MIME sibling of `content`, same optional/partial shape:
     // the client
     // sends both together on every autosave, but either can be omitted to
     // leave the stored value untouched.
-    text: z.string().optional(),
+    text: z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
     attachments: z.array(emailDraftAttachmentSchema).optional(),
     // Explicit "push to Gmail now regardless of the attachment debounce
     // rule" signal.
@@ -290,26 +293,35 @@ const repeatedFileField = z.preprocess(
   z.array(z.instanceof(File)),
 );
 
+const repeatedEmailField = repeatedStringField.pipe(z.array(z.email()));
+
 // Single-value optional fields (html/text/content/threadId/...). Mirrors
 // the old parseOptionalString helper: a non-string or empty-string value
 // collapses to `undefined` rather than failing validation.
-const optionalFormString = z.preprocess((value) => {
+function emptyToUndefined(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length === 0) return undefined;
   return value;
-}, z.string().optional());
+}
+
+const optionalFormString = z.preprocess(emptyToUndefined, z.string().optional());
+
+const optionalFormContent = z.preprocess(
+  emptyToUndefined,
+  z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
+);
 
 // Subject was previously a hand-rolled 400 (BadRequestException) in the
 // controller; moving it into the schema makes a missing subject a 422 like
 // every other validated body, which is an intended consistency change.
 const subjectField = z.preprocess(
   (value) => (typeof value === 'string' ? value : ''),
-  z.string().trim().min(1, 'Subject is required'),
+  z.string().trim().min(1, 'Subject is required').max(EMAIL_SUBJECT_MAX_LENGTH),
 );
 
 const sendEmailBaseSchema = z.object({
-  to: repeatedStringField,
-  cc: repeatedStringField,
-  bcc: repeatedStringField,
+  to: repeatedEmailField,
+  cc: repeatedEmailField,
+  bcc: repeatedEmailField,
   subject: subjectField,
   html: optionalFormString,
   text: optionalFormString,
@@ -329,6 +341,6 @@ export const validSendEmailBody = myzValidator(
 export const validSendEmailDraftBody = myzValidator(
   'form',
   sendEmailBaseSchema.extend({
-    content: optionalFormString,
+    content: optionalFormContent,
   }),
 );

@@ -2,9 +2,11 @@ import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
 import { onBeforeRouteLeave } from 'vue-router';
 import {
   createAutosaveQueue,
+  isRetryableSaveError,
   type Autosave,
   type AutosaveOptions,
 } from '~/composables/autosave/autosave-queue';
+import { toErrorMessage } from '~/lib/api-error';
 import { toast } from '~/lib/toast';
 
 /** The autosaves of the page that is open. Route leave treats them as one group. */
@@ -26,9 +28,14 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
   const { confirm } = useConfirmDialog();
   const autosave = createAutosaveQueue({
     ...options,
-    onFailed: () => {
-      toast.error(t('common.saveStatus.failedToast'));
-      options.onFailed?.();
+    onFailed: (error) => {
+      // A rejected save won't pass on a later try, so don't blame the connection.
+      toast.error(
+        isRetryableSaveError(error)
+          ? t('common.saveStatus.failedToast')
+          : toErrorMessage(error, t('common.saveStatus.rejectedToast')),
+      );
+      options.onFailed?.(error);
     },
   });
   mountedAutosaves.add(autosave);

@@ -1,4 +1,5 @@
 import { getMemoryByAgentId, upsertMemory } from '@repo/database';
+import { AGENT_MEMORY_MAX_LENGTH, isEditWithinMaxLength } from '@repo/utils/field-schemas';
 import * as z from 'zod';
 import type { ToolDefinition, ToolFailure, ToolOutput } from './tool-definition';
 
@@ -37,6 +38,11 @@ type MemoryFailureStatus = 'invalid_input' | 'not_found' | 'ambiguous';
 type MemoryFailure = ToolFailure<MemoryFailureStatus>;
 type MemoryOutput = ToolOutput<typeof memoryOutputSchema, MemoryFailureStatus>;
 type Edit = { content: string } | MemoryFailure;
+
+const MEMORY_TOO_LONG: MemoryFailure = {
+  status: 'invalid_input',
+  message: `The memory document would exceed ${AGENT_MEMORY_MAX_LENGTH} characters. Shorten existing text first. Nothing was changed.`,
+};
 
 export interface MemoryToolOptions {
   agentId: string;
@@ -80,6 +86,15 @@ async function applyMemoryEdit(agentId: string, input: MemoryInput): Promise<Mem
 
   if ('status' in edit) {
     return edit;
+  }
+
+  const isWithinLimit = isEditWithinMaxLength({
+    currentLength: content.length,
+    resultLength: edit.content.length,
+    maxLength: AGENT_MEMORY_MAX_LENGTH,
+  });
+  if (!isWithinLimit) {
+    return MEMORY_TOO_LONG;
   }
 
   await upsertMemory({ agentId, content: edit.content });

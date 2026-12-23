@@ -210,6 +210,23 @@ describe('autosave queue', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['a network error', new Error('offline')],
+    ['a rejected request', { status: 422 }],
+  ])('hands %s to onFailed', async (_label, error) => {
+    const onFailed = vi.fn();
+    const queue = createQueue(
+      vi.fn(() => Promise.reject(error)),
+      { value: 'a' },
+      { onFailed },
+    );
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(onFailed).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
   it('reports a failure once until a save succeeds', async () => {
     const { save, resolveNext, rejectNext } = controlledSave();
     const onFailed = vi.fn();

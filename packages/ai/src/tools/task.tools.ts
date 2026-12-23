@@ -22,6 +22,7 @@ import {
   updateTask,
 } from '@repo/database';
 import { getMediaKindByMimeType, isExtractableKind } from '@repo/media';
+import { TASK_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import * as z from 'zod';
 import { failOnForeignReference } from './foreign-reference-failure';
 import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-definition';
@@ -78,6 +79,16 @@ const TASK_RUN_ACTIVE: ToolFailure<'task_run_active'> = {
   message:
     'An agent run is working on this task, so it cannot be changed. Stop the run first. Nothing was changed.',
 };
+
+const INVALID_DUE_DATE: ToolFailure<'invalid_input'> = {
+  status: 'invalid_input',
+  message:
+    '`dueDate` must be an ISO date, e.g. 2026-03-31 or 2026-03-31T14:00:00Z. Nothing was saved.',
+};
+
+function isParseableDate(value: string): boolean {
+  return !Number.isNaN(Date.parse(value));
+}
 
 const taskStatusSchema = z.enum(TASK_STATUSES);
 const taskPrioritySchema = z.enum(TASK_PRIORITIES);
@@ -428,7 +439,11 @@ const readTaskAttachmentDefinition: ToolDefinition<
 
 const createTaskInputSchema = z.object({
   title: z.string().min(1).max(255).describe('The task title.'),
-  description: z.string().optional().describe('Markdown description.'),
+  description: z
+    .string()
+    .max(TASK_DESCRIPTION_MAX_LENGTH)
+    .optional()
+    .describe('Markdown description.'),
   status: z.enum(TASK_STATUSES).optional().describe('The status column. Defaults to "todo".'),
   priority: z.enum(TASK_PRIORITIES).optional(),
   dueDate: z.string().optional().describe('ISO date string.'),
@@ -481,6 +496,10 @@ function createTaskDefinition({
     execute: async (input, { workspaceId }) => {
       if (inTaskRun) return CREATE_TASK_REFUSED_IN_RUN;
       return failOnForeignReference<TaskBriefOutput | TaskInputFailure>(async () => {
+        if (input.dueDate && !isParseableDate(input.dueDate)) {
+          return INVALID_DUE_DATE;
+        }
+
         // Ignore a reminder offset without a real due date instead of erroring.
         const remindDaysBeforeDue = input.dueDate ? input.remindDaysBeforeDue : undefined;
 
@@ -543,7 +562,7 @@ interface TaskUpdateFields {
 const updateTaskInputSchema = z.object({
   id: z.string().describe('The id of the task to update.'),
   title: z.string().min(1).max(255).optional(),
-  description: z.string().optional(),
+  description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
   dueDate: z
     .string()
@@ -596,6 +615,10 @@ const updateTaskDefinition: ToolDefinition<
       const currentTask = await getTaskById({ id: input.id, workspaceId });
       if (!currentTask) {
         return TASK_NOT_FOUND;
+      }
+
+      if (typeof input.dueDate === 'string' && !isParseableDate(input.dueDate)) {
+        return INVALID_DUE_DATE;
       }
 
       const fields: TaskUpdateFields = {};

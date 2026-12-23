@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
+import { SOCIAL_POST_ALT_TEXT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
 
 export const validSocialPostIdParam = myzValidator(
@@ -35,9 +36,19 @@ export const validSocialPostMediaParams = myzValidator(
 );
 
 // LinkedIn's own altText limit: max 4086 characters, recommended under 120.
+const altTextSchema = z.string().max(SOCIAL_POST_ALT_TEXT_MAX_LENGTH);
+
 export const validUpdateSocialPostMediaBody = myzValidator(
   'json',
   z.object({
-    altText: z.string().max(4086),
+    altText: altTextSchema,
+  }),
+);
+
+// Multipart upload: the `file` field is checked by the controller.
+export const validUploadSocialPostMediaForm = myzValidator(
+  'form',
+  z.object({
+    altText: altTextSchema.optional(),
   }),
 );

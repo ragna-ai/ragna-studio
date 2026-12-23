@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {
+  AGENT_DESCRIPTION_MAX_LENGTH,
+  AGENT_MEMORY_MAX_LENGTH,
+} from '@repo/utils/field-schemas';
 import { useForm } from '@tanstack/vue-form';
 import {
   AGENT_CONTEXT_MAX_LENGTH,
@@ -119,7 +123,9 @@ const agentUpsertSchema = z.object({
   systemPrompt: z.string().max(AGENT_INSTRUCTIONS_MAX_LENGTH, {
     message: t('common.maxLength', { max: n(AGENT_INSTRUCTIONS_MAX_LENGTH) }),
   }),
-  description: z.string(),
+  description: z.string().max(AGENT_DESCRIPTION_MAX_LENGTH, {
+    message: t('common.maxLength', { max: n(AGENT_DESCRIPTION_MAX_LENGTH) }),
+  }),
   context: z.string().max(AGENT_CONTEXT_MAX_LENGTH, {
     message: t('common.maxLength', { max: n(AGENT_CONTEXT_MAX_LENGTH) }),
   }),
@@ -159,6 +165,8 @@ const form = useForm({
     onChange: agentUpsertSchema,
   },
   onSubmit: ({ value }) => {
+    // Memory is saved after the agent and isn't a form field, so it is checked here.
+    if (isMemoryBlocking.value) return revealFirstInvalidField();
     const { mark, ...agentFields } = value;
     if (props.id) {
       const agentId = props.id;
@@ -196,15 +204,24 @@ const fieldsWithErrors = computed(() =>
     .map(([name]) => name),
 );
 const submissionAttempts = form.useStore((state) => state.submissionAttempts);
+// A stored memory over the limit that wasn't edited isn't sent, so it blocks nothing.
+const isMemoryBlocking = computed(
+  () =>
+    loadedMemory.value !== null &&
+    memory.value !== loadedMemory.value &&
+    memory.value.length > AGENT_MEMORY_MAX_LENGTH,
+);
 const tabsWithErrors = computed(() => [
   ...new Set(
-    Object.entries(fieldMeta.value).flatMap(([name, meta]) =>
-      meta &&
-      meta.errors.length > 0 &&
-      (meta.isBlurred || submissionAttempts.value > 0)
-        ? (TAB_BY_FIELD[name] ?? [])
-        : [],
-    ),
+    Object.entries(fieldMeta.value)
+      .flatMap(([name, meta]) =>
+        meta &&
+        meta.errors.length > 0 &&
+        (meta.isBlurred || submissionAttempts.value > 0)
+          ? (TAB_BY_FIELD[name] ?? [])
+          : [],
+      )
+      .concat(isMemoryBlocking.value ? ['memory'] : []),
   ),
 ]);
 const hasAdvancedError = computed(() =>
@@ -266,7 +283,9 @@ function markToneOrNull(tone: string | null | undefined) {
 
 async function revealFirstInvalidField() {
   const invalidTabs = new Set(
-    fieldsWithErrors.value.flatMap((name) => TAB_BY_FIELD[name] ?? []),
+    fieldsWithErrors.value
+      .flatMap((name) => TAB_BY_FIELD[name] ?? [])
+      .concat(isMemoryBlocking.value ? ['memory'] : []),
   );
   const firstTab = siderBarTabs.value.find((tab) => invalidTabs.has(tab.id));
   if (!firstTab) return;
