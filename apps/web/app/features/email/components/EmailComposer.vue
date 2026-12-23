@@ -9,6 +9,7 @@ import EmailRecipientsField from '~/features/email/components/EmailRecipientsFie
 import {
   useAutosaveEmailDraft,
   useIsEmailDraftDiscarded,
+  useRemoveCachedEmailDraft,
   useSendEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
 import type {
@@ -47,6 +48,7 @@ const { mutateAsync: sendEmailDraft, isPending: isSending } =
   useSendEmailDraft();
 const { mutateAsync: saveDraft } = useAutosaveEmailDraft(props.draft.id);
 const isRecordDiscarded = useIsEmailDraftDiscarded(props.draft.id);
+const removeCachedDraft = useRemoveCachedEmailDraft();
 
 // Refs
 const to = ref<string[]>(
@@ -96,6 +98,8 @@ const {
     }),
   canSave: () => subject.value.length <= EMAIL_SUBJECT_MAX_LENGTH,
   isRecordDiscarded,
+  onLeaveWithoutSaving: () =>
+    removeCachedDraft(props.draft.id, props.draft.threadId),
 });
 
 watch([to, cc, bcc, subject], markChanged);

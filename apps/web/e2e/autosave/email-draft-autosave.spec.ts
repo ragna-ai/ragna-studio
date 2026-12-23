@@ -196,6 +196,58 @@ test('neither asks nor saves when only the query changes', async ({ page }) => {
   await expect(page.getByText(LEAVE_QUESTION)).toHaveCount(0);
 });
 
+test('shows the last saved draft after leaving with a failed save', async ({
+  page,
+}) => {
+  const mailbox = await stubMailbox(page);
+  await page.clock.install();
+  await openMail(page, ALPHA);
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  );
+  await subjectField(page).fill('Saved subject');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await saved;
+
+  mailbox.failNextSave();
+  await subjectField(page).fill('Lost subject');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect(page.getByText(SAVE_ERROR)).toBeVisible();
+  await page.getByRole('listitem').filter({ hasText: BRAVO.subject }).click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(subjectField(page)).toHaveValue(BRAVO.draftSubject);
+  await openThread(page, ALPHA);
+
+  await expect(subjectField(page)).toHaveValue('Saved subject');
+});
+
+test('shows the last saved standalone draft after leaving with a failed save', async ({
+  page,
+}) => {
+  const mailbox = await stubMailbox(page);
+  await page.clock.install();
+  await openMail(page, ALPHA);
+  await page.goto(`/mail/draft/${ALPHA.draftId}`);
+  await expect(subjectField(page)).toHaveValue(ALPHA.draftSubject);
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  );
+  await subjectField(page).fill('Saved subject');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await saved;
+
+  mailbox.failNextSave();
+  await subjectField(page).fill('Lost subject');
+  await page.clock.fastForward(AUTOSAVE_DELAY_MS);
+  await expect(page.getByText(SAVE_ERROR)).toBeVisible();
+  await page.getByRole('link', { name: 'Docs' }).click();
+  await page.getByRole('button', { name: 'Leave', exact: true }).click();
+  await expect(page).toHaveURL(/\/document$/);
+  await page.goBack();
+
+  await expect(subjectField(page)).toHaveValue('Saved subject');
+});
+
 const DISCARD_WAYS = [
   {
     way: 'the composer button',

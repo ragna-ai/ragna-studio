@@ -10,6 +10,7 @@ import {
   useAutosaveDocument,
   useDeleteDocument,
   useExportDocument,
+  useRemoveCachedDocument,
   useUpdateDocument,
 } from '~/features/document/composables/useDocumentApi';
 import { useGetFolders } from '~/features/document/composables/useFolderApi';
@@ -29,6 +30,7 @@ const { t } = useI18n();
 const { confirm } = useConfirmDialog();
 const { data: foldersData } = useGetFolders();
 const { mutateAsync: saveDocument } = useAutosaveDocument(props.document.id);
+const removeCachedDocument = useRemoveCachedDocument();
 const { mutate: moveDocument } = useUpdateDocument();
 const { mutateAsync: deleteDocument } = useDeleteDocument();
 const { mutate: exportDocument, isPending: isExporting } = useExportDocument(
@@ -50,6 +52,8 @@ const {
       documentId: props.document.id,
       content,
     }),
+  onLeaveWithoutSaving: () =>
+    removeCachedDocument(props.document.workspaceId, props.document.id),
 });
 
 const controller = useRichTextEditor({

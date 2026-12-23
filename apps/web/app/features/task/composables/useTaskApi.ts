@@ -242,6 +242,16 @@ export function useAutosaveTask(taskId: MaybeRef<string>) {
   });
 }
 
+/** Makes the next visit read the task from the server, not from unsaved text in the cache. */
+export function useRemoveCachedTask() {
+  const queryClient = useQueryClient();
+  return (workspaceId: string, taskId: string) =>
+    queryClient.removeQueries({
+      queryKey: taskKeys.detail(workspaceId, taskId),
+      exact: true,
+    });
+}
+
 interface MoveTaskVariables extends MoveTaskRequest {
   taskId: string;
 }

@@ -2,7 +2,10 @@
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
-import { useAutosaveTask } from '~/features/task/composables/useTaskApi';
+import {
+  useAutosaveTask,
+  useRemoveCachedTask,
+} from '~/features/task/composables/useTaskApi';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
@@ -24,6 +27,7 @@ const latestContent = ref(props.description);
 // Composables
 const { t } = useI18n();
 const { mutateAsync: saveTask } = useAutosaveTask(props.taskId);
+const removeCachedTask = useRemoveCachedTask();
 
 const { status, markChanged, saveNow, discardAndStop } = useAutosave({
   getValue: () => latestContent.value,
@@ -33,6 +37,7 @@ const { status, markChanged, saveNow, discardAndStop } = useAutosave({
       taskId: props.taskId,
       description,
     }),
+  onLeaveWithoutSaving: () => removeCachedTask(props.workspaceId, props.taskId),
 });
 
 const controller = useRichTextEditor({

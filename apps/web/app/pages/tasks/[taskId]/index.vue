@@ -16,6 +16,7 @@ import {
   useAutosaveTask,
   useDeleteTask,
   useGetTask,
+  useRemoveCachedTask,
 } from '~/features/task/composables/useTaskApi';
 import { useGetTaskLabels } from '~/features/task/composables/useTaskLabelApi';
 import { taskCommentKeys } from '~/features/task/composables/useTaskCommentApi';
@@ -57,6 +58,7 @@ const isSettled = useAutosaveSettled('task', taskId, refetchTask);
 const { data: labelsData } = useGetTaskLabels();
 const { mutateAsync: saveTask } = useAutosaveTask(taskId);
 const { mutateAsync: deleteTask } = useDeleteTask();
+const removeCachedTask = useRemoveCachedTask();
 
 const {
   status: titleSaveStatus,
@@ -75,6 +77,11 @@ const {
       taskId: task.value.id,
       title: savedTitle,
     });
+  },
+  onLeaveWithoutSaving: () => {
+    if (task.value) {
+      removeCachedTask(task.value.workspaceId, task.value.id);
+    }
   },
 });
 

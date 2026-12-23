@@ -91,6 +91,8 @@ after typing never loses my last edits.
   the edits are saved.
 - **US-3.5** Given a user who left a document while its save was running, when they open it
   again, then they see their latest edits.
+- **US-3.6** Given a failed save and a user who chose to leave anyway, when they open the
+  document, task or email draft again, then they see the last saved text.
 
 ### US-4 The same behaviour everywhere (P1)
 
@@ -130,7 +132,7 @@ Playwright with a controlled clock and intercepted save requests.
 | US-1.4                         | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-2.2, US-2.3, US-2.5         | unit (Vitest)    | `apps/web/test/`                                  |
 | US-2.1, US-2.4                 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
-| US-3.1 to US-3.5               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-3.1 to US-3.6               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-4.1                         | e2e (Playwright) | `apps/web/e2e/autosave/`, one smoke test per form |
 | US-4.2 to US-4.4               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-5.1 to US-5.3               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |

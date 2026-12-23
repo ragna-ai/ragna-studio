@@ -332,6 +332,27 @@ async function writeDraftToCache(
 }
 
 /**
+ * Makes the next visit read the draft from the server, not from unsaved text in the cache.
+ * The all-drafts list is shown beside the open thread, so it refetches instead of emptying.
+ */
+export function useRemoveCachedEmailDraft() {
+  const queryClient = useQueryClient();
+  return (draftId: string, threadId: string | null) => {
+    queryClient.removeQueries({
+      queryKey: emailKeys.draft(draftId),
+      exact: true,
+    });
+    if (threadId) {
+      queryClient.removeQueries({
+        queryKey: emailKeys.drafts(threadId),
+        exact: true,
+      });
+    }
+    void queryClient.invalidateQueries({ queryKey: emailKeys.allDrafts() });
+  };
+}
+
+/**
  * [PATCH] /email/draft/:draftId for the composer autosave. Failures are
  * retried and reported by `useAutosave`, not toasted here.
  */
