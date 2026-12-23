@@ -151,6 +151,83 @@ describe('autosave queue', () => {
     expect(flushed).toHaveBeenCalledWith(true);
   });
 
+  it('sends edits made during a save even when the content is gone by then', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    let isGone = false;
+    const queue = createQueue(save, content, {
+      getValue: () => {
+        if (isGone) {
+          throw new Error('Editor instance is not available');
+        }
+        return content.value;
+      },
+    });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    const saved = queue.saveNow();
+    isGone = true;
+    await resolveNext();
+    expect(save).toHaveBeenLastCalledWith('b', { trigger: 'now' });
+
+    await resolveNext();
+    await expect(saved).resolves.toBe(true);
+  });
+
+  it('sends edits made after saveNow instead of the content read by it', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    void queue.saveNow();
+    content.value = 'c';
+    queue.markChanged();
+    await resolveNext();
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('c', { trigger: 'now' });
+  });
+
+  it('drops waiting edits instead of saving a discarded record', async () => {
+    const { save } = controlledSave();
+    let isRecordDiscarded = false;
+    const queue = createQueue(save, undefined, {
+      isRecordDiscarded: () => isRecordDiscarded,
+    });
+
+    queue.markChanged();
+    isRecordDiscarded = true;
+
+    await expect(queue.saveNow()).resolves.toBe(true);
+    expect(save).not.toHaveBeenCalled();
+    expect(queue.hasUnsavedChanges.value).toBe(false);
+  });
+
+  it('reports no failure for a save that was rejected after a discard', async () => {
+    const { save, rejectNext } = controlledSave();
+    const onFailed = vi.fn();
+    let isRecordDiscarded = false;
+    const queue = createQueue(save, undefined, {
+      onFailed,
+      isRecordDiscarded: () => isRecordDiscarded,
+    });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    isRecordDiscarded = true;
+    await rejectNext();
+
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(queue.hasUnsavedChanges.value).toBe(false);
+  });
+
   it('tells the save whether it is a flush', async () => {
     const { save, resolveNext } = controlledSave();
     const content = { value: 'a' };
@@ -346,6 +423,28 @@ describe('pending registry', () => {
 
     secondQueue.discardAndStop();
     expect(removeEventListener).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks nothing for a failed save whose record was discarded since', async () => {
+    const { save, rejectNext } = controlledSave();
+    let isRecordDiscarded = false;
+    const queue = createFreshQueue({
+      getValue: () => 'a',
+      save,
+      isRecordDiscarded: () => isRecordDiscarded,
+    });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    await rejectNext();
+    const warn = addEventListener.mock.calls[0]?.[1];
+    const event = { preventDefault: vi.fn() };
+    warn(event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+
+    isRecordDiscarded = true;
+    warn(event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the prompt while a save is in flight after the edits were sent', async () => {

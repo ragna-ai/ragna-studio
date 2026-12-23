@@ -1,0 +1,296 @@
+import type { Page, Route } from '@playwright/test';
+import type {
+  CreateEmailDraftRequest,
+  EmailDraft,
+  EmailDraftListResponse,
+  EmailDraftResponse,
+  EmailThreadDetailResponse,
+  EmailThreadSummary,
+  UpdateEmailDraftRequest,
+} from '../../app/features/email/types';
+
+const API_URL = 'http://localhost:3110';
+const WEB_URL = 'http://localhost:3100';
+const CORS_HEADERS = {
+  'access-control-allow-origin': WEB_URL,
+  'access-control-allow-credentials': 'true',
+};
+const NOW = '2026-01-01T12:00:00.000Z';
+
+/** One thread with its reply draft. */
+export interface StubThread {
+  threadId: string;
+  draftId: string;
+  subject: string;
+  draftSubject: string;
+  recipient: string;
+  body: string;
+}
+
+export interface DraftPatch {
+  draftId: string;
+  body: UpdateEmailDraftRequest;
+}
+
+export interface StubMailbox {
+  patches: DraftPatch[];
+  /** Holds the next draft save until the returned function is called. */
+  holdNextSave: () => () => void;
+  /** Holds the next discard until the returned function is called. */
+  holdNextDiscard: () => () => void;
+  failNextDiscard: () => void;
+  /** Later reads report the draft as being written again, which closes its composer. */
+  markGenerating: (draftId: string) => void;
+}
+
+const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
+
+export const ALPHA: StubThread = {
+  threadId: '01900000-0000-7000-8000-00000000000a',
+  draftId: '01900000-0000-7000-8000-0000000000a1',
+  subject: 'Thread Alpha',
+  draftSubject: 'Re: Alpha',
+  recipient: 'alpha@example.com',
+  body: 'Alpha body',
+};
+
+export const BRAVO: StubThread = {
+  threadId: '01900000-0000-7000-8000-00000000000b',
+  draftId: '01900000-0000-7000-8000-0000000000b1',
+  subject: 'Thread Bravo',
+  draftSubject: 'Re: Bravo',
+  recipient: 'bravo@example.com',
+  body: 'Bravo body',
+};
+
+function toDraft(thread: StubThread): EmailDraft {
+  return {
+    id: thread.draftId,
+    accountId: 'stub-account',
+    origin: 'user',
+    kind: 'reply',
+    threadId: thread.threadId,
+    replyToMessageId: `${thread.threadId}-message`,
+    agentId: null,
+    to: [{ email: thread.recipient, name: null }],
+    cc: [],
+    bcc: [],
+    subject: thread.draftSubject,
+    content: `<p>${thread.body}</p>`,
+    text: thread.body,
+    quotedHtml: null,
+    quotedText: null,
+    attachments: [],
+    status: 'ready',
+    providerDraftId: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+}
+
+function toSummary(thread: StubThread): EmailThreadSummary {
+  return {
+    id: thread.threadId,
+    subject: thread.subject,
+    snippet: thread.subject,
+    lastMessageAt: NOW,
+    participants: [{ email: thread.recipient, name: null }],
+    labelIds: [],
+    categoryId: null,
+    isUnread: false,
+    isStarred: false,
+    messageCount: 1,
+  };
+}
+
+function toDetail(thread: StubThread): EmailThreadDetailResponse {
+  return {
+    thread: toSummary(thread),
+    messages: [
+      {
+        id: `${thread.threadId}-message`,
+        from: { email: thread.recipient, name: null },
+        to: [],
+        cc: [],
+        subject: thread.subject,
+        sentAt: NOW,
+        isUnread: false,
+        isStarred: false,
+        labelIds: [],
+        categoryId: null,
+        needsReply: false,
+        body: { text: thread.subject, html: `<p>${thread.subject}</p>` },
+      },
+    ],
+  };
+}
+
+function reply(route: Route, json: object) {
+  return route.fulfill({ json, headers: CORS_HEADERS });
+}
+
+function problem(route: Route, status: number, title: string) {
+  return route.fulfill({
+    status,
+    contentType: 'application/problem+json',
+    body: JSON.stringify({ type: 'about:blank', title }),
+    headers: CORS_HEADERS,
+  });
+}
+
+/** Answers every `/email/*` request from memory, so no mail account is needed. A PATCH changes later reads. */
+export async function stubMailbox(page: Page): Promise<StubMailbox> {
+  const threads = [ALPHA, BRAVO];
+  const drafts = new Map(
+    threads.map((thread) => [thread.draftId, toDraft(thread)]),
+  );
+  const patches: DraftPatch[] = [];
+  let saveGate: Promise<void> | null = null;
+  let discardGate: Promise<void> | null = null;
+  let discardFails = false;
+
+  function createGate() {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { gate, release };
+  }
+
+  function holdNextSave() {
+    const { gate, release } = createGate();
+    saveGate = gate;
+    return release;
+  }
+
+  function holdNextDiscard() {
+    const { gate, release } = createGate();
+    discardGate = gate;
+    return release;
+  }
+
+  function failNextDiscard() {
+    discardFails = true;
+  }
+
+  function markGenerating(draftId: string) {
+    const draft = drafts.get(draftId);
+    if (draft) {
+      drafts.set(draftId, { ...draft, status: 'generating' });
+    }
+  }
+
+  async function saveDraft(route: Route, draftId: string) {
+    const body: UpdateEmailDraftRequest = route.request().postDataJSON();
+    patches.push({ draftId, body });
+    const held = saveGate;
+    saveGate = null;
+    await held;
+    const current = drafts.get(draftId);
+    if (!current) {
+      return route.fulfill({ status: 404, headers: CORS_HEADERS });
+    }
+    if (current.status === 'discarded') {
+      return problem(route, 400, 'Draft is already discarded');
+    }
+    const { flush: _flush, ...fields } = body;
+    const draft: EmailDraft = { ...current, ...fields };
+    drafts.set(draftId, draft);
+    const response: EmailDraftResponse = { draft };
+    return reply(route, response);
+  }
+
+  async function discardDraft(route: Route, draftId: string) {
+    const held = discardGate;
+    discardGate = null;
+    await held;
+    const current = drafts.get(draftId);
+    if (!current || discardFails) {
+      discardFails = false;
+      return problem(route, 500, 'Server Error');
+    }
+    const draft: EmailDraft = { ...current, status: 'discarded' };
+    drafts.set(draftId, draft);
+    return reply(route, { draft });
+  }
+
+  function createDraft(route: Route) {
+    const { kind, threadId }: CreateEmailDraftRequest = route
+      .request()
+      .postDataJSON();
+    const thread = threads.find((candidate) => candidate.threadId === threadId);
+    if (!thread) {
+      return problem(route, 404, 'Not Found');
+    }
+    const draft: EmailDraft = {
+      ...toDraft(thread),
+      id: CREATED_DRAFT_ID,
+      kind,
+      subject: `Fwd: ${thread.subject}`,
+    };
+    drafts.set(draft.id, draft);
+    return reply(route, { draft });
+  }
+
+  await page.route(`${API_URL}/email/**`, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const [, , resource, id, action] = url.pathname.split('/');
+
+    if (resource === 'draft' && id && action === 'discard') {
+      return discardDraft(route, id);
+    }
+    if (resource === 'draft' && !id && request.method() === 'POST') {
+      return createDraft(route);
+    }
+    if (resource === 'draft' && id && request.method() === 'PATCH') {
+      return saveDraft(route, id);
+    }
+    if (resource === 'draft' && id) {
+      return reply(route, { draft: drafts.get(id) });
+    }
+    if (resource === 'draft') {
+      const threadId = url.searchParams.get('threadId');
+      const response: EmailDraftListResponse = {
+        drafts: [...drafts.values()].filter(
+          (draft) =>
+            draft.status !== 'discarded' &&
+            (!threadId || draft.threadId === threadId),
+        ),
+      };
+      return reply(route, response);
+    }
+    if (resource === 'thread' && id) {
+      const thread = threads.find((candidate) => candidate.threadId === id);
+      return thread ? reply(route, toDetail(thread)) : route.abort();
+    }
+    if (resource === 'thread') {
+      return reply(route, { threads: threads.map(toSummary), hasMore: false });
+    }
+    if (resource === 'account') {
+      return reply(route, {
+        connected: true,
+        account: {
+          id: 'stub-account',
+          email: 'me@example.com',
+          integrationId: 'gmail',
+          defaultAgentId: null,
+          syncState: 'idle',
+          lastSyncedAt: NOW,
+        },
+      });
+    }
+    if (resource === 'category') {
+      return reply(route, { categories: [] });
+    }
+    return reply(route, { attachments: [] });
+  });
+
+  return {
+    patches,
+    holdNextSave,
+    holdNextDiscard,
+    failNextDiscard,
+    markGenerating,
+  };
+}

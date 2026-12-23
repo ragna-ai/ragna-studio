@@ -50,6 +50,9 @@ Applies to every name another file or person sees: exported functions, types and
    - Array spread and rest parameters are fine.
 10. **No `await` nested in a return or call argument.** Assign the awaited value to a named `const` first, then return or pass it: `const members = await listMembers(...); return c.json(members);`, not `return c.json(await listMembers(...))`. The name says what came back, and the async step reads as its own line. Applies to `fn(await x)`, `[].push(await x)`, `{ key: await x }` and `(await x) as T`.
     - Exception in tests: `expect(await x)` and `schema.parse(await response.json())` may stay inline. The assertion or schema already says what came back.
+11. **Every `Promise.all` has a visible bound.** `Promise.all(items.map(...))` over data that can grow is an N+1: it hits the API, the database or a vendor once per item, all at once. Use one batch request or query instead (database rules: "No N+1 queries" in AGENTS.md).
+    - Fine: a fixed number of calls written in the code, or a list that validation caps at a handful.
+    - First ask whether you need it. If the caller knows which one thing to load, let it pass that in: a parent gives the child its own query's `refetch`, instead of the child refetching every cache key the data might come from.
 
 ## Vue / Nuxt
 
@@ -91,6 +94,7 @@ Check the installed version first: `pnpm why <pkg>`, or the `version` in the pac
 - Would a junior understand this without you in the room?
 - Can each function be described in one sentence?
 - Any duplication that is the _same knowledge_? Any abstraction with one user?
+- Does any `Promise.all` or loop send more requests as the data grows?
 - Tests/types/lint still green (`pnpm check-types`, `pnpm lint`).
 
 Keep explanation to the user short. Show the code, not an essay.

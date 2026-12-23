@@ -106,6 +106,14 @@ before it mounts the editor, so a refetch can't show content older than a pendin
 (`extractConflictingDraft`) inside its `save` function. A later version check can map them to
 a `conflict` status without changing the callers.
 
+## Discarding
+
+A queue with `isRecordDiscarded` drops its edits instead of saving them, and reports no failure.
+An email draft answers from the mutation cache: the discard is pending or done. It holds from the
+moment any caller of `useDiscardEmailDraft` starts, before the draft leaves the cached lists and
+the composer unmounts. A failed discard counts as not discarded, so saving works again. A save in
+flight skips its refetch then, which would bring the draft back.
+
 ## Leaving the page
 
 **Pending registry.** A module-level set in `autosave-queue.ts` holds every queue with unsaved
@@ -115,27 +123,32 @@ listener. Several autosaves on one page (task title and description) share it.
 - **Route change:** `onBeforeRouteLeave` calls `saveNow()` on every queue of the page without
   awaiting (US-3.1). If any is `failed` or `blocked`, one confirm dialog asks first (US-3.2,
   US-5.3). Leaving anyway calls `discard()`.
-- **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The queue stays in the
+- **Params change:** `onBeforeRouteUpdate` runs the same logic, so switching the email thread or
+  opening a subtask counts as leaving. A query-only change (filters) neither asks nor saves.
+- **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The rich-text editor is destroyed
+  in `onUnmounted`, so it can still be read then. While a save is in flight, `saveNow()` reads the
+  follow-up's content at once. The queue stays in the
   registry until its saves settle, so a save in flight and its follow-up still run (US-3.5).
 - **Tab hidden:** `visibilitychange` to `hidden` calls `saveNow()` (US-3.4). No `keepalive`:
   it caps the body at 64 KiB, which a large document exceeds.
 - **Tab close or reload:** the registry's `beforeunload` listener is registered only while the
   set is not empty and triggers the browser prompt (US-3.3). A reload within 2 s of typing
   prompts too; accepted.
-- **Reopen:** each document and task save mutation writes the sent content into its detail
-  query cache in `onMutate`, so a reopen during the save shows the latest edits (US-3.5).
+- **Reopen:** each document, task and email draft save mutation writes the sent content into its
+  query caches in `onMutate`, so a reopen during the save shows the latest edits (US-3.5). The
+  email draft composer also waits with `useAutosaveSettled`.
 
 ## Call sites
 
-| Form                       | File today                                                     | Notes                                                                                                                                |
-| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Document content           | `features/document/components/DocumentEditor.vue`              | New `useAutosaveDocument` mutation: no folder or list refetch                                                                        |
-| Task description           | `features/task/components/TaskDescriptionEditor.vue`           |                                                                                                                                      |
-| Task title                 | `pages/tasks/[taskId]/index.vue`                               |                                                                                                                                      |
-| Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | `isEqual` compares `definitionKey`, so position-only changes stay unsaved; `canSave` maps to `blocked`                               |
-| Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name or a too long description                                                                                |
-| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent or discarded calls `discard()`; `blocked` for a too long subject |
-| Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)                                                              |
+| Form                       | File today                                                     | Notes                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Document content           | `features/document/components/DocumentEditor.vue`              | New `useAutosaveDocument` mutation: no folder or list refetch                                                                           |
+| Task description           | `features/task/components/TaskDescriptionEditor.vue`           |                                                                                                                                         |
+| Task title                 | `pages/tasks/[taskId]/index.vue`                               |                                                                                                                                         |
+| Workflow steps             | `features/workflow/composables/useWorkflowAutosave.ts`         | `isEqual` compares `definitionKey`, so position-only changes stay unsaved; `canSave` maps to `blocked`                                  |
+| Workflow settings          | `features/workflow/composables/useWorkflowSettingsAutosave.ts` | `blocked` for an empty name or a too long description                                                                                   |
+| Email draft                | `features/email/components/EmailComposer.vue`                  | Send awaits `saveNow()` (US-4.3); `flush` = `context.isFlush`; sent calls `discard()`; `blocked` for a too long subject; see Discarding |
+| Email category description | `features/email/components/EmailSettingsCategories.vue`        | Row extracted to its own component with one `useAutosave` each (US-4.2)                                                                 |
 
 `AUTOSAVE_DELAY_MS` in the workflow composables and the per-file constants go away.
 `WorkflowSaveState` becomes `AutosaveStatus`. `StatusSaveButton` keeps `SaveStatus` for the

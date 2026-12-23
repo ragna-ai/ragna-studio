@@ -1,5 +1,5 @@
 import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
-import { onBeforeRouteLeave } from 'vue-router';
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import {
   createAutosaveQueue,
   isRetryableSaveError,
@@ -42,7 +42,7 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
 
   // Never awaits the saves: a slow connection must not freeze navigation.
   // One question covers every autosave of the page.
-  onBeforeRouteLeave(async () => {
+  async function saveOrAskBeforeLeaving(): Promise<boolean> {
     const autosaves = [...mountedAutosaves];
     const stuck = autosaves.filter(needsDecisionBeforeLeaving);
     if (stuck.length > 0) {
@@ -60,7 +60,13 @@ export function useAutosave<T>(options: AutosaveOptions<T>): Autosave {
     }
     autosaves.forEach((item) => void item.saveNow());
     return true;
-  });
+  }
+
+  onBeforeRouteLeave(saveOrAskBeforeLeaving);
+  // Changing only the params (another thread or task) runs no leave guard.
+  onBeforeRouteUpdate(
+    (to, from) => to.path === from.path || saveOrAskBeforeLeaving(),
+  );
 
   tryOnScopeDispose(() => {
     mountedAutosaves.delete(autosave);

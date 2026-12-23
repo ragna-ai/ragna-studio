@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { CornerUpLeftIcon } from '@lucide/vue';
 import { useQueryClient } from '@tanstack/vue-query';
-import { onBeforeRouteUpdate } from 'vue-router';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
@@ -149,11 +148,6 @@ function handleTitleEnter() {
   saveTitleNow();
   descriptionEditorRef.value?.focus();
 }
-
-// The page is reused when opening a subtask: send the title before the task id changes.
-onBeforeRouteUpdate(() => {
-  void saveTitleNow();
-});
 
 async function handleDelete() {
   if (!task.value) {

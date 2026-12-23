@@ -8,6 +8,7 @@ import EmailComposerAttachments from '~/features/email/components/EmailComposerA
 import EmailRecipientsField from '~/features/email/components/EmailRecipientsField.vue';
 import {
   useAutosaveEmailDraft,
+  useIsEmailDraftDiscarded,
   useSendEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
 import type {
@@ -33,8 +34,6 @@ const props = defineProps<{
   /** 'start'/'end' focuses the body; omitted means don't autofocus it (e.g. recipients should get focus instead). */
   autofocus?: 'start' | 'end';
   recipientsAutofocus?: boolean;
-  /** True once the panel has started discarding this draft, so nothing is saved back. */
-  suppressFlush?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -47,6 +46,7 @@ const { n, t } = useI18n();
 const { mutateAsync: sendEmailDraft, isPending: isSending } =
   useSendEmailDraft();
 const { mutateAsync: saveDraft } = useAutosaveEmailDraft(props.draft.id);
+const isRecordDiscarded = useIsEmailDraftDiscarded(props.draft.id);
 
 // Refs
 const to = ref<string[]>(
@@ -95,16 +95,11 @@ const {
       flush: trigger === 'now',
     }),
   canSave: () => subject.value.length <= EMAIL_SUBJECT_MAX_LENGTH,
+  isRecordDiscarded,
 });
 
 watch([to, cc, bcc, subject], markChanged);
 watch(autosaveStatus, (status) => emit('save-status', status));
-watch(
-  () => props.suppressFlush,
-  (isDiscarding) => {
-    if (isDiscarding) discardAndStop();
-  },
-);
 
 // Computed
 const isSubjectTooLong = computed(

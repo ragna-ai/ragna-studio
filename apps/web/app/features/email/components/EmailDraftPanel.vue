@@ -4,6 +4,7 @@ import { refAutoReset } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
+import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 import EmailComposer from '~/features/email/components/EmailComposer.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
 import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
@@ -16,7 +17,11 @@ import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
 // discard action; EmailComposer.vue owns the autosave/send mutations
 // themselves (see its header comment) and reports saving state up via
 // `saving`/`saved`.
-const props = defineProps<{ draft: EmailDraft }>();
+const props = defineProps<{
+  draft: EmailDraft;
+  /** Reads the query `draft` comes from again. */
+  refetchDraft: () => Promise<unknown>;
+}>();
 
 const emit = defineEmits<{
   sent: [SendEmailResponse];
@@ -26,6 +31,12 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { mutate: discardDraft, isPending: isDiscarding } =
   useDiscardEmailDraft();
+// The composer seeds once, so it waits for saves still running from an earlier visit.
+const isSettled = useAutosaveSettled(
+  'email-draft',
+  () => props.draft.id,
+  props.refetchDraft,
+);
 
 // Refs
 const rootEl = useTemplateRef<HTMLDivElement>('rootEl');
@@ -34,14 +45,6 @@ const isSaving = ref(false);
 // refAutoReset) so the "Saved" hint fades on its own instead of needing a
 // timer wired up and torn down by hand.
 const justSaved = refAutoReset(false, 2000);
-// Set synchronously the moment Discard is clicked, and never reset - unlike
-// `isDiscarding` (the mutation's own `isPending`), which flips back to
-// `false` as soon as the discard request settles, well before the query
-// invalidation it triggers actually removes this draft from the parent's
-// view and unmounts EmailComposer. `isDiscarding` would already read
-// `false` by the time EmailComposer's unmount-flush guard runs; this flag
-// doesn't have that timing gap.
-const isDiscarded = ref(false);
 
 // Computed
 const kindLabel = computed(() => {
@@ -70,7 +73,6 @@ function showSaveStatus(status: AutosaveStatus) {
 }
 
 function handleDiscard() {
-  isDiscarded.value = true;
   discardDraft({ draftId: props.draft.id, threadId: props.draft.threadId });
 }
 
@@ -109,11 +111,14 @@ defineExpose({
         <span v-if="isSaving">{{ t('email.draft.panel.saving') }}</span>
         <span v-else-if="justSaved">{{ t('email.draft.panel.saved') }}</span>
       </div>
+      <div v-if="!isSettled" class="flex justify-center py-4">
+        <Spinner />
+      </div>
       <EmailComposer
+        v-else
         :draft="props.draft"
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"
-        :suppress-flush="isDiscarded"
         @save-status="showSaveStatus"
         @sent="emit('sent', $event)"
       >

@@ -31,10 +31,11 @@ export async function seedDocument(
 export async function seedTask(
   request: APIRequestContext,
   title: string,
+  parentTaskId?: string,
 ): Promise<string> {
   const response = await request.post(
     `${API_URL}/workspace/${readWorkspaceId()}/task`,
-    { data: { title } },
+    { data: { title, parentTaskId } },
   );
   expect(response.ok()).toBe(true);
   return taskResponseSchema.parse(await response.json()).task.id;
