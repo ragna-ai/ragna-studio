@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organizationNameSchema } from '@repo/utils/field-schemas';
 import { useForm } from '@tanstack/vue-form';
 import { toast } from '~/lib/toast';
 import { z } from 'zod';
@@ -6,6 +7,7 @@ import {
   organizationErrorMessage,
   useRenameOrganization,
 } from '~/features/organization/composables/useOrganizationApi';
+import { translatedNameSchema } from '~/lib/translated-name-schema';
 
 // Props
 const props = defineProps<{
@@ -17,7 +19,9 @@ const props = defineProps<{
 const { t } = useI18n();
 const { mutateAsync: renameOrganization, isPending } = useRenameOrganization();
 
-const nameSchema = z.object({ name: z.string().trim().min(1).max(100) });
+const nameSchema = z.object({
+  name: translatedNameSchema(organizationNameSchema, t),
+});
 
 const form = useForm({
   defaultValues: { name: props.name },

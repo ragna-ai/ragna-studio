@@ -26,8 +26,10 @@ import {
   rejectOwnerRoleChange,
   validateInvitation,
 } from './organization-invitations';
+import { validateOrganizationName } from './organization-name';
 import { prepareUserRemoval } from './organization-removal';
 import { pickUserLocale, readStoredLocale } from './user-locale';
+import { shortenUserName } from './user-name';
 
 // Real permissions come from mcp_settings; offline_access
 // is only here because OAuth Provider gates refresh-token issuance on it.
@@ -100,6 +102,7 @@ export const auth = betterAuth({
       organizationHooks: {
         beforeCreateInvitation: validateInvitation,
         beforeUpdateMemberRole: rejectOwnerRoleChange,
+        beforeUpdateOrganization: validateOrganizationName,
       },
     }),
     ...(config.mcpEnabled
@@ -127,6 +130,8 @@ export const auth = betterAuth({
     '/organization/accept-invitation',
     '/organization/leave',
     '/organization/remove-member',
+    // Takes any body; names change through PATCH /user/profile, which validates them.
+    '/update-user',
   ],
   baseURL: config.apiBaseUrl.replace(/\/$/, ''),
   basePath: '/auth',
@@ -196,6 +201,7 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
+              name: shortenUserName(user.name),
               locale: pickUserLocale({ requested: oauthState?.locale, acceptLanguage }),
             },
           };

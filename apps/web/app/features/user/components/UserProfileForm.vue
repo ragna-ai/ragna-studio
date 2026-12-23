@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { MailIcon, UserIcon } from '@lucide/vue';
+import { userNameSchema } from '@repo/utils/field-schemas';
 import { useForm } from '@tanstack/vue-form';
 import { z } from 'zod';
 import { useUpdateUserProfile } from '~/features/user/composables/useUserProfileApi';
+import { translatedNameSchema } from '~/lib/translated-name-schema';
 import UserAvatar from './UserAvatar.vue';
 
 // Props
@@ -19,9 +21,7 @@ const { t } = useI18n();
 
 // Functions
 const updateSchema = z.object({
-  name: z.string().min(4, {
-    message: t('user.validation.nameMinLength'),
-  }),
+  name: translatedNameSchema(userNameSchema, t),
   email: z.email({
     message: t('user.validation.emailInvalid'),
   }),
@@ -35,7 +35,7 @@ const form = useForm({
   validators: {
     onChange: updateSchema,
   },
-  onSubmit: ({ value }) => mutate({ name: value.name }),
+  onSubmit: ({ value }) => mutate({ name: value.name.trim() }),
 });
 </script>
 

@@ -1,5 +1,6 @@
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from 'drizzle-orm/zod';
 import { userLocaleSchema } from '@repo/utils';
+import { userNameSchema } from '@repo/utils/field-schemas';
 import z from 'zod';
 import { agent, agentReasoningEffortValues, aiModel, chat, chatMessage } from '../schema';
 import { user } from '../schema/user.schema';
@@ -11,7 +12,7 @@ export const userCreateSchema = createInsertSchema(user, { locale: userLocaleSch
 export type UserCreateSchema = z.infer<typeof userCreateSchema>;
 export type ICreateUser = Omit<UserCreateSchema, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 export const userUpdateSchema = createUpdateSchema(user, {
-  name: (s) => s.min(4).max(32),
+  name: userNameSchema.optional(),
   locale: userLocaleSchema.optional(),
 });
 export type UserUpdateSchema = z.infer<typeof userUpdateSchema>;

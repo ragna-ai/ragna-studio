@@ -1294,7 +1294,6 @@
       "languageUpdateFailed": "Failed to update language"
     },
     "validation": {
-      "nameMinLength": "Name must be at least 4 characters.",
       "emailInvalid": "Please enter a valid email address."
     },
     "tabs": {

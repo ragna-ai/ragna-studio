@@ -74,3 +74,68 @@ describe('PATCH /user/profile language', () => {
     expect(row?.locale).toBe('de');
   });
 });
+
+async function nameOf(userId: string): Promise<string | undefined> {
+  const row = await db.query.user.findFirst({ where: { id: userId } });
+  return row?.name;
+}
+
+describe('PATCH /user/profile name', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  test.each([
+    ['of 1 character', 'a'],
+    ['of 100 characters', 'a'.repeat(100)],
+  ])('stores a name %s', async (_label, name) => {
+    const { userId, cookieHeader } = await seedAuthenticatedUser();
+
+    const response = await patchProfile(cookieHeader, { name });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    expect(await nameOf(userId)).toBe(name);
+  });
+
+  test('stores the name trimmed', async () => {
+    const { userId, cookieHeader } = await seedAuthenticatedUser();
+
+    const response = await patchProfile(cookieHeader, { name: '  Ada Lovelace  ' });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    expect(await nameOf(userId)).toBe('Ada Lovelace');
+  });
+
+  test.each([
+    ['a blank name', '   '],
+    ['a name of 101 characters', 'a'.repeat(101)],
+  ])('rejects %s and keeps the stored one', async (_label, name) => {
+    const { userId, cookieHeader } = await seedAuthenticatedUser();
+    const storedName = await nameOf(userId);
+
+    const response = await patchProfile(cookieHeader, { name });
+
+    expect(response.status).toBe(StatusCodes.UNPROCESSABLE_ENTITY);
+    expect(await nameOf(userId)).toBe(storedName);
+  });
+});
+
+describe('POST /auth/update-user', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  test('is disabled, so the name only changes through the profile', async () => {
+    const { userId, cookieHeader } = await seedAuthenticatedUser();
+    const storedName = await nameOf(userId);
+
+    const response = await app.request('/auth/update-user', {
+      method: 'POST',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Another name' }),
+    });
+
+    expect(response.status).toBe(StatusCodes.NOT_FOUND);
+    expect(await nameOf(userId)).toBe(storedName);
+  });
+});
