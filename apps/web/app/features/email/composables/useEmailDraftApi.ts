@@ -1,10 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+} from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import { buildSendDraftFormData } from '~/features/email/lib/email-send-form-data';
 import type {
   CreateEmailDraftRequest,
   EmailDraft,
+  EmailDraftEditableFields,
   EmailDraftListResponse,
   EmailDraftResponse,
   SendEmailDraftVariables,
@@ -275,6 +281,51 @@ export function useUpdateEmailDraft() {
   });
 }
 
+interface AutosaveEmailDraftVariables extends EmailDraftEditableFields {
+  draftId: string;
+  /** Not sent to the API, only finds the thread's draft list in the cache. */
+  threadId: string | null;
+  flush: boolean;
+}
+
+/** Writes the edits into every cached copy of the draft, so reopening it never shows older text. */
+async function writeDraftToCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  variables: AutosaveEmailDraftVariables,
+): Promise<void> {
+  const { draftId, threadId } = variables;
+  const withEdits = (draft: EmailDraft): EmailDraft =>
+    draft.id === draftId
+      ? {
+          ...draft,
+          to: variables.to,
+          cc: variables.cc,
+          bcc: variables.bcc,
+          subject: variables.subject,
+          content: variables.content,
+          text: variables.text,
+          attachments: variables.attachments,
+        }
+      : draft;
+  const draftListKeys: QueryKey[] = threadId
+    ? [emailKeys.allDrafts(), emailKeys.drafts(threadId)]
+    : [emailKeys.allDrafts()];
+
+  // A running read would put the old content back. The detail read is already cancelled.
+  await Promise.all(
+    draftListKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })),
+  );
+  queryClient.setQueryData<EmailDraftResponse>(
+    emailKeys.draft(draftId),
+    (previous) => (previous ? { draft: withEdits(previous.draft) } : previous),
+  );
+  for (const queryKey of draftListKeys) {
+    queryClient.setQueryData<EmailDraftListResponse>(queryKey, (previous) =>
+      previous ? { drafts: previous.drafts.map(withEdits) } : previous,
+    );
+  }
+}
+
 /**
  * [PATCH] /email/draft/:draftId for the composer autosave. Failures are
  * retried and reported by `useAutosave`, not toasted here.
@@ -282,12 +333,13 @@ export function useUpdateEmailDraft() {
 export function useAutosaveEmailDraft(draftId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
-  return useMutation<EmailDraftResponse, unknown, UpdateEmailDraftVariables>({
+  return useMutation<EmailDraftResponse, unknown, AutosaveEmailDraftVariables>({
     ...autosaveMutationOptions(
       'email-draft',
       draftId,
-      (variables: UpdateEmailDraftVariables) =>
+      (variables: AutosaveEmailDraftVariables) =>
         emailKeys.draft(variables.draftId),
+      (variables) => writeDraftToCache(queryClient, variables),
     ),
     mutationFn: ({ draftId, threadId: _threadId, ...patch }) =>
       $api<EmailDraftResponse>(`/email/draft/${draftId}`, {

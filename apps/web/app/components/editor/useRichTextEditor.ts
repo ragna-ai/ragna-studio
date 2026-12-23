@@ -75,7 +75,8 @@ export function useRichTextEditor(
     });
   });
 
-  onBeforeUnmount(() => {
+  // Unmounted, not before: an autosave's last save still reads the editor during unmount.
+  onUnmounted(() => {
     editor.value?.destroy();
     editor.value = undefined;
   });

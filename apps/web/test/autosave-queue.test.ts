@@ -151,6 +151,50 @@ describe('autosave queue', () => {
     expect(flushed).toHaveBeenCalledWith(true);
   });
 
+  it('sends edits made during a save even when the content is gone by then', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    let isGone = false;
+    const queue = createQueue(save, content, {
+      getValue: () => {
+        if (isGone) {
+          throw new Error('Editor instance is not available');
+        }
+        return content.value;
+      },
+    });
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    const saved = queue.saveNow();
+    isGone = true;
+    await resolveNext();
+    expect(save).toHaveBeenLastCalledWith('b', { trigger: 'now' });
+
+    await resolveNext();
+    await expect(saved).resolves.toBe(true);
+  });
+
+  it('sends edits made after saveNow instead of the content read by it', async () => {
+    const { save, resolveNext } = controlledSave();
+    const content = { value: 'a' };
+    const queue = createQueue(save, content);
+
+    queue.markChanged();
+    await vi.advanceTimersByTimeAsync(2000);
+    content.value = 'b';
+    queue.markChanged();
+    void queue.saveNow();
+    content.value = 'c';
+    queue.markChanged();
+    await resolveNext();
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenLastCalledWith('c', { trigger: 'now' });
+  });
+
   it('tells the save whether it is a flush', async () => {
     const { save, resolveNext } = controlledSave();
     const content = { value: 'a' };

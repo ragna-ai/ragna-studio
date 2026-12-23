@@ -376,6 +376,7 @@ function handleToggleRead() {
       <div class="min-h-0 flex-1 overflow-y-auto">
         <EmailDraftPanel
           v-if="activeDraft"
+          :key="activeDraft.id"
           ref="draftPanel"
           :draft="activeDraft"
         />

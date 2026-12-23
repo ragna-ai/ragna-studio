@@ -115,15 +115,20 @@ listener. Several autosaves on one page (task title and description) share it.
 - **Route change:** `onBeforeRouteLeave` calls `saveNow()` on every queue of the page without
   awaiting (US-3.1). If any is `failed` or `blocked`, one confirm dialog asks first (US-3.2,
   US-5.3). Leaving anyway calls `discard()`.
-- **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The queue stays in the
+- **Params change:** `onBeforeRouteUpdate` runs the same logic, so switching the email thread or
+  opening a subtask counts as leaving. A query-only change (filters) neither asks nor saves.
+- **Unmount:** `onScopeDispose` calls `saveNow()` unless discarded. The rich-text editor is destroyed
+  in `onUnmounted`, so it can still be read then. While a save is in flight, `saveNow()` reads the
+  follow-up's content at once. The queue stays in the
   registry until its saves settle, so a save in flight and its follow-up still run (US-3.5).
 - **Tab hidden:** `visibilitychange` to `hidden` calls `saveNow()` (US-3.4). No `keepalive`:
   it caps the body at 64 KiB, which a large document exceeds.
 - **Tab close or reload:** the registry's `beforeunload` listener is registered only while the
   set is not empty and triggers the browser prompt (US-3.3). A reload within 2 s of typing
   prompts too; accepted.
-- **Reopen:** each document and task save mutation writes the sent content into its detail
-  query cache in `onMutate`, so a reopen during the save shows the latest edits (US-3.5).
+- **Reopen:** each document, task and email draft save mutation writes the sent content into its
+  query caches in `onMutate`, so a reopen during the save shows the latest edits (US-3.5). The
+  email draft composer also waits with `useAutosaveSettled`.
 
 ## Call sites
 

@@ -102,6 +102,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   let pauseSaveDue = false;
   let hasReportedFailure = false;
   let lastSaved: { value: T } | undefined;
+  let capturedFollowUp: { value: T } | undefined;
 
   const isBlocked = () =>
     options.canSave !== undefined && !toValue(options.canSave);
@@ -174,7 +175,10 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
       saveNowRequested = false;
       pauseSaveDue = false;
       hasPendingEdits.value = false;
-      const value = options.getValue();
+      const value = capturedFollowUp
+        ? capturedFollowUp.value
+        : options.getValue();
+      capturedFollowUp = undefined;
       if (lastSaved && isUnchanged(value, lastSaved.value)) {
         continue;
       }
@@ -207,6 +211,10 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     }
     if (runningSaves) {
       saveNowRequested = hasPendingEdits.value;
+      // The editor may be gone when the follow-up starts, so read its content now.
+      if (hasPendingEdits.value) {
+        capturedFollowUp = { value: options.getValue() };
+      }
       return runningSaves;
     }
     if (!hasPendingEdits.value) {
@@ -228,6 +236,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     if (isDiscarded) {
       return;
     }
+    capturedFollowUp = undefined;
     hasPendingEdits.value = true;
     hasFailed.value = false;
     clearTimeout(debounceTimer);

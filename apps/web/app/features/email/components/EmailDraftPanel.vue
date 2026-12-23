@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { SparklesIcon } from '@lucide/vue';
+import { useQueryClient } from '@tanstack/vue-query';
 import { refAutoReset } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
+import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 import EmailComposer from '~/features/email/components/EmailComposer.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
+import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
 
 // The one draft surface, used by all five entry points (new, reply,
@@ -26,6 +29,13 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { mutate: discardDraft, isPending: isDiscarding } =
   useDiscardEmailDraft();
+const queryClient = useQueryClient();
+// The composer seeds once, so it waits for saves still running from an earlier visit.
+const isSettled = useAutosaveSettled(
+  'email-draft',
+  () => props.draft.id,
+  refetchDraft,
+);
 
 // Refs
 const rootEl = useTemplateRef<HTMLDivElement>('rootEl');
@@ -63,6 +73,15 @@ const bodyAutofocus = computed<'start' | 'end' | undefined>(() =>
 const recipientsAutofocus = computed(() => props.draft.kind !== 'reply');
 
 // Functions
+function refetchDraft() {
+  return Promise.all([
+    queryClient.refetchQueries({
+      queryKey: emailKeys.drafts(props.draft.threadId),
+    }),
+    queryClient.refetchQueries({ queryKey: emailKeys.draft(props.draft.id) }),
+  ]);
+}
+
 function showSaveStatus(status: AutosaveStatus) {
   isSaving.value = status === 'saving';
   // Also takes "Saved" back when the next edit can't be saved.
@@ -109,7 +128,11 @@ defineExpose({
         <span v-if="isSaving">{{ t('email.draft.panel.saving') }}</span>
         <span v-else-if="justSaved">{{ t('email.draft.panel.saved') }}</span>
       </div>
+      <div v-if="!isSettled" class="flex justify-center py-4">
+        <Spinner />
+      </div>
       <EmailComposer
+        v-else
         :draft="props.draft"
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"
