@@ -46,6 +46,10 @@ function openFilePicker() {
   fileInputRef.value?.click();
 }
 
+function openMediaPicker() {
+  isMediaPickerOpen.value = true;
+}
+
 function handleFileChange(event: Event) {
   const input = event.target as HTMLInputElement;
   const selected = Array.from(input.files ?? []);
@@ -74,6 +78,8 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+defineExpose({ openFilePicker, openMediaPicker });
 </script>
 
 <template>
@@ -137,36 +143,16 @@ function formatBytes(bytes: number): string {
         </Button>
       </li>
     </ul>
-    <div class="flex items-center gap-2">
-      <input
-        ref="fileInputRef"
-        type="file"
-        multiple
-        class="hidden"
-        @change="handleFileChange"
-      />
-      <Button
-        leading-icon="hugeicons:attachment-01"
-        type="button"
-        variant="outline"
-        size="sm"
-        @click="openFilePicker"
-      >
-        {{ t('email.compose.attachments.add') }}
-      </Button>
-      <Button
-        leading-icon="hugeicons:folder-open"
-        type="button"
-        variant="outline"
-        size="sm"
-        @click="isMediaPickerOpen = true"
-      >
-        {{ t('email.compose.attachments.fromLibrary') }}
-      </Button>
-      <p v-if="isOverLimit" class="text-xs text-destructive">
-        {{ t('email.compose.attachments.tooLarge') }}
-      </p>
-    </div>
+    <input
+      ref="fileInputRef"
+      type="file"
+      multiple
+      class="hidden"
+      @change="handleFileChange"
+    />
+    <p v-if="isOverLimit" class="text-xs text-destructive">
+      {{ t('email.compose.attachments.tooLarge') }}
+    </p>
 
     <EmailMediaPickerDialog
       v-model:open="isMediaPickerOpen"

@@ -2127,7 +2127,14 @@
       "draftBadge": "Draft",
       "replaceDraft": {
         "title": "Discard the current draft?",
-        "message": "This thread already has an unsent draft of a different kind. Starting a new one discards it."
+        "forward": {
+          "message": "This thread has an unsent reply. Starting a forward discards it.",
+          "confirm": "Discard and forward"
+        },
+        "reply": {
+          "message": "This thread has an unsent forward. Starting a reply discards it.",
+          "confirm": "Discard and reply"
+        }
       },
       "filters": {
         "unread": "Unread",
@@ -2184,7 +2191,10 @@
       "to": "To",
       "cc": "Cc",
       "bcc": "Bcc",
-      "addCcBcc": "Add Cc/Bcc",
+      "addCcBcc": "Cc Bcc",
+      "addCcBccLabel": "Add Cc Bcc",
+      "removeRecipient": "Remove {name}",
+      "quoteNote": "The original message is included below your text.",
       "invalidRecipient": "Not a valid email address: {address}",
       "subject": "Subject",
       "subjectPlaceholder": "Subject",
@@ -2193,7 +2203,8 @@
       "newTitle": "New message",
       "attachments": {
         "add": "Attach files",
-        "fromLibrary": "Attach from library",
+        "upload": "Upload files",
+        "fromLibrary": "From media library",
         "remove": "Remove attachment",
         "tooLarge": "Attachments are larger than the 25 MB limit."
       },
@@ -2204,12 +2215,14 @@
       }
     },
     "draft": {
-      "generating": "Drafting a reply...",
       "discard": "Discard",
       "notFound": "This draft no longer exists.",
       "panel": {
-        "saving": "Saving...",
-        "saved": "Saved"
+        "saving": "Saving…",
+        "saved": "Saved",
+        "agentDrafted": "drafted a reply",
+        "agentDrafting": "is drafting a reply…",
+        "yourReply": "Your reply"
       },
       "trigger": {
         "button": "Draft reply",

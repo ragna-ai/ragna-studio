@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { SparklesIcon } from '@lucide/vue';
-import { refAutoReset } from '@vueuse/core';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 import EmailComposer from '~/features/email/components/EmailComposer.vue';
+import EmailDraftAgent from '~/features/email/components/EmailDraftAgent.vue';
+import EmailDraftPanelHeader from '~/features/email/components/EmailDraftPanelHeader.vue';
+import EmailDraftWriting from '~/features/email/components/EmailDraftWriting.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
-import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
+import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/email-display';
+import type {
+  EmailDraft,
+  EmailDraftKind,
+  SendEmailResponse,
+} from '~/features/email/types';
+
+interface DraftTitle {
+  icon: `hugeicons:${string}`;
+  label: string;
+}
 
 // The one draft surface, used by all five entry points (new, reply,
 // reply-all, forward, AI) and rendered inline wherever a thread's active
@@ -15,8 +26,7 @@ import type { EmailDraft, SendEmailResponse } from '~/features/email/types';
 // subject and body come straight off `draft` - seeding happens server-side
 // at creation, this panel only renders what it's given and hosts the
 // discard action; EmailComposer.vue owns the autosave/send mutations
-// themselves (see its header comment) and reports saving state up via
-// `saving`/`saved`.
+// themselves (see its header comment) and reports the save state up.
 const props = defineProps<{
   draft: EmailDraft;
   /** Reads the query `draft` comes from again. */
@@ -29,6 +39,7 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
+const { formatRelative } = useDateTimeFormat();
 const { mutate: discardDraft, isPending: isDiscarding } =
   useDiscardEmailDraft();
 // The composer seeds once, so it waits for saves still running from an earlier visit.
@@ -40,24 +51,27 @@ const isSettled = useAutosaveSettled(
 
 // Refs
 const rootEl = useTemplateRef<HTMLDivElement>('rootEl');
-const isSaving = ref(false);
-const hasFailed = ref(false);
+/** Undefined until something was saved or is about to be. */
+const saveStatus = ref<AutosaveStatus>();
 const composerRef = useTemplateRef('composerRef');
-// Flips true right after a save settles, then auto-resets (VueUse
-// refAutoReset) so the "Saved" hint fades on its own instead of needing a
-// timer wired up and torn down by hand.
-const justSaved = refAutoReset(false, 2000);
 
 // Computed
-const kindLabel = computed(() => {
-  switch (props.draft.kind) {
-    case 'forward':
-      return t('email.message.forward');
-    case 'reply':
-      return t('email.message.reply');
-    default:
-      return t('email.compose.newTitle');
-  }
+const title = computed<DraftTitle>(() => {
+  const titles: Record<EmailDraftKind, DraftTitle> = {
+    reply: {
+      icon: 'hugeicons:mail-reply-01',
+      label: t('email.draft.panel.yourReply'),
+    },
+    forward: {
+      icon: 'hugeicons:mail-send-01',
+      label: t('email.message.forward'),
+    },
+    new: {
+      icon: 'hugeicons:pencil-edit-02',
+      label: t('email.compose.newTitle'),
+    },
+  };
+  return titles[props.draft.kind];
 });
 // Forward and new mail start with empty recipients, so focus goes there;
 // reply already has a recipient and starts the cursor in the body instead
@@ -69,10 +83,12 @@ const recipientsAutofocus = computed(() => props.draft.kind !== 'reply');
 
 // Functions
 function showSaveStatus(status: AutosaveStatus) {
-  isSaving.value = status === 'saving';
-  hasFailed.value = status === 'failed';
-  // Also takes "Saved" back when the next edit can't be saved.
-  justSaved.value = status === 'saved';
+  saveStatus.value = status;
+}
+
+/** "Saved" would suggest that a changed file was saved too. */
+function withdrawSaved() {
+  if (saveStatus.value === 'saved') saveStatus.value = undefined;
 }
 
 function handleDiscard() {
@@ -87,44 +103,62 @@ defineExpose({
 
 <template>
   <div
+    v-if="props.draft.status === 'generating' || props.draft.status === 'ready'"
     ref="rootEl"
-    class="border-b"
-    :class="props.draft.origin === 'ai' ? 'bg-amber-50/50' : 'bg-muted/30'"
+    :class="MAIL_DRAFT_PANEL_CLASS"
   >
-    <div
+    <EmailDraftWriting
       v-if="props.draft.status === 'generating'"
-      class="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground"
-    >
-      <Spinner class="size-4" />
-      {{ t('email.draft.generating') }}
-    </div>
-    <div v-else-if="props.draft.status === 'ready'">
-      <div
-        class="flex items-center justify-between border-b px-4 py-2 text-xs font-medium"
-        :class="
-          props.draft.origin === 'ai'
-            ? 'border-amber-200 text-amber-700'
-            : 'border-border text-muted-foreground'
-        "
-      >
-        <div class="flex items-center gap-2">
-          <SparklesIcon v-if="props.draft.origin === 'ai'" class="size-3.5" />
-          {{ kindLabel }}
-        </div>
-        <Button
-          v-if="hasFailed"
-          type="button"
-          variant="link"
-          size="sm"
-          class="h-auto gap-1 px-0 text-caption text-destructive"
-          @click="composerRef?.saveNow()"
-        >
-          <Icon name="hugeicons:alert-circle" class="size-3.5" />
-          {{ t('common.saveStatus.failed') }}
-        </Button>
-        <span v-else-if="isSaving">{{ t('email.draft.panel.saving') }}</span>
-        <span v-else-if="justSaved">{{ t('email.draft.panel.saved') }}</span>
-      </div>
+      :agent-id="props.draft.agentId"
+    />
+    <template v-else>
+      <EmailDraftPanelHeader>
+        <template v-if="props.draft.origin === 'ai'">
+          <EmailDraftAgent :agent-id="props.draft.agentId">
+            <span class="min-w-0 truncate text-muted-foreground">
+              {{ t('email.draft.panel.agentDrafted') }}
+            </span>
+          </EmailDraftAgent>
+          <span class="shrink-0 text-caption text-muted-foreground">
+            {{ formatRelative(props.draft.createdAt) }}
+          </span>
+        </template>
+        <template v-else>
+          <Icon :name="title.icon" class="size-3.5 shrink-0 text-icon" />
+          <span class="min-w-0 truncate font-medium">{{ title.label }}</span>
+        </template>
+        <template #status>
+          <div role="status">
+            <Button
+              v-if="saveStatus === 'failed'"
+              type="button"
+              variant="link"
+              size="sm"
+              class="h-auto gap-1 px-0 text-caption text-destructive"
+              @click="composerRef?.saveNow()"
+            >
+              <Icon name="hugeicons:alert-circle" class="size-3.5" />
+              {{ t('common.saveStatus.failed') }}
+            </Button>
+            <span
+              v-else-if="saveStatus === 'saving'"
+              class="text-muted-foreground"
+            >
+              {{ t('email.draft.panel.saving') }}
+            </span>
+            <span
+              v-else-if="saveStatus === 'saved'"
+              class="flex items-center gap-1 text-muted-foreground"
+            >
+              <Icon
+                name="hugeicons:checkmark-circle-02"
+                class="size-3.5 shrink-0"
+              />
+              {{ t('email.draft.panel.saved') }}
+            </span>
+          </div>
+        </template>
+      </EmailDraftPanelHeader>
       <div v-if="!isSettled" class="flex justify-center py-4">
         <Spinner />
       </div>
@@ -135,6 +169,7 @@ defineExpose({
         :autofocus="bodyAutofocus"
         :recipients-autofocus="recipientsAutofocus"
         @save-status="showSaveStatus"
+        @unsaved-files-change="withdrawSaved"
         @sent="emit('sent', $event)"
       >
         <template #extra-actions>
@@ -142,6 +177,7 @@ defineExpose({
             leading-icon="hugeicons:delete-02"
             type="button"
             variant="ghost"
+            size="sm"
             :disabled="isDiscarding"
             @click="handleDiscard"
           >
@@ -149,6 +185,6 @@ defineExpose({
           </Button>
         </template>
       </EmailComposer>
-    </div>
+    </template>
   </div>
 </template>

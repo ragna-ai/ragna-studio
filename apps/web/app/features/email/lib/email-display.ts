@@ -105,3 +105,7 @@ export function starToggleAction(isStarred: boolean): ThreadToggleAction {
 /** The button that opens a list row. The 32px on the left are the gutter for the unread dot and the checkbox. */
 export const MAIL_ROW_BUTTON_CLASS =
   'flex w-full min-w-0 flex-col pt-3 pr-4 pb-2.75 pl-8 text-left outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring';
+
+/** The frame of a draft, also of the one an agent is still writing. */
+export const MAIL_DRAFT_PANEL_CLASS =
+  'flex min-h-0 flex-col overflow-hidden rounded-lg border bg-background';

@@ -42,7 +42,8 @@ function hasGeneratingDraft(data: EmailDraftListResponse | undefined): boolean {
 // Module-level so useTriggerEmailDraft (fired from EmailDraftTriggerButton)
 // and useGetThreadDrafts (read from EmailThreadView, a different component)
 // can share it.
-const pendingDraftTriggerThreadIds = reactive(new Set<string>());
+/** The agent asked to draft, by thread id. */
+const pendingDraftTriggers = reactive(new Map<string, string | null>());
 const pendingDraftTriggerTimeouts = new Map<
   string,
   ReturnType<typeof setTimeout>
@@ -52,8 +53,11 @@ const pendingDraftTriggerTimeouts = new Map<
 // polling for it even though no draft ever showed up.
 const PENDING_DRAFT_TRIGGER_TIMEOUT_MS = 30_000;
 
-function markDraftTriggerPending(threadId: string): void {
-  pendingDraftTriggerThreadIds.add(threadId);
+function markDraftTriggerPending(
+  threadId: string,
+  agentId: string | null,
+): void {
+  pendingDraftTriggers.set(threadId, agentId);
   clearTimeout(pendingDraftTriggerTimeouts.get(threadId));
   pendingDraftTriggerTimeouts.set(
     threadId,
@@ -65,7 +69,7 @@ function markDraftTriggerPending(threadId: string): void {
 }
 
 function clearDraftTriggerPending(threadId: string): void {
-  pendingDraftTriggerThreadIds.delete(threadId);
+  pendingDraftTriggers.delete(threadId);
   const timeout = pendingDraftTriggerTimeouts.get(threadId);
   if (timeout) {
     clearTimeout(timeout);
@@ -85,8 +89,17 @@ export function useIsDraftTriggerPending(
 ) {
   return computed(() => {
     const id = toValue(threadId);
-    return !!id && pendingDraftTriggerThreadIds.has(id);
+    return !!id && pendingDraftTriggers.has(id);
   });
+}
+
+/** The agent of a pending trigger, so the placeholder can name it. */
+export function useDraftTriggerAgentId(
+  threadId: MaybeRefOrGetter<string | null>,
+) {
+  return computed(
+    () => pendingDraftTriggers.get(toValue(threadId) ?? '') ?? null,
+  );
 }
 
 /** [GET] /email/draft?threadId=... */
@@ -104,7 +117,7 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
     refetchInterval: (query) => {
       if (hasGeneratingDraft(query.state.data)) return DRAFT_POLL_INTERVAL_MS;
       const id = toValue(threadId);
-      return id && pendingDraftTriggerThreadIds.has(id)
+      return id && pendingDraftTriggers.has(id)
         ? DRAFT_POLL_INTERVAL_MS
         : false;
     },
@@ -112,7 +125,7 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
 
   // TanStack only re-evaluates/re-arms `refetchInterval` around an actual
   // fetch on this query (onSubscribe, setOptions, or a state transition from
-  // its own fetch) - flipping the reactive `pendingDraftTriggerThreadIds` set
+  // its own fetch) - flipping the reactive `pendingDraftTriggers` map
   // in markDraftTriggerPending doesn't by itself make an already-idle
   // observer notice. Relying solely on the invalidateQueries call in
   // useTriggerEmailDraft's onSuccess is a race: on a fresh thread view it can
@@ -122,7 +135,7 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
   watch(
     () => {
       const id = toValue(threadId);
-      return !!id && pendingDraftTriggerThreadIds.has(id);
+      return !!id && pendingDraftTriggers.has(id);
     },
     (isPending) => {
       if (isPending) query.refetch();
@@ -514,7 +527,8 @@ export function useTriggerEmailDraft() {
     // the enqueue+row-creation race (see markDraftTriggerPending's doc
     // comment) means useGetThreadDrafts needs to already be polling by the
     // time onSuccess's invalidate fires its refetch.
-    onMutate: ({ threadId }) => markDraftTriggerPending(threadId),
+    onMutate: ({ threadId, agentId }) =>
+      markDraftTriggerPending(threadId, agentId ?? null),
     onSuccess: (_, { threadId }) =>
       invalidateDraftQueries(queryClient, { threadId }),
     onError: (error, { threadId }) => {

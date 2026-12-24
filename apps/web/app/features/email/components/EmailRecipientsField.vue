@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { XIcon } from '@lucide/vue';
+import { Button } from '~/components/ui/button';
 import {
   TagsInput,
   TagsInputInput,
@@ -8,13 +8,25 @@ import {
   TagsInputItemText,
 } from '~/components/ui/tags-input';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '~/components/ui/tooltip';
+import {
   commitRecipientText,
   pastedRecipientList,
 } from '~/features/email/lib/recipient-address';
+import {
+  participantNameOf,
+  type ParticipantNames,
+} from '~/features/email/lib/participant-names';
 
 // Props
 const props = defineProps<{
   label: string;
+  /** Shown on a chip instead of its address. */
+  names: ParticipantNames;
   placeholder?: string;
   /** Native `autofocus`, passed through to the underlying input - used by EmailDraftPanel.vue to focus recipients on a fresh forward/new-message draft. */
   autofocus?: boolean;
@@ -33,8 +45,13 @@ const refusedText = ref('');
 // Composables
 const { t } = useI18n();
 const errorId = useId();
+const inputId = useId();
 
 // Functions
+function chipLabel(address: string): string {
+  return participantNameOf(props.names, address) ?? address;
+}
+
 /** Turns the text into tags. False when part of it is no address and stays in the input. */
 function commit(typed: string = text.value): boolean {
   const { recipients, rest } = commitRecipientText(model.value, typed);
@@ -92,43 +109,81 @@ defineExpose({ commit, focus });
 </script>
 
 <template>
-  <div class="flex items-start gap-2 border-b py-1.5">
-    <span class="mt-1.5 w-10 shrink-0 text-sm text-muted-foreground">{{
-      props.label
-    }}</span>
-    <div ref="rootEl" class="flex min-w-0 flex-1 flex-col gap-1">
-      <!-- No delimiter: TagsInput would add the typed text without checking it. -->
-      <TagsInput
-        v-model="model"
-        delimiter=""
-        class="border-0 px-0 shadow-none focus-within:ring-0"
+  <div>
+    <div class="mx-4 flex min-h-10 items-start border-b">
+      <label
+        :for="inputId"
+        class="flex h-9.75 w-14 shrink-0 items-center text-small text-muted-foreground"
       >
-        <TagsInputItem v-for="address in model" :key="address" :value="address">
-          <TagsInputItemText />
-          <TagsInputItemDelete>
-            <XIcon class="size-3" />
-          </TagsInputItemDelete>
-        </TagsInputItem>
-        <TagsInputInput
-          :placeholder="props.placeholder"
-          :autofocus="props.autofocus"
-          :aria-label="props.label"
-          :aria-invalid="refusedText !== ''"
-          :aria-describedby="refusedText === '' ? undefined : errorId"
-          @input="handleInput"
-          @keydown.enter="handleEnter"
-          @paste="handlePaste"
-          @blur="commit()"
-        />
-      </TagsInput>
-      <p
-        v-if="refusedText"
-        :id="errorId"
-        role="alert"
-        class="text-sm text-destructive"
+        {{ props.label }}
+      </label>
+      <div ref="rootEl" class="min-w-0 flex-1">
+        <!-- No delimiter: TagsInput would add the typed text without checking it. -->
+        <TagsInput
+          :id="inputId"
+          v-model="model"
+          delimiter=""
+          class="gap-1 rounded-none border-0 bg-transparent px-0 py-[calc(--spacing(2)-0.5px)] shadow-none focus-within:ring-0"
+        >
+          <TooltipProvider :delay-duration="300">
+            <TagsInputItem
+              v-for="address in model"
+              :key="address"
+              :value="address"
+              class="h-6 max-w-60 min-w-0 gap-0.5 rounded-sm bg-chip py-0.5 pr-0.5 pl-2"
+            >
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <TagsInputItemText
+                    class="min-w-0 truncate rounded-none p-0 text-small"
+                  >
+                    {{ chipLabel(address) }}
+                  </TagsInputItemText>
+                </TooltipTrigger>
+                <TooltipContent>{{ address }}</TooltipContent>
+              </Tooltip>
+              <TagsInputItemDelete
+                as-child
+                class="mr-0 rounded-sm"
+                :aria-label="
+                  t('email.compose.removeRecipient', {
+                    name: chipLabel(address),
+                  })
+                "
+              >
+                <Button variant="ghost" size="icon-2xs">
+                  <Icon name="hugeicons:cancel-01" class="size-3" />
+                </Button>
+              </TagsInputItemDelete>
+            </TagsInputItem>
+          </TooltipProvider>
+          <TagsInputInput
+            :placeholder="props.placeholder"
+            :autofocus="props.autofocus"
+            :aria-invalid="refusedText !== ''"
+            :aria-describedby="refusedText === '' ? undefined : errorId"
+            class="h-6 min-w-12 px-0 text-small"
+            @input="handleInput"
+            @keydown.enter="handleEnter"
+            @paste="handlePaste"
+            @blur="commit()"
+          />
+        </TagsInput>
+      </div>
+      <div
+        v-if="$slots.trailing"
+        class="flex h-9.75 shrink-0 items-center pl-2"
       >
-        {{ t('email.compose.invalidRecipient', { address: refusedText }) }}
-      </p>
+        <slot name="trailing" />
+      </div>
     </div>
+    <p
+      v-if="refusedText"
+      :id="errorId"
+      role="alert"
+      class="pt-1 pr-4 pl-18 text-small text-destructive"
+    >
+      {{ t('email.compose.invalidRecipient', { address: refusedText }) }}
+    </p>
   </div>
 </template>
