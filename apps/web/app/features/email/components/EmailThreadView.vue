@@ -1,12 +1,4 @@
 <script setup lang="ts">
-import {
-  ArchiveIcon,
-  MailIcon,
-  MailOpenIcon,
-  StarIcon,
-  Trash2Icon,
-  TrashIcon,
-} from '@lucide/vue';
 import { Button } from '~/components/ui/button';
 import { Separator } from '~/components/ui/separator';
 import { Spinner } from '~/components/ui/spinner';
@@ -266,7 +258,113 @@ function handleToggleRead() {
 </script>
 
 <template>
-  <div class="flex h-full min-w-0 flex-1 flex-col">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <header
+      class="flex h-topbar shrink-0 items-center justify-end gap-3 border-b px-4"
+    >
+      <div
+        v-if="!isLoading && !isError && thread"
+        class="flex shrink-0 items-center gap-1"
+      >
+        <Button
+          leading-icon="hugeicons:mail-reply-01"
+          v-if="lastMessage"
+          variant="outline"
+          size="sm"
+          :disabled="isStartingDraft"
+          @click="startCompose('reply')"
+        >
+          {{ t('email.message.reply') }}
+        </Button>
+        <Button
+          v-if="canReplyAll"
+          variant="outline"
+          size="sm"
+          :disabled="isStartingDraft"
+          @click="startCompose('reply', { includeAllRecipients: true })"
+        >
+          {{ t('email.message.replyAll') }}
+        </Button>
+        <Button
+          leading-icon="hugeicons:mail-send-01"
+          v-if="lastMessage"
+          variant="outline"
+          size="sm"
+          :disabled="isStartingDraft"
+          @click="startCompose('forward')"
+        >
+          {{ t('email.message.forward') }}
+        </Button>
+        <EmailDraftTriggerButton
+          v-if="lastMessage && !activeDraft && !isDraftTriggerPending"
+          :thread-id="thread.id"
+          :reply-to-message-id="lastMessage.id"
+          :default-agent-id="accountData?.account?.defaultAgentId ?? null"
+        />
+
+        <Separator orientation="vertical" class="mx-1 h-5" />
+
+        <Button
+          variant="ghost"
+          size="icon"
+          :aria-label="t('email.thread.actions.toggleStar')"
+          :aria-pressed="thread.isStarred"
+          @click="
+            starThread({ threadId: thread.id, starred: !thread.isStarred })
+          "
+        >
+          <Icon
+            name="hugeicons:star"
+            class="size-4"
+            :class="{ 'text-amber-500': thread.isStarred }"
+          />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          :aria-label="t('email.thread.actions.toggleRead')"
+          @click="handleToggleRead"
+        >
+          <!-- In-thread feedback for the toggle, same idea as the star
+               colour above: closed envelope while unread (click to mark
+               read), open envelope once read (click to mark unread) -
+               otherwise clicking this gave no visible sign it did
+               anything while staying on this thread. -->
+          <Icon
+            :name="
+              thread.isUnread ? 'hugeicons:mail-01' : 'hugeicons:mail-open-01'
+            "
+            class="size-4"
+          />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          :aria-label="t('email.thread.actions.archive')"
+          @click="handleArchive"
+        >
+          <Icon name="hugeicons:archive" class="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="group/trash"
+          :aria-label="
+            props.filters.folder === 'trashed'
+              ? t('email.thread.actions.restore')
+              : t('email.thread.actions.trash')
+          "
+          @click="handleTrash"
+        >
+          <Icon
+            v-if="props.filters.folder === 'trashed'"
+            name="hugeicons:delete-put-back"
+            class="size-4 group-hover/trash:text-green-600"
+          />
+          <Icon v-else name="hugeicons:delete-02" class="size-4" />
+        </Button>
+      </div>
+    </header>
     <div v-if="isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
     </div>
@@ -277,103 +375,6 @@ function handleToggleRead() {
       {{ t('email.thread.loadError') }}
     </p>
     <template v-else-if="thread">
-      <header
-        class="flex shrink-0 items-center justify-end gap-3 border-b px-4 py-3"
-      >
-        <div class="flex shrink-0 items-center gap-1">
-          <Button
-            leading-icon="hugeicons:corner-up-left"
-            v-if="lastMessage"
-            variant="outline"
-            size="sm"
-            :disabled="isStartingDraft"
-            @click="startCompose('reply')"
-          >
-            {{ t('email.message.reply') }}
-          </Button>
-          <Button
-            v-if="canReplyAll"
-            variant="outline"
-            size="sm"
-            :disabled="isStartingDraft"
-            @click="startCompose('reply', { includeAllRecipients: true })"
-          >
-            {{ t('email.message.replyAll') }}
-          </Button>
-          <Button
-            leading-icon="hugeicons:forward-01"
-            v-if="lastMessage"
-            variant="outline"
-            size="sm"
-            :disabled="isStartingDraft"
-            @click="startCompose('forward')"
-          >
-            {{ t('email.message.forward') }}
-          </Button>
-          <EmailDraftTriggerButton
-            v-if="lastMessage && !activeDraft && !isDraftTriggerPending"
-            :thread-id="thread.id"
-            :reply-to-message-id="lastMessage.id"
-            :default-agent-id="accountData?.account?.defaultAgentId ?? null"
-          />
-
-          <Separator orientation="vertical" class="mx-1 h-5" />
-
-          <Button
-            variant="ghost"
-            size="icon"
-            :aria-label="t('email.thread.actions.toggleStar')"
-            @click="
-              starThread({ threadId: thread.id, starred: !thread.isStarred })
-            "
-          >
-            <StarIcon
-              class="size-4"
-              :class="{ 'fill-amber-400 text-amber-400': thread.isStarred }"
-            />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            :aria-label="t('email.thread.actions.toggleRead')"
-            @click="handleToggleRead"
-          >
-            <!-- In-thread feedback for the toggle, same idea as the star
-                 fill above: closed envelope while unread (click to mark
-                 read), open envelope once read (click to mark unread) -
-                 otherwise clicking this gave no visible sign it did
-                 anything while staying on this thread. -->
-            <MailIcon v-if="thread.isUnread" class="size-4" />
-            <MailOpenIcon v-else class="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            :aria-label="t('email.thread.actions.archive')"
-            @click="handleArchive"
-          >
-            <ArchiveIcon class="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="group/trash"
-            :aria-label="
-              props.filters.folder === 'trashed'
-                ? t('email.thread.actions.restore')
-                : t('email.thread.actions.trash')
-            "
-            @click="handleTrash"
-          >
-            <TrashIcon
-              v-if="props.filters.folder === 'trashed'"
-              class="size-4 group-hover/trash:text-green-600"
-            />
-            <Trash2Icon v-else class="size-4" />
-          </Button>
-        </div>
-      </header>
-
       <div class="min-h-0 flex-1 overflow-y-auto">
         <EmailDraftPanel
           v-if="activeDraft"

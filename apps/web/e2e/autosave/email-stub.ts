@@ -3,6 +3,7 @@ import type {
   CreateEmailDraftRequest,
   EmailDraft,
   EmailDraftListResponse,
+  EmailDraftOrigin,
   EmailDraftResponse,
   EmailThreadDetailResponse,
   EmailThreadSummary,
@@ -65,11 +66,19 @@ export const BRAVO: StubThread = {
   body: 'Bravo body',
 };
 
-function toDraft(thread: StubThread): EmailDraft {
+export interface StubMailboxOverrides {
+  /** Who wrote the two seeded drafts. */
+  draftOrigin?: EmailDraftOrigin;
+}
+
+function toDraft(
+  thread: StubThread,
+  origin: EmailDraftOrigin = 'user',
+): EmailDraft {
   return {
     id: thread.draftId,
     accountId: 'stub-account',
-    origin: 'user',
+    origin,
     kind: 'reply',
     threadId: thread.threadId,
     replyToMessageId: `${thread.threadId}-message`,
@@ -141,10 +150,16 @@ function problem(route: Route, status: number, title: string) {
 }
 
 /** Answers every `/email/*` request from memory, so no mail account is needed. A PATCH changes later reads. */
-export async function stubMailbox(page: Page): Promise<StubMailbox> {
+export async function stubMailbox(
+  page: Page,
+  overrides: StubMailboxOverrides = {},
+): Promise<StubMailbox> {
   const threads = [ALPHA, BRAVO];
   const drafts = new Map(
-    threads.map((thread) => [thread.draftId, toDraft(thread)]),
+    threads.map((thread) => [
+      thread.draftId,
+      toDraft(thread, overrides.draftOrigin),
+    ]),
   );
   const patches: DraftPatch[] = [];
   let saveGate: Promise<void> | null = null;

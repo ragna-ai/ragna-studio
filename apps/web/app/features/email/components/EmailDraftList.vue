@@ -30,7 +30,7 @@ function isActive(draft: EmailDraft): boolean {
 </script>
 
 <template>
-  <div class="flex h-full w-96 shrink-0 flex-col border-r">
+  <div class="flex min-h-0 flex-1 flex-col">
     <div v-if="props.isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
     </div>

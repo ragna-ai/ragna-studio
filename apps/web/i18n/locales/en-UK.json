@@ -2086,6 +2086,13 @@
       "microsoftCta": "Connect Outlook",
       "connecting": "Connecting your mailbox…"
     },
+    "nav": {
+      "label": "Mail navigation",
+      "collapse": "Collapse mail navigation",
+      "expand": "Expand mail navigation",
+      "agentDraftsReplies": "Agent drafts replies",
+      "agentDraftsWaiting": "agent drafts waiting"
+    },
     "sidebar": {
       "compose": "Compose",
       "searchPlaceholder": "Search mail",
@@ -2097,7 +2104,7 @@
       "drafts": "Drafts",
       "categories": "Categories",
       "labels": "Labels",
-      "settings": "Email settings",
+      "settings": "Mail settings",
       "syncNow": "Sync now"
     },
     "folder": {
@@ -2241,7 +2248,7 @@
       }
     },
     "sync": {
-      "syncing": "Syncing...",
+      "syncing": "Syncing…",
       "error": "Sync error",
       "reauthRequired": "Reconnect needed",
       "lastSynced": "Synced {date}",

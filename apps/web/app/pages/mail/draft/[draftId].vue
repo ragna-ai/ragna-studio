@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import EmailPrivateWorkspaceGate from '~/features/email/components/EmailPrivateWorkspaceGate.vue';
 import EmailClient from '~/features/email/components/EmailClient.vue';
+import EmailPagePanel from '~/features/email/components/EmailPagePanel.vue';
 
 // New mail's own route:
 // the draft panel alone, no thread below it. A two-segment path
@@ -21,9 +21,7 @@ useHead({
 </script>
 
 <template>
-  <PagePanel>
-    <EmailPrivateWorkspaceGate>
-      <EmailClient :draft-id="draftId" />
-    </EmailPrivateWorkspaceGate>
-  </PagePanel>
+  <EmailPagePanel>
+    <EmailClient :draft-id="draftId" />
+  </EmailPagePanel>
 </template>

@@ -57,6 +57,7 @@
   --color-icon: var(--icon);
   --color-agent: var(--agent);
   --color-agent-subtle: var(--agent-subtle);
+  --color-agent-tint: var(--agent-tint);
   --color-agent-text: var(--agent-text);
   --color-chip: var(--chip);
   --color-overlay: var(--overlay);

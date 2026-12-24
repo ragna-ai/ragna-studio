@@ -23,7 +23,7 @@ export const badgeVariants = cva(
         warning: `${STATUS_BADGE_CLASS} bg-status-warn-bg text-status-warn-fg`,
         danger: `${STATUS_BADGE_CLASS} bg-status-danger-bg text-status-danger-fg`,
         neutral: `${STATUS_BADGE_CLASS} bg-status-neutral-bg text-status-neutral-fg`,
-        agent: `${STATUS_BADGE_CLASS} bg-agent-subtle text-agent-text`,
+        agent: `${STATUS_BADGE_CLASS} bg-agent-tint text-agent-text`,
       },
       size: {
         default: '',

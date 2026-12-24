@@ -2089,6 +2089,13 @@
       "microsoftCta": "Outlook verbinden",
       "connecting": "Postfach wird verbunden…"
     },
+    "nav": {
+      "label": "Mail-Navigation",
+      "collapse": "Mail-Navigation einklappen",
+      "expand": "Mail-Navigation ausklappen",
+      "agentDraftsReplies": "Agent entwirft Antworten",
+      "agentDraftsWaiting": "Entwürfe von Agenten warten"
+    },
     "sidebar": {
       "compose": "Verfassen",
       "searchPlaceholder": "E-Mails durchsuchen",
@@ -2100,7 +2107,7 @@
       "drafts": "Entwürfe",
       "categories": "Kategorien",
       "labels": "Labels",
-      "settings": "E-Mail-Einstellungen",
+      "settings": "Mail-Einstellungen",
       "syncNow": "Jetzt synchronisieren"
     },
     "folder": {
@@ -2244,7 +2251,7 @@
       }
     },
     "sync": {
-      "syncing": "Wird synchronisiert...",
+      "syncing": "Wird synchronisiert…",
       "error": "Synchronisierungsfehler",
       "reauthRequired": "Erneute Verbindung nötig",
       "lastSynced": "Synchronisiert {date}",

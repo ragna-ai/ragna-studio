@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import EmailPrivateWorkspaceGate from '~/features/email/components/EmailPrivateWorkspaceGate.vue';
 import EmailClient from '~/features/email/components/EmailClient.vue';
+import EmailPagePanel from '~/features/email/components/EmailPagePanel.vue';
 
 // Optional dynamic segment (Nuxt's [[param]] syntax) so /mail and
 // /mail/:threadId are the same route record: switching between them updates
@@ -30,9 +30,7 @@ useHead({
 </script>
 
 <template>
-  <PagePanel>
-    <EmailPrivateWorkspaceGate>
-      <EmailClient :thread-id="threadId" />
-    </EmailPrivateWorkspaceGate>
-  </PagePanel>
+  <EmailPagePanel>
+    <EmailClient :thread-id="threadId" />
+  </EmailPagePanel>
 </template>
