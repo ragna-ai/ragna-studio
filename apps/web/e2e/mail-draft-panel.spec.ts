@@ -155,6 +155,8 @@ test.describe('mail draft panel', () => {
     await page.clock.install();
     await openMail(page);
 
+    // A reply opens with the cursor in its text, which would take the typing.
+    await expect(page.locator('[contenteditable="true"]')).toBeFocused();
     await recipientInput(page, 'To').fill('new@example.com');
     await recipientInput(page, 'To').press('Enter');
     await page.clock.fastForward(AUTOSAVE_DELAY_MS);
