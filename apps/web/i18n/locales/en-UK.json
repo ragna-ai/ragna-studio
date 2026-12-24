@@ -2036,14 +2036,11 @@
   },
   "email": {
     "toast": {
-      "settingsUpdated": "Email settings updated",
       "settingsUpdateFailed": "Failed to update email settings",
       "syncStartFailed": "Failed to start syncing",
       "mailboxDisconnected": "Mailbox disconnected",
       "mailboxDisconnectFailed": "Failed to disconnect mailbox",
-      "senderAdded": "Sender added",
       "senderAddFailed": "Failed to add sender",
-      "senderRemoved": "Sender removed",
       "senderRemoveFailed": "Failed to remove sender",
       "categoryCreated": "Category created",
       "categoryCreateFailed": "Failed to create category",
@@ -2258,13 +2255,29 @@
       },
       "drafts": {
         "title": "Automatic drafts",
-        "description": "An agent prepares a reply when mail comes in. Nothing is sent without your review."
+        "description": "An agent prepares a reply when mail comes in. Nothing is sent without your review.",
+        "agent": {
+          "label": "Agent",
+          "placeholder": "Choose an agent",
+          "hint": "Also preselected when you click Draft reply.",
+          "missing": "Choose an agent. Until then, no drafts are created automatically."
+        },
+        "categories": {
+          "label": "Draft for these categories",
+          "none": "None yet",
+          "edit": "Edit categories"
+        },
+        "senders": {
+          "label": "Always draft for these senders",
+          "hint": "Mail from these addresses gets a draft, whatever its category.",
+          "placeholder": "name{'@'}company.com",
+          "add": "Add",
+          "remove": "Remove {email}",
+          "invalid": "Enter a full email address, like name{'@'}company.com.",
+          "duplicate": "This address is already on the list."
+        }
       },
       "general": {
-        "defaultAgent": "Default draft agent",
-        "defaultAgentHint": "Used for auto-drafts and preselected on manual \"Draft reply\" requests.",
-        "defaultAgentPlaceholder": "Choose an agent",
-        "defaultAgentMissingHint": "Pick an agent to enable auto-drafts",
         "disconnect": "Disconnect",
         "disconnectConfirmTitle": "Disconnect mailbox?",
         "disconnectConfirmMessage": "This removes your synced mail, categories and drafts from RAGNA. Your {provider} account itself is not affected.",
@@ -2283,12 +2296,6 @@
         "empty": "No categories yet.",
         "deleteConfirmTitle": "Delete category",
         "deleteConfirmMessage": "Delete \"{name}\"? Messages already classified into it keep their history, just without a category."
-      },
-      "senders": {
-        "title": "Auto-draft senders",
-        "subtitle": "Emails from these senders always get an AI draft reply, regardless of category.",
-        "placeholder": "sender{'@'}example.com",
-        "empty": "No senders on the auto-draft list yet."
       }
     },
     "sync": {

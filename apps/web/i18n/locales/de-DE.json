@@ -2039,14 +2039,11 @@
   },
   "email": {
     "toast": {
-      "settingsUpdated": "E-Mail-Einstellungen aktualisiert",
       "settingsUpdateFailed": "E-Mail-Einstellungen konnten nicht aktualisiert werden",
       "syncStartFailed": "Synchronisierung konnte nicht gestartet werden",
       "mailboxDisconnected": "Postfach getrennt",
       "mailboxDisconnectFailed": "Postfach konnte nicht getrennt werden",
-      "senderAdded": "Absender hinzugefügt",
       "senderAddFailed": "Absender konnte nicht hinzugefügt werden",
-      "senderRemoved": "Absender entfernt",
       "senderRemoveFailed": "Absender konnte nicht entfernt werden",
       "categoryCreated": "Kategorie erstellt",
       "categoryCreateFailed": "Kategorie konnte nicht erstellt werden",
@@ -2261,13 +2258,29 @@
       },
       "drafts": {
         "title": "Automatische Entwürfe",
-        "description": "Ein Agent bereitet eine Antwort vor, wenn eine E-Mail eingeht. Ohne deine Prüfung wird nichts gesendet."
+        "description": "Ein Agent bereitet eine Antwort vor, wenn eine E-Mail eingeht. Ohne deine Prüfung wird nichts gesendet.",
+        "agent": {
+          "label": "Agent",
+          "placeholder": "Agent wählen",
+          "hint": "Ist auch vorausgewählt, wenn du auf „Antwort entwerfen“ klickst.",
+          "missing": "Wähle einen Agenten. Bis dahin werden keine Entwürfe automatisch erstellt."
+        },
+        "categories": {
+          "label": "Entwürfe für diese Kategorien",
+          "none": "Noch keine",
+          "edit": "Kategorien bearbeiten"
+        },
+        "senders": {
+          "label": "Immer Entwürfe für diese Absender",
+          "hint": "E-Mails von diesen Adressen bekommen einen Entwurf, egal in welcher Kategorie sie sind.",
+          "placeholder": "name{'@'}firma.de",
+          "add": "Hinzufügen",
+          "remove": "{email} entfernen",
+          "invalid": "Gib eine vollständige E-Mail-Adresse ein, zum Beispiel name{'@'}firma.de.",
+          "duplicate": "Diese Adresse steht schon auf der Liste."
+        }
       },
       "general": {
-        "defaultAgent": "Standard-Entwurfsagent",
-        "defaultAgentHint": "Wird für Auto-Entwürfe genutzt und bei manuellen \"Antwort entwerfen\"-Anfragen vorausgewählt.",
-        "defaultAgentPlaceholder": "Agent wählen",
-        "defaultAgentMissingHint": "Wähle einen Agenten, um Auto-Entwürfe zu aktivieren",
         "disconnect": "Trennen",
         "disconnectConfirmTitle": "Postfach trennen?",
         "disconnectConfirmMessage": "Deine synchronisierten E-Mails, Kategorien und Entwürfe werden aus RAGNA entfernt. Dein {provider}-Konto selbst bleibt unverändert.",
@@ -2286,12 +2299,6 @@
         "empty": "Noch keine Kategorien.",
         "deleteConfirmTitle": "Kategorie löschen",
         "deleteConfirmMessage": "\"{name}\" löschen? Bereits zugeordnete Nachrichten behalten ihren Verlauf, nur ohne Kategorie."
-      },
-      "senders": {
-        "title": "Auto-Entwurf-Absender",
-        "subtitle": "E-Mails dieser Absender erhalten immer einen KI-Antwortentwurf, unabhängig von der Kategorie.",
-        "placeholder": "absender{'@'}beispiel.de",
-        "empty": "Noch keine Absender auf der Auto-Entwurf-Liste."
       }
     },
     "sync": {
