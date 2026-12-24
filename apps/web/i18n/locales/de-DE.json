@@ -2306,7 +2306,8 @@
         "changeColorOf": "Farbe von {name} ändern",
         "rename": "{name} umbenennen",
         "delete": "{name} löschen",
-        "saving": "Wird gespeichert…"
+        "saving": "Wird gespeichert…",
+        "loadFailed": "Die Kategorien konnten nicht geladen werden."
       }
     },
     "sync": {

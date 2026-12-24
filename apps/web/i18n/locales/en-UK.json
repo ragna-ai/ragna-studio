@@ -2303,7 +2303,8 @@
         "changeColorOf": "Change colour of {name}",
         "rename": "Rename {name}",
         "delete": "Delete {name}",
-        "saving": "Saving…"
+        "saving": "Saving…",
+        "loadFailed": "The categories couldn't be loaded."
       }
     },
     "sync": {

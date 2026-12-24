@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
+import { useGetEmailCategories } from '~/features/email/composables/useEmailCategoryApi';
 import type { CategorySaveState } from '~/features/email/lib/category-save-state';
 
 // Props
@@ -16,6 +17,8 @@ const rootRef = useTemplateRef<HTMLDivElement>('rootRef');
 
 // Composables
 const { t } = useI18n();
+// A new name is checked against the list, so adding waits for it.
+const { data } = useGetEmailCategories();
 
 // Functions
 function focusAddButton() {
@@ -43,7 +46,7 @@ defineExpose({ focusAddButton });
       type="button"
       variant="outline"
       leading-icon="hugeicons:plus-sign"
-      :disabled="props.isAdding"
+      :disabled="props.isAdding || !data"
       @click="emit('add')"
     >
       {{ t('email.settings.categories.add') }}

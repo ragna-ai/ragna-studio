@@ -498,4 +498,58 @@ test.describe('mail categories', () => {
     await expect(page.getByText('No categories yet.')).toBeVisible();
     await expect(button(page, 'Add category')).toBeFocused();
   });
+
+  test('offers a retry when loading fails', async ({ page }) => {
+    const mailbox = await stubMailbox(page, { categories });
+    const recover = mailbox.failCategoryLoads();
+    await openMailSettings(page, '/settings/mail/categories');
+    const message = page
+      .getByRole('alert')
+      .filter({ hasText: "The categories couldn't be loaded." });
+    await expect(message).toBeVisible();
+    await expect(button(page, 'Add category')).toBeDisabled();
+    await expect(page.getByText('No categories yet.')).toHaveCount(0);
+
+    recover();
+    await button(page, 'Try again').click();
+
+    await expect(button(page, 'Rename Invoices')).toBeVisible();
+    await expect(message).toHaveCount(0);
+    await expect(button(page, 'Add category')).toBeEnabled();
+  });
+
+  test('keeps the new box while its request runs', async ({ page }) => {
+    const mailbox = await openCategories(page);
+    const release = mailbox.holdNextCategorySave();
+    const name = page.getByRole('textbox', { name: 'Category name' });
+
+    await button(page, 'Add category').click();
+    await name.fill('Bills');
+    await name.press('Enter');
+    await expect(button(page, 'Cancel')).toBeDisabled();
+    await name.press('Escape');
+    await expect(name).toHaveValue('Bills');
+
+    release();
+
+    await expect(button(page, 'Rename Bills')).toBeVisible();
+    await expect(name).toHaveCount(0);
+    expect(mailbox.categoryRequests).toHaveLength(1);
+  });
+
+  test('can be cancelled again after a failed request', async ({ page }) => {
+    const mailbox = await openCategories(page);
+    mailbox.failNextCategorySave();
+    const name = page.getByRole('textbox', { name: 'Category name' });
+
+    await button(page, 'Add category').click();
+    await name.fill('Bills');
+    // The footer button, the header one is disabled meanwhile.
+    await page.getByRole('button', { name: 'Add category' }).last().click();
+    await expect(page.getByText('Failed to create category')).toBeVisible();
+    await expect(name).toHaveValue('Bills');
+    await name.press('Escape');
+
+    await expect(name).toHaveCount(0);
+  });
 });

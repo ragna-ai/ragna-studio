@@ -37,6 +37,12 @@ function focusName() {
   formRef.value?.querySelector('input')?.focus();
 }
 
+/** A running request can't be taken back, so the box stays until it is answered. */
+function handleCancel() {
+  if (isPending.value) return;
+  emit('cancel');
+}
+
 function handleSubmit() {
   if (isPending.value) return;
   problem.value = findCategoryNameProblem(name.value, props.usedNames);
@@ -51,7 +57,11 @@ function handleSubmit() {
       color: color.value,
       autoDraft: autoDraft.value,
     },
-    { onSuccess: ({ category }) => emit('created', category.id) },
+    {
+      onSuccess: ({ category }) => emit('created', category.id),
+      // The loading button drops the focus, and Escape needs it inside the box.
+      onError: focusName,
+    },
   );
 }
 
@@ -63,7 +73,7 @@ onMounted(focusName);
   <!-- Escape in the colour popover never gets here: the popover is portalled. -->
   <li
     class="rounded-lg border bg-background p-3.75"
-    @keydown.esc="emit('cancel')"
+    @keydown.esc="handleCancel"
   >
     <form ref="formRef" novalidate @submit.prevent="handleSubmit">
       <div class="flex h-7 items-center gap-2">
@@ -100,7 +110,13 @@ onMounted(focusName);
         :aria-label="t('email.settings.categories.descriptionLabel')"
       />
       <div class="mt-3 flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" @click="emit('cancel')">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          :disabled="isPending"
+          @click="handleCancel"
+        >
           {{ t('common.cancel') }}
         </Button>
         <Button type="submit" size="sm" :loading="isPending">

@@ -53,6 +53,10 @@ export interface StubMailbox {
   categoryRequests: CategoryRequest[];
   /** Rejects the next category change. */
   failNextCategorySave: () => void;
+  /** Holds the next category change until the returned function is called. */
+  holdNextCategorySave: () => () => void;
+  /** Rejects every category read until the returned function is called. */
+  failCategoryLoads: () => () => void;
   patches: DraftPatch[];
   /** Holds the next draft save until the returned function is called. */
   holdNextSave: () => () => void;
@@ -252,6 +256,8 @@ export async function stubMailbox(
   let categories = overrides.categories ?? [];
   const categoryRequests: CategoryRequest[] = [];
   let categorySaveFails = false;
+  let categorySaveGate: Promise<void> | null = null;
+  let categoryLoadFails = false;
 
   function createGate() {
     let release!: () => void;
@@ -334,10 +340,26 @@ export async function stubMailbox(
     categorySaveFails = true;
   }
 
-  function handleCategory(route: Route, categoryId: string | undefined) {
+  function holdNextCategorySave() {
+    const { gate, release } = createGate();
+    categorySaveGate = gate;
+    return release;
+  }
+
+  function failCategoryLoads() {
+    categoryLoadFails = true;
+    return () => {
+      categoryLoadFails = false;
+    };
+  }
+
+  async function handleCategory(route: Route, categoryId: string | undefined) {
     const method = route.request().method();
     if (method === 'GET') {
-      return reply(route, { categories });
+      // A 400, so the request client adds no retry of its own.
+      return categoryLoadFails
+        ? problem(route, 400, 'Bad Request')
+        : reply(route, { categories });
     }
     if (method === 'DELETE') {
       categoryRequests.push({ method, categoryId });
@@ -346,6 +368,9 @@ export async function stubMailbox(
     }
     const body: UpdateEmailCategoryRequest = route.request().postDataJSON();
     categoryRequests.push({ method, categoryId, body });
+    const held = categorySaveGate;
+    categorySaveGate = null;
+    await held;
     if (categorySaveFails) {
       categorySaveFails = false;
       return problem(route, 400, 'Bad Request');
@@ -594,5 +619,7 @@ export async function stubMailbox(
     addedSenders,
     categoryRequests,
     failNextCategorySave,
+    holdNextCategorySave,
+    failCategoryLoads,
   };
 }

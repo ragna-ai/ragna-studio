@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '~/components/ui/button';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import EmailCategoryNewBox from '~/features/email/components/EmailCategoryNewBox.vue';
 import EmailCategoryRow from '~/features/email/components/EmailCategoryRow.vue';
@@ -27,7 +28,7 @@ let focusedBeforeUpdate: HTMLElement | null = null;
 
 // Composables
 const { t } = useI18n();
-const { data } = useGetEmailCategories();
+const { data, errorUpdateCount, isFetching, refetch } = useGetEmailCategories();
 
 // Computed
 const categories = computed(() => data.value?.categories ?? []);
@@ -36,6 +37,9 @@ const saveState = computed(() =>
     categories.value.map((category) => saveStatuses.value[category.id]),
   ),
 );
+
+// Not `isError`: a retry without data resets it, and the message has to stay meanwhile.
+const hasLoadFailed = computed(() => !data.value && errorUpdateCount.value > 0);
 
 // Functions
 function namesExcept(categoryId: string): string[] {
@@ -121,5 +125,19 @@ onUpdated(() => {
     <p v-else-if="data" class="text-body text-muted-foreground">
       {{ t('email.settings.categories.empty') }}
     </p>
+    <div v-else-if="hasLoadFailed" class="flex items-center gap-3">
+      <p role="alert" class="text-body text-muted-foreground">
+        {{ t('email.settings.categories.loadFailed') }}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        :loading="isFetching"
+        @click="refetch()"
+      >
+        {{ t('common.tryAgain') }}
+      </Button>
+    </div>
   </div>
 </template>
