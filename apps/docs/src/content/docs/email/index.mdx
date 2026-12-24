@@ -18,7 +18,7 @@ Each user connects one mailbox. No other user in the workspace can see it.
 flowchart LR
   A[New mail arrives] --> B[RAGNA syncs the mailbox]
   B --> C[AI sorts it into a category]
-  C --> D{Auto-draft category or listed sender?}
+  C --> D{Draft replies category or listed sender?}
   D -->|Yes| E[Agent writes a reply draft]
   D -->|No| F[Mail waits in its category]
   F -->|Draft reply| E
@@ -27,7 +27,7 @@ flowchart LR
 
 1. RAGNA checks the mailbox for new mail every 5 minutes. See [Connect a mailbox](/email/connect).
 2. A small AI model sorts each new message into one of the user's [categories](/email/categories).
-3. When the category has **Auto-draft** on, or the sender is on the user's list of senders, the chosen agent writes a reply. Any other thread gets a draft on request with **Draft reply**. See [Reply drafts](/email/reply-drafts).
+3. When the category has **Draft replies** on, or the sender is on the user's list of senders, the chosen agent writes a reply. Any other thread gets a draft on request with **Draft reply**. See [Reply drafts](/email/reply-drafts).
 4. The draft waits in **Drafts**. The user reviews it, edits it and sends it. Nothing is sent automatically.
 
 ## Mail lives in the private workspace

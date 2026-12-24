@@ -9,6 +9,7 @@ export const emailKeys = {
   account: () => ['email', 'account'] as const,
   connect: () => ['email', 'connect'] as const,
   categories: () => ['email', 'categories'] as const,
+  categoryUpdate: () => ['email', 'category-update'] as const,
   autoDraftSenders: () => ['email', 'auto-draft-senders'] as const,
   // `filters` is a Ref: vue-query deeply unrefs queryKey elements, so
   // passing the ref itself (rather than its resolved fields) keeps this key

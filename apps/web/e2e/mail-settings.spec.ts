@@ -256,3 +256,246 @@ test.describe('mail settings', () => {
     expect(mailbox.addedSenders).toEqual([]);
   });
 });
+
+test.describe('mail categories', () => {
+  const categories = [
+    category('anfragen', false),
+    category('Invoices', false),
+    category('Newsletters', false),
+  ];
+
+  async function openCategories(page: Page) {
+    const mailbox = await stubMailbox(page, { categories });
+    await openMailSettings(page, '/settings/mail/categories');
+    await expect(button(page, 'Rename Invoices')).toBeVisible();
+    return mailbox;
+  }
+
+  function nameInput(page: Page, name: string) {
+    return page.getByRole('textbox', { name: `Rename ${name}` });
+  }
+
+  function draftSwitch(page: Page, name: string) {
+    return page.getByRole('switch', { name: `Draft replies for ${name}` });
+  }
+
+  function box(page: Page, name: string) {
+    return page
+      .getByRole('listitem')
+      .filter({ has: button(page, `Rename ${name}`) });
+  }
+
+  test('renames with Enter and with blur, trimmed', async ({ page }) => {
+    const mailbox = await openCategories(page);
+
+    await button(page, 'Rename Invoices').click();
+    await nameInput(page, 'Invoices').fill('  Bills ');
+    await nameInput(page, 'Invoices').press('Enter');
+    await expect(button(page, 'Rename Bills')).toBeFocused();
+
+    await button(page, 'Rename Newsletters').click();
+    await nameInput(page, 'Newsletters').fill('Reading ');
+    await nameInput(page, 'Newsletters').blur();
+    await expect(button(page, 'Rename Reading')).toBeVisible();
+
+    await expect
+      .poll(() => mailbox.categoryRequests.map((request) => request.body))
+      .toEqual([{ name: 'Bills' }, { name: 'Reading' }]);
+  });
+
+  test('keeps the old name on Escape and on an empty name', async ({
+    page,
+  }) => {
+    const mailbox = await openCategories(page);
+
+    await button(page, 'Rename Invoices').click();
+    await nameInput(page, 'Invoices').fill('Bills');
+    await nameInput(page, 'Invoices').press('Escape');
+    await expect(button(page, 'Rename Invoices')).toBeFocused();
+
+    await button(page, 'Rename Invoices').click();
+    await nameInput(page, 'Invoices').fill('  ');
+    await nameInput(page, 'Invoices').press('Enter');
+    await expect(button(page, 'Rename Invoices')).toBeFocused();
+    expect(mailbox.categoryRequests).toEqual([]);
+  });
+
+  test('keeps the field open on a used name', async ({ page }) => {
+    const mailbox = await openCategories(page);
+    const input = nameInput(page, 'Invoices');
+    const used = page.getByText('This name is already used.');
+
+    await button(page, 'Rename Invoices').click();
+    await input.fill(' newsletters ');
+    await input.press('Enter');
+    await expect(used).toBeVisible();
+    await input.blur();
+    await expect(input).toBeVisible();
+    await expect(input).not.toBeFocused();
+    expect(mailbox.categoryRequests).toEqual([]);
+
+    await input.fill('Bills');
+    await expect(used).toHaveCount(0);
+  });
+
+  test('lets a name change only its capitals', async ({ page }) => {
+    const mailbox = await openCategories(page);
+
+    await button(page, 'Rename anfragen').click();
+    await nameInput(page, 'anfragen').fill('Anfragen');
+    await nameInput(page, 'anfragen').press('Enter');
+
+    await expect
+      .poll(() => mailbox.categoryRequests.map((request) => request.body))
+      .toEqual([{ name: 'Anfragen' }]);
+  });
+
+  test('takes back a refused rename and a refused switch', async ({ page }) => {
+    const mailbox = await openCategories(page);
+    const failed = page.getByText('Failed to update category');
+
+    mailbox.failNextCategorySave();
+    await button(page, 'Rename Invoices').click();
+    await nameInput(page, 'Invoices').fill('Bills');
+    await nameInput(page, 'Invoices').press('Enter');
+    await expect(failed).toBeVisible();
+    await expect(button(page, 'Rename Invoices')).toBeVisible();
+
+    mailbox.failNextCategorySave();
+    await draftSwitch(page, 'Invoices').click();
+    await expect.poll(() => mailbox.categoryRequests).toHaveLength(2);
+    await expect(draftSwitch(page, 'Invoices')).not.toBeChecked();
+  });
+
+  test('saves a chosen colour', async ({ page }) => {
+    const mailbox = await openCategories(page);
+
+    await button(page, 'Change colour of Invoices').click();
+    // The stored colour is none of the offered ones.
+    await expect(page.getByRole('radio')).toHaveCount(7);
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Plum' }).click();
+
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect
+      .poll(() => mailbox.categoryRequests.map((request) => request.body))
+      .toEqual([{ color: '#7E4F85' }]);
+  });
+
+  test('adds a category with one request', async ({ page }) => {
+    const mailbox = await openCategories(page);
+
+    await button(page, 'Add category').click();
+    const newBox = page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('textbox', { name: 'Category name' }) });
+    const name = newBox.getByRole('textbox', { name: 'Category name' });
+    await expect(name).toBeFocused();
+    await expect(button(page, 'Add category').first()).toBeDisabled();
+
+    await newBox
+      .getByRole('textbox', { name: 'Description' })
+      .fill('Money matters');
+    await newBox.getByRole('button', { name: 'Change colour' }).click();
+    await page.getByRole('radio', { name: 'Clay' }).click();
+    await newBox.getByRole('switch', { name: 'Draft replies' }).click();
+    await name.fill(' Bills ');
+    await name.press('Enter');
+
+    await expect(button(page, 'Rename Bills')).toBeFocused();
+    await expect(
+      page.getByRole('textbox', { name: 'Category name' }),
+    ).toHaveCount(0);
+    expect(mailbox.categoryRequests).toEqual([
+      {
+        method: 'POST',
+        body: {
+          name: 'Bills',
+          description: 'Money matters',
+          color: '#9C4A2A',
+          autoDraft: true,
+        },
+      },
+    ]);
+  });
+
+  test('sends nothing for a cancelled or nameless category', async ({
+    page,
+  }) => {
+    const mailbox = await openCategories(page);
+    const name = page.getByRole('textbox', { name: 'Category name' });
+
+    await button(page, 'Add category').click();
+    await name.press('Enter');
+    await expect(page.getByText('Enter a name.')).toBeVisible();
+    await expect(name).toBeFocused();
+    await name.press('Escape');
+    await expect(name).toHaveCount(0);
+    await expect(button(page, 'Add category')).toBeFocused();
+
+    await button(page, 'Add category').click();
+    await name.fill('Bills');
+    await button(page, 'Cancel').click();
+    await expect(name).toHaveCount(0);
+    await expect(button(page, 'Add category')).toBeFocused();
+    expect(mailbox.categoryRequests).toEqual([]);
+  });
+
+  test('says when a description is saved', async ({ page }) => {
+    await page.clock.install();
+    await openCategories(page);
+    const description = page.getByRole('textbox', {
+      name: 'Description of Invoices',
+    });
+    await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+
+    await description.fill('Money matters');
+    await page.clock.runFor(2000);
+
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  });
+
+  test('offers a retry in the box whose save failed', async ({ page }) => {
+    await page.clock.install();
+    const mailbox = await openCategories(page);
+    mailbox.failNextCategorySave();
+
+    await page
+      .getByRole('textbox', { name: 'Description of Invoices' })
+      .fill('Money matters');
+    await page.clock.runFor(2000);
+
+    const retry = 'Not saved. Click to retry.';
+    await expect(
+      box(page, 'Invoices').getByRole('button', { name: retry }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: retry })).toHaveCount(1);
+    await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Saving…')).toHaveCount(0);
+  });
+
+  test('deletes after a confirmation and moves the focus', async ({ page }) => {
+    const mailbox = await openCategories(page);
+    const dialog = page.getByRole('alertdialog', {
+      name: 'Delete “Invoices”?',
+    });
+
+    await button(page, 'Delete Invoices').click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(mailbox.categoryRequests).toEqual([]);
+
+    await button(page, 'Delete Invoices').click();
+    await dialog.getByRole('button', { name: 'Delete category' }).click();
+    await expect(button(page, 'Rename Invoices')).toHaveCount(0);
+    await expect(button(page, 'Rename Newsletters')).toBeFocused();
+
+    for (const name of ['Newsletters', 'anfragen']) {
+      await button(page, `Delete ${name}`).click();
+      await page.getByRole('button', { name: 'Delete category' }).click();
+      await expect(button(page, `Rename ${name}`)).toHaveCount(0);
+    }
+    await expect(page.getByText('No categories yet.')).toBeVisible();
+    await expect(button(page, 'Add category')).toBeFocused();
+  });
+});

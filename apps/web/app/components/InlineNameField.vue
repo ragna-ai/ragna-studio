@@ -17,11 +17,14 @@ const emit = defineEmits<{ save: [] }>();
 
 // Refs
 const name = defineModel<string>('name', { required: true });
-const isEditing = ref(false);
 const formRef = useTemplateRef('formRef');
 
 // Composables
 const { t } = useI18n();
+const { isEditing, open, close, commit } = useInlineEdit({
+  editorRef: formRef,
+  submit: () => form.handleSubmit(),
+});
 
 // Functions
 const nameSchema = z.object({
@@ -35,7 +38,7 @@ const form = useForm({
   defaultValues: { name: name.value },
   validators: { onChange: nameSchema },
   onSubmit: ({ value }) => {
-    isEditing.value = false;
+    close();
     if (value.name === name.value) {
       return;
     }
@@ -46,39 +49,8 @@ const form = useForm({
 
 function startEditing() {
   form.setFieldValue('name', name.value);
-  // The input is focused on mount, so we need to set this after the next tick
-  nextTick(() => {
-    isEditing.value = true;
-  });
+  void open();
 }
-
-function cancelEditing() {
-  isEditing.value = false;
-}
-
-// Commits the edit on blur and on an outside click, not just blur alone:
-// autofocus can occasionally lose the race with a fast outside click, which
-// would leave the input focused but never blurred. The isEditing guard skips
-// the redundant submit that fires when Escape already closed the field.
-function commitEdit() {
-  if (!isEditing.value) {
-    return;
-  }
-  form.handleSubmit();
-}
-
-onClickOutside(formRef, commitEdit);
-
-// A global listener, not just a handler on the input, so Escape cancels
-// even if focus never made it into the input (same autofocus race as the
-// outside-click case above).
-onKeyStroke('Escape', (event) => {
-  if (!isEditing.value) {
-    return;
-  }
-  event.preventDefault();
-  cancelEditing();
-});
 </script>
 
 <template>
@@ -102,7 +74,7 @@ onKeyStroke('Escape', (event) => {
             @blur="
               () => {
                 field.handleBlur();
-                commitEdit();
+                commit();
               }
             "
           />

@@ -1,82 +1,125 @@
 <script setup lang="ts">
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
+import EmailCategoryNewBox from '~/features/email/components/EmailCategoryNewBox.vue';
 import EmailCategoryRow from '~/features/email/components/EmailCategoryRow.vue';
+import { useGetEmailCategories } from '~/features/email/composables/useEmailCategoryApi';
 import {
-  useCreateEmailCategory,
-  useGetEmailCategories,
-} from '~/features/email/composables/useEmailCategoryApi';
+  categorySaveState,
+  type CategorySaveState,
+} from '~/features/email/lib/category-save-state';
+import { untilAlertDialogClosed } from '~/lib/dialog-closed';
 
-const DEFAULT_COLOR = '#78716c';
+// Emits
+const emit = defineEmits<{
+  'save-state': [CategorySaveState | undefined];
+  /** The new box was closed or the last category deleted. */
+  'focus-add': [];
+}>();
+
+// Models
+const isAdding = defineModel<boolean>('isAdding', { required: true });
+
+// Refs
+const saveStatuses = ref<Record<string, AutosaveStatus>>({});
+const createdId = ref<string>();
+const rootRef = useTemplateRef<HTMLDivElement>('rootRef');
+let focusedBeforeUpdate: HTMLElement | null = null;
 
 // Composables
 const { t } = useI18n();
 const { data } = useGetEmailCategories();
-const { mutate: createCategory, isPending: isCreating } =
-  useCreateEmailCategory();
-
-// Refs
-const newName = ref('');
-const newColor = ref(DEFAULT_COLOR);
 
 // Computed
 const categories = computed(() => data.value?.categories ?? []);
+const saveState = computed(() =>
+  categorySaveState(
+    categories.value.map((category) => saveStatuses.value[category.id]),
+  ),
+);
 
 // Functions
-function handleCreate() {
-  const name = newName.value.trim();
-  if (!name) return;
-  createCategory(
-    { name, color: newColor.value },
-    { onSuccess: () => (newName.value = '') },
-  );
+function namesExcept(categoryId: string): string[] {
+  return categories.value
+    .filter((category) => category.id !== categoryId)
+    .map((category) => category.name);
 }
+
+function focusName(categoryId: string) {
+  rootRef.value
+    ?.querySelector<HTMLElement>(
+      `[data-category-id="${categoryId}"] [data-slot="category-name"]`,
+    )
+    ?.focus();
+}
+
+function handleCancel() {
+  isAdding.value = false;
+  emit('focus-add');
+}
+
+function handleCreated(categoryId: string) {
+  isAdding.value = false;
+  createdId.value = categoryId;
+}
+
+/** To the next box, else the one before it, else "Add category". */
+async function handleDeleted(categoryId: string) {
+  const index = categories.value.findIndex(({ id }) => id === categoryId);
+  const neighbour = categories.value[index + 1] ?? categories.value[index - 1];
+  await untilAlertDialogClosed();
+  if (neighbour) focusName(neighbour.id);
+  else emit('focus-add');
+}
+
+// Hooks
+watch(saveState, (state) => emit('save-state', state), { immediate: true });
+
+// The new category's box only exists once the list has it.
+watch(
+  [createdId, categories],
+  ([categoryId]) => {
+    if (!categories.value.some(({ id }) => id === categoryId)) return;
+    if (categoryId) focusName(categoryId);
+    createdId.value = undefined;
+  },
+  { flush: 'post' },
+);
+
+// The list is sorted by name, and moving a box takes the focus out of it.
+onBeforeUpdate(() => {
+  const active = document.activeElement;
+  focusedBeforeUpdate =
+    active instanceof HTMLElement && rootRef.value?.contains(active)
+      ? active
+      : null;
+});
+
+onUpdated(() => {
+  if (!focusedBeforeUpdate?.isConnected) return;
+  if (document.activeElement === document.body) focusedBeforeUpdate.focus();
+});
 </script>
 
 <template>
-  <SettingsCard class="mx-auto w-full max-w-2xl">
-    <CardHeader>
-      <CardTitle>{{ t('email.settings.categories.title') }}</CardTitle>
-      <CardDescription>{{
-        t('email.settings.categories.subtitle')
-      }}</CardDescription>
-    </CardHeader>
-    <CardContent class="space-y-4">
-      <form class="flex items-center gap-2" @submit.prevent="handleCreate">
-        <input
-          v-model="newColor"
-          type="color"
-          class="h-9 w-10 shrink-0 cursor-pointer rounded-md border border-input"
-          :aria-label="t('email.settings.categories.colorLabel')"
-        />
-        <Input
-          v-model="newName"
-          class="flex-1"
-          :placeholder="t('email.settings.categories.namePlaceholder')"
-          autocomplete="off"
-        />
-        <Button type="submit" size="icon" :disabled="isCreating">
-          <Spinner v-if="isCreating" />
-          <Icon v-else name="hugeicons:add-01" />
-        </Button>
-      </form>
-
-      <Separator v-if="categories.length > 0" />
-
-      <ul v-if="categories.length > 0" class="space-y-4">
-        <EmailCategoryRow
-          v-for="category in categories"
-          :key="category.id"
-          :category="category"
-        />
-      </ul>
-      <p v-else class="text-sm text-muted-foreground">
-        {{ t('email.settings.categories.empty') }}
-      </p>
-    </CardContent>
-  </SettingsCard>
+  <div ref="rootRef">
+    <ul v-if="isAdding || categories.length > 0" class="flex flex-col gap-3">
+      <EmailCategoryNewBox
+        v-if="isAdding"
+        :used-names="categories.map((category) => category.name)"
+        @created="handleCreated"
+        @cancel="handleCancel"
+      />
+      <EmailCategoryRow
+        v-for="category in categories"
+        :key="category.id"
+        :category="category"
+        :other-names="namesExcept(category.id)"
+        @save-status="(status) => (saveStatuses[category.id] = status)"
+        @deleted="handleDeleted(category.id)"
+      />
+    </ul>
+    <p v-else-if="data" class="text-body text-muted-foreground">
+      {{ t('email.settings.categories.empty') }}
+    </p>
+  </div>
 </template>

@@ -13,6 +13,7 @@ defineProps<EmailSettingsPageShellProps>();
 
 defineSlots<{
   default(props: { account: EmailAccount }): unknown;
+  actions?(): unknown;
 }>();
 
 const { data } = useGetEmailAccount();
@@ -22,6 +23,9 @@ const account = computed(() => data.value?.account ?? null);
 <template>
   <EmailPrivateWorkspaceGate>
     <SettingsPage :title="title" :description="description">
+      <template #actions>
+        <slot v-if="account" name="actions" />
+      </template>
       <slot v-if="account" :account="account" />
       <!-- Covers the whole panel, so the prompt centres in it and not below the title. -->
       <div v-else-if="data" class="absolute inset-0 flex">
