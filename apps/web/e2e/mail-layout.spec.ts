@@ -112,7 +112,7 @@ test.describe('mail layout', () => {
     await expect(page.getByText('Re: Alpha')).toBeVisible();
 
     await searchField(page).pressSequentially('inv');
-    await expect(page.getByText('No results for your search.')).toBeVisible();
+    await expect(page.getByText('No results for “inv”')).toBeVisible();
     await page.keyboard.type('oice');
 
     await expect(searchField(page)).toBeFocused();
@@ -123,7 +123,7 @@ test.describe('mail layout', () => {
     await stubMailbox(page);
     await openMail(page);
     await searchField(page).fill('invoice');
-    await expect(page.getByText('No results for your search.')).toBeVisible();
+    await expect(page.getByText('No results for “invoice”')).toBeVisible();
 
     await mailNav(page).getByRole('button', { name: 'Inbox' }).click();
 

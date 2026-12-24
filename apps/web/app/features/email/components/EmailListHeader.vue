@@ -12,27 +12,42 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
-import type { EmailIntegrationId } from '~/features/email/types';
+import EmailFilterPopover from '~/features/email/components/EmailFilterPopover.vue';
+import type { EmailQuickFilters } from '~/features/email/lib/email-quick-filters';
 
 // Props
 const props = defineProps<{
-  integrationId: EmailIntegrationId;
+  filters: EmailQuickFilters;
+  /** False where the filters don't apply to the list. */
+  canFilter: boolean;
   /** True when the user folded the mail nav and there is room to open it. */
   canExpandNav: boolean;
 }>();
 
 // Emits
-const emit = defineEmits<{ expandNav: [] }>();
+const emit = defineEmits<{
+  expandNav: [];
+  clearSearch: [];
+  changeFilters: [Partial<EmailQuickFilters>];
+}>();
 
 // Refs
 const search = defineModel<string>({ required: true });
 const expandButton =
   useTemplateRef<InstanceType<typeof Button>>('expandButton');
+const searchInput =
+  useTemplateRef<InstanceType<typeof InputGroupInput>>('searchInput');
 
 // Composables
 const { t } = useI18n();
 
 // Functions
+function handleClearSearch() {
+  emit('clearSearch');
+  // The clear button goes away with the text.
+  searchInput.value?.$el.focus();
+}
+
 defineExpose({
   focusExpandButton: () => expandButton.value?.$el.focus(),
 });
@@ -62,27 +77,32 @@ defineExpose({
           <Icon name="hugeicons:search-01" class="size-4" />
         </InputGroupAddon>
         <InputGroupInput
+          ref="searchInput"
           v-model="search"
           :placeholder="t('email.sidebar.searchPlaceholder')"
           :aria-label="t('email.sidebar.searchPlaceholder')"
         />
-        <InputGroupAddon align="inline-end">
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <InputGroupButton
-                type="button"
-                size="icon-2xs"
-                :aria-label="t('email.sidebar.searchHintLabel')"
-              >
-                <Icon name="hugeicons:help-circle" class="size-3.5" />
-              </InputGroupButton>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              {{ t(`email.sidebar.searchHint.${props.integrationId}`) }}
-            </TooltipContent>
-          </Tooltip>
+        <InputGroupAddon
+          v-if="search"
+          align="inline-end"
+          class="has-[>button]:pr-1.25"
+        >
+          <InputGroupButton
+            type="button"
+            size="icon-2xs"
+            class="text-icon"
+            :aria-label="t('email.search.clear')"
+            @click="handleClearSearch"
+          >
+            <Icon name="hugeicons:cancel-01" class="size-3" />
+          </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
     </TooltipProvider>
+    <EmailFilterPopover
+      v-if="props.canFilter && !search"
+      :filters="props.filters"
+      @change="emit('changeFilters', $event)"
+    />
   </header>
 </template>

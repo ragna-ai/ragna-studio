@@ -6,7 +6,10 @@ import { INTEGRATION_ERROR_QUERY_PARAM } from '~/features/integrations/lib/integ
 import EmailConnectPrompt from '~/features/email/components/EmailConnectPrompt.vue';
 import EmailDraftList from '~/features/email/components/EmailDraftList.vue';
 import EmailDraftPanel from '~/features/email/components/EmailDraftPanel.vue';
+import EmailFilterChips from '~/features/email/components/EmailFilterChips.vue';
 import EmailListHeader from '~/features/email/components/EmailListHeader.vue';
+import EmailSearchScopeRow from '~/features/email/components/EmailSearchScopeRow.vue';
+import EmailSelectionBar from '~/features/email/components/EmailSelectionBar.vue';
 import EmailSidebar from '~/features/email/components/EmailSidebar.vue';
 import EmailThreadList from '~/features/email/components/EmailThreadList.vue';
 import EmailThreadView from '~/features/email/components/EmailThreadView.vue';
@@ -25,6 +28,12 @@ import {
 } from '~/features/email/composables/useEmailDraftApi';
 import { useSearchEmail } from '~/features/email/composables/useEmailSearchApi';
 import { useGetEmailThreads } from '~/features/email/composables/useEmailThreadApi';
+import { useEmailThreadSelection } from '~/features/email/composables/useEmailThreadSelection';
+import {
+  hasQuickFilters,
+  NO_QUICK_FILTERS,
+  type EmailQuickFilters,
+} from '~/features/email/lib/email-quick-filters';
 import { firstQueryValue } from '~/features/email/lib/route-query';
 import {
   type EmailDraft,
@@ -210,6 +219,7 @@ const filters = computed<EmailThreadListFilters>(() => ({
   dateTo: dateTo.value,
 }));
 
+const selection = useEmailThreadSelection(filters);
 const threadsQuery = useGetEmailThreads(filters, () => !isDraftsView.value);
 const searchResult = useSearchEmail(searchQuery);
 const categoriesQuery = useGetEmailCategories();
@@ -232,6 +242,10 @@ const listThreads = computed<EmailThreadSummary[]>(() => {
   if (isSearching.value) return searchResult.data.value?.threads ?? [];
   return threadsQuery.data.value?.pages.flatMap((page) => page.threads) ?? [];
 });
+
+const listThreadIds = computed(() =>
+  listThreads.value.map((thread) => thread.id),
+);
 
 // Read-only label filters, derived from whatever labels appear on the
 // currently loaded threads (there is no label-listing endpoint). Gmail's
@@ -290,33 +304,21 @@ function pushFilterQuery(query: Record<string, string>) {
   router.push({ path: '/mail', query });
 }
 
-interface QuickFilterOverrides {
-  unreadOnly?: boolean;
-  starredOnly?: boolean;
-  dateFrom?: string | null;
-  dateTo?: string | null;
-}
-
 // unread/starred/dateFrom/dateTo AND on top of whichever folder/category/
 // label is selected, so every navigation (which replaces the whole query)
-// has to re-include them explicitly, applying any single-field override.
+// has to re-include them explicitly, applying any override.
 function buildFilterQuery(
   selection: Record<string, string>,
-  overrides: QuickFilterOverrides = {},
+  overrides: Partial<EmailQuickFilters> = {},
 ): Record<string, string> {
-  const nextUnread = overrides.unreadOnly ?? unreadOnly.value;
-  const nextStarred = overrides.starredOnly ?? starredOnly.value;
-  const nextDateFrom =
-    overrides.dateFrom !== undefined ? overrides.dateFrom : dateFrom.value;
-  const nextDateTo =
-    overrides.dateTo !== undefined ? overrides.dateTo : dateTo.value;
+  const next: EmailQuickFilters = { ...filters.value, ...overrides };
 
   return {
     ...selection,
-    ...(nextUnread ? { unread: '1' } : {}),
-    ...(nextStarred ? { starred: '1' } : {}),
-    ...(nextDateFrom ? { dateFrom: nextDateFrom } : {}),
-    ...(nextDateTo ? { dateTo: nextDateTo } : {}),
+    ...(next.unreadOnly ? { unread: '1' } : {}),
+    ...(next.starredOnly ? { starred: '1' } : {}),
+    ...(next.dateFrom ? { dateFrom: next.dateFrom } : {}),
+    ...(next.dateTo ? { dateTo: next.dateTo } : {}),
   };
 }
 
@@ -352,30 +354,8 @@ function selectLabel(id: string) {
   pushFilterQuery(buildFilterQuery({ labelId: id }));
 }
 
-function toggleUnreadOnly() {
-  pushFilterQuery(
-    buildFilterQuery(currentSelectionQuery(), {
-      unreadOnly: !unreadOnly.value,
-    }),
-  );
-}
-
-function toggleStarredOnly() {
-  pushFilterQuery(
-    buildFilterQuery(currentSelectionQuery(), {
-      starredOnly: !starredOnly.value,
-    }),
-  );
-}
-
-function setDateFrom(value: string | null) {
-  pushFilterQuery(
-    buildFilterQuery(currentSelectionQuery(), { dateFrom: value }),
-  );
-}
-
-function setDateTo(value: string | null) {
-  pushFilterQuery(buildFilterQuery(currentSelectionQuery(), { dateTo: value }));
+function changeQuickFilters(overrides: Partial<EmailQuickFilters>) {
+  pushFilterQuery(buildFilterQuery(currentSelectionQuery(), overrides));
 }
 
 function openThread(id: string) {
@@ -442,13 +422,35 @@ async function handleCompose() {
     />
     <!-- The list gives way first: 384 down to 352, before the reading pane leaves 600. -->
     <div class="flex w-96 min-w-88 shrink-9999 flex-col border-r">
+      <EmailSelectionBar
+        v-if="selection.count.value > 0"
+        :selected-ids="selection.selectedIds.value"
+        :loaded-ids="listThreadIds"
+        :is-over-cap="selection.isOverCap.value"
+        :active-thread-id="props.threadId ?? null"
+        :filters="filters"
+        @select-all="selection.selectAll(listThreadIds)"
+        @clear="selection.clear"
+      />
       <EmailListHeader
-        v-if="account"
+        v-else
         ref="listHeader"
         v-model="searchText"
-        :integration-id="account.integrationId"
+        :filters="filters"
+        :can-filter="!isDraftsView"
         :can-expand-nav="isNavFolded && !isNavNarrow"
         @expand-nav="expandNav"
+        @clear-search="clearSearch"
+        @change-filters="changeQuickFilters"
+      />
+      <EmailSearchScopeRow
+        v-if="isSearching && account"
+        :integration-id="account.integrationId"
+      />
+      <EmailFilterChips
+        v-else-if="!isDraftsView && hasQuickFilters(filters)"
+        :filters="filters"
+        @change="changeQuickFilters"
       />
       <!-- Drafts pseudo-folder list -->
       <EmailDraftList
@@ -461,11 +463,13 @@ async function handleCompose() {
       />
       <!-- Thread list -->
       <EmailThreadList
-        v-else
+        v-else-if="account"
+        :account="account"
         :threads="listThreads"
         :categories="categoriesQuery.data.value?.categories ?? []"
         :drafts="allDrafts"
         :active-thread-id="props.threadId ?? null"
+        :selected-ids="selection.selectedIds.value"
         :is-loading="
           isSearching
             ? searchResult.isLoading.value
@@ -476,14 +480,13 @@ async function handleCompose() {
           !isSearching && (threadsQuery.hasNextPage.value ?? false)
         "
         :filters="filters"
-        :is-searching="isSearching"
+        :search-query="searchQuery"
         :is-awaiting-first-sync="isAwaitingFirstSync"
         @open="openThread"
         @load-more="loadMoreThreads"
-        @toggle-unread-only="toggleUnreadOnly"
-        @toggle-starred-only="toggleStarredOnly"
-        @update-date-from="setDateFrom"
-        @update-date-to="setDateTo"
+        @toggle-select="selection.toggle"
+        @clear-filters="changeQuickFilters(NO_QUICK_FILTERS)"
+        @clear-search="clearSearch"
       />
     </div>
     <!-- Reading pane -->

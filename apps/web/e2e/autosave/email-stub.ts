@@ -44,6 +44,8 @@ export interface StubMailbox {
   failNextSave: () => void;
   /** Later reads report the draft as being written again, which closes its composer. */
   markGenerating: (draftId: string) => void;
+  /** The thread ids of every bulk trash request. */
+  bulkTrashed: string[][];
 }
 
 const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
@@ -69,9 +71,15 @@ export const BRAVO: StubThread = {
 export interface StubMailboxOverrides {
   /** Who wrote the two seeded drafts. */
   draftOrigin?: EmailDraftOrigin;
+  /** Replaces the rows of the thread list. */
+  threads?: EmailThreadSummary[];
+  /** What a search finds, matched against the subject. */
+  searchResults?: EmailThreadSummary[];
+  /** Replaces the seeded drafts. */
+  drafts?: EmailDraft[];
 }
 
-function toDraft(
+export function toDraft(
   thread: StubThread,
   origin: EmailDraftOrigin = 'user',
 ): EmailDraft {
@@ -99,7 +107,7 @@ function toDraft(
   };
 }
 
-function toSummary(thread: StubThread): EmailThreadSummary {
+export function toSummary(thread: StubThread): EmailThreadSummary {
   return {
     id: thread.threadId,
     subject: thread.subject,
@@ -155,12 +163,12 @@ export async function stubMailbox(
   overrides: StubMailboxOverrides = {},
 ): Promise<StubMailbox> {
   const threads = [ALPHA, BRAVO];
-  const drafts = new Map(
-    threads.map((thread) => [
-      thread.draftId,
-      toDraft(thread, overrides.draftOrigin),
-    ]),
-  );
+  const seededDrafts =
+    overrides.drafts ??
+    threads.map((thread) => toDraft(thread, overrides.draftOrigin));
+  const drafts = new Map(seededDrafts.map((draft) => [draft.id, draft]));
+  let summaries = overrides.threads ?? threads.map(toSummary);
+  const bulkTrashed: string[][] = [];
   const patches: DraftPatch[] = [];
   let saveGate: Promise<void> | null = null;
   let discardGate: Promise<void> | null = null;
@@ -258,6 +266,40 @@ export async function stubMailbox(
     return reply(route, { draft });
   }
 
+  function listThreads(route: Route, query: URLSearchParams) {
+    const rows = summaries.filter(
+      (row) =>
+        (!query.get('unreadOnly') || row.isUnread) &&
+        (!query.get('starredOnly') || row.isStarred),
+    );
+    return reply(route, { threads: rows, hasMore: false });
+  }
+
+  function markRead(route: Route, threadId: string) {
+    const { read }: { read: boolean } = route.request().postDataJSON();
+    summaries = summaries.map((row) =>
+      row.id === threadId ? { ...row, isUnread: !read } : row,
+    );
+    const thread = threads.find((candidate) => candidate.threadId === threadId);
+    const messages = toDetail(thread ?? ALPHA).messages.map(
+      ({ body: _body, ...message }) => ({
+        ...message,
+        isUnread: !read,
+      }),
+    );
+    return reply(route, { messages });
+  }
+
+  function trashThreads(route: Route) {
+    const { threadIds }: { threadIds: string[] } = route
+      .request()
+      .postDataJSON();
+    bulkTrashed.push(threadIds);
+    summaries = summaries.filter((row) => !threadIds.includes(row.id));
+    const results = threadIds.map((threadId) => ({ threadId, ok: true }));
+    return reply(route, { results });
+  }
+
   await page.route(`${API_URL}/email/**`, (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -286,12 +328,25 @@ export async function stubMailbox(
       };
       return reply(route, response);
     }
+    if (resource === 'thread' && id === 'bulk') {
+      return trashThreads(route);
+    }
+    if (resource === 'thread' && id && action === 'read') {
+      return markRead(route, id);
+    }
+    if (resource === 'search') {
+      const query = (url.searchParams.get('q') ?? '').toLowerCase();
+      const found = (overrides.searchResults ?? []).filter((row) =>
+        row.subject?.toLowerCase().includes(query),
+      );
+      return reply(route, { threads: found, nextPageToken: null });
+    }
     if (resource === 'thread' && id) {
       const thread = threads.find((candidate) => candidate.threadId === id);
       return thread ? reply(route, toDetail(thread)) : route.abort();
     }
     if (resource === 'thread') {
-      return reply(route, { threads: threads.map(toSummary), hasMore: false });
+      return listThreads(route, url.searchParams);
     }
     if (resource === 'account') {
       return reply(route, {
@@ -319,5 +374,6 @@ export async function stubMailbox(
     failNextDiscard,
     failNextSave,
     markGenerating,
+    bulkTrashed,
   };
 }

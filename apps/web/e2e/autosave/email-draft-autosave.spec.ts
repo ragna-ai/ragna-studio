@@ -257,12 +257,14 @@ const DISCARD_WAYS = [
   {
     way: 'the drafts list',
     query: '?folder=drafts',
-    discard: (page: Page) =>
-      page
+    discard: async (page: Page) => {
+      const row = page
         .getByRole('listitem')
-        .filter({ hasText: ALPHA.draftSubject })
-        .getByRole('button', { name: 'Discard' })
-        .click(),
+        .filter({ hasText: ALPHA.draftSubject });
+      // The row action only takes clicks while the row is hovered.
+      await row.hover();
+      await row.getByRole('button', { name: 'Discard' }).click();
+    },
   },
   {
     way: 'replacing it with a forward',

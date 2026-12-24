@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
-import EmailThreadListFilterBar from '~/features/email/components/EmailThreadListFilterBar.vue';
+import EmailListEmpty from '~/features/email/components/EmailListEmpty.vue';
 import EmailThreadListItem from '~/features/email/components/EmailThreadListItem.vue';
+import { useCloseActiveThread } from '~/features/email/composables/useCloseActiveThread';
 import {
-  useBulkTrashThreads,
   useSetThreadArchived,
   useSetThreadRead,
   useSetThreadStarred,
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
-import { useEmailThreadSelection } from '~/features/email/composables/useEmailThreadSelection';
+import { resultFolder } from '~/features/email/lib/email-display';
+import { hasQuickFilters } from '~/features/email/lib/email-quick-filters';
 import type {
+  EmailAccount,
   EmailCategory,
   EmailDraft,
   EmailThreadListFilters,
@@ -20,16 +22,19 @@ import type {
 
 // Props
 const props = defineProps<{
+  account: EmailAccount;
   threads: EmailThreadSummary[];
   categories: EmailCategory[];
-  /** Every active draft on the account, for the per-row "Draft" indicator - not filtered to this list's threads. */
+  /** Every active draft on the account, for the per-row "Draft" badge. */
   drafts: EmailDraft[];
   activeThreadId: string | null;
+  selectedIds: string[];
   isLoading: boolean;
   isFetchingNextPage: boolean;
   hasNextPage: boolean;
   filters: EmailThreadListFilters;
-  isSearching: boolean;
+  /** The search results are shown for this query; empty outside a search. */
+  searchQuery: string;
   isAwaitingFirstSync: boolean;
 }>();
 
@@ -37,38 +42,31 @@ const props = defineProps<{
 const emit = defineEmits<{
   open: [string];
   loadMore: [];
-  toggleUnreadOnly: [];
-  toggleStarredOnly: [];
-  updateDateFrom: [string | null];
-  updateDateTo: [string | null];
+  toggleSelect: [string];
+  clearFilters: [];
+  clearSearch: [];
 }>();
 
 // Composables
 const { t } = useI18n();
-const router = useRouter();
-const route = useRoute();
-const { confirm } = useConfirmDialog();
 const filtersRef = computed(() => props.filters);
 const { mutate: archiveThread } = useSetThreadArchived(filtersRef);
 const { mutate: trashThread } = useSetThreadTrashed(filtersRef);
 const { mutate: starThread } = useSetThreadStarred(filtersRef);
 const { mutate: setThreadRead } = useSetThreadRead();
-const selection = useEmailThreadSelection(filtersRef);
-const { mutate: bulkTrashThreads, isPending: isBulkTrashing } =
-  useBulkTrashThreads(filtersRef);
+const closeIfActive = useCloseActiveThread(() => props.activeThreadId);
 
-// Archiving/trashing a row removes it from this list optimistically, but if
-// that row is also the thread currently open in the reading pane
-// (EmailThreadView, driven by the route's threadId), nothing else tells the
-// route to move on - the pane would otherwise keep rendering a thread that
-// no longer appears anywhere in the list. Mirrors EmailThreadView's own
-// trash/archive buttons, which already navigate back to `/mail` on click.
-function closeIfActive(threadId: string) {
-  if (threadId === props.activeThreadId) {
-    router.push({ path: '/mail', query: { ...route.query } });
-  }
-}
+// Computed
+const isSearching = computed(() => props.searchQuery.length > 0);
+const selectedIdSet = computed(() => new Set(props.selectedIds));
+const categoryById = computed(
+  () => new Map(props.categories.map((category) => [category.id, category])),
+);
+const draftByThreadId = computed(
+  () => new Map(props.drafts.map((draft) => [draft.threadId, draft])),
+);
 
+// Functions
 function handleArchive(threadId: string) {
   archiveThread({ threadId, archived: true });
   closeIfActive(threadId);
@@ -79,123 +77,68 @@ function handleTrash(threadId: string, trashed: boolean) {
   closeIfActive(threadId);
 }
 
-function selectAllLoaded() {
-  selection.selectAll(props.threads.map((thread) => thread.id));
-}
-
-// One button covers both directions (EmailThreadListFilterBar.vue): selects
-// every loaded thread when nothing is selected yet, clears the selection
-// otherwise - replaces what used to be two separate controls (a "select
-// all" button and a "cancel" button).
-function handleToggleSelectAll() {
-  if (selection.count.value > 0) {
-    selection.clear();
-  } else {
-    selectAllLoaded();
-  }
-}
-
-// Always confirms, regardless of selection size: bulk selection is a new,
-// less-familiar action surface, unlike the single-thread trash button.
-async function handleBulkTrash() {
-  const threadIds = selection.selectedIds.value;
-  const confirmed = await confirm({
-    title: t('email.thread.selection.confirmTitle', {
-      count: threadIds.length,
-    }),
-    message: t('email.thread.selection.confirmMessage'),
-    confirmLabel: t('email.thread.selection.trash'),
-    cancelLabel: t('common.cancel'),
-    variant: 'destructive',
-  });
-  if (!confirmed) return;
-
-  for (const threadId of threadIds) closeIfActive(threadId);
-  bulkTrashThreads({ threadIds }, { onSuccess: () => selection.clear() });
-}
-
-// Computed
-const categoryById = computed(
-  () => new Map(props.categories.map((category) => [category.id, category])),
-);
-const draftByThreadId = computed(
-  () =>
-    new Map(
-      props.drafts
-        .filter((draft) => draft.threadId !== null)
-        .map((draft) => [draft.threadId as string, draft]),
-    ),
-);
-
 function categoryFor(thread: EmailThreadSummary): EmailCategory | null {
   return thread.categoryId
     ? (categoryById.value.get(thread.categoryId) ?? null)
     : null;
 }
-
-function draftFor(thread: EmailThreadSummary): EmailDraft | null {
-  return draftByThreadId.value.get(thread.id) ?? null;
-}
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <EmailThreadListFilterBar
-      :unread-only="props.filters.unreadOnly"
-      :starred-only="props.filters.starredOnly"
-      :date-from="props.filters.dateFrom"
-      :date-to="props.filters.dateTo"
-      :is-searching="props.isSearching"
-      :selection-count="selection.count.value"
-      :is-selection-over-cap="selection.isOverCap.value"
-      :is-trashing="isBulkTrashing"
-      @toggle-unread-only="emit('toggleUnreadOnly')"
-      @toggle-starred-only="emit('toggleStarredOnly')"
-      @update-date-from="emit('updateDateFrom', $event)"
-      @update-date-to="emit('updateDateTo', $event)"
-      @toggle-select-all="handleToggleSelectAll"
-      @trash-selected="handleBulkTrash"
-    />
     <div v-if="props.isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
     </div>
     <div
       v-else-if="
-        props.threads.length === 0 &&
-        props.isAwaitingFirstSync &&
-        !props.isSearching
+        props.threads.length === 0 && props.isAwaitingFirstSync && !isSearching
       "
       class="flex flex-1 items-center justify-center gap-2 px-6 text-sm text-muted-foreground"
     >
       <Spinner />
       {{ t('email.thread.firstSync') }}
     </div>
+    <EmailListEmpty
+      v-else-if="props.threads.length === 0 && isSearching"
+      icon="hugeicons:search-01"
+      :title="t('email.search.noResultsTitle', { query: props.searchQuery })"
+      :description="
+        t('email.search.noResultsDescription', {
+          hint: t(`email.sidebar.searchHint.${props.account.integrationId}`),
+        })
+      "
+      :action-label="t('email.search.clear')"
+      @action="emit('clearSearch')"
+    />
+    <EmailListEmpty
+      v-else-if="props.threads.length === 0 && hasQuickFilters(props.filters)"
+      icon="hugeicons:filter-horizontal"
+      :title="t('email.thread.noFilterResults')"
+      :action-label="t('email.thread.filters.clear')"
+      @action="emit('clearFilters')"
+    />
     <p
       v-else-if="props.threads.length === 0"
       class="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground"
     >
-      {{
-        props.isSearching
-          ? t('email.thread.noSearchResults')
-          : t('email.thread.empty')
-      }}
+      {{ t('email.thread.empty') }}
     </p>
     <ul v-else class="min-h-0 flex-1 overflow-y-auto">
-      <!-- `read` and `isUnread` are opposites of the same flag: the toggle's
-           target `read` value is the thread's *current* `isUnread` (not its
-           negation) - e.g. isUnread=true means "send read=true" to flip it
-           read. Negating here would re-send the thread's current state, a
-           silent no-op that looks like the button does nothing. -->
+      <!-- The `read` value to send is the current `isUnread`: unread sends read=true. -->
       <EmailThreadListItem
         v-for="thread in props.threads"
         :key="thread.id"
         :thread="thread"
         :category="categoryFor(thread)"
-        :draft="draftFor(thread)"
+        :draft="draftByThreadId.get(thread.id) ?? null"
+        :folder-tag="
+          isSearching ? resultFolder(thread, props.account.integrationId) : null
+        "
+        :own-email="props.account.email"
         :is-active="thread.id === props.activeThreadId"
         :is-trashed-folder="props.filters.folder === 'trashed'"
-        :is-selected="selection.isSelected(thread.id)"
-        :selection-active="selection.count.value > 0"
+        :is-selected="selectedIdSet.has(thread.id)"
+        :selection-active="props.selectedIds.length > 0"
         @open="emit('open', thread.id)"
         @archive="handleArchive(thread.id)"
         @trash="(trashed) => handleTrash(thread.id, trashed)"
@@ -203,9 +146,9 @@ function draftFor(thread: EmailThreadSummary): EmailDraft | null {
         @toggle-read="
           setThreadRead({ threadId: thread.id, read: thread.isUnread })
         "
-        @toggle-select="selection.toggle(thread.id)"
+        @toggle-select="emit('toggleSelect', thread.id)"
       />
-      <div v-if="props.hasNextPage" class="flex justify-center py-4">
+      <li v-if="props.hasNextPage" class="flex justify-center py-4">
         <Button
           :loading="props.isFetchingNextPage"
           variant="outline"
@@ -215,7 +158,7 @@ function draftFor(thread: EmailThreadSummary): EmailDraft | null {
         >
           {{ t('email.thread.loadMore') }}
         </Button>
-      </div>
+      </li>
     </ul>
   </div>
 </template>
