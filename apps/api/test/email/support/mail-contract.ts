@@ -98,6 +98,7 @@ const messageDetailSchema = z.strictObject({
   to: z.array(participantSchema),
   cc: z.array(participantSchema),
   subject: z.string().nullable(),
+  snippet: z.string().nullable(),
   sentAt: z.string(),
   isUnread: z.boolean(),
   isStarred: z.boolean(),

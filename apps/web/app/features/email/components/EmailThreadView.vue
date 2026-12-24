@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Button } from '~/components/ui/button';
-import { Separator } from '~/components/ui/separator';
 import { Spinner } from '~/components/ui/spinner';
+import EmailCategoryBadge from '~/features/email/components/EmailCategoryBadge.vue';
 import EmailDraftPanel from '~/features/email/components/EmailDraftPanel.vue';
-import EmailDraftTriggerButton from '~/features/email/components/EmailDraftTriggerButton.vue';
 import EmailMessageItem from '~/features/email/components/EmailMessageItem.vue';
+import EmailReplyActions from '~/features/email/components/EmailReplyActions.vue';
+import EmailThreadHeaderActions from '~/features/email/components/EmailThreadHeaderActions.vue';
 import { useGetEmailAccount } from '~/features/email/composables/useEmailAccountApi';
 import { useGetEmailCategories } from '~/features/email/composables/useEmailCategoryApi';
 import {
@@ -23,9 +23,7 @@ import {
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
 import type {
-  EmailCategory,
   EmailDraftKind,
-  EmailMessageDetail,
   EmailThreadListFilters,
 } from '~/features/email/types';
 
@@ -71,22 +69,8 @@ const thread = computed(() => data.value?.thread ?? null);
 // (newest-first, macOS Mail-style) via messagesNewestFirst.
 const messages = computed(() => data.value?.messages ?? []);
 const messagesNewestFirst = computed(() => [...messages.value].reverse());
-const categoryById = computed(
-  () =>
-    new Map(
-      categoriesData.value?.categories.map((category) => [
-        category.id,
-        category,
-      ]) ?? [],
-    ),
-);
 const lastMessage = computed(() => messages.value.at(-1) ?? null);
 
-function categoryFor(message: EmailMessageDetail): EmailCategory | null {
-  return message.categoryId
-    ? (categoryById.value.get(message.categoryId) ?? null)
-    : null;
-}
 // One active (non-terminal) draft per thread, whoever wrote it - AI or user.
 // Never needed an origin filter here in the first place since
 // `GET /email/draft?threadId=` now already returns both.
@@ -97,6 +81,13 @@ const activeDraft = computed(
     ) ?? null,
 );
 const canReplyAll = computed(() => (lastMessage.value?.cc.length ?? 0) > 0);
+const category = computed(
+  () =>
+    categoriesData.value?.categories.find(
+      (candidate) => candidate.id === thread.value?.categoryId,
+    ) ?? null,
+);
+const hasMessageCount = computed(() => messages.value.length > 1);
 
 // Functions
 function isExpanded(messageId: string): boolean {
@@ -245,6 +236,11 @@ function handleTrash() {
   backToList();
 }
 
+function handleStar(starred: boolean) {
+  if (!thread.value) return;
+  starThread({ threadId: thread.value.id, starred });
+}
+
 // `read` and `isUnread` are opposites of the same flag: the target `read`
 // value to send is the thread's *current* `isUnread` (not its negation) -
 // isUnread=true means "send read=true" to flip it read. Marking unread just
@@ -259,111 +255,30 @@ function handleToggleRead() {
 
 <template>
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-    <header
-      class="flex h-topbar shrink-0 items-center justify-end gap-3 border-b px-4"
-    >
-      <div
-        v-if="!isLoading && !isError && thread"
-        class="flex shrink-0 items-center gap-1"
-      >
-        <Button
-          leading-icon="hugeicons:mail-reply-01"
+    <header class="flex h-topbar shrink-0 items-center gap-3 border-b px-6">
+      <template v-if="!isLoading && !isError && thread">
+        <EmailReplyActions
           v-if="lastMessage"
-          variant="outline"
-          size="sm"
-          :disabled="isStartingDraft"
-          @click="startCompose('reply')"
-        >
-          {{ t('email.message.reply') }}
-        </Button>
-        <Button
-          v-if="canReplyAll"
-          variant="outline"
-          size="sm"
-          :disabled="isStartingDraft"
-          @click="startCompose('reply', { includeAllRecipients: true })"
-        >
-          {{ t('email.message.replyAll') }}
-        </Button>
-        <Button
-          leading-icon="hugeicons:mail-send-01"
-          v-if="lastMessage"
-          variant="outline"
-          size="sm"
-          :disabled="isStartingDraft"
-          @click="startCompose('forward')"
-        >
-          {{ t('email.message.forward') }}
-        </Button>
-        <EmailDraftTriggerButton
-          v-if="lastMessage && !activeDraft && !isDraftTriggerPending"
           :thread-id="thread.id"
-          :reply-to-message-id="lastMessage.id"
+          :last-message-id="lastMessage.id"
+          :can-reply-all="canReplyAll"
+          :can-draft-reply="!activeDraft && !isDraftTriggerPending"
           :default-agent-id="accountData?.account?.defaultAgentId ?? null"
+          :disabled="isStartingDraft"
+          @forward="startCompose('forward')"
+          @reply="startCompose('reply')"
+          @reply-all="startCompose('reply', { includeAllRecipients: true })"
         />
-
-        <Separator orientation="vertical" class="mx-1 h-5" />
-
-        <Button
-          variant="ghost"
-          size="icon"
-          :aria-label="t('email.thread.actions.toggleStar')"
-          :aria-pressed="thread.isStarred"
-          @click="
-            starThread({ threadId: thread.id, starred: !thread.isStarred })
-          "
-        >
-          <Icon
-            name="hugeicons:star"
-            class="size-4"
-            :class="{ 'text-amber-500': thread.isStarred }"
-          />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          :aria-label="t('email.thread.actions.toggleRead')"
-          @click="handleToggleRead"
-        >
-          <!-- In-thread feedback for the toggle, same idea as the star
-               colour above: closed envelope while unread (click to mark
-               read), open envelope once read (click to mark unread) -
-               otherwise clicking this gave no visible sign it did
-               anything while staying on this thread. -->
-          <Icon
-            :name="
-              thread.isUnread ? 'hugeicons:mail-01' : 'hugeicons:mail-open-01'
-            "
-            class="size-4"
-          />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          :aria-label="t('email.thread.actions.archive')"
-          @click="handleArchive"
-        >
-          <Icon name="hugeicons:archive" class="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          class="group/trash"
-          :aria-label="
-            props.filters.folder === 'trashed'
-              ? t('email.thread.actions.restore')
-              : t('email.thread.actions.trash')
-          "
-          @click="handleTrash"
-        >
-          <Icon
-            v-if="props.filters.folder === 'trashed'"
-            name="hugeicons:delete-put-back"
-            class="size-4 group-hover/trash:text-green-600"
-          />
-          <Icon v-else name="hugeicons:delete-02" class="size-4" />
-        </Button>
-      </div>
+        <EmailThreadHeaderActions
+          class="ml-auto"
+          :thread="thread"
+          :is-trashed-folder="props.filters.folder === 'trashed'"
+          @star="handleStar"
+          @toggle-read="handleToggleRead"
+          @archive="handleArchive"
+          @trash="handleTrash"
+        />
+      </template>
     </header>
     <div v-if="isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
@@ -375,34 +290,50 @@ function handleToggleRead() {
       {{ t('email.thread.loadError') }}
     </p>
     <template v-else-if="thread">
-      <div class="min-h-0 flex-1 overflow-y-auto">
-        <EmailDraftPanel
+      <div class="min-h-0 flex-1 overflow-y-auto px-8 pt-6 pb-8">
+        <h2 class="text-title font-semibold wrap-break-word">
+          {{ thread.subject || t('email.thread.noSubject') }}
+        </h2>
+        <div
+          v-if="category || hasMessageCount"
+          class="mt-2 flex items-center gap-2"
+        >
+          <EmailCategoryBadge v-if="category" :category="category" />
+          <span
+            v-if="hasMessageCount"
+            class="text-caption text-muted-foreground"
+          >
+            {{ t('email.thread.messageCount', messages.length) }}
+          </span>
+        </div>
+        <div
           v-if="activeDraft"
-          :key="activeDraft.id"
-          ref="draftPanel"
-          :draft="activeDraft"
-          :refetch-draft="refetchDrafts"
-        />
-        <!-- The trigger's server-side row (which EmailDraftPanel's own
-             'generating' state renders off) only exists once the worker
-             picks the job up - this covers the gap between the click and
-             that row showing up, so "Draft with AI" gives feedback right
-             away instead of appearing to do nothing. -->
+          class="mt-6 overflow-hidden rounded-lg border *:border-b-0"
+        >
+          <EmailDraftPanel
+            :key="activeDraft.id"
+            ref="draftPanel"
+            :draft="activeDraft"
+            :refetch-draft="refetchDrafts"
+          />
+        </div>
+        <!-- Feedback until the worker has created the draft row the panel renders. -->
         <div
           v-else-if="isDraftTriggerPending"
-          class="flex items-center gap-2 border-b bg-amber-50/50 px-4 py-4 text-sm text-muted-foreground"
+          class="mt-6 flex items-center gap-2 rounded-lg border p-4 text-body text-muted-foreground"
         >
           <Spinner class="size-4" />
           {{ t('email.draft.generating') }}
         </div>
-        <EmailMessageItem
-          v-for="message in messagesNewestFirst"
-          :key="message.id"
-          :message="message"
-          :category="categoryFor(message)"
-          :expanded="isExpanded(message.id)"
-          @toggle-expand="toggleExpanded(message.id)"
-        />
+        <div class="mt-6">
+          <EmailMessageItem
+            v-for="message in messagesNewestFirst"
+            :key="message.id"
+            :message="message"
+            :expanded="isExpanded(message.id)"
+            @toggle-expand="toggleExpanded(message.id)"
+          />
+        </div>
       </div>
     </template>
   </div>

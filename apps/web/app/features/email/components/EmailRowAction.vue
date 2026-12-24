@@ -14,10 +14,9 @@ const props = withDefaults(
     label: string;
     icon: `hugeicons:${string}`;
     iconClass?: string;
-    /** Only for a toggle. */
-    pressed?: boolean;
+    size?: 'icon-xs' | 'icon-sm';
   }>(),
-  { iconClass: undefined, pressed: undefined },
+  { iconClass: undefined, size: 'icon-xs' },
 );
 
 // Emits
@@ -31,13 +30,18 @@ const emit = defineEmits<{ select: [] }>();
         <Button
           type="button"
           variant="ghost"
-          size="icon-xs"
+          :size="props.size"
           class="text-icon"
           :aria-label="props.label"
-          :aria-pressed="props.pressed"
           @click="emit('select')"
         >
-          <Icon :name="props.icon" class="size-3.5" :class="props.iconClass" />
+          <Icon
+            :name="props.icon"
+            :class="[
+              props.size === 'icon-sm' ? 'size-4' : 'size-3.5',
+              props.iconClass,
+            ]"
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent>{{ props.label }}</TooltipContent>

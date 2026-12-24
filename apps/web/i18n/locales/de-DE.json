@@ -2147,14 +2147,14 @@
         "clearDateTo": "Enddatum entfernen"
       },
       "actions": {
-        "toggleStar": "Markieren",
-        "toggleRead": "Gelesen umschalten",
+        "star": "Markieren",
         "archive": "Archivieren",
         "trash": "In den Papierkorb verschieben",
         "restore": "Aus dem Papierkorb wiederherstellen",
         "select": "Unterhaltung auswählen",
         "markRead": "Als gelesen markieren",
-        "markUnread": "Als ungelesen markieren"
+        "markUnread": "Als ungelesen markieren",
+        "unstar": "Markierung entfernen"
       },
       "selection": {
         "selectAllLoaded": "Alle auswählen",
@@ -2168,13 +2168,15 @@
         "label": "Auswahl"
       },
       "senderAndMe": "{name}, ich",
-      "noFilterResults": "Keine E-Mails passen zu diesen Filtern"
+      "noFilterResults": "Keine E-Mails passen zu diesen Filtern",
+      "messageCount": "{count} Nachricht | {count} Nachrichten"
     },
     "message": {
       "to": "An: {recipients}",
       "reply": "Antworten",
       "replyAll": "Allen antworten",
-      "forward": "Weiterleiten"
+      "forward": "Weiterleiten",
+      "cc": "Cc: {recipients}"
     },
     "attachments": {
       "loading": "Anhänge werden geladen...",
@@ -2212,10 +2214,12 @@
         "saved": "Gespeichert"
       },
       "trigger": {
-        "button": "Mit KI entwerfen",
-        "title": "Antwort mit KI entwerfen",
+        "button": "Antwort entwerfen",
+        "title": "Antwort entwerfen",
         "agentPlaceholder": "Agent wählen",
-        "generate": "Entwurf erstellen"
+        "generate": "Entwurf erstellen",
+        "agentLabel": "Agent",
+        "reviewNote": "Ohne deine Prüfung wird nichts gesendet."
       }
     },
     "draftsFolder": {
@@ -2244,7 +2248,7 @@
           "outlook-mail": "Outlook"
         },
         "defaultAgent": "Standard-Entwurfsagent",
-        "defaultAgentHint": "Wird für Auto-Entwürfe genutzt und bei manuellen \"Mit KI entwerfen\"-Anfragen vorausgewählt.",
+        "defaultAgentHint": "Wird für Auto-Entwürfe genutzt und bei manuellen \"Antwort entwerfen\"-Anfragen vorausgewählt.",
         "defaultAgentPlaceholder": "Agent wählen",
         "defaultAgentMissingHint": "Wähle einen Agenten, um Auto-Entwürfe zu aktivieren",
         "dangerZone": "Gefahrenzone",

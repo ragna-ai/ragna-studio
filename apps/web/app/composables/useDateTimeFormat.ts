@@ -114,19 +114,37 @@ export function useDateTimeFormat() {
     return formatShortDate(`${isoDay.slice(0, 10)}T00:00:00`);
   }
 
+  /** 0 for today, -1 for yesterday, null for any other day. */
+  function recentDayOffset(date: Date): 0 | -1 | null {
+    const day = date.toDateString();
+    const reference = new Date();
+    if (day === reference.toDateString()) return 0;
+    reference.setDate(reference.getDate() - 1);
+    return day === reference.toDateString() ? -1 : null;
+  }
+
+  /** "Today" or "Yesterday" in the current language. */
+  function formatCalendarDay(dayOffset: 0 | -1) {
+    return firstToUpperCase(
+      calendarDayFormatter.value.format(dayOffset, 'day'),
+    );
+  }
+
   /** The time today, "Yesterday", then a day and month like "18 Dec". */
   function formatListTime(isoDate: string | Date) {
     const date = new Date(isoDate);
-    const day = date.toDateString();
-    const reference = new Date();
-    if (day === reference.toDateString()) {
-      return timeFormatter.value.format(date);
-    }
-    reference.setDate(reference.getDate() - 1);
-    if (day === reference.toDateString()) {
-      return firstToUpperCase(calendarDayFormatter.value.format(-1, 'day'));
-    }
+    const dayOffset = recentDayOffset(date);
+    if (dayOffset === 0) return timeFormatter.value.format(date);
+    if (dayOffset === -1) return formatCalendarDay(dayOffset);
     return formatShortDate(date);
+  }
+
+  /** "Today, 09:12", "Yesterday, 16:20", then like `formatShortDateTime`. */
+  function formatDayTime(isoDate: string | Date) {
+    const date = new Date(isoDate);
+    const dayOffset = recentDayOffset(date);
+    if (dayOffset === null) return formatShortDateTime(date);
+    return `${formatCalendarDay(dayOffset)}, ${timeFormatter.value.format(date)}`;
   }
 
   /** Date-only (no time), for due dates and other day-granularity fields. */
@@ -160,6 +178,7 @@ export function useDateTimeFormat() {
     formatShortDate,
     formatShortDay,
     formatListTime,
+    formatDayTime,
     formatDate,
     formatRelative,
   };

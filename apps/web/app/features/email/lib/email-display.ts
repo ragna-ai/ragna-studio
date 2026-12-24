@@ -17,6 +17,13 @@ export function formatParticipantList(
   return formatParticipant(firstParticipant);
 }
 
+/** Every name, comma separated. Empty without participants. */
+export function formatAllParticipants(
+  participants: EmailParticipant[],
+): string {
+  return participants.map(formatParticipant).join(', ');
+}
+
 /** Up to two initials for an avatar fallback, from a name or an email's local part. */
 export function participantInitials(participant: EmailParticipant): string {
   const source =
@@ -65,6 +72,34 @@ export function resultFolder(
   // A longer sent thread may be sent or archived.
   if (labels.has('SENT')) return thread.messageCount === 1 ? 'sent' : null;
   return 'archived';
+}
+
+export interface ThreadToggleAction {
+  labelKey: string;
+  icon: `hugeicons:${string}`;
+}
+
+/** The read toggle, named after what it does next. */
+export function readToggleAction(isUnread: boolean): ThreadToggleAction {
+  return isUnread
+    ? {
+        labelKey: 'email.thread.actions.markRead',
+        icon: 'hugeicons:mail-open-01',
+      }
+    : {
+        labelKey: 'email.thread.actions.markUnread',
+        icon: 'hugeicons:mail-01',
+      };
+}
+
+/** The star toggle, named after what it does next. */
+export function starToggleAction(isStarred: boolean): ThreadToggleAction {
+  return {
+    labelKey: isStarred
+      ? 'email.thread.actions.unstar'
+      : 'email.thread.actions.star',
+    icon: 'hugeicons:star',
+  };
 }
 
 /** The button that opens a list row. The 32px on the left are the gutter for the unread dot and the checkbox. */

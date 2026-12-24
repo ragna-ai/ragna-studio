@@ -806,6 +806,7 @@ export interface EmailMessageDetail {
   to: EmailParticipant[];
   cc: EmailParticipant[];
   subject: string | null;
+  snippet: string | null;
   sentAt: Date;
   isUnread: boolean;
   isStarred: boolean;
@@ -906,6 +907,7 @@ export async function getEmailThreadDetailForUser({
         to: message.to,
         cc: message.cc ?? [],
         subject: message.subject,
+        snippet: message.snippet,
         sentAt: message.sentAt,
         isUnread: message.isUnread,
         isStarred: message.isStarred,
