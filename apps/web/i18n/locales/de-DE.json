@@ -2255,33 +2255,29 @@
       "justNow": "Gerade eben"
     },
     "settings": {
-      "pageTitle": "E-Mail-Einstellungen",
-      "subtitle": "Verwalte dein verbundenes Postfach, Kategorien und Auto-Entwurf-Regeln.",
-      "notConnected": "Verbinde zuerst ein Postfach, um die E-Mail-Einstellungen zu verwalten.",
-      "tabs": {
-        "general": "Allgemein",
-        "categories": "Kategorien",
-        "senders": "Auto-Entwurf-Absender"
+      "mailbox": {
+        "title": "Postfach",
+        "description": "Das Postfach, aus dem RAGNA liest und sendet."
+      },
+      "drafts": {
+        "title": "Automatische Entwürfe",
+        "description": "Ein Agent bereitet eine Antwort vor, wenn eine E-Mail eingeht. Ohne deine Prüfung wird nichts gesendet."
       },
       "general": {
-        "title": "Konto",
-        "provider": {
-          "gmail": "Gmail",
-          "outlook-mail": "Outlook"
-        },
         "defaultAgent": "Standard-Entwurfsagent",
         "defaultAgentHint": "Wird für Auto-Entwürfe genutzt und bei manuellen \"Antwort entwerfen\"-Anfragen vorausgewählt.",
         "defaultAgentPlaceholder": "Agent wählen",
         "defaultAgentMissingHint": "Wähle einen Agenten, um Auto-Entwürfe zu aktivieren",
-        "dangerZone": "Gefahrenzone",
-        "disconnect": "Postfach trennen",
-        "disconnectConfirmTitle": "Postfach trennen",
-        "disconnectConfirmMessage": "Dadurch werden deine synchronisierten E-Mails, Kategorien und Entwürfe entfernt. Dein {provider}-Konto selbst bleibt unberührt.",
+        "disconnect": "Trennen",
+        "disconnectConfirmTitle": "Postfach trennen?",
+        "disconnectConfirmMessage": "Deine synchronisierten E-Mails, Kategorien und Entwürfe werden aus RAGNA entfernt. Dein {provider}-Konto selbst bleibt unverändert.",
+        "disconnectConfirmLabel": "Postfach trennen",
         "reconnect": "{provider} neu verbinden",
-        "reconnectHint": "Der {provider}-Zugriff ist abgelaufen und konnte nicht automatisch erneuert werden. Verbinde erneut, um die Synchronisierung fortzusetzen."
+        "reconnectHint": "Der Zugriff auf {provider} ist abgelaufen. Neue E-Mails werden erst wieder synchronisiert, wenn du dich neu verbindest."
       },
       "categories": {
         "title": "Kategorien",
+        "description": "Die KI ordnet neue E-Mails diesen Kategorien zu. Die Beschreibung sagt ihr, was hineingehört.",
         "subtitle": "Kategorien steuern den KI-Klassifizierer. Die Beschreibung wird ihm unverändert übergeben, beschreibe also, was in die Kategorie gehört.",
         "colorLabel": "Kategoriefarbe",
         "namePlaceholder": "Kategoriename",
@@ -2596,7 +2592,7 @@
       "signIn": "Anmeldung",
       "organization": "Organisation",
       "integrations": "Integrationen",
-      "email": "E-Mail"
+      "mail": "E-Mail"
     },
     "nav": {
       "profile": "Profil",
@@ -2609,8 +2605,9 @@
       "usage": "Nutzung",
       "connections": "Verbindungen",
       "mcp": "MCP",
-      "categories": "Kategorien",
-      "senders": "Auto-Entwurf-Absender"
+      "mailbox": "Postfach",
+      "drafts": "Automatische Entwürfe",
+      "categories": "Kategorien"
     },
     "sections": {
       "language": {

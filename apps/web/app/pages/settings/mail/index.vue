@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import EmailSettingsGeneral from '~/features/email/components/EmailSettingsGeneral.vue';
+import EmailSettingsMailbox from '~/features/email/components/EmailSettingsMailbox.vue';
 import EmailSettingsPageShell from '~/features/email/components/EmailSettingsPageShell.vue';
 
 definePageMeta({ layout: 'settings' });
 
 const { t } = useI18n();
-useHead({ title: t('email.settings.pageTitle') });
+useHead({ title: t('email.settings.mailbox.title') });
 </script>
 
 <template>
-  <EmailSettingsPageShell :title="t('email.settings.pageTitle')">
+  <EmailSettingsPageShell
+    :title="t('email.settings.mailbox.title')"
+    :description="t('email.settings.mailbox.description')"
+  >
     <template #default="{ account }">
-      <EmailSettingsGeneral :account="account" />
+      <EmailSettingsMailbox :account="account" />
     </template>
   </EmailSettingsPageShell>
 </template>

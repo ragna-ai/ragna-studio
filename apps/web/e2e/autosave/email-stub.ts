@@ -53,6 +53,10 @@ export interface StubMailbox {
   bulkTrashed: string[][];
   /** The body of every request to have an agent draft a reply. */
   triggeredDrafts: TriggerEmailDraftRequest[];
+  /** One entry per request to disconnect the mailbox. Later reads report no mailbox. */
+  disconnectRequests: string[];
+  /** Holds the next account read until the returned function is called. */
+  holdNextAccount: () => () => void;
 }
 
 const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
@@ -177,6 +181,19 @@ function problem(route: Route, status: number, title: string) {
   });
 }
 
+/** Records every connect request and keeps the browser on the page instead of leaving for the provider. */
+export async function stubConnect(page: Page): Promise<unknown[]> {
+  const oauthUrl = 'https://oauth.example.com/authorize';
+  const requests: unknown[] = [];
+  await page.route(`${API_URL}/integration/connect`, (route) => {
+    requests.push(route.request().postDataJSON());
+    return reply(route, { url: oauthUrl });
+  });
+  // A 204 answers a navigation without leaving the current page.
+  await page.route(oauthUrl, (route) => route.fulfill({ status: 204 }));
+  return requests;
+}
+
 /** Answers every `/email/*` request from memory, so no mail account is needed. A PATCH changes later reads. */
 export async function stubMailbox(
   page: Page,
@@ -195,6 +212,9 @@ export async function stubMailbox(
   let discardGate: Promise<void> | null = null;
   let discardFails = false;
   let saveFails = false;
+  let accountGate: Promise<void> | null = null;
+  let disconnected = overrides.disconnected ?? false;
+  const disconnectRequests: string[] = [];
 
   function createGate() {
     let release!: () => void;
@@ -214,6 +234,39 @@ export async function stubMailbox(
     const { gate, release } = createGate();
     discardGate = gate;
     return release;
+  }
+
+  function holdNextAccount() {
+    const { gate, release } = createGate();
+    accountGate = gate;
+    return release;
+  }
+
+  async function readAccount(route: Route) {
+    const held = accountGate;
+    accountGate = null;
+    await held;
+    if (disconnected) {
+      return reply(route, { connected: false, account: null });
+    }
+    return reply(route, {
+      connected: true,
+      account: {
+        id: 'stub-account',
+        email: OWN_EMAIL,
+        integrationId: 'gmail',
+        defaultAgentId: overrides.defaultAgentId ?? null,
+        syncState: 'idle',
+        lastSyncedAt: NOW,
+        ...overrides.account,
+      },
+    });
+  }
+
+  function disconnect(route: Route) {
+    disconnectRequests.push(route.request().url());
+    disconnected = true;
+    return route.fulfill({ status: 204, headers: CORS_HEADERS });
   }
 
   function failNextDiscard() {
@@ -402,22 +455,11 @@ export async function stubMailbox(
     if (resource === 'thread') {
       return listThreads(route, url.searchParams);
     }
+    if (resource === 'account' && id === 'disconnect') {
+      return disconnect(route);
+    }
     if (resource === 'account') {
-      if (overrides.disconnected) {
-        return reply(route, { connected: false, account: null });
-      }
-      return reply(route, {
-        connected: true,
-        account: {
-          id: 'stub-account',
-          email: OWN_EMAIL,
-          integrationId: 'gmail',
-          defaultAgentId: overrides.defaultAgentId ?? null,
-          syncState: 'idle',
-          lastSyncedAt: NOW,
-          ...overrides.account,
-        },
-      });
+      return readAccount(route);
     }
     if (resource === 'category') {
       return reply(route, { categories: overrides.categories ?? [] });
@@ -434,5 +476,7 @@ export async function stubMailbox(
     markGenerating,
     bulkTrashed,
     triggeredDrafts,
+    disconnectRequests,
+    holdNextAccount,
   };
 }

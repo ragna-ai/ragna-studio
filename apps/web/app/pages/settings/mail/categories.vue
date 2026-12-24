@@ -5,11 +5,14 @@ import EmailSettingsPageShell from '~/features/email/components/EmailSettingsPag
 definePageMeta({ layout: 'settings' });
 
 const { t } = useI18n();
-useHead({ title: t('email.settings.pageTitle') });
+useHead({ title: t('email.settings.categories.title') });
 </script>
 
 <template>
-  <EmailSettingsPageShell :title="t('email.settings.tabs.categories')">
+  <EmailSettingsPageShell
+    :title="t('email.settings.categories.title')"
+    :description="t('email.settings.categories.description')"
+  >
     <EmailSettingsCategories />
   </EmailSettingsPageShell>
 </template>

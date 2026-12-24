@@ -93,7 +93,7 @@ test.describe('as organization owner', () => {
     await expect(page.getByText('You did not allow access.')).toBeVisible();
   });
 
-  test('redirects the old mail settings address to the email section', async ({
+  test('redirects the old mail settings address to the mail section', async ({
     page,
   }) => {
     await page.goto('/mail/settings');
@@ -102,7 +102,7 @@ test.describe('as organization owner', () => {
     await expect(settingsNav(page)).toBeVisible();
   });
 
-  test('offers the switch to the private workspace in the email section', async ({
+  test('offers the switch to the private workspace in the mail section', async ({
     page,
   }) => {
     await page.goto('/settings/mail');
