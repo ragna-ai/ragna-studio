@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type {
   CreateEmailDraftRequest,
   EmailDraft,
@@ -84,6 +85,8 @@ export interface StubMailboxOverrides {
   /** Replaces the opened conversation of these threads. */
   details?: EmailThreadDetailResponse[];
   defaultAgentId?: string;
+  /** The attachments every message reports. */
+  attachments?: MailAttachmentMeta[];
 }
 
 export function toDraft(
@@ -406,7 +409,7 @@ export async function stubMailbox(
     if (resource === 'category') {
       return reply(route, { categories: [] });
     }
-    return reply(route, { attachments: [] });
+    return reply(route, { attachments: overrides.attachments ?? [] });
   });
 
   return {

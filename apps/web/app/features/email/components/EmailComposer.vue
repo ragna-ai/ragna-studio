@@ -14,6 +14,10 @@ import {
   useSendEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
 import {
+  EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
+  totalAttachmentBytes,
+} from '~/features/email/lib/email-attachment-limits';
+import {
   collectParticipantNames,
   toNamedParticipants,
 } from '~/features/email/lib/participant-names';
@@ -137,12 +141,20 @@ defineExpose({ saveNow });
 const isSubjectTooLong = computed(
   () => subject.value.length > EMAIL_SUBJECT_MAX_LENGTH,
 );
+const attachmentBytes = computed(() =>
+  totalAttachmentBytes([
+    ...draftAttachments.value,
+    ...files.value,
+    ...media.value,
+  ]),
+);
 // Typed recipient text counts: Send turns it into a tag or explains why not.
 const canSend = computed(
   () =>
     (to.value.length > 0 || toText.value.trim() !== '') &&
     subject.value.trim().length > 0 &&
     !isSubjectTooLong.value &&
+    attachmentBytes.value <= EMAIL_MAX_TOTAL_ATTACHMENT_BYTES &&
     !isSending.value,
 );
 const hasAttachments = computed(
@@ -328,6 +340,7 @@ async function handleSend() {
           v-model:files="files"
           v-model:media="media"
           :draft-attachments="draftAttachments"
+          :total-bytes="attachmentBytes"
           @remove-draft-attachment="removeDraftAttachment"
         />
       </div>

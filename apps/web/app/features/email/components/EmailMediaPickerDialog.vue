@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileIcon, ImageIcon } from '@lucide/vue';
+import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import {
   Dialog,
@@ -8,8 +8,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import { ScrollArea } from '~/components/ui/scroll-area';
+import { Spinner } from '~/components/ui/spinner';
+import EmailFileName from '~/features/email/components/EmailFileName.vue';
 import { useGetWorkspaceMedia } from '~/features/email/composables/useEmailMediaApi';
+import { fileIconName } from '~/features/email/lib/file-name';
+import { formatFileSize } from '~/features/email/lib/file-size';
 import type { MediaListItem } from '~/features/email/types';
 
 // Attach-from-media-library picker.
@@ -32,8 +35,10 @@ const emit = defineEmits<{
 const open = defineModel<boolean>('open', { default: false });
 
 // Composables
-const { t } = useI18n();
-const { data, isLoading } = useGetWorkspaceMedia({ enabled: open });
+const { locale, t } = useI18n();
+const { data, isLoading, isLoadingError } = useGetWorkspaceMedia({
+  enabled: open,
+});
 
 // Refs
 const selectedIds = ref<Set<string>>(new Set());
@@ -47,10 +52,6 @@ const items = computed(() => data.value?.media ?? []);
 const alreadyAttached = computed(() => new Set(props.alreadyAttachedIds));
 
 // Functions
-function isImage(mimeType: string): boolean {
-  return mimeType.startsWith('image/');
-}
-
 function toggle(id: string) {
   const next = new Set(selectedIds.value);
   if (next.has(id)) {
@@ -59,12 +60,6 @@ function toggle(id: string) {
     next.add(id);
   }
   selectedIds.value = next;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function handleAttach() {
@@ -85,50 +80,53 @@ function handleAttach() {
         <Spinner />
       </div>
       <p
+        v-else-if="isLoadingError"
+        role="alert"
+        class="py-8 text-center text-small text-destructive"
+      >
+        {{ t('email.compose.mediaPicker.loadError') }}
+      </p>
+      <p
         v-else-if="items.length === 0"
-        class="py-8 text-center text-sm text-muted-foreground"
+        class="py-8 text-center text-small text-muted-foreground"
       >
         {{ t('email.compose.mediaPicker.empty') }}
       </p>
-      <ScrollArea v-else class="h-80">
-        <ul class="space-y-1 pr-3">
-          <li
-            v-for="item in items"
-            :key="item.id"
-            class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"
+      <ul v-else class="-mx-2 max-h-81 min-w-0 overflow-y-auto">
+        <li v-for="item in items" :key="item.id">
+          <label
+            class="flex h-9 items-center gap-2 rounded-md px-2"
             :class="
               alreadyAttached.has(item.id)
-                ? 'opacity-40'
-                : 'cursor-pointer hover:bg-muted'
+                ? 'text-muted-foreground'
+                : 'cursor-pointer hover:bg-surface-subtle'
             "
-            @click="!alreadyAttached.has(item.id) && toggle(item.id)"
           >
             <Checkbox
-              :model-value="selectedIds.has(item.id)"
+              :model-value="
+                selectedIds.has(item.id) || alreadyAttached.has(item.id)
+              "
               :disabled="alreadyAttached.has(item.id)"
-              @click.stop="toggle(item.id)"
+              @update:model-value="toggle(item.id)"
             />
-            <ImageIcon
-              v-if="isImage(item.mimeType)"
-              class="size-4 shrink-0 text-muted-foreground"
+            <Icon
+              :name="fileIconName(item.mimeType)"
+              class="size-4 shrink-0 text-icon"
             />
-            <FileIcon v-else class="size-4 shrink-0 text-muted-foreground" />
-            <span class="flex-1 truncate">{{ item.filename }}</span>
-            <span class="shrink-0 text-xs text-muted-foreground">{{
-              formatBytes(item.size)
-            }}</span>
-          </li>
-        </ul>
-      </ScrollArea>
+            <EmailFileName :name="item.filename" class="flex-1 text-body" />
+            <span class="shrink-0 text-caption text-muted-foreground">
+              {{ formatFileSize(item.size, locale) }}
+            </span>
+          </label>
+        </li>
+      </ul>
 
       <DialogFooter>
-        <Button variant="ghost" @click="open = false">{{
-          t('common.cancel')
-        }}</Button>
+        <Button variant="outline" @click="open = false">
+          {{ t('common.cancel') }}
+        </Button>
         <Button :disabled="selectedIds.size === 0" @click="handleAttach">
-          {{
-            t('email.compose.mediaPicker.attach', { count: selectedIds.size })
-          }}
+          {{ t('email.compose.mediaPicker.attach', selectedIds.size) }}
         </Button>
       </DialogFooter>
     </DialogContent>
