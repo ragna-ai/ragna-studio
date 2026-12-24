@@ -76,6 +76,8 @@ function select(key: ReplyAction['key']) {
     case 'replyAll':
       emit('replyAll');
       break;
+    default:
+      throw new Error(`Unknown reply action: ${key satisfies never}`);
   }
 }
 </script>
