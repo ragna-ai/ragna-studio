@@ -3,10 +3,14 @@ import { toast } from '~/lib/toast';
 import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import type {
   CreateEmailCategoryRequest,
+  EmailCategory,
   EmailCategoryListResponse,
   EmailCategoryResponse,
-  UpdateEmailCategoryRequest,
 } from '~/features/email/types';
+import {
+  revertCategoryChanges,
+  type EmailCategoryChanges,
+} from '~/features/email/lib/category-changes';
 import { toErrorMessage } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
@@ -34,43 +38,87 @@ export function useCreateEmailCategory() {
   >({
     mutationFn: (body) =>
       $api<EmailCategoryResponse>('/email/category', { method: 'POST', body }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: emailKeys.categories() });
-      toast.success(t('email.toast.categoryCreated'));
-    },
+    // Stays pending until the list holds the new category.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: emailKeys.categories() }),
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.categoryCreateFailed')));
     },
   });
 }
 
-interface UpdateEmailCategoryVariables extends UpdateEmailCategoryRequest {
-  categoryId: string;
+interface UpdateEmailCategoryContext {
+  previous?: EmailCategory;
 }
 
-export function useUpdateEmailCategory() {
+/** Changes show at once and go back when the server refuses them. */
+export function useUpdateEmailCategory(categoryId: string) {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
   const queryClient = useQueryClient();
+
+  function findCached(): EmailCategory | undefined {
+    const cached = queryClient.getQueryData<EmailCategoryListResponse>(
+      emailKeys.categories(),
+    );
+    return cached?.categories.find((category) => category.id === categoryId);
+  }
+
+  function writeCached(update: (category: EmailCategory) => EmailCategory) {
+    queryClient.setQueryData<EmailCategoryListResponse>(
+      emailKeys.categories(),
+      (cached) =>
+        cached && {
+          categories: cached.categories.map((category) =>
+            category.id === categoryId ? update(category) : category,
+          ),
+        },
+    );
+  }
+
   return useMutation<
     EmailCategoryResponse,
     unknown,
-    UpdateEmailCategoryVariables
+    EmailCategoryChanges,
+    UpdateEmailCategoryContext
   >({
-    mutationFn: ({ categoryId, ...body }) =>
+    mutationKey: emailKeys.categoryUpdate(),
+    // One request at a time per category, so the server gets them in order.
+    scope: { id: `email-category-update-${categoryId}` },
+    mutationFn: (changes) =>
       $api<EmailCategoryResponse>(`/email/category/${categoryId}`, {
         method: 'PATCH',
-        body,
+        body: changes,
       }),
+    onMutate: async (changes) => {
+      await queryClient.cancelQueries({ queryKey: emailKeys.categories() });
+      const previous = findCached();
+      writeCached((category) => ({ ...category, ...changes }));
+      return { previous };
+    },
     onSuccess: () => {
-      // Categories drive thread badges/filters too, not just the settings
-      // list, so a broad invalidation keeps both in sync.
-      queryClient.invalidateQueries({ queryKey: emailKeys.categories() });
+      // Categories drive thread badges and filters too.
       queryClient.invalidateQueries({ queryKey: ['email', 'threads'] });
       queryClient.invalidateQueries({ queryKey: ['email', 'thread'] });
     },
-    onError: (error) => {
+    onError: (error, changes, context) => {
+      const previous = context?.previous;
+      if (previous) {
+        writeCached((category) =>
+          revertCategoryChanges(category, changes, previous),
+        );
+      }
       toast.error(toErrorMessage(error, t('email.toast.categoryUpdateFailed')));
+    },
+    onSettled: () => {
+      // An earlier refetch would undo the changes that are still on their way.
+      const pending = queryClient.isMutating({
+        mutationKey: emailKeys.categoryUpdate(),
+      });
+      if (pending > 1) return;
+      return queryClient.invalidateQueries({
+        queryKey: emailKeys.categories(),
+      });
     },
   });
 }
@@ -99,8 +147,15 @@ export function useAutosaveEmailCategoryDescription(
         method: 'PATCH',
         body: { description },
       }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: emailKeys.categories() }),
+    onSuccess: () => {
+      // The last pending update refetches, see useUpdateEmailCategory.
+      if (queryClient.isMutating({ mutationKey: emailKeys.categoryUpdate() })) {
+        return;
+      }
+      return queryClient.invalidateQueries({
+        queryKey: emailKeys.categories(),
+      });
+    },
   });
 }
 
@@ -114,7 +169,6 @@ export function useDeleteEmailCategory() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: emailKeys.categories() });
       queryClient.invalidateQueries({ queryKey: ['email', 'threads'] });
-      toast.success(t('email.toast.categoryDeleted'));
     },
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.categoryDeleteFailed')));

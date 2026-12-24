@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type {
+  CreateEmailCategoryRequest,
   CreateEmailDraftRequest,
   EmailAccount,
   EmailAutoDraftSender,
@@ -13,6 +14,7 @@ import type {
   EmailThreadSummary,
   TriggerEmailDraftRequest,
   UpdateEmailAccountSettingsRequest,
+  UpdateEmailCategoryRequest,
   UpdateEmailDraftRequest,
 } from '../../app/features/email/types';
 
@@ -40,7 +42,21 @@ export interface DraftPatch {
   body: UpdateEmailDraftRequest;
 }
 
+export interface CategoryRequest {
+  method: string;
+  categoryId?: string;
+  body?: CreateEmailCategoryRequest | UpdateEmailCategoryRequest;
+}
+
 export interface StubMailbox {
+  /** Every request that changes a category. Later reads report the change. */
+  categoryRequests: CategoryRequest[];
+  /** Rejects the next category change. */
+  failNextCategorySave: () => void;
+  /** Holds the next category change until the returned function is called. */
+  holdNextCategorySave: () => () => void;
+  /** Rejects every category read until the returned function is called. */
+  failCategoryLoads: () => () => void;
   patches: DraftPatch[];
   /** Holds the next draft save until the returned function is called. */
   holdNextSave: () => () => void;
@@ -237,6 +253,11 @@ export async function stubMailbox(
   const settingsPatches: UpdateEmailAccountSettingsRequest[] = [];
   let senders = (overrides.senders ?? []).map(toSender);
   const addedSenders: string[] = [];
+  let categories = overrides.categories ?? [];
+  const categoryRequests: CategoryRequest[] = [];
+  let categorySaveFails = false;
+  let categorySaveGate: Promise<void> | null = null;
+  let categoryLoadFails = false;
 
   function createGate() {
     let release!: () => void;
@@ -313,6 +334,70 @@ export async function stubMailbox(
   function removeSender(route: Route, senderId: string) {
     senders = senders.filter((sender) => sender.id !== senderId);
     return route.fulfill({ status: 204, headers: CORS_HEADERS });
+  }
+
+  function failNextCategorySave() {
+    categorySaveFails = true;
+  }
+
+  function holdNextCategorySave() {
+    const { gate, release } = createGate();
+    categorySaveGate = gate;
+    return release;
+  }
+
+  function failCategoryLoads() {
+    categoryLoadFails = true;
+    return () => {
+      categoryLoadFails = false;
+    };
+  }
+
+  async function holdCategoryChange() {
+    const held = categorySaveGate;
+    categorySaveGate = null;
+    await held;
+  }
+
+  async function handleCategory(route: Route, categoryId: string | undefined) {
+    const method = route.request().method();
+    if (method === 'GET') {
+      // A 400, so the request client adds no retry of its own.
+      return categoryLoadFails
+        ? problem(route, 400, 'Bad Request')
+        : reply(route, { categories });
+    }
+    if (method === 'DELETE') {
+      categoryRequests.push({ method, categoryId });
+      await holdCategoryChange();
+      categories = categories.filter((category) => category.id !== categoryId);
+      return route.fulfill({ status: 204, headers: CORS_HEADERS });
+    }
+    const body: UpdateEmailCategoryRequest = route.request().postDataJSON();
+    categoryRequests.push({ method, categoryId, body });
+    await holdCategoryChange();
+    if (categorySaveFails) {
+      categorySaveFails = false;
+      return problem(route, 400, 'Bad Request');
+    }
+    const current = categories.find((category) => category.id === categoryId);
+    const category: EmailCategory = {
+      id: `category-${categoryRequests.length}`,
+      accountId: 'stub-account',
+      name: '',
+      description: '',
+      color: '',
+      autoDraft: false,
+      createdAt: NOW,
+      updatedAt: NOW,
+      ...current,
+      ...body,
+    };
+    categories = categories
+      .filter((candidate) => candidate.id !== category.id)
+      .concat(category)
+      .sort((left, right) => left.name.localeCompare(right.name));
+    return reply(route, { category });
   }
 
   function failNextDiscard() {
@@ -519,7 +604,7 @@ export async function stubMailbox(
         : reply(route, { senders });
     }
     if (resource === 'category') {
-      return reply(route, { categories: overrides.categories ?? [] });
+      return handleCategory(route, id);
     }
     return reply(route, { attachments: overrides.attachments ?? [] });
   });
@@ -537,5 +622,9 @@ export async function stubMailbox(
     holdNextAccount,
     settingsPatches,
     addedSenders,
+    categoryRequests,
+    failNextCategorySave,
+    holdNextCategorySave,
+    failCategoryLoads,
   };
 }

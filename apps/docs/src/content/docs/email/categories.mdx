@@ -11,14 +11,20 @@ Only recent mail is classified. By default that means mail less than one day old
 
 To manage categories, open **Settings** from the user menu and choose **Categories** under **Mail**.
 
-1. Give the category a name and a color.
-2. Write a description of what belongs in it. The AI reads this text as written, so be specific.
-3. Switch **Auto-draft** on if replies in this category should get a draft. See [Reply drafts](/email/reply-drafts#draft-automatically).
+**Add category** opens an empty box:
 
-Deleting a category keeps the history of messages in it, just without a category.
+1. Enter a name. No other category can have the same one, ignoring capitals.
+2. Choose a color.
+3. Write a description of what belongs in it. The AI reads this text as written, so be specific.
+4. Switch **Draft replies** on if replies in this category should get a draft. See [Reply drafts](/email/reply-drafts#draft-automatically).
+5. Choose **Add category**.
+
+Existing categories are changed in place. Clicking the name renames the category, and the dot next to it changes the color. Every change is saved on its own.
+
+Deleting a category asks for confirmation first. Mail already sorted into it stays, just without a category.
 
 <Aside type="note" title="Self-hosted instances">
   Sorting uses an Anthropic model. On a self-hosted instance it needs an Anthropic key, see
   [Providers](/self-hosting/optional-providers). Without it, new mail stays without a category, and
-  only senders on the auto-draft list get drafts.
+  only senders on the list under **Always draft for these senders** get drafts.
 </Aside>

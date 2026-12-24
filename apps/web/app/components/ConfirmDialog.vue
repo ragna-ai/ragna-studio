@@ -10,7 +10,7 @@ import {
 import { Button } from '~/components/ui/button';
 
 const { t } = useI18n();
-const { state, onConfirm, onCancel } = useConfirmDialog();
+const { state, onConfirm, onCancel, onClosed } = useConfirmDialog();
 </script>
 
 <template>
@@ -19,7 +19,7 @@ const { state, onConfirm, onCancel } = useConfirmDialog();
     :open="state.open"
     @update:open="(v) => !v && onCancel()"
   >
-    <AlertDialogContent>
+    <AlertDialogContent @close-auto-focus="onClosed">
       <AlertDialogHeader>
         <AlertDialogTitle>{{ state.options.title }}</AlertDialogTitle>
         <AlertDialogDescription v-if="state.options.message">

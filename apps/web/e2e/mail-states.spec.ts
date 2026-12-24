@@ -1,11 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import type { EmailCategory } from '../app/features/email/types';
-import { ALPHA, stubMailbox, toDraft } from './autosave/email-stub';
+import {
+  ALPHA,
+  stubConnect,
+  stubMailbox,
+  toDraft,
+} from './autosave/email-stub';
 import { test } from './fixtures';
-
-const API_URL = 'http://localhost:3110';
-const WEB_URL = 'http://localhost:3100';
-const OAUTH_URL = 'https://oauth.example.com/authorize';
 
 const CATEGORY: EmailCategory = {
   id: '01900000-0000-7000-8000-0000000000f1',
@@ -42,24 +43,6 @@ async function openMail(page: Page, path = '/mail') {
   await page
     .getByRole('button', { name: 'Switch to your private workspace' })
     .click();
-}
-
-/** Records every connect request and keeps the browser on the page instead of leaving for the provider. */
-async function stubConnect(page: Page): Promise<unknown[]> {
-  const requests: unknown[] = [];
-  await page.route(`${API_URL}/integration/connect`, (route) => {
-    requests.push(route.request().postDataJSON());
-    return route.fulfill({
-      json: { url: OAUTH_URL },
-      headers: {
-        'access-control-allow-origin': WEB_URL,
-        'access-control-allow-credentials': 'true',
-      },
-    });
-  });
-  // A 204 answers a navigation without leaving the current page.
-  await page.route(OAUTH_URL, (route) => route.fulfill({ status: 204 }));
-  return requests;
 }
 
 test.describe('mail states', () => {
