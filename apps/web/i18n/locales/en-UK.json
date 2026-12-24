@@ -8,7 +8,8 @@
       "rejectedToast": "Could not save your changes.",
       "leaveTitle": "Leave without saving?",
       "leaveMessage": "Your latest changes are not saved yet. If you leave now, they are lost.",
-      "leaveConfirm": "Leave"
+      "leaveConfirm": "Leave",
+      "retry": "Retry"
     },
     "settings": "Settings",
     "descriptionPlaceholder": "Add a description...",

@@ -21,7 +21,7 @@ export interface AutosaveOptions<T> {
   canSave?: MaybeRefOrGetter<boolean>;
   /** True while the record is being deleted and afterwards: edits are dropped, not saved. */
   isRecordDiscarded?: () => boolean;
-  /** Called once when saves start failing, and not again until a save succeeds. Runs after unmount too. */
+  /** Called once when saves start failing, and not again until a save succeeds. After `detach` on every failure. */
   onFailed?: (error: unknown) => void;
   /** Quiet time after the last edit before a save starts. */
   debounceMs?: number;
@@ -40,8 +40,29 @@ export interface Autosave {
    * is saved (after a save in flight and its follow-up), false when it could not be.
    */
   saveNow: () => Promise<boolean>;
+  /**
+   * `saveNow()` for saves the user didn't ask for (blur, hidden tab, leaving, closing a panel):
+   * restored text that nobody edited stays unsent.
+   */
+  saveEdits: () => Promise<boolean>;
   /** Drops pending edits and stops the queue for good, without saving (delete, sent, discarded). */
   discardAndStop: () => void;
+}
+
+export interface AutosaveQueue<T> extends Autosave {
+  /**
+   * The component is going away: reads unsent content now and never calls `getValue` or `canSave`
+   * again. A failed value is kept for the next `saveNow()`. Blocked edits are dropped.
+   */
+  detach: () => void;
+  /** Starts with unsaved text: `failed`, or `saving` while an earlier send of it still runs. */
+  restore: (value: T, isSending: boolean) => void;
+  /** True from `restore` until the user edits or saves. */
+  isRestored: () => boolean;
+  /** Ends the wait for that earlier send. False when the user has acted since. */
+  settleRestored: (isSaved: boolean) => boolean;
+  /** The newest text that isn't saved, undefined when there is none. */
+  unsavedText: () => { value: T } | undefined;
 }
 
 export const AUTOSAVE_DEBOUNCE_MS = 2000;
@@ -91,7 +112,9 @@ function trackPending(queue: PendingQueue, isPending: boolean) {
  * Keeps at most one save in flight. Edits made during a save are sent after
  * it as one follow-up with the newest content, when the timers say so.
  */
-export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
+export function createAutosaveQueue<T>(
+  options: AutosaveOptions<T>,
+): AutosaveQueue<T> {
   const debounceMs = options.debounceMs ?? AUTOSAVE_DEBOUNCE_MS;
   const maxWaitMs = options.maxWaitMs ?? AUTOSAVE_MAX_WAIT_MS;
   const isUnchanged =
@@ -108,6 +131,9 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   let maxWaitTimer: ReturnType<typeof setTimeout> | undefined;
   let runningSaves: Promise<boolean> | null = null;
   let isDiscarded = false;
+  let isDetached = false;
+  let isRestored = false;
+  let sendingValue: { value: T } | undefined;
   let saveNowRequested = false;
   let pauseSaveDue = false;
   let hasReportedFailure = false;
@@ -115,7 +141,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   let capturedFollowUp: { value: T } | undefined;
 
   const isBlocked = () =>
-    options.canSave !== undefined && !toValue(options.canSave);
+    !isDetached && options.canSave !== undefined && !toValue(options.canSave);
 
   const hasUnsavedChanges = computed(
     () => hasPendingEdits.value || isSaving.value,
@@ -152,7 +178,8 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   }
 
   function reportFailure(error: unknown) {
-    if (hasReportedFailure) {
+    // Nothing but the report shows a failure once the component is gone.
+    if (hasReportedFailure && !isDetached) {
       return;
     }
     hasReportedFailure = true;
@@ -165,6 +192,7 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     trigger: AutosaveTrigger,
   ): Promise<boolean> {
     isSaving.value = true;
+    sendingValue = { value };
     try {
       await options.save(value, { trigger });
       lastSaved = { value };
@@ -177,6 +205,9 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
       }
       hasPendingEdits.value = true;
       hasFailed.value = true;
+      if (isDetached) {
+        capturedFollowUp ??= { value };
+      }
       reportFailure(error);
       return false;
     } finally {
@@ -232,10 +263,11 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     if (isDiscarded) {
       return Promise.resolve(true);
     }
+    isRestored = false;
     if (runningSaves) {
       saveNowRequested = hasPendingEdits.value;
       // The editor may be gone when the follow-up starts, so read its content now.
-      if (hasPendingEdits.value) {
+      if (hasPendingEdits.value && !isDetached) {
         capturedFollowUp = { value: options.getValue() };
       }
       return runningSaves;
@@ -244,6 +276,10 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
       return Promise.resolve(true);
     }
     return startSaves('now');
+  }
+
+  function saveEdits(): Promise<boolean> {
+    return isRestored ? Promise.resolve(false) : saveNow();
   }
 
   function saveAfterPause() {
@@ -256,10 +292,11 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
   }
 
   function markChanged() {
-    if (isDiscarded) {
+    if (isDiscarded || isDetached) {
       return;
     }
     capturedFollowUp = undefined;
+    isRestored = false;
     hasPendingEdits.value = true;
     hasFailed.value = false;
     clearTimeout(debounceTimer);
@@ -274,7 +311,59 @@ export function createAutosaveQueue<T>(options: AutosaveOptions<T>): Autosave {
     updateLeaveWarning();
   }
 
-  return { status, hasUnsavedChanges, markChanged, saveNow, discardAndStop };
+  function detach() {
+    if (hasPendingEdits.value) {
+      // Restored text was saveable before, and its form may not be ready to judge it.
+      if (!isRestored && isBlocked()) {
+        dropPendingEdits();
+      } else {
+        capturedFollowUp ??= { value: options.getValue() };
+      }
+    }
+    isDetached = true;
+    updateLeaveWarning();
+  }
+
+  function restore(value: T, isSending: boolean) {
+    isRestored = true;
+    capturedFollowUp = { value };
+    hasPendingEdits.value = true;
+    hasFailed.value = !isSending;
+    updateLeaveWarning();
+  }
+
+  function settleRestored(isSaved: boolean): boolean {
+    if (!isRestored || isDiscarded) {
+      return false;
+    }
+    if (isSaved) {
+      lastSaved = capturedFollowUp;
+      isRestored = false;
+      dropPendingEdits();
+      updateLeaveWarning();
+    } else {
+      hasFailed.value = true;
+    }
+    return true;
+  }
+
+  function unsavedText() {
+    return capturedFollowUp ?? (isSaving.value ? sendingValue : undefined);
+  }
+
+  return {
+    status,
+    hasUnsavedChanges,
+    markChanged,
+    saveNow,
+    saveEdits,
+    discardAndStop,
+    detach,
+    restore,
+    isRestored: () => isRestored,
+    settleRestored,
+    unsavedText,
+  };
 }
 
 interface ErrorWithResponse {

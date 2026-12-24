@@ -24,6 +24,7 @@ import { taskRunKeys } from '~/features/task/composables/useTaskRunApi';
 import { taskRunPollInterval } from '~/features/task/lib/task-run-display';
 import { formatTaskDisplayId } from '~/features/task/lib/task-display';
 import type { TaskDetailResponse } from '~/features/task/types';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 
@@ -60,30 +61,33 @@ const { mutateAsync: saveTask } = useAutosaveTask(taskId);
 const { mutateAsync: deleteTask } = useDeleteTask();
 const removeCachedTask = useRemoveCachedTask();
 
+// Fixed for the title autosave: a late retry must not follow the route or the workspace switcher.
+const openedTaskId = taskId.value;
+let openedTaskWorkspaceId = workspaceId.value;
+
 const {
+  restoredValue: restoredTitle,
   status: titleSaveStatus,
   hasUnsavedChanges: hasUnsavedTitle,
   markChanged: markTitleChanged,
   saveNow: saveTitleNow,
+  saveEdits: saveTitleEdits,
   discardAndStop: discardTitleAndStop,
 } = useAutosave({
+  autosaveKey: autosaveKeys.taskTitle(openedTaskId),
+  getItemName: () => title.value,
   getValue: () => title.value,
-  save: (savedTitle) => {
-    if (!task.value) {
-      return Promise.resolve();
-    }
-    return saveTask({
-      workspaceId: task.value.workspaceId,
-      taskId: task.value.id,
+  save: (savedTitle) =>
+    saveTask({
+      workspaceId: openedTaskWorkspaceId,
+      taskId: openedTaskId,
       title: savedTitle,
-    });
-  },
-  onLeaveWithoutSaving: () => {
-    if (task.value) {
-      removeCachedTask(task.value.workspaceId, task.value.id);
-    }
-  },
+    }),
+  onLeaveWithoutSaving: () =>
+    removeCachedTask(openedTaskWorkspaceId, openedTaskId),
 });
+
+title.value = restoredTitle ?? '';
 
 // Computed
 const task = computed(() =>
@@ -113,6 +117,9 @@ const crumbs = computed<PageCrumb[]>(() => [
 watch(
   task,
   (value) => {
+    if (value?.id === openedTaskId) {
+      openedTaskWorkspaceId = value.workspaceId;
+    }
     if (value && !hasUnsavedTitle.value) {
       title.value = value.title;
     }
@@ -152,7 +159,7 @@ function handleTitleInput(event: Event) {
 }
 
 function handleTitleEnter() {
-  saveTitleNow();
+  saveTitleEdits();
   descriptionEditorRef.value?.focus();
 }
 
@@ -218,7 +225,7 @@ async function handleDelete() {
                 :aria-label="t('task.detail.rename')"
                 class="w-full truncate rounded-sm border-none bg-transparent p-0 text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 @input="handleTitleInput"
-                @blur="saveTitleNow"
+                @blur="saveTitleEdits"
                 @keydown.enter.prevent="handleTitleEnter"
               />
             </h1>
@@ -229,6 +236,7 @@ async function handleDelete() {
                 v-model:save-status="descriptionSaveStatus"
                 :workspace-id="task.workspaceId"
                 :task-id="task.id"
+                :task-title="title"
                 :description="task.description"
                 :readonly="isLocked"
               />

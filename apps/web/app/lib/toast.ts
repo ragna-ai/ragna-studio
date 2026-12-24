@@ -12,4 +12,5 @@ export const toast = {
     sonner.success(message, options),
   error: (message: ToastMessage, options?: ExternalToast) =>
     sonner.error(message, { ...ERROR_DEFAULTS, ...options }),
+  dismiss: (id: string | number) => sonner.dismiss(id),
 };

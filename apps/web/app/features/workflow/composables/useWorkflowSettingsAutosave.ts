@@ -1,15 +1,14 @@
 import { WORKFLOW_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import type { Autosave } from '~/composables/autosave/autosave-queue';
+import {
+  autosaveKeys,
+  type WorkflowSettings,
+} from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 import {
   requireActiveWorkspaceId,
   useAutosaveWorkflow,
 } from '~/features/workflow/composables/useWorkflowApi';
-
-interface WorkflowSettings {
-  name: string;
-  description: string;
-}
 
 export interface WorkflowSettingsAutosave extends Autosave {
   /** The last saved name and description; the breadcrumb and panel title show these. */
@@ -28,7 +27,8 @@ export function useWorkflowSettingsAutosave(
   workflowId: MaybeRefOrGetter<string>,
   initial: WorkflowSettings,
 ): WorkflowSettingsAutosave {
-  const workspaceId = useActiveWorkspaceId();
+  // The workflow's workspace, also for a retry after the user switched to another one.
+  const workflowWorkspaceId = useActiveWorkspaceId().value;
   const { n, t } = useI18n();
   const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 
@@ -50,13 +50,15 @@ export function useWorkflowSettingsAutosave(
   });
 
   const autosave = useAutosave<WorkflowSettings>({
+    autosaveKey: autosaveKeys.workflowSettings(toValue(workflowId)),
+    getItemName: () => savedName.value,
     getValue: () => ({
       name: trimmedName.value,
       description: trimmedDescription.value,
     }),
     save: async (settings) => {
       await updateWorkflow({
-        workspaceId: requireActiveWorkspaceId(workspaceId),
+        workspaceId: requireActiveWorkspaceId(workflowWorkspaceId),
         workflowId: toValue(workflowId),
         name: settings.name,
         description: settings.description,
@@ -69,6 +71,12 @@ export function useWorkflowSettingsAutosave(
       current.description === lastSaved.description,
     canSave: () => invalidReason.value === undefined,
   });
+
+  // Before the watch, so restored drafts don't count as an edit.
+  if (autosave.restoredValue) {
+    nameDraft.value = autosave.restoredValue.name;
+    descriptionDraft.value = autosave.restoredValue.description;
+  }
 
   function restoreEmptyName() {
     if (!hasName.value) {

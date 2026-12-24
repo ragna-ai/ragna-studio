@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/vue-query';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 import { Button } from '~/components/ui/button';
 import {
@@ -49,7 +50,6 @@ const draftHandoff = useState<DraftHandoff | null>(
   'social-editor-draft-handoff',
   () => null,
 );
-const content = ref(props.post?.content ?? '');
 const queuedFiles = ref<File[]>([]);
 const isCreatingDraft = ref(false);
 const createdPostId = ref<string | null>(null);
@@ -60,6 +60,8 @@ const { t, n } = useI18n();
 const { confirm } = useConfirmDialog();
 const queryClient = useQueryClient();
 const workspaceId = useActiveWorkspaceId();
+// The post's workspace, also for a retry after the user switched to another one.
+const postWorkspaceId = workspaceId.value;
 const { data: connectionsData, isPending: isLoadingConnections } =
   useGetIntegrationConnections();
 const { mutateAsync: createPost } = useCreateSocialPost();
@@ -70,20 +72,30 @@ const { mutate: publishPost, isPending: isPublishRequestPending } =
 const { mutate: uploadMedia } = useUploadSocialPostMedia();
 
 const {
+  restoredValue,
   status: autosaveStatus,
   markChanged,
   saveNow,
   discardAndStop,
-} = useAutosave({
+} = useAutosave<string>({
+  // The create page never saves through this, so nothing is left behind under `new`.
+  autosaveKey: autosaveKeys.socialPost(props.post?.id ?? 'new'),
+  getItemName: () => firstLine.value || undefined,
   getValue: () => content.value,
   save: (value) => {
     // The API rejects empty content on update, so a cleared text stays unsaved.
     if (!props.post || value.trim() === '') {
       return Promise.resolve();
     }
-    return updatePost({ id: props.post.id, content: value });
+    return updatePost({
+      workspaceId: postWorkspaceId,
+      id: props.post.id,
+      content: value,
+    });
   },
 });
+
+const content: Ref<string> = ref(restoredValue ?? props.post?.content ?? '');
 
 // Computed
 const canEdit = computed(() => !props.post || props.post.status === 'draft');

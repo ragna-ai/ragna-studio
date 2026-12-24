@@ -21,6 +21,7 @@ import type {
   SendEmailResponse,
 } from '~/features/email/types';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // The one form behind every draft (new mail, reply, reply-all, forward, and
@@ -51,18 +52,6 @@ const isRecordDiscarded = useIsEmailDraftDiscarded(props.draft.id);
 const removeCachedDraft = useRemoveCachedEmailDraft();
 
 // Refs
-const to = ref<string[]>(
-  props.draft.to.map((participant) => participant.email),
-);
-const cc = ref<string[]>(
-  props.draft.cc.map((participant) => participant.email),
-);
-const bcc = ref<string[]>(
-  props.draft.bcc.map((participant) => participant.email),
-);
-const showCcBcc = ref(cc.value.length > 0 || bcc.value.length > 0);
-const subject = ref(props.draft.subject ?? '');
-const draftAttachments = ref<EmailDraftAttachment[]>(props.draft.attachments);
 // Recipient text that isn't a tag yet.
 const toText = ref('');
 const ccText = ref('');
@@ -73,21 +62,16 @@ const bccField = useTemplateRef('bccField');
 const subjectErrorId = useId();
 const files = ref<File[]>([]);
 const media = ref<MediaListItem[]>([]);
-const controller = useRichTextEditor({
-  content: props.draft.content,
-  profile: 'email',
-  placeholder: t('email.compose.bodyPlaceholder'),
-  autofocus: props.autofocus,
-  onUpdate: () => markChanged(),
-});
-
 // `flush` forces the provider write-back; the queue sets it for saves on leave and before send.
 const {
+  restoredValue,
   status: autosaveStatus,
   markChanged,
   saveNow,
   discardAndStop,
-} = useAutosave({
+} = useAutosave<EmailDraftEditableFields>({
+  autosaveKey: autosaveKeys.emailDraft(props.draft.id),
+  getItemName: () => subject.value.trim() || undefined,
   getValue: buildSnapshot,
   save: (snapshot, { trigger }) =>
     saveDraft({
@@ -102,8 +86,38 @@ const {
     removeCachedDraft(props.draft.id, props.draft.threadId),
 });
 
+// A reopened draft starts with text that was left unsaved, else with the stored draft.
+const initial: EmailDraftEditableFields | EmailDraft =
+  restoredValue ?? props.draft;
+const to: Ref<string[]> = ref(
+  initial.to.map((participant) => participant.email),
+);
+const cc: Ref<string[]> = ref(
+  initial.cc.map((participant) => participant.email),
+);
+const bcc: Ref<string[]> = ref(
+  initial.bcc.map((participant) => participant.email),
+);
+const showCcBcc = ref(cc.value.length > 0 || bcc.value.length > 0);
+const subject: Ref<string> = ref(initial.subject ?? '');
+const draftAttachments: Ref<EmailDraftAttachment[]> = ref(initial.attachments);
+const controller = useRichTextEditor({
+  content: initial.content,
+  profile: 'email',
+  placeholder: t('email.compose.bodyPlaceholder'),
+  autofocus: props.autofocus,
+  onUpdate: () => markChanged(),
+});
+
 watch([to, cc, bcc, subject], markChanged);
 watch(autosaveStatus, (status) => emit('save-status', status));
+// A draft that opens on unsaved text reports it too.
+onMounted(() => {
+  if (restoredValue) {
+    emit('save-status', autosaveStatus.value);
+  }
+});
+defineExpose({ saveNow });
 
 // Computed
 const isSubjectTooLong = computed(

@@ -90,9 +90,24 @@ after typing never loses my last edits.
 - **US-3.4** Given unsaved edits, when the user switches to another browser tab or window, then
   the edits are saved.
 - **US-3.5** Given a user who left a document while its save was running, when they open it
-  again, then they see their latest edits.
+  again, then they see their latest edits. If that save failed, US-3.10 applies.
 - **US-3.6** Given a failed save and a user who chose to leave anyway, when they open the
   document, task or email draft again, then they see the last saved text.
+- **US-3.7** Given a save that fails after the user left, then the error message names the item,
+  offers a retry that sends the text as it was when they left, and stays until the user acts on it.
+- **US-3.8** Given that message, when the retry succeeds, then the message closes and closing
+  the tab no longer asks. When the retry fails, then the message is shown again.
+- **US-3.9** Given that message, when the user closes it, then the text is given up: closing the
+  tab no longer asks and the next visit shows the last saved text.
+- **US-3.10** Given that message, when the user opens the item again, then the form shows the
+  unsaved text as not saved and the message closes. Leaving asks (US-3.2) and closing the tab
+  warns. Nothing is sent until the user retries or edits.
+- **US-3.11** Given text taken over like that, when the user leaves the form without a navigation
+  and without touching it, then the message is shown again.
+- **US-3.12** Given that message, when a form that was already open saves newer text of the same
+  record and field, then the message closes and the older text is never sent afterwards.
+- **US-3.13** Given unsaved text, when the user signs out, then the text and its messages are
+  dropped. An expired session keeps them.
 
 ### US-4 The same behaviour everywhere (P1)
 
@@ -133,6 +148,7 @@ Playwright with a controlled clock and intercepted save requests.
 | US-2.2, US-2.3, US-2.5         | unit (Vitest)    | `apps/web/test/`                                  |
 | US-2.1, US-2.4                 | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-3.1 to US-3.6               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
+| US-3.7 to US-3.13              | unit and e2e     | `apps/web/test/`, `apps/web/e2e/autosave/`        |
 | US-4.1                         | e2e (Playwright) | `apps/web/e2e/autosave/`, one smoke test per form |
 | US-4.2 to US-4.4               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |
 | US-5.1 to US-5.3               | e2e (Playwright) | `apps/web/e2e/autosave/`                          |

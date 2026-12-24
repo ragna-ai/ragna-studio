@@ -7,13 +7,11 @@ import {
   useUpdateEmailCategory,
 } from '~/features/email/composables/useEmailCategoryApi';
 import type { EmailCategory } from '~/features/email/types';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ category: EmailCategory }>();
-
-// Refs
-const description = ref(props.category.description);
 
 // Composables
 const { t } = useI18n();
@@ -23,11 +21,18 @@ const { mutateAsync: saveDescription } = useAutosaveEmailCategoryDescription(
   toRef(() => props.category.id),
 );
 const { mutateAsync: deleteCategory } = useDeleteEmailCategory();
-const { markChanged, discardAndStop } = useAutosave({
-  getValue: () => description.value,
-  save: (value) =>
-    saveDescription({ categoryId: props.category.id, description: value }),
-});
+const { restoredValue, status, markChanged, saveNow, discardAndStop } =
+  useAutosave<string>({
+    autosaveKey: autosaveKeys.emailCategoryDescription(props.category.id),
+    getItemName: () => props.category.name,
+    getValue: () => description.value,
+    save: (value) =>
+      saveDescription({ categoryId: props.category.id, description: value }),
+  });
+
+const description: Ref<string> = ref(
+  restoredValue ?? props.category.description,
+);
 
 // Functions
 function handleDescriptionInput(value: string) {
@@ -93,5 +98,15 @@ async function handleDelete() {
       class="text-sm"
       @update:model-value="(value) => handleDescriptionInput(String(value))"
     />
+    <Button
+      v-if="status === 'failed'"
+      variant="link"
+      size="sm"
+      class="h-auto gap-1 px-0 text-caption text-destructive"
+      @click="saveNow"
+    >
+      <Icon name="hugeicons:alert-circle" class="size-3.5" />
+      {{ t('common.saveStatus.failed') }}
+    </Button>
   </li>
 </template>
