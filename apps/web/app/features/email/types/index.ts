@@ -133,6 +133,7 @@ export interface EmailMessageDetail {
   to: EmailParticipant[];
   cc: EmailParticipant[];
   subject: string | null;
+  snippet: string | null;
   sentAt: string;
   isUnread: boolean;
   isStarred: boolean;

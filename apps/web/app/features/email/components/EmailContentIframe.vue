@@ -68,9 +68,15 @@ const iframeHtml = computed(() => {
               Arial,
               sans-serif;
             font-size: 14px;
-            line-height: 1.5;
-            color: #111827;
+            line-height: 20px;
+            color: oklch(0.216 0.006 56.043);
           }            
+          body > :first-child {
+            margin-top: 0;
+          }
+          body > :last-child {
+            margin-bottom: 0;
+          }
           *,
           *::before,
           *::after {

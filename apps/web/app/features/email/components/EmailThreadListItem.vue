@@ -6,6 +6,8 @@ import EmailCategoryBadge from '~/features/email/components/EmailCategoryBadge.v
 import EmailRowAction from '~/features/email/components/EmailRowAction.vue';
 import {
   MAIL_ROW_BUTTON_CLASS,
+  readToggleAction,
+  starToggleAction,
   threadSender,
   type ResultFolder,
 } from '~/features/email/lib/email-display';
@@ -57,18 +59,8 @@ const senderLabel = computed(() => {
 const hasLabelLine = computed(
   () => !!props.category || !!props.draft || !!props.folderTag,
 );
-const readAction = computed<{ label: string; icon: `hugeicons:${string}` }>(
-  () =>
-    props.thread.isUnread
-      ? {
-          label: t('email.thread.actions.markRead'),
-          icon: 'hugeicons:mail-open-01',
-        }
-      : {
-          label: t('email.thread.actions.markUnread'),
-          icon: 'hugeicons:mail-01',
-        },
-);
+const readAction = computed(() => readToggleAction(props.thread.isUnread));
+const starAction = computed(() => starToggleAction(props.thread.isStarred));
 </script>
 
 <template>
@@ -172,14 +164,13 @@ const readAction = computed<{ label: string; icon: `hugeicons:${string}` }>(
       class="pointer-events-none absolute top-2.5 right-4 flex gap-0.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100"
     >
       <EmailRowAction
-        :label="t('email.thread.actions.toggleStar')"
-        icon="hugeicons:star"
+        :label="t(starAction.labelKey)"
+        :icon="starAction.icon"
         :icon-class="props.thread.isStarred ? 'text-status-warn' : undefined"
-        :pressed="props.thread.isStarred"
         @select="emit('star', !props.thread.isStarred)"
       />
       <EmailRowAction
-        :label="readAction.label"
+        :label="t(readAction.labelKey)"
         :icon="readAction.icon"
         @select="emit('toggleRead')"
       />

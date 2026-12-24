@@ -2144,14 +2144,14 @@
         "clearDateTo": "Clear end date"
       },
       "actions": {
-        "toggleStar": "Star",
-        "toggleRead": "Toggle read",
+        "star": "Star",
         "archive": "Archive",
         "trash": "Move to trash",
         "restore": "Restore from trash",
         "select": "Select thread",
         "markRead": "Mark as read",
-        "markUnread": "Mark as unread"
+        "markUnread": "Mark as unread",
+        "unstar": "Remove star"
       },
       "selection": {
         "selectAllLoaded": "Select all",
@@ -2165,13 +2165,15 @@
         "label": "Selection"
       },
       "senderAndMe": "{name}, me",
-      "noFilterResults": "No emails match these filters"
+      "noFilterResults": "No emails match these filters",
+      "messageCount": "{count} message | {count} messages"
     },
     "message": {
       "to": "To: {recipients}",
       "reply": "Reply",
       "replyAll": "Reply all",
-      "forward": "Forward"
+      "forward": "Forward",
+      "cc": "Cc: {recipients}"
     },
     "attachments": {
       "loading": "Loading attachments...",
@@ -2209,10 +2211,12 @@
         "saved": "Saved"
       },
       "trigger": {
-        "button": "Draft with AI",
-        "title": "Draft a reply with AI",
+        "button": "Draft reply",
+        "title": "Draft a reply",
         "agentPlaceholder": "Choose an agent",
-        "generate": "Generate draft"
+        "generate": "Create draft",
+        "agentLabel": "Agent",
+        "reviewNote": "Nothing is sent without your review."
       }
     },
     "draftsFolder": {
@@ -2241,7 +2245,7 @@
           "outlook-mail": "Outlook"
         },
         "defaultAgent": "Default draft agent",
-        "defaultAgentHint": "Used for auto-drafts and preselected on manual \"Draft with AI\" requests.",
+        "defaultAgentHint": "Used for auto-drafts and preselected on manual \"Draft reply\" requests.",
         "defaultAgentPlaceholder": "Choose an agent",
         "defaultAgentMissingHint": "Pick an agent to enable auto-drafts",
         "dangerZone": "Danger zone",

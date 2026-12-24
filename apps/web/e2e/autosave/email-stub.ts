@@ -7,6 +7,7 @@ import type {
   EmailDraftResponse,
   EmailThreadDetailResponse,
   EmailThreadSummary,
+  TriggerEmailDraftRequest,
   UpdateEmailDraftRequest,
 } from '../../app/features/email/types';
 
@@ -46,6 +47,8 @@ export interface StubMailbox {
   markGenerating: (draftId: string) => void;
   /** The thread ids of every bulk trash request. */
   bulkTrashed: string[][];
+  /** The body of every request to have an agent draft a reply. */
+  triggeredDrafts: TriggerEmailDraftRequest[];
 }
 
 const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
@@ -77,6 +80,9 @@ export interface StubMailboxOverrides {
   searchResults?: EmailThreadSummary[];
   /** Replaces the seeded drafts. */
   drafts?: EmailDraft[];
+  /** Replaces the opened conversation of these threads. */
+  details?: EmailThreadDetailResponse[];
+  defaultAgentId?: string;
 }
 
 export function toDraft(
@@ -122,7 +128,7 @@ export function toSummary(thread: StubThread): EmailThreadSummary {
   };
 }
 
-function toDetail(thread: StubThread): EmailThreadDetailResponse {
+export function toDetail(thread: StubThread): EmailThreadDetailResponse {
   return {
     thread: toSummary(thread),
     messages: [
@@ -132,6 +138,7 @@ function toDetail(thread: StubThread): EmailThreadDetailResponse {
         to: [],
         cc: [],
         subject: thread.subject,
+        snippet: thread.subject,
         sentAt: NOW,
         isUnread: false,
         isStarred: false,
@@ -170,6 +177,7 @@ export async function stubMailbox(
   let summaries = overrides.threads ?? threads.map(toSummary);
   const bulkTrashed: string[][] = [];
   const patches: DraftPatch[] = [];
+  const triggeredDrafts: TriggerEmailDraftRequest[] = [];
   let saveGate: Promise<void> | null = null;
   let discardGate: Promise<void> | null = null;
   let discardFails = false;
@@ -266,6 +274,28 @@ export async function stubMailbox(
     return reply(route, { draft });
   }
 
+  function triggerDraft(route: Route) {
+    const body: TriggerEmailDraftRequest = route.request().postDataJSON();
+    triggeredDrafts.push(body);
+    const thread = threads.find(
+      (candidate) => candidate.threadId === body.threadId,
+    );
+    if (!thread) {
+      return problem(route, 404, 'Not Found');
+    }
+    const draft: EmailDraft = {
+      ...toDraft(thread, 'ai'),
+      id: CREATED_DRAFT_ID,
+      status: 'generating',
+    };
+    drafts.set(draft.id, draft);
+    return route.fulfill({ status: 202, headers: CORS_HEADERS });
+  }
+
+  function findDetail(threadId: string) {
+    return overrides.details?.find((detail) => detail.thread.id === threadId);
+  }
+
   function listThreads(route: Route, query: URLSearchParams) {
     const rows = summaries.filter(
       (row) =>
@@ -281,12 +311,11 @@ export async function stubMailbox(
       row.id === threadId ? { ...row, isUnread: !read } : row,
     );
     const thread = threads.find((candidate) => candidate.threadId === threadId);
-    const messages = toDetail(thread ?? ALPHA).messages.map(
-      ({ body: _body, ...message }) => ({
-        ...message,
-        isUnread: !read,
-      }),
-    );
+    const detail = findDetail(threadId) ?? toDetail(thread ?? ALPHA);
+    const messages = detail.messages.map(({ body: _body, ...message }) => ({
+      ...message,
+      isUnread: !read,
+    }));
     return reply(route, { messages });
   }
 
@@ -305,6 +334,9 @@ export async function stubMailbox(
     const url = new URL(request.url());
     const [, , resource, id, action] = url.pathname.split('/');
 
+    if (resource === 'draft' && id === 'trigger') {
+      return triggerDraft(route);
+    }
     if (resource === 'draft' && id && action === 'discard') {
       return discardDraft(route, id);
     }
@@ -342,6 +374,8 @@ export async function stubMailbox(
       return reply(route, { threads: found, nextPageToken: null });
     }
     if (resource === 'thread' && id) {
+      const detail = findDetail(id);
+      if (detail) return reply(route, detail);
       const thread = threads.find((candidate) => candidate.threadId === id);
       return thread ? reply(route, toDetail(thread)) : route.abort();
     }
@@ -355,7 +389,7 @@ export async function stubMailbox(
           id: 'stub-account',
           email: 'me@example.com',
           integrationId: 'gmail',
-          defaultAgentId: null,
+          defaultAgentId: overrides.defaultAgentId ?? null,
           syncState: 'idle',
           lastSyncedAt: NOW,
         },
@@ -375,5 +409,6 @@ export async function stubMailbox(
     failNextSave,
     markGenerating,
     bulkTrashed,
+    triggeredDrafts,
   };
 }

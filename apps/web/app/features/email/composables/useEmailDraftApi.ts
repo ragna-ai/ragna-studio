@@ -74,7 +74,7 @@ function clearDraftTriggerPending(threadId: string): void {
 }
 
 /**
- * Reactive read of whether a "Draft with AI" trigger is still waiting on the
+ * Reactive read of whether a "Draft reply" trigger is still waiting on the
  * worker's row to show up. `useGetThreadDrafts`'s polling only surfaces a
  * draft once that row exists server-side; a view can watch this instead to
  * render an immediate placeholder for the gap between the click and the
@@ -495,7 +495,7 @@ export function useSendEmailDraft() {
 }
 
 /**
- * [POST] /email/draft/trigger - manual "Draft with AI", enqueues and returns
+ * [POST] /email/draft/trigger - manual "Draft reply", enqueues and returns
  * 202. The explicit `$api<void>` generic is required here: left to
  * contextual inference from `useMutation<void, ...>`, TS tries to unify the
  * (fairly complex) overloaded `$api` return type against `void` and blows

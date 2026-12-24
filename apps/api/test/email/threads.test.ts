@@ -339,6 +339,47 @@ describe('GET /email/thread/:threadId', () => {
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
   });
 
+  test('returns the snippet of each message', async () => {
+    const { cookieHeader, accountId } = await connectAccount();
+    const first = await seedEmailThreadWithMessage({
+      accountId,
+      snippet: 'First snippet',
+      sentAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    await seedEmailThreadWithMessage({
+      accountId,
+      providerThreadId: first.providerThreadId,
+      snippet: 'Second snippet',
+      sentAt: new Date('2026-01-01T11:00:00.000Z'),
+    });
+
+    const response = await app.request(`/email/thread/${first.thread.id}`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    const participantSchema = z.strictObject({ name: z.string().nullable(), email: z.string() });
+    const messageSchema = z.strictObject({
+      id: z.string(),
+      from: participantSchema,
+      to: z.array(participantSchema),
+      cc: z.array(participantSchema),
+      subject: z.string().nullable(),
+      snippet: z.string().nullable(),
+      sentAt: z.string(),
+      isUnread: z.boolean(),
+      isStarred: z.boolean(),
+      labelIds: z.array(z.string()),
+      categoryId: z.string().nullable(),
+      needsReply: z.boolean(),
+      body: z.strictObject({ text: z.string().nullable(), html: z.string().nullable() }),
+    });
+    const body = z.object({ messages: z.array(messageSchema) }).parse(await response.json());
+    expect(body.messages.map((message) => message.snippet)).toEqual([
+      'First snippet',
+      'Second snippet',
+    ]);
+  });
+
   test('serves an already-persisted body straight from the DB, no provider call', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const seeded = await seedEmailThreadWithMessage({

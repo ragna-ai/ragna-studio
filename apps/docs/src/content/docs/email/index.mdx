@@ -21,13 +21,13 @@ flowchart LR
   C --> D{Auto-draft category or sender on the list?}
   D -->|Yes| E[Agent writes a reply draft]
   D -->|No| F[Mail waits in its category]
-  F -->|Draft with AI| E
+  F -->|Draft reply| E
   E --> G[User reviews, edits and sends]
 `}</pre>
 
 1. RAGNA checks the mailbox for new mail every 5 minutes. See [Connect a mailbox](/email/connect).
 2. A small AI model sorts each new message into one of the user's [categories](/email/categories).
-3. When the category has **Auto-draft** on, or the sender is on the auto-draft list, the user's draft agent writes a reply. Any other thread gets a draft on request with **Draft with AI**. See [Reply drafts](/email/reply-drafts).
+3. When the category has **Auto-draft** on, or the sender is on the auto-draft list, the user's draft agent writes a reply. Any other thread gets a draft on request with **Draft reply**. See [Reply drafts](/email/reply-drafts).
 4. The draft waits in **Drafts**. The user reviews it, edits it and sends it. Nothing is sent automatically.
 
 ## Mail lives in the private workspace

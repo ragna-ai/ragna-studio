@@ -1,20 +1,18 @@
 <script setup lang="ts">
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
-import EmailCategoryBadge from '~/features/email/components/EmailCategoryBadge.vue';
 import EmailContentIframe from '~/features/email/components/EmailContentIframe.vue';
 import EmailMessageAttachments from '~/features/email/components/EmailMessageAttachments.vue';
 import {
+  formatAllParticipants,
   formatParticipant,
-  formatParticipantList,
   participantInitials,
 } from '~/features/email/lib/email-display';
-import type { EmailCategory, EmailMessageDetail } from '~/features/email/types';
+import type { EmailMessageDetail } from '~/features/email/types';
 
 // Props
 const props = defineProps<{
   message: EmailMessageDetail;
-  category: EmailCategory | null;
   expanded: boolean;
 }>();
 
@@ -25,52 +23,92 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
-const { formatDateTime } = useDateTimeFormat();
+const { formatDayTime, formatListTime } = useDateTimeFormat();
 
 // Computed
-const toLabel = computed(() => formatParticipantList(props.message.to));
+const senderName = computed(() => formatParticipant(props.message.from));
+// Without a name the sender label already is the address.
+const senderAddress = computed(() =>
+  props.message.from.name?.trim() ? props.message.from.email : null,
+);
+const recipientsLine = computed(() => {
+  const to = formatAllParticipants(props.message.to);
+  const cc = formatAllParticipants(props.message.cc);
+  return [
+    to && t('email.message.to', { recipients: to }),
+    cc && t('email.message.cc', { recipients: cc }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
 </script>
 
 <template>
-  <article class="border-b last:border-b-0">
+  <article
+    :class="
+      props.expanded
+        ? 'border-t py-6 first:border-t-0 first:pt-0 first:last:pb-0'
+        : 'h-11 border-t'
+    "
+  >
     <button
       type="button"
-      class="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/30"
+      class="flex w-full min-w-0 gap-3 text-left outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring"
+      :class="props.expanded ? 'items-start' : 'h-full items-center'"
+      :aria-expanded="props.expanded"
       @click="emit('toggleExpand')"
     >
-      <Avatar>
+      <span v-if="props.message.isUnread" class="sr-only">
+        {{ t('email.thread.filters.unread') }}
+      </span>
+      <Avatar :size="props.expanded ? 'default' : 'sm'">
         <AvatarFallback>{{
           participantInitials(props.message.from)
         }}</AvatarFallback>
       </Avatar>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex min-w-0 items-center gap-2">
-            <p
-              class="truncate text-sm font-medium"
+      <span v-if="props.expanded" class="min-w-0 flex-1">
+        <span class="flex h-5 items-center gap-3">
+          <span class="flex min-w-0 flex-1 items-center gap-1.5">
+            <span
+              class="truncate text-body font-medium"
               :class="{ 'font-semibold': props.message.isUnread }"
             >
-              {{ formatParticipant(props.message.from) }}
-            </p>
-            <EmailCategoryBadge
-              v-if="props.category"
-              :category="props.category"
-            />
-          </div>
-          <span class="shrink-0 text-xs text-muted-foreground">{{
-            formatDateTime(props.message.sentAt)
-          }}</span>
-        </div>
-        <p class="truncate text-sm text-muted-foreground">
-          {{ props.message.subject || t('email.thread.noSubject') }}
-        </p>
-        <p v-if="props.expanded" class="truncate text-xs text-muted-foreground">
-          {{ t('email.message.to', { recipients: toLabel }) }}
-        </p>
-      </div>
+              {{ senderName }}
+            </span>
+            <span
+              v-if="senderAddress"
+              class="truncate text-small text-muted-foreground"
+            >
+              {{ senderAddress }}
+            </span>
+          </span>
+          <span class="shrink-0 text-caption text-muted-foreground">
+            {{ formatDayTime(props.message.sentAt) }}
+          </span>
+        </span>
+        <span class="block h-5 truncate text-small text-muted-foreground">
+          {{ recipientsLine }}
+        </span>
+      </span>
+      <template v-else>
+        <span class="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            class="max-w-1/2 shrink-0 truncate text-body font-medium"
+            :class="{ 'font-semibold': props.message.isUnread }"
+          >
+            {{ senderName }}
+          </span>
+          <span class="truncate text-small text-muted-foreground">
+            {{ props.message.snippet }}
+          </span>
+        </span>
+        <span class="shrink-0 text-caption text-muted-foreground">
+          {{ formatListTime(props.message.sentAt) }}
+        </span>
+      </template>
     </button>
 
-    <div v-if="props.expanded" class="px-4 pb-4">
+    <div v-if="props.expanded" class="mt-4 pl-11">
       <div class="bg-white">
         <EmailContentIframe :html="props.message.body?.html ?? ''" />
       </div>
