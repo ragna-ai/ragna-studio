@@ -2,6 +2,8 @@ import type { Page, Route } from '@playwright/test';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type {
   CreateEmailDraftRequest,
+  EmailAccount,
+  EmailCategory,
   EmailDraft,
   EmailDraftListResponse,
   EmailDraftOrigin,
@@ -86,6 +88,13 @@ export interface StubMailboxOverrides {
   defaultAgentId?: string;
   /** The attachments every message reports. */
   attachments?: MailAttachmentMeta[];
+  /** Changes the state of the connected account. */
+  account?: Partial<
+    Pick<EmailAccount, 'integrationId' | 'syncState' | 'lastSyncedAt'>
+  >;
+  /** No mailbox is connected yet. */
+  disconnected?: boolean;
+  categories?: EmailCategory[];
 }
 
 export function toDraft(
@@ -386,6 +395,9 @@ export async function stubMailbox(
       return listThreads(route, url.searchParams);
     }
     if (resource === 'account') {
+      if (overrides.disconnected) {
+        return reply(route, { connected: false, account: null });
+      }
       return reply(route, {
         connected: true,
         account: {
@@ -395,11 +407,12 @@ export async function stubMailbox(
           defaultAgentId: overrides.defaultAgentId ?? null,
           syncState: 'idle',
           lastSyncedAt: NOW,
+          ...overrides.account,
         },
       });
     }
     if (resource === 'category') {
-      return reply(route, { categories: [] });
+      return reply(route, { categories: overrides.categories ?? [] });
     }
     return reply(route, { attachments: overrides.attachments ?? [] });
   });

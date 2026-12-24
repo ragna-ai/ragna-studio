@@ -117,6 +117,8 @@ used.
   before this change - clicking it in any terminal state (`error` or
   `reauth_required`) is a harmless retry either way, not something worth
   blocking.
+- **Changed 2026-12-24 (#648):** a banner in `/mail` with a reconnect button
+  replaces the toast described next.
 - `EmailClient.vue`: toasts `email.sync.reauthRequiredToast` on every
   transition into `reauth_required` (not gated on having observed
   `syncing` first - the worker can set it straight from an `idle` cron

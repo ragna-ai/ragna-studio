@@ -2124,6 +2124,9 @@
       "loadMore": "Load more",
       "loadError": "Failed to load this conversation.",
       "selectPrompt": "Select a conversation to read it.",
+      "noneOpenTitle": "No conversation open",
+      "agentDraftsWaiting": "1 agent draft is waiting for your review. | {n} agent drafts are waiting for your review.",
+      "showDrafts": "Show drafts",
       "draftBadge": "Draft",
       "replaceDraft": {
         "title": "Discard the current draft?",
@@ -2295,7 +2298,7 @@
       "lastSynced": "Synced {date}",
       "neverSynced": "Not synced yet",
       "syncFailed": "Failed to sync your mailbox. Try again in a moment.",
-      "reauthRequiredToast": "Mailbox access expired. Reconnect in settings to resume syncing."
+      "reconnectBanner": "{provider} access expired. Reconnect to resume syncing."
     },
     "search": {
       "scope": "Results from all mail",
