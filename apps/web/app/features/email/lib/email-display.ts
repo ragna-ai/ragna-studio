@@ -1,4 +1,5 @@
 import type {
+  EmailIntegrationId,
   EmailParticipant,
   EmailThreadSummary,
 } from '~/features/email/types';
@@ -26,7 +27,46 @@ export function participantInitials(participant: EmailParticipant): string {
   return initials.toUpperCase();
 }
 
-/** Thread-list row subtitle: every participant except the account owner would need the owner's own address, which the list response doesn't carry, so this just joins everyone denormalized on the thread. */
-export function threadParticipantsLabel(thread: EmailThreadSummary): string {
-  return formatParticipantList(thread.participants);
+export interface ThreadSender {
+  /** Empty when the thread has no participants. */
+  name: string;
+  /** The account's own address took part next to someone else. */
+  includesMe: boolean;
 }
+
+/** Who a thread row is from: the first participant who isn't the account itself, if there is one. */
+export function threadSender(
+  participants: EmailParticipant[],
+  ownEmail: string,
+): ThreadSender {
+  const others = participants.filter(
+    (participant) => participant.email.toLowerCase() !== ownEmail.toLowerCase(),
+  );
+  const sender = others[0] ?? participants[0];
+  return {
+    name: sender ? formatParticipant(sender) : '',
+    includesMe: others.length > 0 && others.length < participants.length,
+  };
+}
+
+export type ResultFolder = 'trashed' | 'spam' | 'sent' | 'archived';
+
+/** The folder of a search result outside the inbox, only when it is certain. */
+export function resultFolder(
+  thread: EmailThreadSummary,
+  integrationId: EmailIntegrationId,
+): ResultFolder | null {
+  // Outlook threads don't carry their folder.
+  if (integrationId !== 'gmail') return null;
+  const labels = new Set(thread.labelIds);
+  if (labels.has('INBOX')) return null;
+  if (labels.has('TRASH')) return 'trashed';
+  if (labels.has('SPAM')) return 'spam';
+  // A longer sent thread may be sent or archived.
+  if (labels.has('SENT')) return thread.messageCount === 1 ? 'sent' : null;
+  return 'archived';
+}
+
+/** The button that opens a list row. The 32px on the left are the gutter for the unread dot and the checkbox. */
+export const MAIL_ROW_BUTTON_CLASS =
+  'flex w-full min-w-0 flex-col pt-3 pr-4 pb-2.75 pl-8 text-left outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring';

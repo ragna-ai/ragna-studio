@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { SparklesIcon, Trash2Icon } from '@lucide/vue';
-import { Button } from '~/components/ui/button';
+import { Badge } from '~/components/ui/badge';
 import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
-import { formatParticipantList } from '~/features/email/lib/email-display';
+import EmailRowAction from '~/features/email/components/EmailRowAction.vue';
+import {
+  formatParticipantList,
+  MAIL_ROW_BUTTON_CLASS,
+} from '~/features/email/lib/email-display';
 import type { EmailDraft } from '~/features/email/types';
+import { firstToUpperCase } from '~/lib/utils';
+
+const JUST_NOW_MS = 60_000;
 
 // Props
 const props = defineProps<{
   draft: EmailDraft;
+  agentName: string;
   isActive: boolean;
 }>();
 
@@ -19,63 +26,94 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
-const { formatDateTime } = useDateTimeFormat();
+const { formatRelative } = useDateTimeFormat();
 
 // Computed
-const recipientsLabel = computed(
-  () =>
-    formatParticipantList(props.draft.to) || t('email.thread.unknownSender'),
-);
+const isGenerating = computed(() => props.draft.status === 'generating');
+const hasRecipients = computed(() => props.draft.to.length > 0);
 
-function snippet(text: string): string {
-  const trimmed = text.trim();
-  return trimmed.length > 160 ? `${trimmed.slice(0, 160)}…` : trimmed;
+// Functions
+function updatedLabel(updatedAt: string) {
+  const age = Date.now() - new Date(updatedAt).getTime();
+  if (age < JUST_NOW_MS) return t('email.draftsFolder.justNow');
+  return firstToUpperCase(formatRelative(updatedAt));
 }
 </script>
 
 <template>
   <li
-    class="group flex cursor-pointer items-start gap-3 border-b px-3 py-3 hover:bg-muted/50"
-    :class="{ 'bg-muted': props.isActive }"
-    @click="emit('open')"
+    class="group relative border-b"
+    :class="props.isActive ? 'bg-selected' : 'hover:bg-surface-subtle'"
   >
-    <SparklesIcon
-      v-if="props.draft.origin === 'ai'"
-      class="mt-0.5 size-4 shrink-0 text-amber-500"
-    />
-    <div class="min-w-0 flex-1">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-sm font-medium">{{ recipientsLabel }}</p>
-        <span
-          class="shrink-0 text-xs text-muted-foreground group-hover:opacity-0"
-        >
-          {{ formatDateTime(props.draft.updatedAt) }}
-        </span>
-      </div>
-      <p class="truncate text-sm text-muted-foreground">
-        {{ props.draft.subject || t('email.thread.noSubject') }}
-      </p>
-      <div class="mt-1 flex items-center gap-2">
-        <span
-          v-if="props.draft.status === 'generating'"
-          class="truncate rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-        >
-          {{ t('email.draft.generating') }}
-        </span>
-        <p v-else class="truncate text-xs text-muted-foreground">
-          {{ snippet(props.draft.text) }}
-        </p>
-      </div>
-    </div>
-    <Button
-      v-if="props.draft.status !== 'generating'"
-      variant="ghost"
-      size="icon-sm"
-      class="shrink-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-      :aria-label="t('email.draft.discard')"
-      @click.stop="emit('discard')"
+    <button
+      type="button"
+      :class="MAIL_ROW_BUTTON_CLASS"
+      :aria-current="props.isActive ? 'true' : undefined"
+      @click="emit('open')"
     >
-      <Trash2Icon class="size-3.5 text-destructive" />
-    </Button>
+      <span class="flex h-5 items-center gap-2">
+        <span
+          class="min-w-0 flex-1 truncate text-body"
+          :class="{ 'text-muted-foreground': !hasRecipients }"
+        >
+          {{
+            hasRecipients
+              ? formatParticipantList(props.draft.to)
+              : t('email.draftsFolder.noRecipients')
+          }}
+        </span>
+        <span
+          class="shrink-0 text-caption text-muted-foreground"
+          :class="{
+            'group-hover:opacity-0 group-has-focus-visible:opacity-0':
+              !isGenerating,
+          }"
+        >
+          {{ updatedLabel(props.draft.updatedAt) }}
+        </span>
+      </span>
+      <span class="block h-5 truncate text-body">
+        {{ props.draft.subject || t('email.thread.noSubject') }}
+      </span>
+      <span class="block h-5 truncate text-small text-muted-foreground">
+        {{
+          isGenerating ? t('email.draftsFolder.draftingNote') : props.draft.text
+        }}
+      </span>
+      <span class="mt-1.5 flex h-5.5 items-center">
+        <Badge
+          v-if="isGenerating"
+          as="span"
+          variant="agent"
+          loading
+          class="px-1.75"
+        >
+          {{ t('email.draftsFolder.drafting') }}
+        </Badge>
+        <Badge
+          v-else-if="props.draft.origin === 'ai'"
+          as="span"
+          variant="agent"
+          class="max-w-full px-1.75"
+        >
+          <Icon name="hugeicons:sparkles" class="size-3" />
+          <span class="truncate">{{ props.agentName }}</span>
+        </Badge>
+        <Badge v-else as="span" variant="secondary" class="px-1.75">
+          <Icon name="hugeicons:pencil-edit-02" class="size-3" />
+          {{ t('email.draftsFolder.you') }}
+        </Badge>
+      </span>
+    </button>
+    <div
+      v-if="!isGenerating"
+      class="pointer-events-none absolute top-2.5 right-4 flex opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-has-focus-visible:pointer-events-auto group-has-focus-visible:opacity-100"
+    >
+      <EmailRowAction
+        :label="t('email.draft.discard')"
+        icon="hugeicons:delete-02"
+        @select="emit('discard')"
+      />
+    </div>
   </li>
 </template>

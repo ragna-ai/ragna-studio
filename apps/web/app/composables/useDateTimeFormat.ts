@@ -1,3 +1,5 @@
+import { firstToUpperCase } from '~/lib/utils';
+
 const DAY_SECONDS = 86400;
 const RELATIVE_UNITS: { name: Intl.RelativeTimeFormatUnit; seconds: number }[] =
   [
@@ -63,6 +65,18 @@ export function useDateTimeFormat() {
       }),
   );
 
+  const timeFormatter = computed(
+    () =>
+      new Intl.DateTimeFormat(formatLocale.value, {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+  );
+
+  const calendarDayFormatter = computed(
+    () => new Intl.RelativeTimeFormat(formatLocale.value, { numeric: 'auto' }),
+  );
+
   const relativeFormatter = computed(
     () =>
       new Intl.RelativeTimeFormat(formatLocale.value, {
@@ -95,6 +109,26 @@ export function useDateTimeFormat() {
     return formatter.format(date);
   }
 
+  /** Like `formatShortDate`, for a day without a time zone (`2026-10-16`), which would otherwise be read as UTC. */
+  function formatShortDay(isoDay: string) {
+    return formatShortDate(`${isoDay.slice(0, 10)}T00:00:00`);
+  }
+
+  /** The time today, "Yesterday", then a day and month like "18 Dec". */
+  function formatListTime(isoDate: string | Date) {
+    const date = new Date(isoDate);
+    const day = date.toDateString();
+    const reference = new Date();
+    if (day === reference.toDateString()) {
+      return timeFormatter.value.format(date);
+    }
+    reference.setDate(reference.getDate() - 1);
+    if (day === reference.toDateString()) {
+      return firstToUpperCase(calendarDayFormatter.value.format(-1, 'day'));
+    }
+    return formatShortDate(date);
+  }
+
   /** Date-only (no time), for due dates and other day-granularity fields. */
   function formatDate(isoDate: string | Date) {
     return dateFormatter.value.format(new Date(isoDate));
@@ -124,6 +158,8 @@ export function useDateTimeFormat() {
     formatDateTime,
     formatShortDateTime,
     formatShortDate,
+    formatShortDay,
+    formatListTime,
     formatDate,
     formatRelative,
   };

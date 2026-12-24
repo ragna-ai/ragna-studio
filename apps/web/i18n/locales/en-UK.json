@@ -2112,14 +2112,14 @@
       "starred": "Starred",
       "sent": "Sent",
       "archived": "Archive",
-      "trashed": "Trash"
+      "trashed": "Trash",
+      "spam": "Spam"
     },
     "thread": {
       "unknownSender": "Unknown sender",
       "noSubject": "(no subject)",
       "empty": "No emails here.",
       "firstSync": "Syncing your mailbox…",
-      "noSearchResults": "No results for your search.",
       "loadMore": "Load more",
       "loadError": "Failed to load this conversation.",
       "selectPrompt": "Select a conversation to read it.",
@@ -2133,7 +2133,15 @@
         "starred": "Starred",
         "dateRange": "Date range",
         "dateFrom": "From",
-        "dateTo": "To"
+        "dateTo": "To",
+        "button": "Filter",
+        "showOnly": "Show only",
+        "clear": "Clear filters",
+        "removeChip": "Remove {label}",
+        "fromDate": "From {date}",
+        "toDate": "To {date}",
+        "clearDateFrom": "Clear start date",
+        "clearDateTo": "Clear end date"
       },
       "actions": {
         "toggleStar": "Star",
@@ -2141,16 +2149,23 @@
         "archive": "Archive",
         "trash": "Move to trash",
         "restore": "Restore from trash",
-        "select": "Select thread"
+        "select": "Select thread",
+        "markRead": "Mark as read",
+        "markUnread": "Mark as unread"
       },
       "selection": {
         "selectAllLoaded": "Select all",
         "deselectAll": "Deselect all",
         "trash": "Move to trash",
         "overCapHint": "Select {max} or fewer to trash at once",
-        "confirmTitle": "Move {count} threads to trash?",
-        "confirmMessage": "You can restore them later from Trash."
-      }
+        "confirmTitle": "Move {count} thread to trash? | Move {count} threads to trash?",
+        "confirmMessage": "You can restore them later from Trash.",
+        "count": "{count} selected",
+        "clear": "Clear selection",
+        "label": "Selection"
+      },
+      "senderAndMe": "{name}, me",
+      "noFilterResults": "No emails match these filters"
     },
     "message": {
       "to": "To: {recipients}",
@@ -2201,7 +2216,14 @@
       }
     },
     "draftsFolder": {
-      "empty": "No drafts."
+      "emptyTitle": "No drafts",
+      "emptyDescription": "Agent drafts and replies you start show up here.",
+      "noRecipients": "No recipients",
+      "you": "You",
+      "drafting": "Drafting…",
+      "draftingNote": "Drafting a reply…",
+      "agentFallback": "Agent",
+      "justNow": "Just now"
     },
     "settings": {
       "pageTitle": "Email settings",
@@ -2255,6 +2277,12 @@
       "neverSynced": "Not synced yet",
       "syncFailed": "Failed to sync your mailbox. Try again in a moment.",
       "reauthRequiredToast": "Mailbox access expired. Reconnect in settings to resume syncing."
+    },
+    "search": {
+      "scope": "Results from all mail",
+      "noResultsTitle": "No results for “{query}”",
+      "noResultsDescription": "Search covers all mail. {hint}",
+      "clear": "Clear search"
     }
   },
   "mcp": {
