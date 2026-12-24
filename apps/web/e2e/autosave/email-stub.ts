@@ -3,6 +3,7 @@ import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type {
   CreateEmailDraftRequest,
   EmailAccount,
+  EmailAutoDraftSender,
   EmailCategory,
   EmailDraft,
   EmailDraftListResponse,
@@ -11,6 +12,7 @@ import type {
   EmailThreadDetailResponse,
   EmailThreadSummary,
   TriggerEmailDraftRequest,
+  UpdateEmailAccountSettingsRequest,
   UpdateEmailDraftRequest,
 } from '../../app/features/email/types';
 
@@ -57,6 +59,10 @@ export interface StubMailbox {
   disconnectRequests: string[];
   /** Holds the next account read until the returned function is called. */
   holdNextAccount: () => () => void;
+  /** The body of every account settings change. Later reads report it. */
+  settingsPatches: UpdateEmailAccountSettingsRequest[];
+  /** The address of every request to add an auto-draft sender. */
+  addedSenders: string[];
 }
 
 const CREATED_DRAFT_ID = '01900000-0000-7000-8000-0000000000c1';
@@ -100,6 +106,8 @@ export interface StubMailboxOverrides {
   /** No mailbox is connected yet. */
   disconnected?: boolean;
   categories?: EmailCategory[];
+  /** The addresses already on the auto-draft list. */
+  senders?: string[];
 }
 
 export function toDraft(
@@ -142,6 +150,16 @@ export function toSummary(thread: StubThread): EmailThreadSummary {
     isUnread: false,
     isStarred: false,
     messageCount: 1,
+  };
+}
+
+function toSender(senderEmail: string): EmailAutoDraftSender {
+  return {
+    id: senderEmail,
+    accountId: 'stub-account',
+    senderEmail,
+    createdAt: NOW,
+    updatedAt: NOW,
   };
 }
 
@@ -215,6 +233,10 @@ export async function stubMailbox(
   let accountGate: Promise<void> | null = null;
   let disconnected = overrides.disconnected ?? false;
   const disconnectRequests: string[] = [];
+  let defaultAgentId = overrides.defaultAgentId ?? null;
+  const settingsPatches: UpdateEmailAccountSettingsRequest[] = [];
+  let senders = (overrides.senders ?? []).map(toSender);
+  const addedSenders: string[] = [];
 
   function createGate() {
     let release!: () => void;
@@ -255,7 +277,7 @@ export async function stubMailbox(
         id: 'stub-account',
         email: OWN_EMAIL,
         integrationId: 'gmail',
-        defaultAgentId: overrides.defaultAgentId ?? null,
+        defaultAgentId,
         syncState: 'idle',
         lastSyncedAt: NOW,
         ...overrides.account,
@@ -266,6 +288,30 @@ export async function stubMailbox(
   function disconnect(route: Route) {
     disconnectRequests.push(route.request().url());
     disconnected = true;
+    return route.fulfill({ status: 204, headers: CORS_HEADERS });
+  }
+
+  function saveSettings(route: Route) {
+    const body: UpdateEmailAccountSettingsRequest = route
+      .request()
+      .postDataJSON();
+    settingsPatches.push(body);
+    defaultAgentId = body.defaultAgentId ?? null;
+    return readAccount(route);
+  }
+
+  function addSender(route: Route) {
+    const { senderEmail }: { senderEmail: string } = route
+      .request()
+      .postDataJSON();
+    addedSenders.push(senderEmail);
+    const sender = toSender(senderEmail);
+    senders = senders.concat(sender);
+    return reply(route, { sender });
+  }
+
+  function removeSender(route: Route, senderId: string) {
+    senders = senders.filter((sender) => sender.id !== senderId);
     return route.fulfill({ status: 204, headers: CORS_HEADERS });
   }
 
@@ -458,8 +504,19 @@ export async function stubMailbox(
     if (resource === 'account' && id === 'disconnect') {
       return disconnect(route);
     }
+    if (resource === 'account' && id === 'settings') {
+      return saveSettings(route);
+    }
     if (resource === 'account') {
       return readAccount(route);
+    }
+    if (resource === 'auto-draft-sender' && id) {
+      return removeSender(route, decodeURIComponent(id));
+    }
+    if (resource === 'auto-draft-sender') {
+      return request.method() === 'POST'
+        ? addSender(route)
+        : reply(route, { senders });
     }
     if (resource === 'category') {
       return reply(route, { categories: overrides.categories ?? [] });
@@ -478,5 +535,7 @@ export async function stubMailbox(
     triggeredDrafts,
     disconnectRequests,
     holdNextAccount,
+    settingsPatches,
+    addedSenders,
   };
 }

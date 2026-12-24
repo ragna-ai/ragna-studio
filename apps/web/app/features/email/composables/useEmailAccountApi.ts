@@ -72,7 +72,6 @@ export function useUpdateEmailAccountSettings() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: emailKeys.account() });
-      toast.success(t('email.toast.settingsUpdated'));
     },
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.settingsUpdateFailed')));

@@ -1,81 +1,137 @@
 <script setup lang="ts">
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '~/components/ui/card';
+import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
+import { Label } from '~/components/ui/label';
 import {
   useAddAutoDraftSender,
   useGetAutoDraftSenders,
   useRemoveAutoDraftSender,
 } from '~/features/email/composables/useEmailAutoDraftSenderApi';
+import {
+  findAutoDraftSenderProblem,
+  type AutoDraftSenderProblem,
+} from '~/features/email/lib/auto-draft-sender-address';
 
-// Senders on this list always trigger auto-draft, independent of category.
+// Refs
+const newSenderEmail = ref('');
+const problem = ref<AutoDraftSenderProblem | null>(null);
+const listEl = useTemplateRef<HTMLUListElement>('listEl');
 
 // Composables
 const { t } = useI18n();
+const inputId = useId();
+const hintId = useId();
+const errorId = useId();
 const { data } = useGetAutoDraftSenders();
 const { mutate: addSender, isPending: isAdding } = useAddAutoDraftSender();
 const { mutate: removeSender } = useRemoveAutoDraftSender();
 
-// Refs
-const newSenderEmail = ref('');
-
 // Computed
 const senders = computed(() => data.value?.senders ?? []);
+const describedBy = computed(() =>
+  problem.value ? `${hintId} ${errorId}` : hintId,
+);
 
 // Functions
+function focusInput() {
+  document.getElementById(inputId)?.focus();
+}
+
 function handleAdd() {
+  if (isAdding.value) return;
   const email = newSenderEmail.value.trim();
-  if (!email) return;
-  addSender(email, { onSuccess: () => (newSenderEmail.value = '') });
+  problem.value = findAutoDraftSenderProblem(
+    email,
+    senders.value.map((sender) => sender.senderEmail),
+  );
+  if (problem.value) {
+    focusInput();
+    return;
+  }
+  addSender(email, {
+    onSuccess: () => {
+      newSenderEmail.value = '';
+      focusInput();
+    },
+  });
+}
+
+/** The row now at this place, else the one before it, else the input. */
+function focusAfterRemoval(index: number) {
+  const buttons = listEl.value?.querySelectorAll('button');
+  const next = buttons?.[index] ?? buttons?.[index - 1];
+  if (next) next.focus();
+  else focusInput();
+}
+
+function handleRemove(senderId: string, index: number) {
+  removeSender(senderId, {
+    onSuccess: async () => {
+      await nextTick();
+      focusAfterRemoval(index);
+    },
+  });
 }
 </script>
 
 <template>
-  <SettingsCard class="mx-auto w-full max-w-2xl">
-    <CardHeader>
-      <CardTitle>{{ t('email.settings.senders.title') }}</CardTitle>
-      <CardDescription>{{
-        t('email.settings.senders.subtitle')
-      }}</CardDescription>
-    </CardHeader>
-    <CardContent class="space-y-4">
-      <form class="flex items-center gap-2" @submit.prevent="handleAdd">
-        <Input
-          v-model="newSenderEmail"
-          type="email"
-          class="flex-1"
-          :placeholder="t('email.settings.senders.placeholder')"
-          autocomplete="off"
-        />
-        <Button type="submit" size="icon" :disabled="isAdding">
-          <Spinner v-if="isAdding" />
-          <Icon v-else name="hugeicons:add-01" />
-        </Button>
-      </form>
+  <div>
+    <Label :for="inputId" class="text-small font-medium">
+      {{ t('email.settings.drafts.senders.label') }}
+    </Label>
+    <p :id="hintId" class="mt-1.5 text-caption text-muted-foreground">
+      {{ t('email.settings.drafts.senders.hint') }}
+    </p>
+    <form class="mt-2 flex gap-2" novalidate @submit.prevent="handleAdd">
+      <Input
+        :id="inputId"
+        v-model="newSenderEmail"
+        type="email"
+        class="flex-1"
+        autocomplete="off"
+        :placeholder="t('email.settings.drafts.senders.placeholder')"
+        :aria-invalid="problem ? true : undefined"
+        :aria-describedby="describedBy"
+        @input="problem = null"
+      />
+      <Button type="submit" variant="outline" :loading="isAdding">
+        {{ t('email.settings.drafts.senders.add') }}
+      </Button>
+    </form>
+    <p
+      v-if="problem"
+      :id="errorId"
+      role="alert"
+      class="mt-1.5 flex gap-1.5 text-small text-destructive"
+    >
+      <Icon name="hugeicons:alert-02" class="mt-0.5 size-4 shrink-0" />
+      {{ t(`email.settings.drafts.senders.${problem}`) }}
+    </p>
 
-      <ul v-if="senders.length > 0" class="divide-y">
-        <li
-          v-for="sender in senders"
-          :key="sender.id"
-          class="flex items-center justify-between py-2"
+    <ul v-if="senders.length > 0" ref="listEl" class="mt-2 divide-y">
+      <li
+        v-for="(sender, index) in senders"
+        :key="sender.id"
+        class="flex h-10 items-center gap-2"
+      >
+        <span class="min-w-0 flex-1 truncate text-body">
+          {{ sender.senderEmail }}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          class="text-icon"
+          :aria-label="
+            t('email.settings.drafts.senders.remove', {
+              email: sender.senderEmail,
+            })
+          "
+          @click="handleRemove(sender.id, index)"
         >
-          <span class="text-sm">{{ sender.senderEmail }}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            :aria-label="t('common.delete')"
-            @click="removeSender(sender.id)"
-          >
-            <Icon name="hugeicons:delete-02" class="text-destructive" />
-          </Button>
-        </li>
-      </ul>
-      <p v-else class="text-sm text-muted-foreground">
-        {{ t('email.settings.senders.empty') }}
-      </p>
-    </CardContent>
-  </SettingsCard>
+          <Icon name="hugeicons:cancel-01" />
+        </Button>
+      </li>
+    </ul>
+  </div>
 </template>

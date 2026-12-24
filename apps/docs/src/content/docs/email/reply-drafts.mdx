@@ -13,15 +13,19 @@ The agent drafts with its instructions, context and memory. It does not use its 
 
 ### Draft on demand
 
-Open a thread, choose **Draft reply**, pick an agent under **Agent** and choose **Create draft**. The agent is preselected from the draft agent set in the **Automatic drafts** settings. While it works, the thread shows the agent's name with **is drafting a reply…**. Nothing is sent without the user's review.
+Open a thread, choose **Draft reply**, pick an agent under **Agent** and choose **Create draft**. The agent chosen in the **Automatic drafts** settings is preselected. While it works, the thread shows the agent's name with **is drafting a reply…**. Nothing is sent without the user's review.
 
 ### Draft automatically
 
 RAGNA drafts a reply on its own in two cases:
 
 - The message falls into a category with **Auto-draft** on.
-- The sender is on the auto-draft list. Open **Settings** from the user menu, choose **Automatic drafts** under **Mail** and add the address. Mail from these senders gets a draft regardless of its category.
+- The sender is on the user's list of senders.
+
+To manage both, open **Settings** from the user menu and choose **Automatic drafts** under **Mail**. **Draft for these categories** names the categories with **Auto-draft** on. **Edit categories** opens them.
+
+Under **Always draft for these senders**, enter a full email address and choose **Add**. Mail from these addresses gets a draft, whatever its category.
 
 ### Choose the draft agent
 
-In **Settings**, under **Mail** and **Automatic drafts**, set **Default draft agent**. It is used for automatic drafts and preselected for **Draft reply**. The list shows agents of the private workspace. Automatic drafts need this agent. If none is picked, no draft is written, and the settings show "Pick an agent to enable auto-drafts". See [Agents](/agents) to create one.
+In **Settings**, under **Mail** and **Automatic drafts**, choose an agent under **Agent**. It writes the automatic drafts and is preselected for **Draft reply**. The list shows agents of the private workspace. Automatic drafts need this agent. Until one is chosen, no drafts are created automatically, and the settings say so. See [Agents](/agents) to create one.

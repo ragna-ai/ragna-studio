@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import type { EmailCategory } from '../app/features/email/types';
 import { stubConnect, stubMailbox } from './autosave/email-stub';
 import { test } from './fixtures';
 
@@ -7,6 +8,35 @@ const PAGES = [
   { name: 'Automatic drafts', path: '/settings/mail/drafts' },
   { name: 'Categories', path: '/settings/mail/categories' },
 ];
+
+const AGENT_ID = '01900000-0000-7000-8000-0000000000d1';
+const NO_AGENT_WARNING =
+  'Choose an agent. Until then, no drafts are created automatically.';
+
+function category(name: string, autoDraft: boolean): EmailCategory {
+  return {
+    id: name,
+    accountId: 'stub-account',
+    name,
+    description: '',
+    color: '#000000',
+    autoDraft,
+    createdAt: '2026-01-01T12:00:00.000Z',
+    updatedAt: '2026-01-01T12:00:00.000Z',
+  };
+}
+
+async function stubAgents(page: Page) {
+  await page.route(/\/workspace\/[^/]+\/agent\?/, (route) =>
+    route.fulfill({
+      json: { agents: [{ id: AGENT_ID, name: 'Inbox Agent' }] },
+      headers: {
+        'access-control-allow-origin': 'http://localhost:3100',
+        'access-control-allow-credentials': 'true',
+      },
+    }),
+  );
+}
 
 function settingsNav(page: Page) {
   return page.getByRole('navigation', { name: 'Settings' });
@@ -54,7 +84,7 @@ test.describe('mail settings', () => {
 
     await expect(page).toHaveURL(/\/settings\/mail\/drafts$/);
     await expect(pageTitle(page, 'Automatic drafts')).toBeVisible();
-    await expect(page.getByText('Default draft agent')).toBeVisible();
+    await expect(page.getByText('Draft for these categories')).toBeVisible();
   });
 
   test('shows the address, provider and sync state', async ({ page }) => {
@@ -130,5 +160,99 @@ test.describe('mail settings', () => {
 
     answerAccount();
     await expect(connectHeading(page)).toBeVisible();
+  });
+
+  test('saves the chosen draft agent and drops the warning', async ({
+    page,
+  }) => {
+    await stubAgents(page);
+    const mailbox = await stubMailbox(page);
+    await openMailSettings(page, '/settings/mail/drafts');
+    await expect(page.getByText(NO_AGENT_WARNING)).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Agent' }).click();
+    await page.getByRole('option', { name: 'Inbox Agent' }).click();
+
+    await expect(page.getByText(NO_AGENT_WARNING)).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Agent' })).toHaveText(
+      'Inbox Agent',
+    );
+    expect(mailbox.settingsPatches).toEqual([{ defaultAgentId: AGENT_ID }]);
+  });
+
+  test('names the categories with drafts and links to Categories', async ({
+    page,
+  }) => {
+    await stubMailbox(page, {
+      categories: [
+        category('To respond', true),
+        category('Newsletters', false),
+        category('Invoices', true),
+      ],
+    });
+    await openMailSettings(page, '/settings/mail/drafts');
+    await expect(page.getByText('To respond, Invoices')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Edit categories' }).click();
+
+    await expect(pageTitle(page, 'Categories')).toBeVisible();
+  });
+
+  test('says when no category gets drafts', async ({ page }) => {
+    await stubMailbox(page, { categories: [category('Newsletters', false)] });
+    await openMailSettings(page, '/settings/mail/drafts');
+
+    await expect(page.getByText('None yet')).toBeVisible();
+  });
+
+  test('adds and removes an auto-draft sender', async ({ page }) => {
+    const mailbox = await stubMailbox(page);
+    await openMailSettings(page, '/settings/mail/drafts');
+    const input = page.getByRole('textbox', {
+      name: 'Always draft for these senders',
+    });
+
+    await input.fill('ada@example.com');
+    await button(page, 'Add').click();
+
+    await expect(
+      page.getByRole('listitem').filter({ hasText: 'ada@example.com' }),
+    ).toBeVisible();
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+    expect(mailbox.addedSenders).toEqual(['ada@example.com']);
+
+    await button(page, 'Remove ada@example.com').click();
+
+    await expect(button(page, 'Remove ada@example.com')).toHaveCount(0);
+    await expect(input).toBeFocused();
+  });
+
+  test('explains a wrong or duplicate sender at the field', async ({
+    page,
+  }) => {
+    const mailbox = await stubMailbox(page, { senders: ['ada@example.com'] });
+    await openMailSettings(page, '/settings/mail/drafts');
+    await expect(button(page, 'Remove ada@example.com')).toBeVisible();
+    const input = page.getByRole('textbox', {
+      name: 'Always draft for these senders',
+    });
+    const invalid = page.getByText(
+      'Enter a full email address, like name@company.com.',
+    );
+    const duplicate = page.getByText('This address is already on the list.');
+
+    await input.fill('bob@web');
+    await input.press('Enter');
+    await expect(invalid).toBeVisible();
+
+    await input.fill('ADA@example.com');
+    await expect(invalid).toHaveCount(0);
+    await input.press('Enter');
+    await expect(duplicate).toBeVisible();
+
+    await input.fill('bob@example.com');
+    await expect(duplicate).toHaveCount(0);
+    expect(mailbox.addedSenders).toEqual([]);
   });
 });

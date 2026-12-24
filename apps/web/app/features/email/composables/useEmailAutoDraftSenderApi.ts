@@ -30,10 +30,9 @@ export function useAddAutoDraftSender() {
         method: 'POST',
         body: { senderEmail },
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: emailKeys.autoDraftSenders() });
-      toast.success(t('email.toast.senderAdded'));
-    },
+    // Returned, so a caller's own `onSuccess` sees the reloaded list.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: emailKeys.autoDraftSenders() }),
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.senderAddFailed')));
     },
@@ -47,10 +46,9 @@ export function useRemoveAutoDraftSender() {
   return useMutation<void, unknown, string>({
     mutationFn: (senderId) =>
       $api<void>(`/email/auto-draft-sender/${senderId}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: emailKeys.autoDraftSenders() });
-      toast.success(t('email.toast.senderRemoved'));
-    },
+    // Returned, so a caller's own `onSuccess` sees the reloaded list.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: emailKeys.autoDraftSenders() }),
     onError: (error) => {
       toast.error(toErrorMessage(error, t('email.toast.senderRemoveFailed')));
     },
