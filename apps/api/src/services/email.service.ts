@@ -1956,15 +1956,50 @@ async function buildReplyDraftQuote({
   return { quotedHtml: content, quotedText: htmlToText(content) };
 }
 
+interface ReplyRecipients {
+  to: EmailParticipant[];
+  cc: EmailParticipant[];
+}
+
+/** Everyone on the message except the user, each address once. */
+function resolveReplyAllRecipients({
+  message,
+  ownEmail,
+}: {
+  message: Pick<EmailMessage, 'from' | 'to' | 'cc'>;
+  ownEmail: string;
+}): ReplyRecipients {
+  const own = ownEmail.toLowerCase();
+  const sender = message.from.email.toLowerCase();
+  const taken = new Set([own]);
+
+  function takeNew(participants: EmailParticipant[]): EmailParticipant[] {
+    return participants.filter(({ email }) => {
+      const address = email.toLowerCase();
+      if (taken.has(address)) return false;
+      taken.add(address);
+      return true;
+    });
+  }
+
+  if (sender === own) {
+    const to = takeNew(message.to ?? []);
+    const cc = takeNew(message.cc ?? []);
+    return { to: to.length > 0 ? to : [message.from], cc };
+  }
+
+  taken.add(sender);
+  return { to: [message.from], cc: takeNew([...(message.to ?? []), ...(message.cc ?? [])]) };
+}
+
 /**
  * [POST] /email/draft
  * Creates the local row for one of the four compose entry points.
  * `new` seeds nothing;
- * `reply` seeds `to` from the replied-to message's sender only, never `cc`
- * (reply-all is not a kind - the client PATCHes `cc` in separately, so the
- * two must not fight); `forward` leaves `to` empty and seeds the forwarded
- * message's attachment metadata. Both `reply` and `forward` start `content`/
- * `text` empty (the user's own reply text, typed later) and seed
+ * `reply` seeds `to` from the replied-to message's sender, or with `replyAll`
+ * both lists from `resolveReplyAllRecipients`; `forward` leaves `to` empty and
+ * seeds the forwarded message's attachment metadata. Both `reply` and `forward`
+ * start `content`/`text` empty (the user's own reply text, typed later) and seed
  * `quotedHtml`/`quotedText` with the quoted source message via
  * `buildReplyDraftQuote`.
  * `reply`/`forward` 409 (`ActiveDraftConflictError`) when the thread already
@@ -1975,13 +2010,19 @@ export async function createEmailDraftForUser({
   kind,
   threadId,
   replyToMessageId,
+  replyAll,
 }: {
   userId: string;
   kind: EmailDraftKind;
   threadId?: string;
   replyToMessageId?: string;
+  replyAll?: boolean;
 }): Promise<EmailDraft> {
   const account = await loadEmailAccount({ userId });
+
+  if (replyAll && kind !== 'reply') {
+    throw new BadRequestException('replyAll is only allowed for a reply draft');
+  }
 
   if (kind === 'new') {
     if (threadId || replyToMessageId) {
@@ -2022,6 +2063,10 @@ export async function createEmailDraftForUser({
   const { quotedHtml, quotedText } = await buildReplyDraftQuote({ provider, message });
   const attachments =
     kind === 'forward' ? await resolveForwardAttachments({ provider, message }) : [];
+  const plainRecipients = { to: kind === 'reply' ? [message.from] : [], cc: [] };
+  const { to, cc } = replyAll
+    ? resolveReplyAllRecipients({ message, ownEmail: account.email })
+    : plainRecipients;
 
   return insertEmailDraft({
     accountId: account.id,
@@ -2029,8 +2074,8 @@ export async function createEmailDraftForUser({
     kind,
     threadId: thread.id,
     replyToMessageId: message.id,
-    to: kind === 'reply' ? [message.from] : [],
-    cc: [],
+    to,
+    cc,
     bcc: [],
     subject: thread.subject,
     content: '',

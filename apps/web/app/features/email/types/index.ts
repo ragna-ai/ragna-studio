@@ -310,6 +310,8 @@ export interface CreateEmailDraftRequest {
   kind: EmailDraftKind;
   threadId?: string;
   replyToMessageId?: string;
+  /** Only for a `reply`: addresses everyone on the message except the user. */
+  replyAll?: boolean;
 }
 
 /**

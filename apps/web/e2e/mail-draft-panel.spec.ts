@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { EmailDraft } from '../app/features/email/types';
-import { ALPHA, stubMailbox, toDraft } from './autosave/email-stub';
+import { ALPHA, stubMailbox, toDetail, toDraft } from './autosave/email-stub';
 import { AUTOSAVE_DELAY_MS, typeInEditor } from './autosave/helpers';
 import { test } from './fixtures';
 
@@ -268,6 +268,29 @@ test.describe('mail draft panel', () => {
       await expect(subjectField(page)).toHaveValue(ALPHA.draftSubject);
     });
   }
+
+  test('opens a Reply all draft with the other To person in Cc, without a second save', async ({
+    page,
+  }) => {
+    const me = { email: 'me@example.com', name: null };
+    const detail = toDetail(ALPHA);
+    const messages = detail.messages.map((message) => ({
+      ...message,
+      to: [me, CORA],
+    }));
+    const mailbox = await stubMailbox(page, {
+      drafts: [],
+      details: [{ ...detail, messages }],
+    });
+    await openMail(page);
+
+    await page.getByRole('button', { name: 'Reply all', exact: true }).click();
+
+    await expect(
+      page.getByRole('button', { name: `Remove ${CORA.name}` }),
+    ).toBeVisible();
+    expect(mailbox.patches).toEqual([]);
+  });
 
   test('says Saved after a save until the next edit', async ({ page }) => {
     await stubMailbox(page);

@@ -88,10 +88,13 @@ test.describe('mail reading pane', () => {
     ).toHaveCount(0);
   });
 
-  test('offers Reply all only when the last message has a Cc', async ({
+  test('offers no Reply all when only the user is on the last message', async ({
     page,
   }) => {
-    await stubMailbox(page);
+    const latest = buildMessage('latest', {
+      to: [{ email: 'Me@Example.com', name: null }],
+    });
+    await stubMailbox(page, { details: [buildDetail([latest])] });
     await openThread(page);
 
     await expect(

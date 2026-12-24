@@ -14,6 +14,7 @@ import {
   truncateAllTables,
   updateDraftMock,
 } from '@repo/testing';
+import { upsertEmailMessageByProviderMessageId } from '@repo/database';
 import { VendorApiError } from '@repo/integrations/http';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -52,9 +53,17 @@ beforeEach(async () => {
 
 async function connectAccountWithAgent() {
   const { userId, workspaceId, personalWorkspaceId, cookieHeader } = await seedAuthenticatedUser();
-  const { accountId } = await seedConnectedGmailAccount({ userId, cookieHeader });
+  const { accountId, email } = await seedConnectedGmailAccount({ userId, cookieHeader });
   const agentId = await createAgentForWorkspace(cookieHeader, personalWorkspaceId);
-  return { userId, workspaceId, personalWorkspaceId, cookieHeader, accountId, agentId };
+  return {
+    userId,
+    workspaceId,
+    personalWorkspaceId,
+    cookieHeader,
+    accountId,
+    accountEmail: email,
+    agentId,
+  };
 }
 
 describe('POST /email/draft/trigger', () => {
@@ -318,6 +327,99 @@ describe('POST /email/draft/:draftId/discard', () => {
   });
 });
 
+const participantSchema = z.strictObject({ name: z.string().nullable(), email: z.string() });
+
+const createdDraftSchema = z.strictObject({
+  draft: z.strictObject({
+    id: z.string(),
+    accountId: z.string(),
+    origin: z.string(),
+    kind: z.string(),
+    threadId: z.string().nullable(),
+    replyToMessageId: z.string().nullable(),
+    agentId: z.string().nullable(),
+    to: z.array(participantSchema),
+    cc: z.array(participantSchema),
+    bcc: z.array(participantSchema),
+    subject: z.string().nullable(),
+    content: z.string(),
+    text: z.string(),
+    quotedHtml: z.string().nullable(),
+    quotedText: z.string().nullable(),
+    attachments: z.array(z.unknown()),
+    status: z.string(),
+    providerDraftId: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    deletedAt: z.string().nullable(),
+  }),
+});
+
+interface Participant {
+  name: string | null;
+  email: string;
+}
+
+const ADA = { name: 'Ada Lovelace', email: 'ada@example.test' };
+const GRACE = { name: 'Grace Hopper', email: 'grace@example.test' };
+const ALAN = { name: null, email: 'alan@example.test' };
+
+async function seedMessage({
+  accountId,
+  from = ADA,
+  to,
+  cc,
+}: {
+  accountId: string;
+  from?: Participant;
+  to: Participant[];
+  cc: Participant[];
+}) {
+  const seeded = await seedEmailThreadWithMessage({ accountId });
+  await upsertEmailMessageByProviderMessageId({
+    accountId,
+    threadId: seeded.thread.id,
+    providerMessageId: seeded.providerMessageId,
+    from,
+    to,
+    cc,
+    subject: 'Test subject',
+    snippet: 'Test snippet',
+    sentAt: new Date(),
+    isUnread: true,
+    isStarred: false,
+    folder: 'inbox',
+    labelIds: ['INBOX'],
+    categoryId: null,
+  });
+  return seeded;
+}
+
+async function createReplyDraft({
+  cookieHeader,
+  seeded,
+  replyAll,
+}: {
+  cookieHeader: string;
+  seeded: Awaited<ReturnType<typeof seedMessage>>;
+  replyAll?: boolean;
+}) {
+  const response = await app.request('/email/draft', {
+    method: 'POST',
+    headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      kind: 'reply',
+      threadId: seeded.thread.id,
+      replyToMessageId: seeded.messageId,
+      replyAll,
+    }),
+  });
+
+  expect(response.status).toBe(StatusCodes.CREATED);
+  const body = createdDraftSchema.parse(await response.json());
+  return { to: body.draft.to, cc: body.draft.cc };
+}
+
 describe('POST /email/draft - creation per kind', () => {
   test('kind: new creates an empty, unthreaded, ready draft', async () => {
     const { cookieHeader } = await connectAccountWithAgent();
@@ -395,9 +497,87 @@ describe('POST /email/draft - creation per kind', () => {
     expect(body.draft.threadId).toBe(seeded.thread.id);
     expect(body.draft.replyToMessageId).toBe(seeded.messageId);
     expect(body.draft.to).toEqual([{ name: 'Ada Lovelace', email: 'ada@example.test' }]);
-    // Reply-all is not a kind (the client PATCHes `cc` in separately); the
-    // server must never seed it, or the two would fight.
     expect(body.draft.cc).toEqual([]);
+  });
+
+  test('kind: reply with `replyAll` fills `cc` with the other `to` people, then `cc`, names included', async () => {
+    const { cookieHeader, accountId, accountEmail } = await connectAccountWithAgent();
+    const me = { name: 'Me', email: accountEmail };
+    const seeded = await seedMessage({ accountId, to: [me, GRACE], cc: [ALAN] });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded, replyAll: true });
+
+    expect(recipients).toEqual({ to: [ADA], cc: [GRACE, ALAN] });
+  });
+
+  test("kind: reply with `replyAll` leaves out the user's own address, whatever its case", async () => {
+    const { cookieHeader, accountId, accountEmail } = await connectAccountWithAgent();
+    const me = { name: 'Me', email: accountEmail.toUpperCase() };
+    const seeded = await seedMessage({ accountId, to: [me, GRACE], cc: [me, ALAN] });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded, replyAll: true });
+
+    expect(recipients).toEqual({ to: [ADA], cc: [GRACE, ALAN] });
+  });
+
+  test('kind: reply with `replyAll` names each address once and the sender only in `to`', async () => {
+    const { cookieHeader, accountId } = await connectAccountWithAgent();
+    const graceAgain = { name: null, email: 'Grace@Example.test' };
+    const adaAgain = { name: null, email: 'ADA@example.test' };
+    const seeded = await seedMessage({ accountId, to: [GRACE], cc: [graceAgain, adaAgain, ALAN] });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded, replyAll: true });
+
+    expect(recipients).toEqual({ to: [ADA], cc: [GRACE, ALAN] });
+  });
+
+  test("kind: reply with `replyAll` on the user's own message keeps its `to` and `cc`", async () => {
+    const { cookieHeader, accountId, accountEmail } = await connectAccountWithAgent();
+    const me = { name: 'Me', email: accountEmail };
+    const seeded = await seedMessage({
+      accountId,
+      from: me,
+      to: [GRACE, me],
+      cc: [GRACE, ALAN, me],
+    });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded, replyAll: true });
+
+    expect(recipients).toEqual({ to: [GRACE], cc: [ALAN] });
+  });
+
+  test("kind: reply with `replyAll` on the user's own message to nobody else keeps the plain reply's `to`", async () => {
+    const { cookieHeader, accountId, accountEmail } = await connectAccountWithAgent();
+    const me = { name: 'Me', email: accountEmail };
+    const seeded = await seedMessage({ accountId, from: me, to: [me], cc: [ALAN] });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded, replyAll: true });
+
+    expect(recipients).toEqual({ to: [me], cc: [ALAN] });
+  });
+
+  test('kind: reply without `replyAll` addresses the sender only', async () => {
+    const { cookieHeader, accountId } = await connectAccountWithAgent();
+    const seeded = await seedMessage({ accountId, to: [GRACE], cc: [ALAN] });
+
+    const recipients = await createReplyDraft({ cookieHeader, seeded });
+
+    expect(recipients).toEqual({ to: [ADA], cc: [] });
+  });
+
+  test.each(['forward', 'new'] as const)('kind: %s rejects `replyAll`', async (kind) => {
+    const { cookieHeader, accountId } = await connectAccountWithAgent();
+    const seeded = await seedEmailThreadWithMessage({ accountId });
+    const target =
+      kind === 'new' ? {} : { threadId: seeded.thread.id, replyToMessageId: seeded.messageId };
+
+    const response = await app.request('/email/draft', {
+      method: 'POST',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ kind, ...target, replyAll: true }),
+    });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
   });
 
   test('kind: reply starts `content`/`text` empty and seeds `quotedHtml`/`quotedText` with the quoted source message (buildReplyQuoteHtml)', async () => {

@@ -15,7 +15,6 @@ import {
   useDraftTriggerAgentId,
   useGetThreadDrafts,
   useIsDraftTriggerPending,
-  useUpdateEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
 import {
   useGetEmailThread,
@@ -25,6 +24,7 @@ import {
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
 import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/email-display';
+import { canReplyAll } from '~/features/email/lib/reply-all';
 import type {
   EmailDraftKind,
   EmailThreadListFilters,
@@ -54,7 +54,6 @@ const { mutate: trashThread } = useSetThreadTrashed(filtersRef);
 const { mutate: starThread } = useSetThreadStarred(filtersRef);
 const { mutate: setThreadRead } = useSetThreadRead();
 const { mutateAsync: createDraft } = useCreateEmailDraft();
-const { mutateAsync: updateDraft } = useUpdateEmailDraft();
 const { mutateAsync: discardDraft } = useDiscardEmailDraft();
 
 // Refs
@@ -84,7 +83,11 @@ const activeDraft = computed(
       (draft) => draft.status === 'generating' || draft.status === 'ready',
     ) ?? null,
 );
-const canReplyAll = computed(() => (lastMessage.value?.cc.length ?? 0) > 0);
+const showsReplyAll = computed(() => {
+  const ownEmail = accountData.value?.account?.email;
+  if (!ownEmail || !lastMessage.value) return false;
+  return canReplyAll(lastMessage.value, ownEmail);
+});
 const category = computed(
   () =>
     categoriesData.value?.categories.find(
@@ -162,14 +165,6 @@ async function focusExistingDraft() {
 // One active draft per thread:
 // if one already exists and matches `kind`, focus it instead of opening
 // a second one; if it's a different kind, confirm discarding it first.
-// `includeAllRecipients` is Reply all's only distinguishing behaviour -
-// `POST /email/draft`'s body has no field for it (just `kind`/`threadId`/
-// `replyToMessageId`), so a plain Reply and Reply all both create a
-// `kind: 'reply'` draft and this seeds the extra recipients into `cc` with
-// a follow-up PATCH once the row exists. JUDGEMENT CALL: flagged for the API
-// agent - if `kind: 'reply'` sees a different default `to`/`cc` seed than a
-// plain reply, this two-step dance is the only way the client can ask for
-// "reply all" specifically.
 async function startCompose(
   kind: Exclude<EmailDraftKind, 'new'>,
   options: { includeAllRecipients?: boolean } = {},
@@ -197,22 +192,12 @@ async function startCompose(
 
   isStartingDraft.value = true;
   try {
-    const { draft } = await createDraft({
+    await createDraft({
       kind,
       threadId: thread.value.id,
       replyToMessageId: lastMessage.value.id,
+      replyAll: options.includeAllRecipients,
     });
-    if (
-      options.includeAllRecipients &&
-      draft.cc.length === 0 &&
-      lastMessage.value.cc.length > 0
-    ) {
-      await updateDraft({
-        draftId: draft.id,
-        threadId: draft.threadId,
-        cc: lastMessage.value.cc,
-      });
-    }
   } catch (error) {
     // Someone else created a draft on this thread between the check above
     // and this request landing (the 409 one-active-draft-per-thread rule) -
@@ -265,7 +250,7 @@ function handleToggleRead() {
           v-if="lastMessage"
           :thread-id="thread.id"
           :last-message-id="lastMessage.id"
-          :can-reply-all="canReplyAll"
+          :can-reply-all="showsReplyAll"
           :can-draft-reply="!activeDraft && !isDraftTriggerPending"
           :default-agent-id="accountData?.account?.defaultAgentId ?? null"
           :disabled="isStartingDraft"
