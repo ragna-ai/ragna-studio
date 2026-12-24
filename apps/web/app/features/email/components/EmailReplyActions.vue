@@ -66,9 +66,17 @@ const actions = computed<ReplyAction[]>(() => {
 
 // Functions
 function select(key: ReplyAction['key']) {
-  if (key === 'forward') emit('forward');
-  else if (key === 'reply') emit('reply');
-  else emit('replyAll');
+  switch (key) {
+    case 'forward':
+      emit('forward');
+      break;
+    case 'reply':
+      emit('reply');
+      break;
+    case 'replyAll':
+      emit('replyAll');
+      break;
+  }
 }
 </script>
 
