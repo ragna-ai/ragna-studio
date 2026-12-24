@@ -2208,6 +2208,10 @@
         "remove": "Remove {name}",
         "tooLarge": "The attachments are {total} in total. The limit is 25 MB."
       },
+      "leaveFiles": {
+        "title": "Leave without the files?",
+        "message": "The attached file is not saved with the draft. If you leave now, you have to attach it again. | The {n} attached files are not saved with the draft. If you leave now, you have to attach them again."
+      },
       "mediaPicker": {
         "title": "Attach from media library",
         "empty": "No media in this workspace yet.",
