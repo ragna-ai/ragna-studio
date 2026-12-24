@@ -1,24 +1,31 @@
-import {
-  ArchiveIcon,
-  InboxIcon,
-  SendIcon,
-  StarIcon,
-  Trash2Icon,
-} from '@lucide/vue';
-import type { Component } from 'vue';
 import type { EmailFolder } from '~/features/email/types';
 
-export interface EmailFolderConfig {
-  id: EmailFolder;
-  icon: Component;
+/** Drafts lists drafts, not threads, so it is no `EmailFolder` and never reaches the API. */
+export type MailNavFolderId = EmailFolder | 'drafts';
+
+export interface MailNavFolder {
+  id: MailNavFolderId;
+  icon: `hugeicons:${string}`;
   labelKey: string;
 }
 
-// Order drives the sidebar's system-folder list.
-export const EMAIL_FOLDERS: EmailFolderConfig[] = [
-  { id: 'inbox', icon: InboxIcon, labelKey: 'email.folder.inbox' },
-  { id: 'starred', icon: StarIcon, labelKey: 'email.folder.starred' },
-  { id: 'sent', icon: SendIcon, labelKey: 'email.folder.sent' },
-  { id: 'archived', icon: ArchiveIcon, labelKey: 'email.folder.archived' },
-  { id: 'trashed', icon: Trash2Icon, labelKey: 'email.folder.trashed' },
+export const MAIL_NAV_FOLDERS: MailNavFolder[] = [
+  { id: 'inbox', icon: 'hugeicons:inbox', labelKey: 'email.folder.inbox' },
+  { id: 'starred', icon: 'hugeicons:star', labelKey: 'email.folder.starred' },
+  { id: 'sent', icon: 'hugeicons:sent', labelKey: 'email.folder.sent' },
+  {
+    id: 'drafts',
+    icon: 'hugeicons:file-edit',
+    labelKey: 'email.sidebar.drafts',
+  },
+  {
+    id: 'archived',
+    icon: 'hugeicons:archive',
+    labelKey: 'email.folder.archived',
+  },
+  {
+    id: 'trashed',
+    icon: 'hugeicons:delete-02',
+    labelKey: 'email.folder.trashed',
+  },
 ];

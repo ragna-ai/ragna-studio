@@ -139,7 +139,7 @@ function draftFor(thread: EmailThreadSummary): EmailDraft | null {
 </script>
 
 <template>
-  <div class="flex h-full w-96 shrink-0 flex-col border-r">
+  <div class="flex min-h-0 flex-1 flex-col">
     <EmailThreadListFilterBar
       :unread-only="props.filters.unreadOnly"
       :starred-only="props.filters.starredOnly"
