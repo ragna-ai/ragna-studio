@@ -78,23 +78,24 @@ test.describe('mail layout', () => {
     await expect(draftsText(page)).toBeVisible();
   });
 
-  test('keeps the app sidebar toggle in every nav state', async ({ page }) => {
+  test('has no app sidebar toggle outside the app sidebar', async ({
+    page,
+  }) => {
     await stubMailbox(page);
     await openMail(page);
     await expect(foldButton(page)).toBeVisible();
-    await expect(appSidebarToggle(page)).toBeVisible();
-    await expect(expandButton(page)).toHaveCount(0);
 
-    await foldButton(page).click();
-    await expect(expandButton(page)).toBeVisible();
-    await expect(appSidebarToggle(page)).toBeVisible();
-
-    await page.setViewportSize(NARROW);
-    await expect(expandButton(page)).toHaveCount(0);
-    await expect(appSidebarToggle(page)).toBeVisible();
+    await expect(appSidebarToggle(page)).toHaveCount(1);
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Mail navigation' })
+        .getByRole('button', { name: 'Collapse sidebar' }),
+    ).toHaveCount(0);
   });
 
-  test('moves focus between the fold and expand buttons', async ({ page }) => {
+  test('keeps the focus on the button when folding and expanding', async ({
+    page,
+  }) => {
     await stubMailbox(page);
     await openMail(page);
 

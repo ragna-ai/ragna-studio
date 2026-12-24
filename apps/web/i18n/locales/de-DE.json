@@ -1611,6 +1611,7 @@
   },
   "workspace": {
     "switcher": {
+      "label": "{name}, Arbeitsbereich wechseln",
       "manage": "Arbeitsbereiche verwalten",
       "add": "Workspace hinzufügen"
     },
