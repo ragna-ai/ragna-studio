@@ -9,8 +9,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <NuxtLinkLocale :to="returnPath" class="sidebar-row mt-3 mb-3">
-    <Icon name="hugeicons:arrow-left-01" class="sidebar-row-icon" />
-    {{ $t('settings.backToApp') }}
-  </NuxtLinkLocale>
+  <div class="flex h-topbar items-center">
+    <NuxtLinkLocale :to="returnPath" class="sidebar-row">
+      <Icon name="hugeicons:arrow-left-02" class="sidebar-row-icon" />
+      {{ $t('settings.backToApp') }}
+    </NuxtLinkLocale>
+  </div>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import EmailConnectPrompt from '~/features/email/components/EmailConnectPrompt.vue';
 import EmailPrivateWorkspaceGate from '~/features/email/components/EmailPrivateWorkspaceGate.vue';
 import { useGetEmailAccount } from '~/features/email/composables/useEmailAccountApi';
 import type { EmailAccount } from '~/features/email/types';
 
 interface EmailSettingsPageShellProps {
   title: string;
+  description: string;
 }
 
 defineProps<EmailSettingsPageShellProps>();
@@ -19,21 +21,12 @@ const account = computed(() => data.value?.account ?? null);
 
 <template>
   <EmailPrivateWorkspaceGate>
-    <SectionWrapper>
-      <Heading>
-        <template #top>
-          <HeadingTitle
-            :title="title"
-            :subtitle="$t('email.settings.subtitle')"
-          />
-        </template>
-      </Heading>
-      <div v-if="account" class="space-y-6 px-page pt-6 pb-10">
-        <slot :account="account" />
+    <SettingsPage :title="title" :description="description">
+      <slot v-if="account" :account="account" />
+      <!-- Covers the whole panel, so the prompt centres in it and not below the title. -->
+      <div v-else-if="data" class="absolute inset-0 flex">
+        <EmailConnectPrompt heading-tag="h2" />
       </div>
-      <p v-else class="px-page text-sm text-muted-foreground">
-        {{ $t('email.settings.notConnected') }}
-      </p>
-    </SectionWrapper>
+    </SettingsPage>
   </EmailPrivateWorkspaceGate>
 </template>

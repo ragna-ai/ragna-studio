@@ -26,27 +26,28 @@ Create (Images, Videos, Social).
 
 **Settings routes.** `layouts/settings.vue`, selected with `definePageMeta({ layout: 'settings' })`.
 
-| Group        | Section     | Path                                | Content                                    |
-| ------------ | ----------- | ----------------------------------- | ------------------------------------------ |
-| Account      | Profile     | `/settings/profile`                 | Profile form, delete account at the bottom |
-| Account      | Language    | `/settings/language`                | Language                                   |
-| Account      | Credits     | `/settings/credits`                 | Credits                                    |
-| Organization | General     | `/settings/organization`            | Name, transfer, danger zone                |
-| Organization | Members     | `/settings/organization/members`    | Members, invitations                       |
-| Organization | Workspaces  | `/settings/organization/workspaces` | Workspaces (owner or admin)                |
-| Organization | Usage       | `/settings/organization/usage`      | Usage (owner or admin)                     |
-| Integrations | Connections | `/settings/connections`             | Unchanged                                  |
-| Integrations | MCP         | `/settings/mcp`                     | Unchanged, only when the connector is on   |
-| Email        | General     | `/settings/mail`                    | Mailbox, default draft agent, disconnect   |
-| Email        | Categories  | `/settings/mail/categories`         | Categories                                 |
-| Email        | Senders     | `/settings/mail/senders`            | Auto-draft senders                         |
+| Group        | Section          | Path                                | Content                                    |
+| ------------ | ---------------- | ----------------------------------- | ------------------------------------------ |
+| Account      | Profile          | `/settings/profile`                 | Profile form, delete account at the bottom |
+| Account      | Language         | `/settings/language`                | Language                                   |
+| Account      | Credits          | `/settings/credits`                 | Credits                                    |
+| Organization | General          | `/settings/organization`            | Name, transfer, danger zone                |
+| Organization | Members          | `/settings/organization/members`    | Members, invitations                       |
+| Organization | Workspaces       | `/settings/organization/workspaces` | Workspaces (owner or admin)                |
+| Organization | Usage            | `/settings/organization/usage`      | Usage (owner or admin)                     |
+| Integrations | Connections      | `/settings/connections`             | Unchanged                                  |
+| Integrations | MCP              | `/settings/mcp`                     | Unchanged, only when the connector is on   |
+| Mail         | Mailbox          | `/settings/mail`                    | Mailbox, reconnect, disconnect             |
+| Mail         | Automatic drafts | `/settings/mail/drafts`             | Default draft agent, auto-draft senders    |
+| Mail         | Categories       | `/settings/mail/categories`         | Categories                                 |
 
 - `/settings` and `/account` redirect to `/settings/profile` via `definePageMeta({ redirect })`.
 - `/mail/settings` redirects to `/settings/mail`. The inbox keeps its settings link, now pointing
   to `/settings/mail`.
-- The Email group always shows. Its pages keep `EmailPrivateWorkspaceGate`, so outside the
-  private workspace they show the switch hint. Without a connected mailbox they show the existing
-  "not connected" message.
+- `/settings/mail/senders` redirects to `/settings/mail/drafts`.
+- The Mail group always shows. Its pages keep `EmailPrivateWorkspaceGate`, so outside the
+  private workspace they show the switch hint. Without a connected mailbox they show the connect
+  prompt.
 - Existing `/settings/connections`, `/settings/mcp` and `/settings/organization` addresses keep
   their paths, so the API's OAuth return path and notification links need no change.
 - A `useSettingsNavItems()` composable builds the grouped nav, gated by organization role and MCP

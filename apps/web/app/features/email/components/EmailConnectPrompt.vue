@@ -5,7 +5,14 @@ import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import { useEmailConnectFlow } from '~/features/email/composables/useEmailConnectFlow';
 import type { EmailIntegrationId } from '~/features/email/types';
 
-// The landing state for /mail before a mailbox is connected.
+// The state before a mailbox is connected, in mail and in the mail settings.
+
+// Props
+const props = withDefaults(defineProps<{ headingTag?: 'h1' | 'h2' }>(), {
+  headingTag: 'h1',
+});
+
+// Composables
 const { t } = useI18n();
 const { startConnect, isLinking, isFinishingConnect } = useEmailConnectFlow();
 
@@ -21,7 +28,7 @@ function handleConnect(integrationId: EmailIntegrationId) {
   <EmailEmptyState
     class="max-w-md"
     icon="hugeicons:mail-01"
-    heading-tag="h1"
+    :heading-tag="props.headingTag"
     :title="t('email.connect.title')"
     :description="t('email.connect.description')"
   >

@@ -58,10 +58,10 @@ export function useSettingsNavItems() {
       integrationItems.push(item('mcp', '/settings/mcp', 'hugeicons:plug-01'));
     }
 
-    const emailItems = [
-      item('general', '/settings/mail', 'hugeicons:mail-01', true),
+    const mailItems = [
+      item('mailbox', '/settings/mail', 'hugeicons:mail-01', true),
+      item('drafts', '/settings/mail/drafts', 'hugeicons:sparkles'),
       item('categories', '/settings/mail/categories', 'hugeicons:tag-01'),
-      item('senders', '/settings/mail/senders', 'hugeicons:user-group'),
     ];
 
     return [
@@ -91,9 +91,9 @@ export function useSettingsNavItems() {
         items: organizationItems,
       },
       {
-        id: 'email',
-        label: t('settings.groups.email'),
-        items: emailItems,
+        id: 'mail',
+        label: t('settings.groups.mail'),
+        items: mailItems,
       },
       {
         id: 'integrations',
