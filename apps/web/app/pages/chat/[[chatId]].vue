@@ -102,7 +102,7 @@ function onCreated(createdChatId: string) {
 <template>
   <PagePanel>
     <template #header>
-      <NavTopBar :hide-sidebar-toggle="isHistoryOpen">
+      <NavTopBar>
         <template v-if="!isHistoryOpen" #left>
           <ChatHistoryToggle />
           <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true" />

@@ -107,9 +107,6 @@ const searchQuery = ref('');
 const isNavFolded = useLocalStorage('mail-nav:folded', false);
 const mailRoot = useTemplateRef<HTMLDivElement>('mailRoot');
 const { width: mailWidth } = useElementSize(mailRoot);
-const mailNav = useTemplateRef<InstanceType<typeof EmailSidebar>>('mailNav');
-const listHeader =
-  useTemplateRef<InstanceType<typeof EmailListHeader>>('listHeader');
 
 // Watchers
 // Reads the field when it fires, so a pending call can't bring back a cleared search.
@@ -287,19 +284,6 @@ const hasAgentDrafts = computed(() =>
 );
 
 // Functions
-// The fold and expand buttons live in different panes, so focus is carried over.
-async function foldNav() {
-  isNavFolded.value = true;
-  await nextTick();
-  listHeader.value?.focusExpandButton();
-}
-
-async function expandNav() {
-  isNavFolded.value = false;
-  await nextTick();
-  mailNav.value?.focusFoldButton();
-}
-
 function pushFilterQuery(query: Record<string, string>) {
   router.push({ path: '/mail', query });
 }
@@ -400,7 +384,6 @@ async function handleCompose() {
     <!-- Sidebar -->
     <EmailSidebar
       v-if="account"
-      ref="mailNav"
       :account="account"
       :categories="categoriesQuery.data.value?.categories ?? []"
       :labels="availableLabels"
@@ -413,8 +396,9 @@ async function handleCompose() {
       :has-agent-drafts="hasAgentDrafts"
       :is-composing="isCreatingDraft"
       :collapsed="isNavFolded || isNavNarrow"
+      :is-narrow="isNavNarrow"
       @compose="handleCompose"
-      @fold="foldNav"
+      @toggle-fold="isNavFolded = !isNavFolded"
       @select-folder="selectFolder"
       @select-drafts="selectDrafts"
       @select-category="selectCategory"
@@ -434,12 +418,9 @@ async function handleCompose() {
       />
       <EmailListHeader
         v-else
-        ref="listHeader"
         v-model="searchText"
         :filters="filters"
         :can-filter="!isDraftsView"
-        :can-expand-nav="isNavFolded && !isNavNarrow"
-        @expand-nav="expandNav"
         @clear-search="clearSearch"
         @change-filters="changeQuickFilters"
       />

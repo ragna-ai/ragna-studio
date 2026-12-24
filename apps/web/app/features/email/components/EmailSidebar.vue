@@ -33,23 +33,27 @@ const props = defineProps<{
   isComposing: boolean;
   /** Shows the rail instead of the full nav. */
   collapsed: boolean;
+  /** True while there is no room to open the nav. */
+  isNarrow: boolean;
 }>();
 
 // Emits
 const emit = defineEmits<{
   compose: [];
-  fold: [];
+  toggleFold: [];
   selectFolder: [EmailFolder];
   selectDrafts: [];
   selectCategory: [string];
   selectLabel: [string];
 }>();
 
-// Refs
-const foldButton = useTemplateRef<InstanceType<typeof Button>>('foldButton');
-
 // Composables
 const { t } = useI18n();
+
+// Computed
+const toggleLabel = computed(() =>
+  props.collapsed ? t('email.nav.expand') : t('email.nav.collapse'),
+);
 
 // Functions
 function isActiveFolder(id: MailNavFolderId): boolean {
@@ -69,10 +73,6 @@ function selectNavFolder(id: MailNavFolderId) {
   }
   emit('selectFolder', id);
 }
-
-defineExpose({
-  focusFoldButton: () => foldButton.value?.$el.focus(),
-});
 </script>
 
 <template>
@@ -87,29 +87,35 @@ defineExpose({
           class="-mx-2 flex h-topbar items-center gap-2 border-b px-2"
           :class="{ 'justify-center': props.collapsed }"
         >
-          <NavSideToggle />
-          <template v-if="!props.collapsed">
-            <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
-            <span class="-ml-1 truncate text-body font-medium">
-              {{ t('email.pageTitle') }}
-            </span>
-            <Tooltip ignore-non-keyboard-focus>
-              <TooltipTrigger as-child>
-                <Button
-                  ref="foldButton"
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="ml-auto text-icon"
-                  :aria-label="t('email.nav.collapse')"
-                  @click="emit('fold')"
-                >
-                  <Icon name="hugeicons:panel-left-open" class="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{{ t('email.nav.collapse') }}</TooltipContent>
-            </Tooltip>
-          </template>
+          <span
+            v-if="!props.collapsed"
+            class="ml-2.75 truncate text-body font-medium"
+          >
+            {{ t('email.pageTitle') }}
+          </span>
+          <Tooltip v-if="!props.isNarrow" ignore-non-keyboard-focus>
+            <TooltipTrigger as-child>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                class="text-icon"
+                :class="{ 'ml-auto': !props.collapsed }"
+                :aria-label="toggleLabel"
+                @click="emit('toggleFold')"
+              >
+                <Icon
+                  :name="
+                    props.collapsed
+                      ? 'hugeicons:panel-left-close'
+                      : 'hugeicons:panel-left-open'
+                  "
+                  class="size-4"
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ toggleLabel }}</TooltipContent>
+          </Tooltip>
         </div>
         <div class="flex justify-center pt-3 pb-4">
           <Tooltip :disabled="!props.collapsed">

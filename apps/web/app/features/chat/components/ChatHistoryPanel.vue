@@ -43,9 +43,7 @@ function openFullSearch() {
 <template>
   <div class="flex h-full flex-col">
     <div class="flex h-13 shrink-0 items-center gap-2 px-2">
-      <NavSideToggle />
-      <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
-      <h2 class="ml-3 min-w-0 flex-1 truncate text-body font-medium">
+      <h2 class="ml-2 min-w-0 flex-1 truncate text-body font-medium">
         {{ t('chat.history.paneTitle') }}
       </h2>
       <NuxtLinkLocale
@@ -64,7 +62,7 @@ function openFullSearch() {
         :aria-label="t('chat.history.collapse')"
         @click="sidePanel.close()"
       >
-        <Icon name="hugeicons:sidebar-left" class="size-4" />
+        <Icon name="hugeicons:panel-left-open" class="size-4" />
       </Button>
     </div>
 

@@ -10,14 +10,10 @@ defineProps<Props>();
 <template>
   <header
     :aria-label="$t('nav.topBar.label')"
-    class="grid h-topbar shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b pr-4 pl-topbar-x"
+    class="grid h-topbar shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b pr-4 pl-page"
   >
     <div class="flex min-w-0 items-center gap-2">
-      <NavSideToggle />
-      <div class="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
-      <div class="ml-3 flex min-w-0 items-center">
-        <NavBreadcrumb :crumbs="crumbs" />
-      </div>
+      <NavBreadcrumb :crumbs="crumbs" />
     </div>
     <div class="flex min-w-0 items-center justify-center gap-3">
       <slot name="centre" />

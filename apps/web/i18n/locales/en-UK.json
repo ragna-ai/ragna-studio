@@ -1608,6 +1608,7 @@
   },
   "workspace": {
     "switcher": {
+      "label": "{name}, switch workspace",
       "manage": "Manage workspaces",
       "add": "Add workspace"
     },

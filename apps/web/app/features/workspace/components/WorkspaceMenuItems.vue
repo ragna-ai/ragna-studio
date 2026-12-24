@@ -4,6 +4,8 @@ import type { WorkspaceGroup } from '~/features/workspace/composables/useWorkspa
 interface WorkspaceMenuItemsProps {
   groups: WorkspaceGroup[];
   isActive: (workspaceId: string) => boolean;
+  /** Offers to expand the app sidebar as the first entry. */
+  showExpand?: boolean;
 }
 
 const props = defineProps<WorkspaceMenuItemsProps>();
@@ -12,12 +14,20 @@ const emit = defineEmits<{
   select: [workspaceId: string];
   add: [];
   manage: [];
+  expand: [];
 }>();
 
 const { t } = useI18n();
 </script>
 
 <template>
+  <template v-if="props.showExpand">
+    <DropdownMenuItem @click="emit('expand')">
+      <Icon name="hugeicons:sidebar-left" class="size-4 text-foreground" />
+      {{ t('nav.expandSidebar') }}
+    </DropdownMenuItem>
+    <DropdownMenuSeparator />
+  </template>
   <template v-if="props.groups.length > 0">
     <DropdownMenuGroup v-for="group in props.groups" :key="group.visibility">
       <DropdownMenuLabel>

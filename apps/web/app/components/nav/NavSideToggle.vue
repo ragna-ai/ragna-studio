@@ -2,18 +2,15 @@
 import { Button } from '~/components/ui/button';
 
 const navSidebarStore = useNavSidebarStore();
-const label = computed(() =>
-  navSidebarStore.expanded ? 'nav.collapseSidebar' : 'nav.expandSidebar',
-);
 </script>
 
 <template>
   <Button
     variant="ghost"
-    size="icon"
+    size="icon-sm"
     class="text-icon"
-    :title="$t(label)"
-    :aria-label="$t(label)"
+    :title="$t('nav.collapseSidebar')"
+    :aria-label="$t('nav.collapseSidebar')"
     @click="navSidebarStore.toggleExpanded()"
   >
     <Icon name="hugeicons:sidebar-left" class="size-4" />

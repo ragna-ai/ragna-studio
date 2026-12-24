@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test';
+import { ALPHA, stubMailbox } from './autosave/email-stub';
+import { seedTask, typeInEditor, uniqueText } from './autosave/helpers';
 import { test } from './fixtures';
 
 const REMOVED_SHOW_LABELS_KEY = 'nav-sidebar:show-labels-when-collapsed';
@@ -19,7 +21,15 @@ async function openUserMenu(page: Page) {
 }
 
 function workspaceRow(page: Page) {
-  return sidebar(page).getByRole('button').first();
+  return page.getByRole('button', { name: /, switch workspace$/ });
+}
+
+function collapseToggle(page: Page) {
+  return page.getByRole('button', { name: 'Collapse sidebar' });
+}
+
+function expandEntry(page: Page) {
+  return page.getByRole('menuitem', { name: 'Expand sidebar' });
 }
 
 function agentsLabel(page: Page) {
@@ -27,8 +37,26 @@ function agentsLabel(page: Page) {
 }
 
 async function collapseSidebar(page: Page) {
-  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+  await collapseToggle(page).click();
   await expect(agentsLabel(page)).toBeHidden();
+}
+
+async function expandSidebar(page: Page) {
+  await workspaceRow(page).click();
+  await expandEntry(page).click();
+  await expect(agentsLabel(page)).toBeVisible();
+}
+
+async function startCollapsed(page: Page) {
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, 'false'),
+    EXPANDED_KEY,
+  );
+}
+
+/** Away from the app sidebar and its menu. */
+async function leaveWithMouse(page: Page) {
+  await page.mouse.move(900, 500);
 }
 
 test.describe('app sidebar', () => {
@@ -57,14 +85,13 @@ test.describe('app sidebar', () => {
       sidebar(page).getByText('Notifications', { exact: true }),
     ).toBeHidden();
 
-    await page.getByRole('button', { name: 'Expand sidebar' }).click();
-    await expect(agentsLabel(page)).toBeVisible();
+    await expandSidebar(page);
   });
 
   test('keeps the expanded state after a reload', async ({ page }) => {
     await page.goto('/');
     await collapseSidebar(page);
-    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await expandSidebar(page);
     await page.reload();
 
     await expect(
@@ -152,13 +179,166 @@ test.describe('app sidebar', () => {
     ).toBeVisible();
   });
 
-  test('toggles the sidebar with the keyboard', async ({ page }) => {
+  test('collapses with the toggle and expands from the workspace menu by mouse', async ({
+    page,
+  }) => {
     await page.goto('/');
+
     await collapseSidebar(page);
-    const toggle = page.getByRole('button', { name: 'Expand sidebar' });
-    await toggle.focus();
-    await toggle.press('Enter');
+    await expect(workspaceRow(page)).toBeFocused();
+    await expect(collapseToggle(page)).toHaveCount(0);
+
+    await expandSidebar(page);
+    await expect(collapseToggle(page)).toBeFocused();
+    await expect(page.getByRole('menu')).toBeHidden();
+
+    await workspaceRow(page).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expect(expandEntry(page)).toHaveCount(0);
+  });
+
+  test('collapses and expands with the keyboard alone', async ({ page }) => {
+    await page.goto('/');
+
+    await collapseToggle(page).press('Enter');
+    await expect(workspaceRow(page)).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(expandEntry(page)).toBeFocused();
+    await page.keyboard.press('Enter');
 
     await expect(agentsLabel(page)).toBeVisible();
+    await expect(collapseToggle(page)).toBeFocused();
+  });
+
+  test('has the collapse toggle only in the app sidebar', async ({ page }) => {
+    const appSidebar = page.getByRole('complementary').filter({
+      has: page.getByRole('navigation', { name: 'Main navigation' }),
+    });
+    await page.goto('/');
+    await expect(collapseToggle(page)).toHaveCount(1);
+    await expect(
+      appSidebar.getByRole('button', { name: 'Collapse sidebar' }),
+    ).toBeVisible();
+
+    await page.goto('/chat');
+    await page.getByRole('button', { name: 'History', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Hide chat list' }),
+    ).toBeVisible();
+    await expect(collapseToggle(page)).toHaveCount(1);
+  });
+});
+
+test.describe('workspace menu on hover', () => {
+  test.beforeEach(async ({ page }) => {
+    await startCollapsed(page);
+  });
+
+  test('opens without taking focus and closes after leaving', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await workspaceRow(page).hover();
+    await expect(expandEntry(page)).toBeVisible();
+    await expect(page.locator('body')).toBeFocused();
+
+    await leaveWithMouse(page);
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
+  test('stays closed after collapsing until the pointer comes back', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expandSidebar(page);
+    await page.clock.install();
+    await workspaceRow(page).hover({ position: { x: 20, y: 26 } });
+
+    await collapseToggle(page).press('Enter');
+    await expect(agentsLabel(page)).toBeHidden();
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    await leaveWithMouse(page);
+    await workspaceRow(page).hover();
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('stays open after a click once the mouse leaves', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await workspaceRow(page).hover();
+    await expect(page.getByRole('menu')).toBeVisible();
+
+    await workspaceRow(page).click();
+    await expect(page.getByRole('menu')).toBeFocused();
+    await leaveWithMouse(page);
+    await page.clock.runFor(1000);
+
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('does not open when the pointer only passes over', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await expect(workspaceRow(page)).toBeVisible();
+    await page.clock.pauseAt(Date.now() + 60_000);
+
+    await workspaceRow(page).hover();
+    await page.clock.runFor(100);
+    await leaveWithMouse(page);
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    await workspaceRow(page).hover();
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('gives the focus back to a mail draft', async ({ page }) => {
+    await stubMailbox(page);
+    await page.goto(`/mail/${ALPHA.threadId}`);
+    // Mail only opens in the private workspace, the worker starts in a shared one.
+    await page
+      .getByRole('button', { name: 'Switch to your private workspace' })
+      .click();
+    const body = page.locator('[contenteditable="true"]');
+    await expect(body).toContainText(ALPHA.body);
+    await typeInEditor(page, 'before ');
+
+    await workspaceRow(page).hover();
+    const entry = page.getByRole('menuitem', { name: 'Add workspace' });
+    await entry.hover();
+    await expect(entry).toBeFocused();
+    await leaveWithMouse(page);
+
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(body).toBeFocused();
+    await page.keyboard.type('after');
+    await expect(body).toContainText('before ');
+    await expect(body).toContainText('after');
+  });
+
+  test('keeps the text of a field that saves on blur', async ({
+    page,
+    request,
+  }) => {
+    const taskId = await seedTask(request, uniqueText('Hovered'));
+    await page.goto(`/tasks/${taskId}`);
+    const title = page.getByRole('textbox', { name: 'Rename task' });
+    await title.fill('Kept');
+
+    await workspaceRow(page).hover();
+    const entry = page.getByRole('menuitem', { name: 'Add workspace' });
+    await entry.hover();
+    await leaveWithMouse(page);
+
+    await expect(page.getByRole('menu')).toBeHidden();
+    await expect(title).toBeFocused();
+    await page.keyboard.type(' title');
+    await expect(title).toHaveValue('Kept title');
   });
 });
