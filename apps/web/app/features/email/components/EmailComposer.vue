@@ -30,7 +30,10 @@ import type {
 } from '~/features/email/types';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
-import { useAutosave } from '~/composables/autosave/useAutosave';
+import {
+  useAutosave,
+  type LeaveQuestion,
+} from '~/composables/autosave/useAutosave';
 
 // The one form behind every draft (new mail, reply, reply-all, forward, and
 // AI-draft review). Every draft is a persisted row by the time this mounts,
@@ -74,6 +77,8 @@ const subjectId = useId();
 const subjectErrorId = useId();
 const files = ref<File[]>([]);
 const media = ref<MediaListItem[]>([]);
+// The composer can stay mounted after Send until the drafts are read again.
+let isSent = false;
 // `flush` forces the provider write-back; the queue sets it for saves on leave and before send.
 const {
   restoredValue,
@@ -96,6 +101,7 @@ const {
   isRecordDiscarded,
   onLeaveWithoutSaving: () =>
     removeCachedDraft(props.draft.id, props.draft.threadId),
+  getLeaveQuestion: getLostFilesQuestion,
 });
 
 // A reopened draft starts with text that was left unsaved, else with the stored draft.
@@ -195,6 +201,15 @@ function buildSnapshot(): EmailDraftEditableFields {
   };
 }
 
+function getLostFilesQuestion(): LeaveQuestion | undefined {
+  const count = files.value.length + media.value.length;
+  if (count === 0 || isSent || isRecordDiscarded()) return undefined;
+  return {
+    title: t('email.compose.leaveFiles.title'),
+    message: t('email.compose.leaveFiles.message', count),
+  };
+}
+
 function removeDraftAttachment(attachment: EmailDraftAttachment) {
   draftAttachments.value = draftAttachments.value.filter(
     (candidate) =>
@@ -244,6 +259,7 @@ async function handleSend() {
       mediaIds: media.value.map((item) => item.id),
     });
 
+    isSent = true;
     discardAndStop();
     emit('sent', result);
   } catch {

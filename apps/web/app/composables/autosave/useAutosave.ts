@@ -13,14 +13,23 @@ import {
 import { toErrorMessage } from '~/lib/api-error';
 import { toast } from '~/lib/toast';
 
+export interface LeaveQuestion {
+  title: string;
+  message: string;
+}
+
 export type UseAutosaveOptions<T> = Omit<
   KeyedAutosaveOptions<T>,
   'showRetryMessage'
->;
+> & {
+  /** What to ask when leaving would lose something the autosave doesn't save. */
+  getLeaveQuestion?: () => LeaveQuestion | undefined;
+};
 
 interface MountedAutosave {
   autosave: Autosave;
   onLeaveWithoutSaving?: () => void;
+  getLeaveQuestion?: () => LeaveQuestion | undefined;
 }
 
 /** The autosaves of the page that is open. Route leave treats them as one group. */
@@ -40,7 +49,7 @@ function needsDecisionBeforeLeaving({ autosave }: MountedAutosave): boolean {
 export function useAutosave<T>(
   options: UseAutosaveOptions<T>,
 ): KeyedAutosave<T> {
-  const { autosaveKey, onLeaveWithoutSaving } = options;
+  const { autosaveKey, onLeaveWithoutSaving, getLeaveQuestion } = options;
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
 
@@ -73,7 +82,11 @@ export function useAutosave<T>(
       return () => toast.dismiss(id);
     },
   });
-  const mounted: MountedAutosave = { autosave, onLeaveWithoutSaving };
+  const mounted: MountedAutosave = {
+    autosave,
+    onLeaveWithoutSaving,
+    getLeaveQuestion,
+  };
   mountedAutosaves.add(mounted);
 
   // Never awaits the saves: a slow connection must not freeze navigation.
@@ -81,10 +94,20 @@ export function useAutosave<T>(
   async function saveOrAskBeforeLeaving(): Promise<boolean> {
     const autosaves = [...mountedAutosaves];
     const stuck = autosaves.filter(needsDecisionBeforeLeaving);
-    if (stuck.length > 0) {
+    // Text that can't be saved comes first, so there is never a second dialog.
+    const question: LeaveQuestion | undefined =
+      stuck.length > 0
+        ? {
+            title: t('common.saveStatus.leaveTitle'),
+            message: t('common.saveStatus.leaveMessage'),
+          }
+        : autosaves
+            .map((item) => item.getLeaveQuestion?.())
+            .find((candidate) => candidate !== undefined);
+    if (question) {
       const leaves = await confirm({
-        title: t('common.saveStatus.leaveTitle'),
-        message: t('common.saveStatus.leaveMessage'),
+        title: question.title,
+        message: question.message,
         confirmLabel: t('common.saveStatus.leaveConfirm'),
         cancelLabel: t('common.cancel'),
         variant: 'destructive',
@@ -117,6 +140,15 @@ export function useAutosave<T>(
       void autosave.saveEdits();
     }
   });
+
+  if (getLeaveQuestion) {
+    // Closing or reloading the tab can only show the browser's own prompt.
+    useEventListener(window, 'beforeunload', (event) => {
+      if (getLeaveQuestion()) {
+        event.preventDefault();
+      }
+    });
+  }
 
   // For a record that was deleted, sent or discarded, so older text of it goes too.
   function discardAndStop() {

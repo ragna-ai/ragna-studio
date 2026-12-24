@@ -2211,6 +2211,10 @@
         "remove": "{name} entfernen",
         "tooLarge": "Die Anhänge sind zusammen {total} groß. Möglich sind 25 MB."
       },
+      "leaveFiles": {
+        "title": "Ohne die Dateien verlassen?",
+        "message": "Die angehängte Datei wird nicht mit dem Entwurf gespeichert. Wenn du jetzt gehst, musst du sie neu anhängen. | Die {n} angehängten Dateien werden nicht mit dem Entwurf gespeichert. Wenn du jetzt gehst, musst du sie neu anhängen."
+      },
       "mediaPicker": {
         "title": "Aus Mediathek anhängen",
         "empty": "Noch keine Medien in diesem Workspace.",

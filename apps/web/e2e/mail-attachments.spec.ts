@@ -1,10 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
-import type { MediaListItem } from '../app/features/email/types';
-import { ALPHA, stubMailbox } from './autosave/email-stub';
+import type {
+  EmailDraft,
+  MediaListItem,
+  SendEmailResponse,
+} from '../app/features/email/types';
+import { ALPHA, BRAVO, stubMailbox, toDraft } from './autosave/email-stub';
+import { warnsBeforeClosing } from './autosave/retry-helpers';
 import { test } from './fixtures';
 
 const OVER_LIMIT_BYTES = 26 * 1024 * 1024;
+const FILES_QUESTION = 'Leave without the files?';
+const TEXT_QUESTION = 'Leave without saving?';
 
 function mediaItem(id: string, filename: string): MediaListItem {
   return {
@@ -37,6 +44,24 @@ async function openMail(page: Page) {
   await page
     .getByRole('button', { name: 'Switch to your private workspace' })
     .click();
+  // A reply opens with the cursor in its text. Filling another field earlier would lose focus to it.
+  await expect(page.locator('[contenteditable="true"]')).toBeFocused();
+}
+
+async function openOtherThread(page: Page) {
+  await page.getByRole('listitem').filter({ hasText: BRAVO.subject }).click();
+}
+
+function leaveDialog(page: Page) {
+  return page.getByRole('alertdialog');
+}
+
+async function expectOtherThreadOpen(page: Page) {
+  await expect(page).toHaveURL(new RegExp(`/mail/${BRAVO.threadId}`));
+  await expect(page.getByPlaceholder('Subject')).toHaveValue(
+    BRAVO.draftSubject,
+  );
+  await expect(leaveDialog(page)).toHaveCount(0);
 }
 
 async function chooseAttachSource(page: Page, source: string) {
@@ -65,6 +90,40 @@ function limitError(page: Page) {
 
 function sendButton(page: Page) {
   return page.getByRole('button', { name: 'Send', exact: true });
+}
+
+/** The mail stub has no answer for a send. */
+async function stubSend(page: Page) {
+  const response: SendEmailResponse = {
+    messageId: 'sent-message',
+    threadId: ALPHA.threadId,
+  };
+  await page.route(/\/email\/draft\/[^/]+\/send$/, (route) =>
+    route.fulfill({
+      json: response,
+      headers: {
+        'access-control-allow-origin': 'http://localhost:3100',
+        'access-control-allow-credentials': 'true',
+      },
+    }),
+  );
+}
+
+function forwardDraft(): EmailDraft {
+  return {
+    ...toDraft(ALPHA),
+    attachments: [
+      {
+        providerMessageId: 'message-1',
+        providerAttachmentId: 'attachment-1',
+        filename: 'invoice.pdf',
+        mimeType: 'application/pdf',
+        size: 2048,
+        contentId: null,
+        inline: false,
+      },
+    ],
+  };
 }
 
 test.describe('mail attachments', () => {
@@ -166,5 +225,148 @@ test.describe('mail attachments', () => {
     await expect(
       page.getByRole('button', { name: `Download ${attachment.filename}` }),
     ).toBeVisible();
+  });
+
+  test('asks before another thread is opened and keeps the file on Cancel', async ({
+    page,
+  }) => {
+    await stubMailbox(page);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+
+    await openOtherThread(page);
+    await expect(leaveDialog(page)).toContainText(FILES_QUESTION);
+    await expect(leaveDialog(page)).toContainText(
+      'The attached file is not saved with the draft.',
+    );
+    await leaveDialog(page).getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/mail/${ALPHA.threadId}$`));
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+
+    await openOtherThread(page);
+    await leaveDialog(page)
+      .getByRole('button', { name: 'Leave', exact: true })
+      .click();
+
+    await expectOtherThreadOpen(page);
+  });
+
+  test('counts uploaded and library files when leaving to another page', async ({
+    page,
+  }) => {
+    await stubMailbox(page);
+    await stubMediaLibrary(page, [OFFER]);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await chooseAttachSource(page, 'From media library');
+    const picker = page.getByRole('dialog');
+    await picker.getByRole('checkbox', { name: OFFER.filename }).press('Space');
+    await picker.getByRole('button', { name: 'Attach 1 file' }).click();
+    await expect(removeButton(page, OFFER.filename)).toBeVisible();
+
+    await page.getByRole('link', { name: 'Docs' }).click();
+    await expect(leaveDialog(page)).toContainText(
+      'The 2 attached files are not saved with the draft.',
+    );
+    await leaveDialog(page)
+      .getByRole('button', { name: 'Leave', exact: true })
+      .click();
+
+    await expect(page).toHaveURL(/\/document$/);
+  });
+
+  test('makes the browser ask before the tab closes with a file', async ({
+    page,
+  }) => {
+    await stubMailbox(page);
+    await openMail(page);
+    expect(await warnsBeforeClosing(page)).toBe(false);
+
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+    expect(await warnsBeforeClosing(page)).toBe(true);
+
+    await removeButton(page, 'notes.pdf').click();
+    await expect(removeButton(page, 'notes.pdf')).toHaveCount(0);
+    expect(await warnsBeforeClosing(page)).toBe(false);
+  });
+
+  test('does not ask for a forwarded attachment', async ({ page }) => {
+    await stubMailbox(page, { drafts: [forwardDraft(), toDraft(BRAVO)] });
+    await openMail(page);
+    await expect(removeButton(page, 'invoice.pdf')).toBeVisible();
+    expect(await warnsBeforeClosing(page)).toBe(false);
+
+    await openOtherThread(page);
+
+    await expectOtherThreadOpen(page);
+  });
+
+  test('does not ask after the draft is discarded', async ({ page }) => {
+    await stubMailbox(page);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+    await page.locator('form').getByRole('button', { name: 'Discard' }).click();
+    await expect(removeButton(page, 'notes.pdf')).toHaveCount(0);
+
+    await openOtherThread(page);
+
+    await expectOtherThreadOpen(page);
+  });
+
+  test('does not ask after the draft is sent', async ({ page }) => {
+    await stubMailbox(page);
+    // The stub keeps the draft, so the composer stays with its file.
+    await stubSend(page);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+    await sendButton(page).click();
+    await expect(page.getByText('Email sent')).toBeVisible();
+
+    await openOtherThread(page);
+
+    await expectOtherThreadOpen(page);
+  });
+
+  test('does not ask when only the query changes', async ({ page }) => {
+    await stubMailbox(page);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+
+    const filtered = page.waitForRequest((request) =>
+      request.url().includes('unreadOnly=true'),
+    );
+    await page.evaluate((path) => {
+      history.pushState(history.state, '', path);
+      dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+    }, `/mail/${ALPHA.threadId}?unread=1`);
+    await filtered;
+
+    await expect(leaveDialog(page)).toHaveCount(0);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+  });
+
+  test('asks only about the text when it cannot be saved either', async ({
+    page,
+  }) => {
+    await stubMailbox(page);
+    await openMail(page);
+    await uploadFile(page, 'notes.pdf', 10);
+    await expect(removeButton(page, 'notes.pdf')).toBeVisible();
+    await page.getByPlaceholder('Subject').fill('x'.repeat(1001));
+
+    await openOtherThread(page);
+    await expect(leaveDialog(page)).toContainText(TEXT_QUESTION);
+    await expect(page.getByText(FILES_QUESTION)).toHaveCount(0);
+    await leaveDialog(page)
+      .getByRole('button', { name: 'Leave', exact: true })
+      .click();
+
+    await expectOtherThreadOpen(page);
   });
 });
