@@ -499,6 +499,21 @@ test.describe('mail categories', () => {
     await expect(button(page, 'Add category')).toBeFocused();
   });
 
+  test('moves the focus when a delete answers after the dialog closed', async ({
+    page,
+  }) => {
+    const mailbox = await openCategories(page);
+    const release = mailbox.holdNextCategorySave();
+
+    await button(page, 'Delete Invoices').click();
+    await button(page, 'Delete category').click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    release();
+
+    await expect(button(page, 'Rename Invoices')).toHaveCount(0);
+    await expect(button(page, 'Rename Newsletters')).toBeFocused();
+  });
+
   test('offers a retry when loading fails', async ({ page }) => {
     const mailbox = await stubMailbox(page, { categories });
     const recover = mailbox.failCategoryLoads();

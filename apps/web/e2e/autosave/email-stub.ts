@@ -353,6 +353,12 @@ export async function stubMailbox(
     };
   }
 
+  async function holdCategoryChange() {
+    const held = categorySaveGate;
+    categorySaveGate = null;
+    await held;
+  }
+
   async function handleCategory(route: Route, categoryId: string | undefined) {
     const method = route.request().method();
     if (method === 'GET') {
@@ -363,14 +369,13 @@ export async function stubMailbox(
     }
     if (method === 'DELETE') {
       categoryRequests.push({ method, categoryId });
+      await holdCategoryChange();
       categories = categories.filter((category) => category.id !== categoryId);
       return route.fulfill({ status: 204, headers: CORS_HEADERS });
     }
     const body: UpdateEmailCategoryRequest = route.request().postDataJSON();
     categoryRequests.push({ method, categoryId, body });
-    const held = categorySaveGate;
-    categorySaveGate = null;
-    await held;
+    await holdCategoryChange();
     if (categorySaveFails) {
       categorySaveFails = false;
       return problem(route, 400, 'Bad Request');

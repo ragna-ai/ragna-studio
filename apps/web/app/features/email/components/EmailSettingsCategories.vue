@@ -8,7 +8,6 @@ import {
   categorySaveState,
   type CategorySaveState,
 } from '~/features/email/lib/category-save-state';
-import { untilAlertDialogClosed } from '~/lib/dialog-closed';
 
 // Emits
 const emit = defineEmits<{
@@ -28,6 +27,7 @@ let focusedBeforeUpdate: HTMLElement | null = null;
 
 // Composables
 const { t } = useI18n();
+const { whenClosed } = useConfirmDialog();
 const { data, errorUpdateCount, isFetching, refetch } = useGetEmailCategories();
 
 // Computed
@@ -70,7 +70,7 @@ function handleCreated(categoryId: string) {
 async function handleDeleted(categoryId: string) {
   const index = categories.value.findIndex(({ id }) => id === categoryId);
   const neighbour = categories.value[index + 1] ?? categories.value[index - 1];
-  await untilAlertDialogClosed();
+  await whenClosed();
   if (neighbour) focusName(neighbour.id);
   else emit('focus-add');
 }
