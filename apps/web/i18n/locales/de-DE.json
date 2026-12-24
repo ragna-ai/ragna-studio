@@ -2188,7 +2188,7 @@
     },
     "attachments": {
       "loading": "Anhänge werden geladen...",
-      "download": "Herunterladen"
+      "download": "{name} herunterladen"
     },
     "compose": {
       "to": "An",
@@ -2208,13 +2208,14 @@
         "add": "Dateien anhängen",
         "upload": "Dateien hochladen",
         "fromLibrary": "Aus der Mediathek",
-        "remove": "Anhang entfernen",
-        "tooLarge": "Die Anhänge überschreiten das Limit von 25 MB."
+        "remove": "{name} entfernen",
+        "tooLarge": "Die Anhänge sind zusammen {total} groß. Möglich sind 25 MB."
       },
       "mediaPicker": {
         "title": "Aus Mediathek anhängen",
         "empty": "Noch keine Medien in diesem Workspace.",
-        "attach": "Anhängen ({count})"
+        "attach": "Dateien anhängen | 1 Datei anhängen | {n} Dateien anhängen",
+        "loadError": "Die Mediathek konnte nicht geladen werden."
       }
     },
     "draft": {

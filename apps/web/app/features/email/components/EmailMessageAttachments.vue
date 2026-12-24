@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { DownloadIcon, PaperclipIcon } from '@lucide/vue';
-import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
+import EmailAttachmentChip from '~/features/email/components/EmailAttachmentChip.vue';
 import {
   useDownloadEmailAttachment,
   useGetEmailMessageAttachments,
@@ -29,50 +28,31 @@ function isRowDownloading(partId: string): boolean {
     downloadingVariables.value?.attachment.partId === partId
   );
 }
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 </script>
 
 <template>
   <div
     v-if="props.expanded && (isLoading || data?.attachments.length)"
-    class="mt-3 border-t pt-2"
+    class="mt-4"
   >
     <div
       v-if="isLoading"
-      class="flex items-center gap-2 text-xs text-muted-foreground"
+      class="flex items-center gap-2 text-caption text-muted-foreground"
     >
       <Spinner class="size-3" />
       {{ t('email.attachments.loading') }}
     </div>
     <ul v-else class="flex flex-wrap gap-2">
-      <li
+      <EmailAttachmentChip
         v-for="attachment in data?.attachments ?? []"
         :key="attachment.partId"
-        class="flex items-center gap-2 rounded-md border bg-muted/40 py-1 pr-1 pl-2 text-xs"
-      >
-        <PaperclipIcon class="size-3 shrink-0 text-muted-foreground" />
-        <span class="max-w-40 truncate">{{ attachment.filename }}</span>
-        <span class="text-muted-foreground">{{
-          formatBytes(attachment.size)
-        }}</span>
-        <Button
-          variant="ghost"
-          size="icon-2xs"
-          :disabled="isRowDownloading(attachment.partId)"
-          :aria-label="t('email.attachments.download')"
-          @click="
-            downloadAttachment({ messageId: props.messageId, attachment })
-          "
-        >
-          <Spinner v-if="isRowDownloading(attachment.partId)" class="size-3" />
-          <DownloadIcon v-else class="size-3" />
-        </Button>
-      </li>
+        :name="attachment.filename"
+        :size="attachment.size"
+        :mime-type="attachment.mimeType"
+        action="download"
+        :busy="isRowDownloading(attachment.partId)"
+        @action="downloadAttachment({ messageId: props.messageId, attachment })"
+      />
     </ul>
   </div>
 </template>

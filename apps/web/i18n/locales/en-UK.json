@@ -2185,7 +2185,7 @@
     },
     "attachments": {
       "loading": "Loading attachments...",
-      "download": "Download"
+      "download": "Download {name}"
     },
     "compose": {
       "to": "To",
@@ -2205,13 +2205,14 @@
         "add": "Attach files",
         "upload": "Upload files",
         "fromLibrary": "From media library",
-        "remove": "Remove attachment",
-        "tooLarge": "Attachments are larger than the 25 MB limit."
+        "remove": "Remove {name}",
+        "tooLarge": "The attachments are {total} in total. The limit is 25 MB."
       },
       "mediaPicker": {
         "title": "Attach from media library",
         "empty": "No media in this workspace yet.",
-        "attach": "Attach ({count})"
+        "attach": "Attach files | Attach 1 file | Attach {n} files",
+        "loadError": "The media library could not be loaded."
       }
     },
     "draft": {

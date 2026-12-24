@@ -42,11 +42,11 @@ const { t } = useI18n();
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start">
               <DropdownMenuItem @select="emit('upload')">
-                <Icon name="hugeicons:upload-01" class="shrink-0" />
+                <Icon name="hugeicons:attachment-01" class="shrink-0" />
                 {{ t('email.compose.attachments.upload') }}
               </DropdownMenuItem>
               <DropdownMenuItem @select="emit('pickMedia')">
-                <Icon name="hugeicons:folder-open" class="shrink-0" />
+                <Icon name="hugeicons:image-01" class="shrink-0" />
                 {{ t('email.compose.attachments.fromLibrary') }}
               </DropdownMenuItem>
             </DropdownMenuContent>

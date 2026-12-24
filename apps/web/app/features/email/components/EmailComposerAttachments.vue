@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { PaperclipIcon, XIcon } from '@lucide/vue';
-import { Button } from '~/components/ui/button';
+import EmailAttachmentChip from '~/features/email/components/EmailAttachmentChip.vue';
 import EmailMediaPickerDialog from '~/features/email/components/EmailMediaPickerDialog.vue';
 import { EMAIL_MAX_TOTAL_ATTACHMENT_BYTES } from '~/features/email/lib/email-attachment-limits';
+import { formatFileSize } from '~/features/email/lib/file-size';
 import type {
   EmailDraftAttachment,
   MediaListItem,
@@ -16,28 +16,24 @@ import type {
 // `removeDraftAttachment`.
 const files = defineModel<File[]>('files', { default: () => [] });
 const media = defineModel<MediaListItem[]>('media', { default: () => [] });
-const props = defineProps<{ draftAttachments: EmailDraftAttachment[] }>();
+const props = defineProps<{
+  draftAttachments: EmailDraftAttachment[];
+  /** Size of all three sources together. */
+  totalBytes: number;
+}>();
 const emit = defineEmits<{ removeDraftAttachment: [EmailDraftAttachment] }>();
 
 // Refs
+const errorId = useId();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const isMediaPickerOpen = ref(false);
 
 // Composables
-const { t } = useI18n();
+const { locale, t } = useI18n();
 
 // Computed
-const totalBytes = computed(
-  () =>
-    files.value.reduce((sum, file) => sum + file.size, 0) +
-    media.value.reduce((sum, item) => sum + item.size, 0) +
-    props.draftAttachments.reduce(
-      (sum, attachment) => sum + attachment.size,
-      0,
-    ),
-);
 const isOverLimit = computed(
-  () => totalBytes.value > EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
+  () => props.totalBytes > EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
 );
 const mediaIds = computed(() => media.value.map((item) => item.id));
 
@@ -73,75 +69,43 @@ function draftAttachmentKey(attachment: EmailDraftAttachment): string {
   return `${attachment.providerMessageId}-${attachment.providerAttachmentId}`;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 defineExpose({ openFilePicker, openMediaPicker });
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="flex flex-col gap-2">
     <ul
       v-if="files.length > 0 || media.length > 0 || draftAttachments.length > 0"
       class="flex flex-wrap gap-2"
+      :aria-describedby="isOverLimit ? errorId : undefined"
     >
-      <li
+      <EmailAttachmentChip
         v-for="attachment in draftAttachments"
         :key="`draft-${draftAttachmentKey(attachment)}`"
-        class="flex items-center gap-1.5 rounded-md border bg-muted/50 py-1 pr-1 pl-2 text-xs"
-      >
-        <PaperclipIcon class="size-3 shrink-0 text-muted-foreground" />
-        <span class="max-w-48 truncate">{{ attachment.filename }}</span>
-        <span class="text-muted-foreground">{{
-          formatBytes(attachment.size)
-        }}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-2xs"
-          :aria-label="t('email.compose.attachments.remove')"
-          @click="emit('removeDraftAttachment', attachment)"
-        >
-          <XIcon class="size-3" />
-        </Button>
-      </li>
-      <li
+        :name="attachment.filename"
+        :size="attachment.size"
+        :mime-type="attachment.mimeType"
+        action="remove"
+        @action="emit('removeDraftAttachment', attachment)"
+      />
+      <EmailAttachmentChip
         v-for="(file, index) in files"
         :key="`file-${file.name}-${index}`"
-        class="flex items-center gap-1.5 rounded-md border bg-muted/50 py-1 pr-1 pl-2 text-xs"
-      >
-        <span class="max-w-48 truncate">{{ file.name }}</span>
-        <span class="text-muted-foreground">{{ formatBytes(file.size) }}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-2xs"
-          :aria-label="t('email.compose.attachments.remove')"
-          @click="removeFile(index)"
-        >
-          <XIcon class="size-3" />
-        </Button>
-      </li>
-      <li
+        :name="file.name"
+        :size="file.size"
+        :mime-type="file.type"
+        action="remove"
+        @action="removeFile(index)"
+      />
+      <EmailAttachmentChip
         v-for="item in media"
         :key="`media-${item.id}`"
-        class="flex items-center gap-1.5 rounded-md border bg-muted/50 py-1 pr-1 pl-2 text-xs"
-      >
-        <span class="max-w-48 truncate">{{ item.filename }}</span>
-        <span class="text-muted-foreground">{{ formatBytes(item.size) }}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-2xs"
-          :aria-label="t('email.compose.attachments.remove')"
-          @click="removeMedia(item.id)"
-        >
-          <XIcon class="size-3" />
-        </Button>
-      </li>
+        :name="item.filename"
+        :size="item.size"
+        :mime-type="item.mimeType"
+        action="remove"
+        @action="removeMedia(item.id)"
+      />
     </ul>
     <input
       ref="fileInputRef"
@@ -150,9 +114,19 @@ defineExpose({ openFilePicker, openMediaPicker });
       class="hidden"
       @change="handleFileChange"
     />
-    <p v-if="isOverLimit" class="text-xs text-destructive">
-      {{ t('email.compose.attachments.tooLarge') }}
-    </p>
+    <div
+      v-if="isOverLimit"
+      :id="errorId"
+      role="alert"
+      class="flex items-center gap-1.5 text-small text-destructive"
+    >
+      <Icon name="hugeicons:alert-02" class="size-4 shrink-0" />
+      {{
+        t('email.compose.attachments.tooLarge', {
+          total: formatFileSize(props.totalBytes, locale, 'up'),
+        })
+      }}
+    </div>
 
     <EmailMediaPickerDialog
       v-model:open="isMediaPickerOpen"
