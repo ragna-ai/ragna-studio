@@ -2,7 +2,7 @@
 import EmailCategoryHeaderActions from '~/features/email/components/EmailCategoryHeaderActions.vue';
 import EmailSettingsCategories from '~/features/email/components/EmailSettingsCategories.vue';
 import EmailSettingsPageShell from '~/features/email/components/EmailSettingsPageShell.vue';
-import type { CategorySaveState } from '~/features/email/lib/category-save-state';
+import type { CategorySaveState } from '~/features/email/lib/categories/category-save-state';
 
 definePageMeta({ layout: 'settings' });
 

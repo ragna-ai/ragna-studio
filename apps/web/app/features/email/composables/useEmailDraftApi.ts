@@ -6,7 +6,7 @@ import {
 } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { emailKeys } from '~/features/email/composables/useEmailKeys';
-import { buildSendDraftFormData } from '~/features/email/lib/email-send-form-data';
+import { buildSendDraftFormData } from '~/features/email/lib/attachments/email-send-form-data';
 import type {
   CreateEmailDraftRequest,
   EmailDraft,

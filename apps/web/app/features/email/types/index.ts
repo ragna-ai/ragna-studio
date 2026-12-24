@@ -159,7 +159,7 @@ export interface EmailThreadDetailResponse {
  * (not a hand-duplicated field list) so the two can never silently drift
  * apart. Do not add `body` back here - a cached EmailMessageDetail merged
  * against one of these must keep its own `body`, see patchThreadDetail in
- * lib/email-thread-cache.ts.
+ * lib/threads/email-thread-cache.ts.
  */
 export type EmailMessageActionRow = Omit<EmailMessageDetail, 'body'>;
 

@@ -11,8 +11,8 @@ import {
 import { Spinner } from '~/components/ui/spinner';
 import EmailFileName from '~/features/email/components/EmailFileName.vue';
 import { useGetWorkspaceMedia } from '~/features/email/composables/useEmailMediaApi';
-import { fileIconName } from '~/features/email/lib/file-name';
-import { formatFileSize } from '~/features/email/lib/file-size';
+import { fileIconName } from '~/lib/file-name';
+import { formatFileSize } from '~/lib/file-size';
 import type { MediaListItem } from '~/features/email/types';
 
 // Attach-from-media-library picker.

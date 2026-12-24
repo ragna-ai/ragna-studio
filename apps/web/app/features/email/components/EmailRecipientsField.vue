@@ -16,11 +16,11 @@ import {
 import {
   commitRecipientText,
   pastedRecipientList,
-} from '~/features/email/lib/recipient-address';
+} from '~/features/email/lib/recipients/recipient-address';
 import {
   participantNameOf,
   type ParticipantNames,
-} from '~/features/email/lib/participant-names';
+} from '~/features/email/lib/recipients/participant-names';
 
 // Props
 const props = defineProps<{

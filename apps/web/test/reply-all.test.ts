@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReplyAll } from '~/features/email/lib/reply-all';
+import { canReplyAll } from '~/features/email/lib/recipients/reply-all';
 
 const ME = { email: 'me@example.com', name: 'Me' };
 const ADA = { email: 'ada@example.com', name: 'Ada' };

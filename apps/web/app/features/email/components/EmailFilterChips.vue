@@ -5,7 +5,7 @@ import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
 import {
   NO_QUICK_FILTERS,
   type EmailQuickFilters,
-} from '~/features/email/lib/email-quick-filters';
+} from '~/features/email/lib/threads/email-quick-filters';
 
 interface FilterChip {
   label: string;

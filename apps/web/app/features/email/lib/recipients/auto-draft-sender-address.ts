@@ -1,4 +1,4 @@
-import { isRecipientAddress } from '~/features/email/lib/recipient-address';
+import { isRecipientAddress } from '~/features/email/lib/recipients/recipient-address';
 
 export type AutoDraftSenderProblem = 'invalid' | 'duplicate';
 

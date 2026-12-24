@@ -4,7 +4,7 @@ import {
   CATEGORY_NAME_MAX_LENGTH,
   findCategoryNameProblem,
   type CategoryNameProblem,
-} from '~/features/email/lib/category-name';
+} from '~/features/email/lib/categories/category-name';
 
 // Props
 const props = defineProps<{

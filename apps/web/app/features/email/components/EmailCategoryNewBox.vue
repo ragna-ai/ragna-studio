@@ -6,12 +6,12 @@ import EmailCategoryColorPicker from '~/features/email/components/EmailCategoryC
 import EmailCategoryDraftSwitch from '~/features/email/components/EmailCategoryDraftSwitch.vue';
 import EmailCategoryNameProblem from '~/features/email/components/EmailCategoryNameProblem.vue';
 import { useCreateEmailCategory } from '~/features/email/composables/useEmailCategoryApi';
-import { DEFAULT_CATEGORY_COLOR } from '~/features/email/lib/category-color';
+import { DEFAULT_CATEGORY_COLOR } from '~/features/email/lib/categories/category-color';
 import {
   CATEGORY_NAME_MAX_LENGTH,
   findCategoryNameProblem,
   type CategoryNameProblem,
-} from '~/features/email/lib/category-name';
+} from '~/features/email/lib/categories/category-name';
 
 // Props
 const props = defineProps<{ usedNames: readonly string[] }>();

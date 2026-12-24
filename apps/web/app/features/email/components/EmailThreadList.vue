@@ -10,8 +10,8 @@ import {
   useSetThreadStarred,
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
-import { resultFolder } from '~/features/email/lib/email-display';
-import { hasQuickFilters } from '~/features/email/lib/email-quick-filters';
+import { resultFolder } from '~/features/email/lib/threads/email-display';
+import { hasQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 import type {
   EmailAccount,
   EmailCategory,

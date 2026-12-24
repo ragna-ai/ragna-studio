@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
   totalAttachmentBytes,
-} from '~/features/email/lib/email-attachment-limits';
-import { splitFileName } from '~/features/email/lib/file-name';
-import { formatFileSize } from '~/features/email/lib/file-size';
+} from '~/features/email/lib/attachments/email-attachment-limits';
+import { splitFileName } from '~/lib/file-name';
+import { formatFileSize } from '~/lib/file-size';
 
 const MB = 1024 * 1024;
 

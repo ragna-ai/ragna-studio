@@ -7,7 +7,7 @@ import {
   formatAllParticipants,
   formatParticipant,
   participantInitials,
-} from '~/features/email/lib/email-display';
+} from '~/features/email/lib/threads/email-display';
 import type { EmailMessageDetail } from '~/features/email/types';
 
 // Props

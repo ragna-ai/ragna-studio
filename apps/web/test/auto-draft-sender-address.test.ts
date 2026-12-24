@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAutoDraftSenderProblem } from '~/features/email/lib/auto-draft-sender-address';
+import { findAutoDraftSenderProblem } from '~/features/email/lib/recipients/auto-draft-sender-address';
 
 const ada = 'ada@example.test';
 

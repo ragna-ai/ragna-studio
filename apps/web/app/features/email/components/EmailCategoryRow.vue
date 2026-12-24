@@ -13,7 +13,7 @@ import {
   useDeleteEmailCategory,
   useUpdateEmailCategory,
 } from '~/features/email/composables/useEmailCategoryApi';
-import type { CategoryNameProblem } from '~/features/email/lib/category-name';
+import type { CategoryNameProblem } from '~/features/email/lib/categories/category-name';
 import type { EmailCategory } from '~/features/email/types';
 
 // Props

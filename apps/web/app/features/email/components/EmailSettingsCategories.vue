@@ -7,7 +7,7 @@ import { useGetEmailCategories } from '~/features/email/composables/useEmailCate
 import {
   categorySaveState,
   type CategorySaveState,
-} from '~/features/email/lib/category-save-state';
+} from '~/features/email/lib/categories/category-save-state';
 
 // Emits
 const emit = defineEmits<{

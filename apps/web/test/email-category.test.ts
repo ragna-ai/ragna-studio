@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { revertCategoryChanges } from '~/features/email/lib/category-changes';
+import { revertCategoryChanges } from '~/features/email/lib/categories/category-changes';
 import {
   CATEGORY_TONE_HEX,
   CATEGORY_TONES,
   findCategoryTone,
-} from '~/features/email/lib/category-color';
-import { findCategoryNameProblem } from '~/features/email/lib/category-name';
-import { categorySaveState } from '~/features/email/lib/category-save-state';
+} from '~/features/email/lib/categories/category-color';
+import { findCategoryNameProblem } from '~/features/email/lib/categories/category-name';
+import { categorySaveState } from '~/features/email/lib/categories/category-save-state';
 import type { EmailCategory } from '~/features/email/types';
 
 describe('findCategoryNameProblem', () => {

@@ -10,7 +10,7 @@ import {
   starToggleAction,
   threadSender,
   type ResultFolder,
-} from '~/features/email/lib/email-display';
+} from '~/features/email/lib/threads/email-display';
 import type {
   EmailCategory,
   EmailDraft,

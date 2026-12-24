@@ -10,7 +10,7 @@ import type {
 import {
   revertCategoryChanges,
   type EmailCategoryChanges,
-} from '~/features/email/lib/category-changes';
+} from '~/features/email/lib/categories/category-changes';
 import { toErrorMessage } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 

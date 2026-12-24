@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import EmailAttachmentChip from '~/features/email/components/EmailAttachmentChip.vue';
 import EmailMediaPickerDialog from '~/features/email/components/EmailMediaPickerDialog.vue';
-import { EMAIL_MAX_TOTAL_ATTACHMENT_BYTES } from '~/features/email/lib/email-attachment-limits';
-import { formatFileSize } from '~/features/email/lib/file-size';
+import { EMAIL_MAX_TOTAL_ATTACHMENT_BYTES } from '~/features/email/lib/attachments/email-attachment-limits';
+import { formatFileSize } from '~/lib/file-size';
 import type {
   EmailDraftAttachment,
   MediaListItem,

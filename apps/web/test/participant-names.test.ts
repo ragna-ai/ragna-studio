@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   collectParticipantNames,
   toNamedParticipants,
-} from '~/features/email/lib/participant-names';
+} from '~/features/email/lib/recipients/participant-names';
 
 const NAMES = collectParticipantNames([
   { email: 'Petra@Example.com', name: 'Petra Schäfer' },
