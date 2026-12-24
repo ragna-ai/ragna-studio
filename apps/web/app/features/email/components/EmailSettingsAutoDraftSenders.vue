@@ -10,7 +10,7 @@ import {
 import {
   findAutoDraftSenderProblem,
   type AutoDraftSenderProblem,
-} from '~/features/email/lib/auto-draft-sender-address';
+} from '~/features/email/lib/recipients/auto-draft-sender-address';
 
 // Refs
 const newSenderEmail = ref('');

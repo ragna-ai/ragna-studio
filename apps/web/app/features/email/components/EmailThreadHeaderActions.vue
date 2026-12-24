@@ -3,7 +3,7 @@ import EmailRowAction from '~/features/email/components/EmailRowAction.vue';
 import {
   readToggleAction,
   starToggleAction,
-} from '~/features/email/lib/email-display';
+} from '~/features/email/lib/threads/email-display';
 import type { EmailThreadSummary } from '~/features/email/types';
 
 // Props

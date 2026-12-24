@@ -3,8 +3,8 @@ import type { LocationQueryValue } from 'vue-router';
 /**
  * Vue Router query values can be repeated (`string[]`), absent (`null`), or
  * missing entirely (`undefined` - `route.query` is a plain index signature,
- * so an unset key reads as `undefined`, not `null`); the email filters are
- * always single-valued.
+ * so an unset key reads as `undefined`, not `null`). For keys that are
+ * single-valued.
  */
 export function firstQueryValue(
   value: LocationQueryValue | LocationQueryValue[] | undefined,

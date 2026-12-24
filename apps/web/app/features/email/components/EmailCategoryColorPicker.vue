@@ -12,7 +12,7 @@ import {
   CATEGORY_TONES,
   findCategoryTone,
   type CategoryTone,
-} from '~/features/email/lib/category-color';
+} from '~/features/email/lib/categories/category-color';
 
 // Props
 const props = defineProps<{ color: string; label: string }>();

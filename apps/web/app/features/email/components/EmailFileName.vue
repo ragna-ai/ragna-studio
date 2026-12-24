@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { splitFileName } from '~/features/email/lib/file-name';
+import { splitFileName } from '~/lib/file-name';
 
 // Props
 const props = defineProps<{ name: string }>();

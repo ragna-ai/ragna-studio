@@ -5,7 +5,7 @@ import EmailRowAction from '~/features/email/components/EmailRowAction.vue';
 import {
   formatParticipantList,
   MAIL_ROW_BUTTON_CLASS,
-} from '~/features/email/lib/email-display';
+} from '~/features/email/lib/threads/email-display';
 import type { EmailDraft } from '~/features/email/types';
 import { firstToUpperCase } from '~/lib/utils';
 

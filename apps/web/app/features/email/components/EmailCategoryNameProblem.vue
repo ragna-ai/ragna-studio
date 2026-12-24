@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CategoryNameProblem } from '~/features/email/lib/category-name';
+import type { CategoryNameProblem } from '~/features/email/lib/categories/category-name';
 
 // Props
 const props = defineProps<{ problem: CategoryNameProblem }>();

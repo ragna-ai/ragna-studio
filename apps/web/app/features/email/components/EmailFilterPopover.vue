@@ -20,7 +20,7 @@ import {
   hasQuickFilters,
   NO_QUICK_FILTERS,
   type EmailQuickFilters,
-} from '~/features/email/lib/email-quick-filters';
+} from '~/features/email/lib/threads/email-quick-filters';
 
 // Props
 const props = defineProps<{

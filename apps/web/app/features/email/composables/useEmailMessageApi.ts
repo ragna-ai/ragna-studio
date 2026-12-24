@@ -6,7 +6,7 @@ import {
   deriveThreadSummaryPatch,
   patchThreadDetail,
   patchThreadInLists,
-} from '~/features/email/lib/email-thread-cache';
+} from '~/features/email/lib/threads/email-thread-cache';
 import type { EmailMessageActionResponse } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
 import {

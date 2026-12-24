@@ -8,7 +8,7 @@ import EmailDraftAgent from '~/features/email/components/EmailDraftAgent.vue';
 import EmailDraftPanelHeader from '~/features/email/components/EmailDraftPanelHeader.vue';
 import EmailDraftWriting from '~/features/email/components/EmailDraftWriting.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
-import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/email-display';
+import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/threads/email-display';
 import type {
   EmailDraft,
   EmailDraftKind,

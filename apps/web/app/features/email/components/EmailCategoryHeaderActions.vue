@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
 import { useGetEmailCategories } from '~/features/email/composables/useEmailCategoryApi';
-import type { CategorySaveState } from '~/features/email/lib/category-save-state';
+import type { CategorySaveState } from '~/features/email/lib/categories/category-save-state';
 
 // Props
 const props = defineProps<{

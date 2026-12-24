@@ -8,8 +8,8 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import EmailFileName from '~/features/email/components/EmailFileName.vue';
-import { fileIconName } from '~/features/email/lib/file-name';
-import { formatFileSize } from '~/features/email/lib/file-size';
+import { fileIconName } from '~/lib/file-name';
+import { formatFileSize } from '~/lib/file-size';
 
 // Props
 const props = withDefaults(

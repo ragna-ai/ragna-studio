@@ -16,11 +16,11 @@ import {
 import {
   EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
   totalAttachmentBytes,
-} from '~/features/email/lib/email-attachment-limits';
+} from '~/features/email/lib/attachments/email-attachment-limits';
 import {
   collectParticipantNames,
   toNamedParticipants,
-} from '~/features/email/lib/participant-names';
+} from '~/features/email/lib/recipients/participant-names';
 import type {
   EmailDraft,
   EmailDraftAttachment,

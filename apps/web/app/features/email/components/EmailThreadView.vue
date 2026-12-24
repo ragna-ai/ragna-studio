@@ -23,8 +23,8 @@ import {
   useSetThreadStarred,
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
-import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/email-display';
-import { canReplyAll } from '~/features/email/lib/reply-all';
+import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/threads/email-display';
+import { canReplyAll } from '~/features/email/lib/recipients/reply-all';
 import type {
   EmailDraftKind,
   EmailThreadListFilters,

@@ -37,8 +37,8 @@ import {
   hasQuickFilters,
   NO_QUICK_FILTERS,
   type EmailQuickFilters,
-} from '~/features/email/lib/email-quick-filters';
-import { firstQueryValue } from '~/features/email/lib/route-query';
+} from '~/features/email/lib/threads/email-quick-filters';
+import { firstQueryValue } from '~/lib/route-query';
 import {
   type EmailDraft,
   type EmailFolder,

@@ -10,7 +10,7 @@ import {
   deriveThreadSummaryPatch,
   patchThreadDetail,
   patchThreadInLists,
-} from '~/features/email/lib/email-thread-cache';
+} from '~/features/email/lib/threads/email-thread-cache';
 import type {
   EmailBulkTrashRequest,
   EmailBulkTrashResponse,

@@ -11,7 +11,7 @@ import EmailSyncLine from '~/features/email/components/EmailSyncLine.vue';
 import {
   MAIL_NAV_FOLDERS,
   type MailNavFolderId,
-} from '~/features/email/lib/email-folders';
+} from '~/features/email/lib/threads/email-folders';
 import type {
   EmailAccount,
   EmailCategory,

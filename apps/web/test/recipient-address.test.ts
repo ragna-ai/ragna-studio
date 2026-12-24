@@ -4,7 +4,7 @@ import {
   isRecipientAddress,
   pastedRecipientList,
   splitRecipientText,
-} from '~/features/email/lib/recipient-address';
+} from '~/features/email/lib/recipients/recipient-address';
 
 const ada = 'ada@example.test';
 const bob = 'bob@example.test';

@@ -6,7 +6,7 @@ import {
   InputGroupInput,
 } from '~/components/ui/input-group';
 import EmailFilterPopover from '~/features/email/components/EmailFilterPopover.vue';
-import type { EmailQuickFilters } from '~/features/email/lib/email-quick-filters';
+import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 
 // Props
 const props = defineProps<{
