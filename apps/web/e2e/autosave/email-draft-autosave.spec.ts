@@ -16,7 +16,13 @@ async function openMail(page: Page, thread: StubThread, query = '') {
   await page
     .getByRole('button', { name: 'Switch to your private workspace' })
     .click();
+  await expectDraftReady(page, thread);
+}
+
+/** A reply opens with the cursor in its text. Typing before that would land in the wrong field. */
+async function expectDraftReady(page: Page, thread: StubThread) {
   await expect(subjectField(page)).toHaveValue(thread.draftSubject);
+  await expect(editorBody(page)).toBeFocused();
 }
 
 async function openThread(page: Page, thread: StubThread) {
@@ -228,7 +234,7 @@ test('shows the last saved standalone draft after leaving with a failed save', a
   await page.clock.install();
   await openMail(page, ALPHA);
   await page.goto(`/mail/draft/${ALPHA.draftId}`);
-  await expect(subjectField(page)).toHaveValue(ALPHA.draftSubject);
+  await expectDraftReady(page, ALPHA);
   const saved = page.waitForResponse(
     (response) => response.request().method() === 'PATCH',
   );

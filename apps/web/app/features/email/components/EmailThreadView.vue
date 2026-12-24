@@ -2,6 +2,7 @@
 import { Spinner } from '~/components/ui/spinner';
 import EmailCategoryBadge from '~/features/email/components/EmailCategoryBadge.vue';
 import EmailDraftPanel from '~/features/email/components/EmailDraftPanel.vue';
+import EmailDraftWriting from '~/features/email/components/EmailDraftWriting.vue';
 import EmailMessageItem from '~/features/email/components/EmailMessageItem.vue';
 import EmailReplyActions from '~/features/email/components/EmailReplyActions.vue';
 import EmailThreadHeaderActions from '~/features/email/components/EmailThreadHeaderActions.vue';
@@ -11,6 +12,7 @@ import {
   extractConflictingDraft,
   useCreateEmailDraft,
   useDiscardEmailDraft,
+  useDraftTriggerAgentId,
   useGetThreadDrafts,
   useIsDraftTriggerPending,
   useUpdateEmailDraft,
@@ -22,6 +24,7 @@ import {
   useSetThreadStarred,
   useSetThreadTrashed,
 } from '~/features/email/composables/useEmailThreadApi';
+import { MAIL_DRAFT_PANEL_CLASS } from '~/features/email/lib/email-display';
 import type {
   EmailDraftKind,
   EmailThreadListFilters,
@@ -43,6 +46,7 @@ const { data, isLoading, isError } = useGetEmailThread(threadIdRef);
 const { data: draftsData, refetch: refetchDrafts } =
   useGetThreadDrafts(threadIdRef);
 const isDraftTriggerPending = useIsDraftTriggerPending(threadIdRef);
+const draftTriggerAgentId = useDraftTriggerAgentId(threadIdRef);
 const { data: accountData } = useGetEmailAccount();
 const { data: categoriesData } = useGetEmailCategories();
 const { mutate: archiveThread } = useSetThreadArchived(filtersRef);
@@ -167,7 +171,7 @@ async function focusExistingDraft() {
 // plain reply, this two-step dance is the only way the client can ask for
 // "reply all" specifically.
 async function startCompose(
-  kind: EmailDraftKind,
+  kind: Exclude<EmailDraftKind, 'new'>,
   options: { includeAllRecipients?: boolean } = {},
 ) {
   if (!lastMessage.value || !thread.value || isStartingDraft.value) return;
@@ -179,8 +183,8 @@ async function startCompose(
     }
     const confirmed = await confirm({
       title: t('email.thread.replaceDraft.title'),
-      message: t('email.thread.replaceDraft.message'),
-      confirmLabel: t('email.draft.discard'),
+      message: t(`email.thread.replaceDraft.${kind}.message`),
+      confirmLabel: t(`email.thread.replaceDraft.${kind}.confirm`),
       cancelLabel: t('common.cancel'),
       variant: 'destructive',
     });
@@ -306,24 +310,21 @@ function handleToggleRead() {
             {{ t('email.thread.messageCount', messages.length) }}
           </span>
         </div>
-        <div
+        <EmailDraftPanel
           v-if="activeDraft"
-          class="mt-6 overflow-hidden rounded-lg border *:border-b-0"
-        >
-          <EmailDraftPanel
-            :key="activeDraft.id"
-            ref="draftPanel"
-            :draft="activeDraft"
-            :refetch-draft="refetchDrafts"
-          />
-        </div>
+          :key="activeDraft.id"
+          ref="draftPanel"
+          class="mt-6"
+          :draft="activeDraft"
+          :refetch-draft="refetchDrafts"
+        />
         <!-- Feedback until the worker has created the draft row the panel renders. -->
         <div
           v-else-if="isDraftTriggerPending"
-          class="mt-6 flex items-center gap-2 rounded-lg border p-4 text-body text-muted-foreground"
+          class="mt-6"
+          :class="MAIL_DRAFT_PANEL_CLASS"
         >
-          <Spinner class="size-4" />
-          {{ t('email.draft.generating') }}
+          <EmailDraftWriting :agent-id="draftTriggerAgentId" />
         </div>
         <div class="mt-6">
           <EmailMessageItem

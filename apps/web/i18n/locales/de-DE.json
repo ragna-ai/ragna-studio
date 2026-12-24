@@ -2130,7 +2130,14 @@
       "draftBadge": "Entwurf",
       "replaceDraft": {
         "title": "Aktuellen Entwurf verwerfen?",
-        "message": "Für diese Unterhaltung gibt es bereits einen unversendeten Entwurf einer anderen Art. Ein neuer Entwurf verwirft diesen."
+        "forward": {
+          "message": "Diese Unterhaltung hat eine ungesendete Antwort. Wenn du eine Weiterleitung beginnst, wird sie verworfen.",
+          "confirm": "Verwerfen und weiterleiten"
+        },
+        "reply": {
+          "message": "Diese Unterhaltung hat eine ungesendete Weiterleitung. Wenn du eine Antwort beginnst, wird sie verworfen.",
+          "confirm": "Verwerfen und antworten"
+        }
       },
       "filters": {
         "unread": "Ungelesen",
@@ -2187,7 +2194,10 @@
       "to": "An",
       "cc": "Cc",
       "bcc": "Bcc",
-      "addCcBcc": "Cc/Bcc hinzufügen",
+      "addCcBcc": "Cc Bcc",
+      "addCcBccLabel": "Cc Bcc hinzufügen",
+      "removeRecipient": "{name} entfernen",
+      "quoteNote": "Die ursprüngliche Nachricht wird unter deinem Text mitgeschickt.",
       "invalidRecipient": "Keine gültige E-Mail-Adresse: {address}",
       "subject": "Betreff",
       "subjectPlaceholder": "Betreff",
@@ -2196,7 +2206,8 @@
       "newTitle": "Neue Nachricht",
       "attachments": {
         "add": "Dateien anhängen",
-        "fromLibrary": "Aus Mediathek anhängen",
+        "upload": "Dateien hochladen",
+        "fromLibrary": "Aus der Mediathek",
         "remove": "Anhang entfernen",
         "tooLarge": "Die Anhänge überschreiten das Limit von 25 MB."
       },
@@ -2207,12 +2218,14 @@
       }
     },
     "draft": {
-      "generating": "Antwort wird entworfen...",
       "discard": "Verwerfen",
       "notFound": "Diesen Entwurf gibt es nicht mehr.",
       "panel": {
-        "saving": "Wird gespeichert...",
-        "saved": "Gespeichert"
+        "saving": "Wird gespeichert…",
+        "saved": "Gespeichert",
+        "agentDrafted": "hat eine Antwort entworfen",
+        "agentDrafting": "entwirft gerade eine Antwort…",
+        "yourReply": "Deine Antwort"
       },
       "trigger": {
         "button": "Antwort entwerfen",

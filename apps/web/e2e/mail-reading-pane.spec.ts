@@ -191,7 +191,7 @@ test.describe('mail reading pane', () => {
     );
     await page.getByRole('button', { name: 'Create draft' }).click();
 
-    await expect(page.getByText('Drafting a reply...')).toBeVisible();
+    await expect(page.getByText('is drafting a reply…')).toBeVisible();
     await expect(draftReplyButton(page)).toHaveCount(0);
     expect(mailbox.triggeredDrafts).toEqual([
       {

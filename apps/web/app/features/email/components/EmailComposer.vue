@@ -4,6 +4,7 @@ import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
+import EmailAttachMenu from '~/features/email/components/EmailAttachMenu.vue';
 import EmailComposerAttachments from '~/features/email/components/EmailComposerAttachments.vue';
 import EmailRecipientsField from '~/features/email/components/EmailRecipientsField.vue';
 import {
@@ -12,11 +13,14 @@ import {
   useRemoveCachedEmailDraft,
   useSendEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
+import {
+  collectParticipantNames,
+  toNamedParticipants,
+} from '~/features/email/lib/participant-names';
 import type {
   EmailDraft,
   EmailDraftAttachment,
   EmailDraftEditableFields,
-  EmailParticipant,
   MediaListItem,
   SendEmailResponse,
 } from '~/features/email/types';
@@ -30,7 +34,7 @@ import { useAutosave } from '~/composables/autosave/useAutosave';
 //
 // This component owns both draft mutations (autosave PATCH and send): send
 // has to wait for the save, so the save lives where it can be awaited.
-// EmailDraftPanel.vue renders `saving`/`saved` off this component's events.
+// EmailDraftPanel.vue shows the save state off this component's events.
 const props = defineProps<{
   draft: EmailDraft;
   /** 'start'/'end' focuses the body; omitted means don't autofocus it (e.g. recipients should get focus instead). */
@@ -41,6 +45,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   sent: [SendEmailResponse];
   'save-status': [AutosaveStatus];
+  /** Uploaded and library files are not saved with the draft. */
+  'unsaved-files-change': [];
 }>();
 
 // Composables
@@ -59,6 +65,8 @@ const bccText = ref('');
 const toField = useTemplateRef('toField');
 const ccField = useTemplateRef('ccField');
 const bccField = useTemplateRef('bccField');
+const attachmentsRef = useTemplateRef('attachmentsRef');
+const subjectId = useId();
 const subjectErrorId = useId();
 const files = ref<File[]>([]);
 const media = ref<MediaListItem[]>([]);
@@ -89,6 +97,11 @@ const {
 // A reopened draft starts with text that was left unsaved, else with the stored draft.
 const initial: EmailDraftEditableFields | EmailDraft =
   restoredValue ?? props.draft;
+const participantNames = collectParticipantNames([
+  ...initial.to,
+  ...initial.cc,
+  ...initial.bcc,
+]);
 const to: Ref<string[]> = ref(
   initial.to.map((participant) => participant.email),
 );
@@ -110,6 +123,7 @@ const controller = useRichTextEditor({
 });
 
 watch([to, cc, bcc, subject], markChanged);
+watch([files, media], () => emit('unsaved-files-change'));
 watch(autosaveStatus, (status) => emit('save-status', status));
 // A draft that opens on unsaved text reports it too.
 onMounted(() => {
@@ -131,10 +145,18 @@ const canSend = computed(
     !isSubjectTooLong.value &&
     !isSending.value,
 );
+const hasAttachments = computed(
+  () =>
+    files.value.length > 0 ||
+    media.value.length > 0 ||
+    draftAttachments.value.length > 0,
+);
 
 // Functions
-function toParticipants(addresses: string[]): EmailParticipant[] {
-  return addresses.map((email) => ({ email, name: null }));
+async function openCcBcc() {
+  showCcBcc.value = true;
+  await nextTick();
+  ccField.value?.focus();
 }
 
 /** The HTML/text pair every draft-writing payload below sends together, straight off the live editor (see EmailDraftEditableFields's doc comment). */
@@ -151,9 +173,9 @@ function buildContentFields(): Pick<
 function buildSnapshot(): EmailDraftEditableFields {
   const { content, text } = buildContentFields();
   return {
-    to: toParticipants(to.value),
-    cc: toParticipants(cc.value),
-    bcc: toParticipants(bcc.value),
+    to: toNamedParticipants(to.value, participantNames),
+    cc: toNamedParticipants(cc.value, participantNames),
+    bcc: toNamedParticipants(bcc.value, participantNames),
     subject: subject.value,
     content,
     text,
@@ -219,78 +241,111 @@ async function handleSend() {
 </script>
 
 <template>
-  <form
-    class="flex min-h-0 flex-1 flex-col overflow-y-auto"
-    @submit.prevent="handleSend"
-  >
-    <div class="shrink-0 space-y-1 px-4 pt-3">
-      <EmailRecipientsField
-        ref="toField"
-        v-model="to"
-        v-model:text="toText"
-        :label="t('email.compose.to')"
-        :autofocus="props.recipientsAutofocus"
-      />
-      <template v-if="showCcBcc">
+  <form class="flex min-h-0 flex-auto flex-col" @submit.prevent="handleSend">
+    <div class="flex min-h-0 flex-auto flex-col overflow-y-auto">
+      <div class="shrink-0">
         <EmailRecipientsField
-          ref="ccField"
-          v-model="cc"
-          v-model:text="ccText"
-          :label="t('email.compose.cc')"
-        />
-        <EmailRecipientsField
-          ref="bccField"
-          v-model="bcc"
-          v-model:text="bccText"
-          :label="t('email.compose.bcc')"
-        />
-      </template>
-      <button
-        v-else
-        type="button"
-        class="pb-1 text-xs text-muted-foreground hover:text-foreground"
-        @click="showCcBcc = true"
+          ref="toField"
+          v-model="to"
+          v-model:text="toText"
+          :label="t('email.compose.to')"
+          :names="participantNames"
+          :autofocus="props.recipientsAutofocus"
+        >
+          <template v-if="!showCcBcc" #trailing>
+            <Button
+              type="button"
+              variant="link"
+              class="h-5 px-0 text-small font-normal text-muted-foreground"
+              :aria-label="t('email.compose.addCcBccLabel')"
+              @click="openCcBcc"
+            >
+              {{ t('email.compose.addCcBcc') }}
+            </Button>
+          </template>
+        </EmailRecipientsField>
+        <template v-if="showCcBcc">
+          <EmailRecipientsField
+            ref="ccField"
+            v-model="cc"
+            v-model:text="ccText"
+            :label="t('email.compose.cc')"
+            :names="participantNames"
+          />
+          <EmailRecipientsField
+            ref="bccField"
+            v-model="bcc"
+            v-model:text="bccText"
+            :label="t('email.compose.bcc')"
+            :names="participantNames"
+          />
+        </template>
+        <div class="mx-4 flex h-10 items-center border-b">
+          <label
+            :for="subjectId"
+            class="w-14 shrink-0 text-small text-muted-foreground"
+          >
+            {{ t('email.compose.subject') }}
+          </label>
+          <Input
+            :id="subjectId"
+            v-model="subject"
+            class="h-9 border-0 px-0 text-body shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            :placeholder="t('email.compose.subjectPlaceholder')"
+            :aria-invalid="isSubjectTooLong"
+            :aria-describedby="isSubjectTooLong ? subjectErrorId : undefined"
+          />
+        </div>
+        <p
+          v-if="isSubjectTooLong"
+          :id="subjectErrorId"
+          role="alert"
+          class="pt-1 pr-4 pl-18 text-small text-destructive"
+        >
+          {{ t('common.maxLength', { max: n(EMAIL_SUBJECT_MAX_LENGTH) }) }}
+        </p>
+      </div>
+
+      <div
+        class="flex min-h-40 flex-auto cursor-text flex-col overflow-y-auto p-4"
+        @mousedown.self.prevent="controller.focusEnd()"
       >
-        {{ t('email.compose.addCcBcc') }}
-      </button>
-      <div class="flex items-center gap-2 border-b py-1.5">
-        <span class="w-10 shrink-0 text-sm text-muted-foreground">{{
-          t('email.compose.subject')
-        }}</span>
-        <Input
-          v-model="subject"
-          size="sm"
-          class="flex-1 border-0 px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-          :placeholder="t('email.compose.subjectPlaceholder')"
-          :aria-invalid="isSubjectTooLong"
-          :aria-describedby="isSubjectTooLong ? subjectErrorId : undefined"
+        <RichTextEditor
+          :controller="controller"
+          class="min-h-6 shrink-0 text-chat"
+        />
+        <p
+          v-if="props.draft.quotedHtml"
+          class="mt-4 shrink-0 text-caption text-muted-foreground"
+        >
+          {{ t('email.compose.quoteNote') }}
+        </p>
+      </div>
+
+      <div class="shrink-0" :class="{ 'px-4 pb-4': hasAttachments }">
+        <EmailComposerAttachments
+          ref="attachmentsRef"
+          v-model:files="files"
+          v-model:media="media"
+          :draft-attachments="draftAttachments"
+          @remove-draft-attachment="removeDraftAttachment"
         />
       </div>
-      <p
-        v-if="isSubjectTooLong"
-        :id="subjectErrorId"
-        role="alert"
-        class="text-sm text-destructive"
-      >
-        {{ t('common.maxLength', { max: n(EMAIL_SUBJECT_MAX_LENGTH) }) }}
-      </p>
     </div>
 
-    <RichTextEditor :controller="controller" class="min-h-40 px-4 py-3" />
-
-    <div class="shrink-0 space-y-3 border-t px-4 py-3">
-      <EmailComposerAttachments
-        v-model:files="files"
-        v-model:media="media"
-        :draft-attachments="draftAttachments"
-        @remove-draft-attachment="removeDraftAttachment"
+    <div class="flex h-12 shrink-0 items-center gap-2 border-t px-4">
+      <EmailAttachMenu
+        @upload="attachmentsRef?.openFilePicker()"
+        @pick-media="attachmentsRef?.openMediaPicker()"
       />
-      <div class="flex items-center justify-end gap-2">
+      <div class="ml-auto flex items-center gap-2">
         <slot name="extra-actions" />
         <!-- mousedown.prevent: a blur would add tags and could move the button before the click lands. -->
         <Button
           :loading="isSending"
           type="submit"
+          size="sm"
+          leading-icon="hugeicons:sent"
           :disabled="!canSend"
           @mousedown.prevent
         >

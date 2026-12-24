@@ -480,7 +480,7 @@ async function handleCompose() {
       <template v-else>
         <div class="h-topbar shrink-0 border-b" />
         <!-- Draft view if draft-only route -->
-        <div v-if="isDraftRoute" class="flex min-h-0 flex-1 flex-col">
+        <div v-if="isDraftRoute" class="flex min-h-0 flex-1 flex-col px-8 py-6">
           <div
             v-if="standaloneDraftQuery.isLoading.value"
             class="flex flex-1 items-center justify-center"
@@ -495,6 +495,7 @@ async function handleCompose() {
           </p>
           <EmailDraftPanel
             v-else
+            class="flex-1"
             :draft="standaloneDraft"
             :refetch-draft="standaloneDraftQuery.refetch"
           />
