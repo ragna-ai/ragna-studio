@@ -23,7 +23,7 @@ import { toErrorMessage } from '~/lib/api-error';
 export const MAIL_CONNECT_CALLBACK_PARAM = 'mailConnect';
 export const MAIL_RECONNECT_CALLBACK_PARAM = 'mailReconnect';
 
-const MAILBOX_DISPLAY_NAME: Record<EmailIntegrationId, string> = {
+export const MAILBOX_DISPLAY_NAME: Record<EmailIntegrationId, string> = {
   gmail: 'Gmail',
   'outlook-mail': 'Outlook',
 };

@@ -23,7 +23,10 @@ import {
 } from '~/features/email/lib/email-quick-filters';
 
 // Props
-const props = defineProps<{ filters: EmailQuickFilters }>();
+const props = defineProps<{
+  filters: EmailQuickFilters;
+  disabled: boolean;
+}>();
 
 // Emits
 const emit = defineEmits<{ change: [Partial<EmailQuickFilters>] }>();
@@ -44,6 +47,7 @@ const { formatShortDay } = useDateTimeFormat();
                 type="button"
                 variant="ghost"
                 size="icon-sm"
+                :disabled="props.disabled"
                 :class="
                   hasQuickFilters(props.filters)
                     ? 'bg-selected text-foreground hover:bg-selected aria-expanded:bg-selected'

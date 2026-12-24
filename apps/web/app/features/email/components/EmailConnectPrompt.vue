@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { MailIcon } from '@lucide/vue';
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
+import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import { useEmailConnectFlow } from '~/features/email/composables/useEmailConnectFlow';
 import type { EmailIntegrationId } from '~/features/email/types';
 
@@ -9,53 +9,55 @@ import type { EmailIntegrationId } from '~/features/email/types';
 const { t } = useI18n();
 const { startConnect, isLinking, isFinishingConnect } = useEmailConnectFlow();
 
+const clickedIntegrationId = ref<EmailIntegrationId | null>(null);
+
 function handleConnect(integrationId: EmailIntegrationId) {
+  clickedIntegrationId.value = integrationId;
   startConnect(integrationId, '/mail');
 }
 </script>
 
 <template>
-  <div
-    class="flex h-full flex-col items-center justify-center gap-4 px-6 text-center"
+  <EmailEmptyState
+    class="max-w-md"
+    icon="hugeicons:mail-01"
+    heading-tag="h1"
+    :title="t('email.connect.title')"
+    :description="t('email.connect.description')"
   >
-    <div class="flex size-16 items-center justify-center rounded-full bg-muted">
-      <MailIcon class="size-8 text-muted-foreground" />
-    </div>
-    <div class="max-w-md space-y-2">
-      <h1 class="text-lg font-semibold">{{ t('email.connect.title') }}</h1>
-      <p class="text-sm text-muted-foreground">
-        {{ t('email.connect.description') }}
-      </p>
-    </div>
-    <div
-      v-if="isFinishingConnect"
-      class="flex items-center gap-2 text-sm text-muted-foreground"
-    >
-      <Spinner />
-      {{ t('email.connect.connecting') }}
-    </div>
-    <div v-else class="flex gap-2">
-      <Button
-        :disabled="isLinking"
-        :loading="isLinking"
-        @click="handleConnect('gmail')"
+    <template #actions>
+      <div
+        v-if="isFinishingConnect"
+        class="flex items-center gap-2 text-muted-foreground"
       >
-        <template #leading>
-          <Icon name="logos:google-icon" class="size-4" />
-        </template>
-        {{ t('email.connect.gmailCta') }}
-      </Button>
-      <Button
-        variant="outline"
-        :disabled="isLinking"
-        :loading="isLinking"
-        @click="handleConnect('outlook-mail')"
-      >
-        <template #leading>
-          <Icon name="logos:microsoft-icon" class="size-4" />
-        </template>
-        {{ t('email.connect.microsoftCta') }}
-      </Button>
-    </div>
-  </div>
+        <Spinner />
+        {{ t('email.connect.connecting') }}
+      </div>
+      <div v-else class="flex gap-2">
+        <Button
+          type="button"
+          :disabled="isLinking"
+          :loading="isLinking && clickedIntegrationId === 'gmail'"
+          @click="handleConnect('gmail')"
+        >
+          <template #leading>
+            <Icon name="logos:google-icon" class="size-4" />
+          </template>
+          {{ t('email.connect.gmailCta') }}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="isLinking"
+          :loading="isLinking && clickedIntegrationId === 'outlook-mail'"
+          @click="handleConnect('outlook-mail')"
+        >
+          <template #leading>
+            <Icon name="logos:microsoft-icon" class="size-4" />
+          </template>
+          {{ t('email.connect.microsoftCta') }}
+        </Button>
+      </div>
+    </template>
+  </EmailEmptyState>
 </template>

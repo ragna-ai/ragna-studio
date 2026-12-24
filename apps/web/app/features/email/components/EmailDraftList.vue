@@ -2,7 +2,7 @@
 import { Spinner } from '~/components/ui/spinner';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
 import EmailDraftListItem from '~/features/email/components/EmailDraftListItem.vue';
-import EmailListEmpty from '~/features/email/components/EmailListEmpty.vue';
+import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import { useDiscardEmailDraft } from '~/features/email/composables/useEmailDraftApi';
 import type { EmailDraft } from '~/features/email/types';
 import { usePersonalWorkspace } from '~/features/workspace/composables/usePersonalWorkspace';
@@ -52,7 +52,7 @@ function isActive(draft: EmailDraft): boolean {
     <div v-if="props.isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
     </div>
-    <EmailListEmpty
+    <EmailEmptyState
       v-else-if="props.drafts.length === 0"
       icon="hugeicons:file-edit"
       :title="t('email.draftsFolder.emptyTitle')"

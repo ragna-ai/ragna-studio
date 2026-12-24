@@ -2127,6 +2127,9 @@
       "loadMore": "Mehr laden",
       "loadError": "Diese Unterhaltung konnte nicht geladen werden.",
       "selectPrompt": "Wähle eine Unterhaltung zum Lesen aus.",
+      "noneOpenTitle": "Keine Unterhaltung geöffnet",
+      "agentDraftsWaiting": "1 Agentenentwurf wartet auf deine Prüfung. | {n} Agentenentwürfe warten auf deine Prüfung.",
+      "showDrafts": "Entwürfe anzeigen",
       "draftBadge": "Entwurf",
       "replaceDraft": {
         "title": "Aktuellen Entwurf verwerfen?",
@@ -2274,7 +2277,7 @@
         "disconnect": "Postfach trennen",
         "disconnectConfirmTitle": "Postfach trennen",
         "disconnectConfirmMessage": "Dadurch werden deine synchronisierten E-Mails, Kategorien und Entwürfe entfernt. Dein {provider}-Konto selbst bleibt unberührt.",
-        "reconnect": "{provider} erneut verbinden",
+        "reconnect": "{provider} neu verbinden",
         "reconnectHint": "Der {provider}-Zugriff ist abgelaufen und konnte nicht automatisch erneuert werden. Verbinde erneut, um die Synchronisierung fortzusetzen."
       },
       "categories": {
@@ -2302,7 +2305,7 @@
       "lastSynced": "Synchronisiert {date}",
       "neverSynced": "Noch nicht synchronisiert",
       "syncFailed": "Synchronisierung deines Postfachs fehlgeschlagen. Versuche es gleich noch einmal.",
-      "reauthRequiredToast": "Postfachzugriff abgelaufen. Verbinde dich in den Einstellungen erneut, um die Synchronisierung fortzusetzen."
+      "reconnectBanner": "Der Zugriff auf {provider} ist abgelaufen. Verbinde dich neu, um weiter zu synchronisieren."
     },
     "search": {
       "scope": "Ergebnisse aus allen E-Mails",

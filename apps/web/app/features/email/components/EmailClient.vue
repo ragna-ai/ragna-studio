@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
+import { Button } from '~/components/ui/button';
 import { useIntegrationErrorToast } from '~/features/integrations/composables/useIntegrationErrorToast';
 import { INTEGRATION_ERROR_QUERY_PARAM } from '~/features/integrations/lib/integration-meta';
 import EmailConnectPrompt from '~/features/email/components/EmailConnectPrompt.vue';
 import EmailDraftList from '~/features/email/components/EmailDraftList.vue';
 import EmailDraftPanel from '~/features/email/components/EmailDraftPanel.vue';
+import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import EmailFilterChips from '~/features/email/components/EmailFilterChips.vue';
 import EmailListHeader from '~/features/email/components/EmailListHeader.vue';
+import EmailReconnectBanner from '~/features/email/components/EmailReconnectBanner.vue';
 import EmailSearchScopeRow from '~/features/email/components/EmailSearchScopeRow.vue';
 import EmailSelectionBar from '~/features/email/components/EmailSelectionBar.vue';
 import EmailSidebar from '~/features/email/components/EmailSidebar.vue';
@@ -29,6 +32,7 @@ import {
 import { useSearchEmail } from '~/features/email/composables/useEmailSearchApi';
 import { useGetEmailThreads } from '~/features/email/composables/useEmailThreadApi';
 import { useEmailThreadSelection } from '~/features/email/composables/useEmailThreadSelection';
+import { isManualAccountSyncActive } from '~/features/email/lib/email-account-sync-poll';
 import {
   hasQuickFilters,
   NO_QUICK_FILTERS,
@@ -118,6 +122,12 @@ watch(searchText, applySearch);
 // Computed
 const isConnected = computed(() => accountData.value?.connected === true);
 const account = computed(() => accountData.value?.account ?? null);
+// Hidden while the sync after a reconnect runs, so it never contradicts the footer's "Syncing…".
+const needsReconnect = computed(
+  () =>
+    account.value?.syncState === 'reauth_required' &&
+    !isManualAccountSyncActive.value,
+);
 const isSearching = computed(() => searchQuery.value.length > 0);
 // Width 0 means not measured yet.
 const isNavNarrow = computed(
@@ -141,21 +151,11 @@ const isAwaitingFirstSync = computed(
 // catches every completed sync regardless of whether 'syncing' was ever
 // observed. A failed sync doesn't move lastSyncedAt, which is exactly why
 // the error toast still needs this syncState-based watcher.
-//
-// 'reauth_required' gets its own toast on every transition into it (not
-// gated on `previousSyncState === 'syncing'` like the plain error case):
-// email-sync.service.ts can set it straight from an 'idle' cron tick, not
-// just off a user-observed 'syncing' state.
 watch(
   () => account.value?.syncState,
   (syncState, previousSyncState) => {
     if (previousSyncState === 'syncing' && syncState === 'error') {
       toast.error(t('email.sync.syncFailed'));
-    } else if (
-      syncState === 'reauth_required' &&
-      previousSyncState !== 'reauth_required'
-    ) {
-      toast.error(t('email.sync.reauthRequiredToast'));
     }
   },
 );
@@ -277,11 +277,19 @@ const availableLabels = computed(() => {
 const allDrafts = computed<EmailDraft[]>(
   () => allDraftsQuery.data.value?.drafts ?? [],
 );
-const hasAgentDrafts = computed(() =>
-  allDrafts.value.some(
-    (draft) => draft.origin === 'ai' && draft.status === 'ready',
-  ),
+const waitingAgentDraftCount = computed(
+  () =>
+    allDrafts.value.filter(
+      (draft) => draft.origin === 'ai' && draft.status === 'ready',
+    ).length,
 );
+const hasAgentDrafts = computed(() => waitingAgentDraftCount.value > 0);
+// A first sync, a loading list and an empty list leave nothing to open.
+const hasConversationToChoose = computed(() => {
+  if (isAwaitingFirstSync.value) return false;
+  if (isDraftsView.value) return allDrafts.value.length > 0;
+  return listThreads.value.length > 0;
+});
 
 // Functions
 function pushFilterQuery(query: Record<string, string>) {
@@ -380,133 +388,163 @@ async function handleCompose() {
     <Spinner />
   </div>
   <EmailConnectPrompt v-else-if="!isConnected" />
-  <div v-else ref="mailRoot" class="flex h-full min-h-0">
-    <!-- Sidebar -->
-    <EmailSidebar
-      v-if="account"
-      :account="account"
-      :categories="categoriesQuery.data.value?.categories ?? []"
-      :labels="availableLabels"
-      :folder="filters.folder"
-      :category-id="filters.categoryId"
-      :label-id="filters.labelId"
-      :is-searching="isSearching"
-      :is-drafts-view="isDraftsView"
-      :drafts-count="allDrafts.length"
-      :has-agent-drafts="hasAgentDrafts"
-      :is-composing="isCreatingDraft"
-      :collapsed="isNavFolded || isNavNarrow"
-      :is-narrow="isNavNarrow"
-      @compose="handleCompose"
-      @toggle-fold="isNavFolded = !isNavFolded"
-      @select-folder="selectFolder"
-      @select-drafts="selectDrafts"
-      @select-category="selectCategory"
-      @select-label="selectLabel"
+  <div v-else class="flex h-full min-h-0 flex-col">
+    <EmailReconnectBanner
+      v-if="account && needsReconnect"
+      class="shrink-0"
+      :integration-id="account.integrationId"
     />
-    <!-- The list gives way first: 384 down to 352, before the reading pane leaves 600. -->
-    <div class="flex w-96 min-w-88 shrink-9999 flex-col border-r">
-      <EmailSelectionBar
-        v-if="selection.count.value > 0"
-        :selected-ids="selection.selectedIds.value"
-        :loaded-ids="listThreadIds"
-        :is-over-cap="selection.isOverCap.value"
-        :active-thread-id="props.threadId ?? null"
-        :filters="filters"
-        @select-all="selection.selectAll(listThreadIds)"
-        @clear="selection.clear"
-      />
-      <EmailListHeader
-        v-else
-        v-model="searchText"
-        :filters="filters"
-        :can-filter="!isDraftsView"
-        @clear-search="clearSearch"
-        @change-filters="changeQuickFilters"
-      />
-      <EmailSearchScopeRow
-        v-if="isSearching && account"
-        :integration-id="account.integrationId"
-      />
-      <EmailFilterChips
-        v-else-if="!isDraftsView && hasQuickFilters(filters)"
-        :filters="filters"
-        @change="changeQuickFilters"
-      />
-      <!-- Drafts pseudo-folder list -->
-      <EmailDraftList
-        v-if="isDraftsView"
-        :drafts="allDrafts"
-        :active-draft-id="props.draftId ?? null"
-        :active-thread-id="props.threadId ?? null"
-        :is-loading="allDraftsQuery.isLoading.value"
-        @open="openDraft"
-      />
-      <!-- Thread list -->
-      <EmailThreadList
-        v-else-if="account"
+    <div ref="mailRoot" class="flex min-h-0 flex-1">
+      <!-- Sidebar -->
+      <EmailSidebar
+        v-if="account"
         :account="account"
-        :threads="listThreads"
-        :categories="categoriesQuery.data.value?.categories ?? []"
-        :drafts="allDrafts"
-        :active-thread-id="props.threadId ?? null"
-        :selected-ids="selection.selectedIds.value"
-        :is-loading="
-          isSearching
-            ? searchResult.isLoading.value
-            : threadsQuery.isLoading.value
+        :categories="
+          isAwaitingFirstSync
+            ? []
+            : (categoriesQuery.data.value?.categories ?? [])
         "
-        :is-fetching-next-page="threadsQuery.isFetchingNextPage.value"
-        :has-next-page="
-          !isSearching && (threadsQuery.hasNextPage.value ?? false)
-        "
-        :filters="filters"
-        :search-query="searchQuery"
-        :is-awaiting-first-sync="isAwaitingFirstSync"
-        @open="openThread"
-        @load-more="loadMoreThreads"
-        @toggle-select="selection.toggle"
-        @clear-filters="changeQuickFilters(NO_QUICK_FILTERS)"
-        @clear-search="clearSearch"
+        :labels="isAwaitingFirstSync ? [] : availableLabels"
+        :folder="filters.folder"
+        :category-id="filters.categoryId"
+        :label-id="filters.labelId"
+        :is-searching="isSearching"
+        :is-drafts-view="isDraftsView"
+        :drafts-count="allDrafts.length"
+        :has-agent-drafts="hasAgentDrafts"
+        :is-composing="isCreatingDraft"
+        :collapsed="isNavFolded || isNavNarrow"
+        :is-narrow="isNavNarrow"
+        @compose="handleCompose"
+        @toggle-fold="isNavFolded = !isNavFolded"
+        @select-folder="selectFolder"
+        @select-drafts="selectDrafts"
+        @select-category="selectCategory"
+        @select-label="selectLabel"
       />
-    </div>
-    <!-- Reading pane -->
-    <div class="flex min-w-0 grow basis-150 flex-col">
-      <EmailThreadView
-        v-if="props.threadId"
-        :thread-id="props.threadId"
-        :filters="filters"
-      />
-      <template v-else>
-        <div class="h-topbar shrink-0 border-b" />
-        <!-- Draft view if draft-only route -->
-        <div v-if="isDraftRoute" class="flex min-h-0 flex-1 flex-col px-8 py-6">
-          <div
-            v-if="standaloneDraftQuery.isLoading.value"
-            class="flex flex-1 items-center justify-center"
-          >
-            <Spinner />
-          </div>
-          <p
-            v-else-if="standaloneDraftQuery.isError.value || !standaloneDraft"
-            class="flex flex-1 items-center justify-center text-sm text-muted-foreground"
-          >
-            {{ t('email.draft.notFound') }}
-          </p>
-          <EmailDraftPanel
-            v-else
-            class="flex-1"
-            :draft="standaloneDraft"
-            :refetch-draft="standaloneDraftQuery.refetch"
-          />
-        </div>
-        <div
+      <!-- The list gives way first: 384 down to 352, before the reading pane leaves 600. -->
+      <div class="flex w-96 min-w-88 shrink-9999 flex-col border-r">
+        <EmailSelectionBar
+          v-if="selection.count.value > 0"
+          :selected-ids="selection.selectedIds.value"
+          :loaded-ids="listThreadIds"
+          :is-over-cap="selection.isOverCap.value"
+          :active-thread-id="props.threadId ?? null"
+          :filters="filters"
+          @select-all="selection.selectAll(listThreadIds)"
+          @clear="selection.clear"
+        />
+        <EmailListHeader
           v-else
-          class="flex flex-1 items-center justify-center text-sm text-muted-foreground"
-        >
-          {{ t('email.thread.selectPrompt') }}
-        </div>
-      </template>
+          v-model="searchText"
+          :filters="filters"
+          :can-filter="!isDraftsView"
+          :disabled="isAwaitingFirstSync"
+          @clear-search="clearSearch"
+          @change-filters="changeQuickFilters"
+        />
+        <EmailSearchScopeRow
+          v-if="isSearching && account"
+          :integration-id="account.integrationId"
+        />
+        <EmailFilterChips
+          v-else-if="!isDraftsView && hasQuickFilters(filters)"
+          :filters="filters"
+          @change="changeQuickFilters"
+        />
+        <!-- Drafts pseudo-folder list -->
+        <EmailDraftList
+          v-if="isDraftsView"
+          :drafts="allDrafts"
+          :active-draft-id="props.draftId ?? null"
+          :active-thread-id="props.threadId ?? null"
+          :is-loading="allDraftsQuery.isLoading.value"
+          @open="openDraft"
+        />
+        <!-- Thread list -->
+        <EmailThreadList
+          v-else-if="account"
+          :account="account"
+          :threads="listThreads"
+          :categories="categoriesQuery.data.value?.categories ?? []"
+          :drafts="allDrafts"
+          :active-thread-id="props.threadId ?? null"
+          :selected-ids="selection.selectedIds.value"
+          :is-loading="
+            isSearching
+              ? searchResult.isLoading.value
+              : threadsQuery.isLoading.value
+          "
+          :is-fetching-next-page="threadsQuery.isFetchingNextPage.value"
+          :has-next-page="
+            !isSearching && (threadsQuery.hasNextPage.value ?? false)
+          "
+          :filters="filters"
+          :search-query="searchQuery"
+          :is-awaiting-first-sync="isAwaitingFirstSync"
+          @open="openThread"
+          @load-more="loadMoreThreads"
+          @toggle-select="selection.toggle"
+          @clear-filters="changeQuickFilters(NO_QUICK_FILTERS)"
+          @clear-search="clearSearch"
+        />
+      </div>
+      <!-- Reading pane -->
+      <div class="flex min-w-0 grow basis-150 flex-col">
+        <EmailThreadView
+          v-if="props.threadId"
+          :thread-id="props.threadId"
+          :filters="filters"
+        />
+        <template v-else>
+          <div class="h-topbar shrink-0 border-b" />
+          <!-- Draft view if draft-only route -->
+          <div
+            v-if="isDraftRoute"
+            class="flex min-h-0 flex-1 flex-col px-8 py-6"
+          >
+            <div
+              v-if="standaloneDraftQuery.isLoading.value"
+              class="flex flex-1 items-center justify-center"
+            >
+              <Spinner />
+            </div>
+            <p
+              v-else-if="standaloneDraftQuery.isError.value || !standaloneDraft"
+              class="flex flex-1 items-center justify-center text-sm text-muted-foreground"
+            >
+              {{ t('email.draft.notFound') }}
+            </p>
+            <EmailDraftPanel
+              v-else
+              class="flex-1"
+              :draft="standaloneDraft"
+              :refetch-draft="standaloneDraftQuery.refetch"
+            />
+          </div>
+          <EmailEmptyState
+            v-else-if="hasConversationToChoose"
+            icon="hugeicons:mail-01"
+            :title="t('email.thread.noneOpenTitle')"
+            :description="
+              hasAgentDrafts
+                ? t('email.thread.agentDraftsWaiting', waitingAgentDraftCount)
+                : t('email.thread.selectPrompt')
+            "
+          >
+            <template v-if="hasAgentDrafts && !isDraftsView" #actions>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="selectDrafts"
+              >
+                {{ t('email.thread.showDrafts') }}
+              </Button>
+            </template>
+          </EmailEmptyState>
+        </template>
+      </div>
     </div>
   </div>
 </template>

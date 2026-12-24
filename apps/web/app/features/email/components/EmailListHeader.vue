@@ -13,6 +13,8 @@ const props = defineProps<{
   filters: EmailQuickFilters;
   /** False where the filters don't apply to the list. */
   canFilter: boolean;
+  /** True while there is no mail to search or filter yet. */
+  disabled: boolean;
 }>();
 
 // Emits
@@ -46,6 +48,7 @@ function handleClearSearch() {
       <InputGroupInput
         ref="searchInput"
         v-model="search"
+        :disabled="props.disabled"
         :placeholder="t('email.sidebar.searchPlaceholder')"
         :aria-label="t('email.sidebar.searchPlaceholder')"
       />
@@ -68,6 +71,7 @@ function handleClearSearch() {
     <EmailFilterPopover
       v-if="props.canFilter && !search"
       :filters="props.filters"
+      :disabled="props.disabled"
       @change="emit('changeFilters', $event)"
     />
   </header>

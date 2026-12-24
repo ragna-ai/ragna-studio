@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
 import { Spinner } from '~/components/ui/spinner';
-import EmailListEmpty from '~/features/email/components/EmailListEmpty.vue';
+import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import EmailThreadListItem from '~/features/email/components/EmailThreadListItem.vue';
 import { useCloseActiveThread } from '~/features/email/composables/useCloseActiveThread';
 import {
@@ -89,16 +89,14 @@ function categoryFor(thread: EmailThreadSummary): EmailCategory | null {
     <div v-if="props.isLoading" class="flex flex-1 items-center justify-center">
       <Spinner />
     </div>
-    <div
+    <EmailEmptyState
       v-else-if="
         props.threads.length === 0 && props.isAwaitingFirstSync && !isSearching
       "
-      class="flex flex-1 items-center justify-center gap-2 px-6 text-sm text-muted-foreground"
-    >
-      <Spinner />
-      {{ t('email.thread.firstSync') }}
-    </div>
-    <EmailListEmpty
+      icon="spinner"
+      :title="t('email.thread.firstSync')"
+    />
+    <EmailEmptyState
       v-else-if="props.threads.length === 0 && isSearching"
       icon="hugeicons:search-01"
       :title="t('email.search.noResultsTitle', { query: props.searchQuery })"
@@ -107,16 +105,34 @@ function categoryFor(thread: EmailThreadSummary): EmailCategory | null {
           hint: t(`email.sidebar.searchHint.${props.account.integrationId}`),
         })
       "
-      :action-label="t('email.search.clear')"
-      @action="emit('clearSearch')"
-    />
-    <EmailListEmpty
+    >
+      <template #actions>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          @click="emit('clearSearch')"
+        >
+          {{ t('email.search.clear') }}
+        </Button>
+      </template>
+    </EmailEmptyState>
+    <EmailEmptyState
       v-else-if="props.threads.length === 0 && hasQuickFilters(props.filters)"
       icon="hugeicons:filter-horizontal"
       :title="t('email.thread.noFilterResults')"
-      :action-label="t('email.thread.filters.clear')"
-      @action="emit('clearFilters')"
-    />
+    >
+      <template #actions>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          @click="emit('clearFilters')"
+        >
+          {{ t('email.thread.filters.clear') }}
+        </Button>
+      </template>
+    </EmailEmptyState>
     <p
       v-else-if="props.threads.length === 0"
       class="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground"
