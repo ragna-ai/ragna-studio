@@ -279,7 +279,7 @@ interface EmailDraftAttachment {
 
 | Endpoint                             | Request                                                                                          | Response                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------- |
-| `POST /email/draft`                  | `{ kind, threadId?, replyToMessageId? }`                                                         | `{ draft }`                   |
+| `POST /email/draft`                  | `{ kind, threadId?, replyToMessageId?, replyAll? }`                                              | `{ draft }`                   |
 | `GET /email/draft`                   | optional `?threadId=` — absent means every non-terminal draft on the account (the Drafts folder) | `{ drafts }`                  |
 | `GET /email/draft/:draftId`          | —                                                                                                | `{ draft }`, 404 when gone    |
 | `GET /email/draft/pending`           | — (unchanged: AI review queue)                                                                   | `{ drafts }`                  |
@@ -294,9 +294,12 @@ rule) with **409 and the same `{ draft }` envelope** a successful create
 returns, so the client can focus that draft and read its `kind` to decide
 whether to offer a replace.
 
-**Reply-all** is not a `kind`. The client creates a `reply` draft and
-follows up with a `PATCH` setting `cc`; server-side reply seeding therefore
-fills `to` only and must leave `cc` empty, or the two would fight.
+**Reply-all** is not a `kind`. The client creates a `reply` draft with
+`replyAll: true`, and the server fills the recipients in the same request:
+`to` is the sender, `cc` is the message's other `to` people and its `cc`. On
+the user's own message `to` and `cc` stay as they were. The user's address is
+left out and each address appears once. Without `replyAll` `cc` stays empty.
+`replyAll` with another kind is rejected.
 
 **Quoting moves server-side, amending prd.md.** The original content
 pipeline says "the API never appends quotes server-side", which was right

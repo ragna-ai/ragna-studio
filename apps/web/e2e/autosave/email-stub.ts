@@ -19,6 +19,7 @@ const CORS_HEADERS = {
   'access-control-allow-credentials': 'true',
 };
 const NOW = '2026-01-01T12:00:00.000Z';
+const OWN_EMAIL = 'me@example.com';
 
 /** One thread with its reply draft. */
 export interface StubThread {
@@ -260,17 +261,24 @@ export async function stubMailbox(
   }
 
   function createDraft(route: Route) {
-    const { kind, threadId }: CreateEmailDraftRequest = route
+    const { kind, threadId, replyAll }: CreateEmailDraftRequest = route
       .request()
       .postDataJSON();
     const thread = threads.find((candidate) => candidate.threadId === threadId);
     if (!thread) {
       return problem(route, 404, 'Not Found');
     }
+    const detail = findDetail(thread.threadId) ?? toDetail(thread);
+    const message = detail.messages.at(-1);
+    // Only a received message: the full rule belongs to the API.
+    const others = [...(message?.to ?? []), ...(message?.cc ?? [])].filter(
+      ({ email }) => email !== OWN_EMAIL,
+    );
     const draft: EmailDraft = {
       ...toDraft(thread),
       id: CREATED_DRAFT_ID,
       kind,
+      cc: replyAll ? others : [],
       subject: `Fwd: ${thread.subject}`,
     };
     drafts.set(draft.id, draft);
@@ -390,7 +398,7 @@ export async function stubMailbox(
         connected: true,
         account: {
           id: 'stub-account',
-          email: 'me@example.com',
+          email: OWN_EMAIL,
           integrationId: 'gmail',
           defaultAgentId: overrides.defaultAgentId ?? null,
           syncState: 'idle',

@@ -221,6 +221,7 @@ export const validCreateEmailDraftBody = myzValidator(
     kind: z.enum(['new', 'reply', 'forward']),
     threadId: primaryIdSchema.optional(),
     replyToMessageId: primaryIdSchema.optional(),
+    replyAll: z.boolean().optional(),
   }),
 );
 

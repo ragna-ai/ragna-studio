@@ -16,7 +16,6 @@ import type {
   SendEmailDraftVariables,
   SendEmailResponse,
   TriggerEmailDraftRequest,
-  UpdateEmailDraftRequest,
 } from '~/features/email/types';
 import { toErrorMessage, getProblemType, parseProblem } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
@@ -259,38 +258,6 @@ export function useCreateEmailDraft() {
       if (extractConflictingDraft(error)) return;
       toast.error(toErrorMessage(error, t('email.toast.draftCreateFailed')));
     },
-  });
-}
-
-interface UpdateEmailDraftVariables extends UpdateEmailDraftRequest {
-  draftId: string;
-  /** Not sent to the API - only used locally to invalidate the right queries once the mutation settles. */
-  threadId: string | null;
-}
-
-/**
- * [PATCH] /email/draft/:draftId - widened from its old content-only body to
- * the full editable set:
- * recipients, subject, body, and the forwarded-attachment set, any subset of
- * which a caller can send. EmailDraftPanel.vue's autosave debounces calls
- * into this by ~1s and always sends the full snapshot (simpler than tracking
- * per-field dirtiness); EmailThreadView.vue's reply-all recipient seeding
- * sends just `{ cc }`.
- */
-export function useUpdateEmailDraft() {
-  const { $api } = useNuxtApp();
-  const { t } = useI18n();
-  const queryClient = useQueryClient();
-  return useMutation<EmailDraftResponse, unknown, UpdateEmailDraftVariables>({
-    mutationFn: ({ draftId, threadId: _threadId, ...patch }) =>
-      $api<EmailDraftResponse>(`/email/draft/${draftId}`, {
-        method: 'PATCH',
-        body: patch,
-      }),
-    onSuccess: (_, { draftId, threadId }) =>
-      invalidateDraftQueries(queryClient, { draftId, threadId }),
-    onError: (error) =>
-      toast.error(toErrorMessage(error, t('email.toast.draftSaveFailed'))),
   });
 }
 
