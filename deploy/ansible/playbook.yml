@@ -127,7 +127,8 @@
 
           {{ api_domain }} {
             reverse_proxy 127.0.0.1:3010 {
-              # Pass the client IP to RAGNA Studio.
+              # RAGNA Studio reads the client IP from this header, also without Cloudflare.
+              # With Cloudflare in front, remove this line.
               header_up cf-connecting-ip {remote_host}
             }
           }
