@@ -7,47 +7,18 @@ sidebar:
 
 RAGNA Studio runs as a set of containers on one Docker network. Only two of them are reachable from outside, through the reverse proxy. The operator sets up three things at the edge of the server: inbound traffic, outbound traffic and the data to back up.
 
-<pre class="mermaid">{`
-flowchart LR
-  subgraph Clients[Clients]
-    Browser([User's browser])
-    AIApp([AI app, MCP client])
-  end
+<SelfHostingDiagram>
 
-  subgraph Host[Server]
-    Proxy[Reverse proxy<br/>TLS on 80 and 443]
-    subgraph Net[Docker network]
-      Frontend[frontend<br/>web app]
-      subgraph App[Application]
-        Backend[backend<br/>API]
-        Redis[(redis<br/>job queues)]
-        Worker[worker<br/>jobs, workflows, crons]
-      end
-      Postgres[(postgres<br/>data and vectors)]
-      Webbrowser[webbrowser<br/>headless browser]
-    end
-  end
+- **Clients:** The user's browser (HTTPS, WSS) and MCP clients (HTTPS) connect to the reverse proxy on the server.
+- **Server:** The reverse proxy handles TLS on ports 80 and 443. It forwards to `frontend` (the web app) on `127.0.0.1:3000` and to `backend` (the API) on `127.0.0.1:3010`.
+- **Docker network:** Holds `frontend`, `backend`, `redis`, `worker`, `postgres` and `webbrowser`. `backend`, `redis` and `worker` form the application.
+- **Inside the server:** `backend` sends jobs through `redis` (job queues) to `worker` (workflows, crons). The application uses `postgres` (data and vectors) over SQL and `webbrowser` (headless browser) over HTTP.
+- **Outbound:** The application calls the file storage (S3-compatible, for media and documents) over the S3 API. It calls the providers (AI, Google, Microsoft, LinkedIn, SMTP or Brevo) over HTTPS. `webbrowser` loads pages that agents read from the public web over HTTPS.
+- **Direct read from storage:** The user's browser loads public media directly from the file storage.
 
-  subgraph External[External services]
-    Buckets[(S3 buckets<br/>images, documents)]
-    Providers[AI providers<br/>Google, Microsoft, LinkedIn<br/>SMTP or Brevo]
-    Web[Public web]
-  end
+</SelfHostingDiagram>
 
-  Browser -->|HTTPS, WSS| Proxy
-  AIApp -->|HTTPS| Proxy
-  Proxy -->|127.0.0.1:3000| Frontend
-  Proxy -->|127.0.0.1:3010| Backend
-  Backend -->|jobs| Redis -->|jobs| Worker
-  App -->|SQL| Postgres
-  App -->|HTTP| Webbrowser
-  Webbrowser -->|HTTPS| Web
-  App -->|HTTPS| Providers
-  App -->|S3 API| Buckets
-  Browser -.->|public images| Buckets
-`}</pre>
-
-Arrows show the direction of requests. Jobs go from `backend` through Redis to `worker`. An arrow from **Application** stands for both `backend` and `worker`. The dashed arrow is the only path that bypasses the server: the browser loads images from the public images bucket at `MEDIA_URL`. The one-shot `migrate` and `seed` containers are left out.
+Arrows show the direction of requests. Jobs go from `backend` through Redis to `worker`. An arrow from **Application** stands for both `backend` and `worker`. The dashed arrow is the only direct path from the browser to storage: the browser loads public media from the images bucket at `MEDIA_URL`. Documents are in a separate, private bucket and are downloaded through `backend`. External services are not part of the RAGNA Studio stack. The operator can run some of them on the same server, such as S3-compatible storage. The one-shot `migrate` and `seed` containers are left out.
 
 ## Inbound
 
