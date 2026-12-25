@@ -63,13 +63,12 @@ VERSION=X.Y.Z                                  # from the GitHub releases, witho
 }
 ```
 
-The downloaded `.env` has values for development. Set these, and add `NUXT_PUBLIC_I18N_BASE_URL`, which is missing:
+The downloaded `.env` has values for development. Set these, with your own domains instead of `example.com`:
 
 ```bash
 NODE_ENV="production"
 LOG_LEVEL="info"
 APP_URL="https://app.example.com"
-NUXT_PUBLIC_I18N_BASE_URL="https://app.example.com"
 TRUSTED_ORIGINS="https://app.example.com"
 API_BASE_URL="https://api.example.com"
 NUXT_PUBLIC_API_BASE_URL="https://api.example.com"
@@ -78,13 +77,15 @@ COOKIE_DOMAIN=".example.com"
 
 And fill in these:
 
-| Setting                                               | Value                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`, `DB_PASSWORD`, `REDIS_PASSWORD` | A new `openssl rand -hex 32` for each                                           |
-| `APP_KEY`                                             | `base64:` followed by the output of `openssl rand -base64 32`                   |
-| OAuth client and `ALLOWED_LOGIN_EMAILS`               | See [Sign-in and access](https://docs.ragna.io/self-hosting/sign-in-and-access) |
-| AI key                                                | At least one, for example `ANTHROPIC_API_KEY`                                   |
-| `S3_*`, `MEDIA_URL` and `NUXT_PUBLIC_MEDIA_URL`       | Optional, see [Storage](https://docs.ragna.io/self-hosting/storage)             |
+| Setting                                               | Value                                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`, `DB_PASSWORD`, `REDIS_PASSWORD` | A new `openssl rand -hex 32` for each                                                                                                                        |
+| `APP_KEY`                                             | `base64:` followed by the output of `openssl rand -base64 32`                                                                                                |
+| OAuth client and `ALLOWED_LOGIN_EMAILS`               | See [Sign-in and access](https://docs.ragna.io/self-hosting/sign-in-and-access)                                                                              |
+| AI key                                                | At least one, for example `ANTHROPIC_API_KEY`                                                                                                                |
+| `EMBEDDING_PROFILE`                                   | For knowledge search. The default `openai` needs `OPENAI_API_KEY`, see [Knowledge search](https://docs.ragna.io/self-hosting/configuration#knowledge-search) |
+| `MAIL_*` and `SMTP_*`                                 | Optional, see [Optional providers](https://docs.ragna.io/self-hosting/optional-providers)                                                                    |
+| `S3_*`, `MEDIA_URL` and `NUXT_PUBLIC_MEDIA_URL`       | Optional, see [Storage](https://docs.ragna.io/self-hosting/storage)                                                                                          |
 
 Then encrypt the file:
 
@@ -138,7 +139,7 @@ Everything that users changed after that dump is lost.
 - **Back up** the dumps, `.env` and the S3 buckets. The dumps don't contain the files in the buckets. This copies all dumps to the current folder:
 
   ```bash
-  SERVER=root@203.0.113.20                     # SSH user and IP address
+  SERVER=root@203.0.113.20   # example: replace with your SSH user and the server's IP address
   ssh "$SERVER" sudo tar -C /opt -c ragna-studio-dumps | tar -x
   ```
 
@@ -150,9 +151,9 @@ Everything that users changed after that dump is lost.
 
 - **SSH times out:** the operator's IP address has changed. Update `ssh_allowed_cidrs` and run `tofu apply`.
 - **The provider rejects the server size:** new accounts often have a low vCPU limit, and not every region has every size. Request a higher limit, or set another size or region in `terraform.tfvars`.
-- **AWS finds no default VPC:** create one with `aws ec2 create-default-vpc --region eu-central-1`.
+- **AWS finds no default VPC:** create one with `aws ec2 create-default-vpc --region <region>`, using the region from `terraform.tfvars` (default `eu-central-1`).
 - **File uploads fail with Azure Blob Storage:** it has no S3 API. Use another provider's bucket.
-- **No emails arrive:** many clouds block outgoing mail on port 25. Use port 587 or Brevo.
+- **No emails arrive:** the values in `.env.example` are for local development. Set up [mail](https://docs.ragna.io/self-hosting/optional-providers). Many clouds block outgoing mail on port 25. Use port 587 or Brevo.
 
 ## Limits
 

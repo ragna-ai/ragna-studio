@@ -126,7 +126,10 @@
           }
 
           {{ api_domain }} {
-            reverse_proxy 127.0.0.1:3010
+            reverse_proxy 127.0.0.1:3010 {
+              # Pass the client IP to RAGNA Studio.
+              header_up cf-connecting-ip {remote_host}
+            }
           }
         mode: '0644'
       notify: Reload Caddy

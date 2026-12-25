@@ -1,3 +1,4 @@
+# Examples: replace the address and domains. The domains must match the ones in .env.
 all:
   hosts:
     ragna-studio:
