@@ -1,5 +1,8 @@
 # Deploy to a cloud server
 
+> [!WARNING]
+> **This example is not production-ready.** It has not been tested on a real server or cloud account yet, including the upgrade, dump and restore steps. Use it as a starting point: review it, adapt it and test it on a throwaway server first.
+
 An example to copy and adapt: OpenTofu creates one server, Ansible installs and upgrades RAGNA Studio on it. To set up a server by hand instead, see [Self-hosting](https://docs.ragna.io/self-hosting).
 
 | Folder            | Does                                                                             |
