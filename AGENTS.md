@@ -45,6 +45,7 @@ and webbrowser run on **Bun**. Every package states its purpose in the `descript
 | Background jobs and crons                      | `apps/worker` (`src/processors`, `src/crons`) and `@repo/queue` (queue names, job DTOs)                |
 | Web scraping and browser automation            | `apps/webbrowser` (Hono + Puppeteer, internal only)                                                    |
 | User docs at docs.ragna.io                     | `apps/docs` (Astro + Nimbus, see `apps/docs/AGENT.md`; deployed by Cloudflare Workers Builds)          |
+| Example server deployment                      | `deploy/` (OpenTofu and Ansible, runs `scripts/install.sh`)                                            |
 | Schema, migrations, repositories               | `@repo/database` (Drizzle ORM on PostgreSQL, `snake_case` columns)                                     |
 | Sign-in, sessions, OAuth provider              | `@repo/auth` (better-auth; `@repo/auth/server` and `@repo/auth/client`)                                |
 | AI model getters, vendor options, usage        | `@repo/ai-core` (server only; the only `@ai-sdk/*` importer)                                           |

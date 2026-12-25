@@ -1,0 +1,2 @@
+ssh_public_key    = "ssh-ed25519 AAAA... operator"
+ssh_allowed_cidrs = ["203.0.113.10/32"]

@@ -1,0 +1,152 @@
+- name: Install or upgrade RAGNA Studio
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    install_dir: /opt/ragna-studio
+    dump_dir: /opt/ragna-studio-dumps
+    env_file: '{{ playbook_dir }}/.env'
+    ragna_version: >-
+      {{ lookup('ansible.builtin.file', env_file)
+         | regex_findall('(?m)^RAGNA_VERSION=["\x27]?([\w.-]+)') | last | default('') }}
+
+  tasks:
+    - name: Check that .env pins a version
+      ansible.builtin.assert:
+        that: ragna_version | length > 0
+        fail_msg: Set RAGNA_VERSION in .env, for example RAGNA_VERSION="0.15.0".
+      become: false
+
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait until the first boot is done
+      ansible.builtin.shell: if command -v cloud-init; then cloud-init status --wait; fi
+      register: first_boot
+      changed_when: false
+      failed_when: first_boot.rc == 1 # 2 means done with warnings
+
+    - name: Read the Ubuntu release
+      ansible.builtin.setup:
+        gather_subset: [distribution]
+
+    - name: Look for an existing database
+      ansible.builtin.stat:
+        path: /var/lib/docker/volumes/ragna_studio_postgres_data
+      register: database
+
+    - name: Dump the database
+      when: database.stat.exists and not (skip_dump | default(false) | bool)
+      block:
+        - name: Create the dump folder
+          ansible.builtin.file:
+            path: '{{ dump_dir }}'
+            state: directory
+            mode: '0700'
+
+        - name: Write the dump
+          ansible.builtin.shell: |
+            set -eu
+            umask 077
+            dump="{{ dump_dir }}/$(date +%Y-%m-%dT%H-%M-%S).dump"
+            docker exec ragna_studio_postgresql \
+              sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$dump.partial"
+            mv "$dump.partial" "$dump"
+          changed_when: true
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, openssl, python3-debian, unattended-upgrades]
+        update_cache: true
+
+    - name: Turn on automatic security updates
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: '0644'
+
+    - name: Add the Docker packages
+      ansible.builtin.deb822_repository:
+        name: docker
+        uris: https://download.docker.com/linux/ubuntu
+        suites: '{{ ansible_facts.distribution_release }}'
+        components: stable
+        signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+    - name: Add the Caddy packages
+      ansible.builtin.deb822_repository:
+        name: caddy
+        uris: https://dl.cloudsmith.io/public/caddy/stable/deb/debian
+        suites: any-version
+        components: main
+        signed_by: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+
+    - name: Install Docker and Caddy
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin, caddy]
+        update_cache: true
+
+    - name: Limit the size of container logs
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          { "log-driver": "local" }
+        mode: '0644'
+      notify: Restart Docker
+
+    - name: Configure the reverse proxy
+      ansible.builtin.copy:
+        dest: /etc/caddy/Caddyfile
+        content: |
+          {{ app_domain }} {
+            reverse_proxy 127.0.0.1:3000
+          }
+
+          {{ api_domain }} {
+            reverse_proxy 127.0.0.1:3010
+          }
+        mode: '0644'
+      notify: Reload Caddy
+
+    - name: Restart changed services
+      ansible.builtin.meta: flush_handlers
+
+    - name: Create the install folder
+      ansible.builtin.file:
+        path: '{{ install_dir }}'
+        state: directory
+        mode: '0755'
+
+    - name: Copy .env
+      ansible.builtin.copy:
+        src: '{{ env_file }}'
+        dest: '{{ install_dir }}/.env'
+        mode: '0600'
+
+    - name: Download the installer of this version
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/ragna-ai/ragna-studio/v{{ ragna_version }}/scripts/install.sh
+        dest: '{{ install_dir }}/install.sh'
+        force: true
+        mode: '0755'
+
+    - name: Run the installer
+      ansible.builtin.command: '{{ install_dir }}/install.sh'
+      environment:
+        RAGNA_DIR: '{{ install_dir }}'
+      changed_when: true
+
+  handlers:
+    - name: Restart Docker
+      ansible.builtin.systemd_service:
+        name: docker
+        state: restarted
+
+    - name: Reload Caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: reloaded
