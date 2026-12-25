@@ -57,3 +57,53 @@ The state to protect is Postgres, Redis, both buckets and `.env`. Backups are th
   Encrypted values in the database, such as stored OAuth tokens, are only readable with the same
   `BETTER_AUTH_SECRET`. Store it safely, next to the backups.
 </Aside>
+
+### Dump the database
+
+Run this before every upgrade, as a user who may use Docker. It works while RAGNA Studio is running:
+
+```bash
+docker exec ragna_studio_postgresql \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > ragna-studio.dump
+```
+
+The dump contains all application data. Keep it private and copy it to another machine.
+
+### Restore a dump
+
+A restore replaces the whole database. Migrations only go forward, so this is also the way back after a failed upgrade.
+
+<Steps>
+  <Step title="Prepare RAGNA Studio">
+    On a new server, install it first with the `.env` that belongs to the dump. After a failed
+    upgrade, use the existing install.
+  </Step>
+  <Step title="Stop the services that use the database">
+
+```bash
+docker stop ragna_studio_backend ragna_studio_worker
+```
+
+  </Step>
+  <Step title="Replace the database">
+
+```bash
+docker exec ragna_studio_postgresql \
+  sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker exec -i ragna_studio_postgresql \
+  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error' < ragna-studio.dump
+```
+
+  </Step>
+  <Step title="Start RAGNA Studio again">
+    After a failed upgrade, first set `RAGNA_VERSION` in `.env` to the version the dump was made
+    with. Then run the installer from the folder that contains `ragna-studio`, without `--upgrade`:
+
+```bash
+curl -fsSL https://get.ragna.io | sh
+```
+
+  </Step>
+</Steps>
+
+Redis needs no restore. The worker recreates workflow schedules from the database. Jobs that were waiting are lost.

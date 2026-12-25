@@ -1,0 +1,8 @@
+# Examples: replace the address and domains. The domains must match the ones in .env.
+all:
+  hosts:
+    ragna-studio:
+      ansible_host: 203.0.113.20
+      ansible_user: root # AWS: ubuntu, Azure: azureuser
+      app_domain: app.example.com
+      api_domain: api.example.com

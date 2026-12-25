@@ -10,14 +10,15 @@ Add a term in the same PR that introduces it. Change a term only together with t
 Role names are always qualified. The full table, with storage and code identifiers, is in the
 [organizations v3 PRD glossary](./organizations/v3-prd.md#glossary).
 
-| Term              | Meaning                                                    | _Avoid_                     |
-| ----------------- | ---------------------------------------------------------- | --------------------------- |
-| platform admin    | Operator of a RAGNA Studio instance.                       | admin                       |
-| org owner, admin  | Organization roles. One owner per organization.            | admin, owner (unqualified)  |
-| org member        | Anyone with an organization membership, whatever the role. | member                      |
-| workspace manager | Workspace role that runs the workspace.                    | admin, owner                |
-| workspace editor  | Workspace role that works with the content.                | member, user (for the role) |
-| user              | Any signed-in person, whatever their roles.                | member, account             |
+| Term              | Meaning                                                                             | _Avoid_                     |
+| ----------------- | ----------------------------------------------------------------------------------- | --------------------------- |
+| platform admin    | Operator of a RAGNA Studio instance.                                                | admin                       |
+| operator          | Installs and runs a RAGNA Studio instance on its own server. Works outside the app. | platform admin, admin       |
+| org owner, admin  | Organization roles. One owner per organization.                                     | admin, owner (unqualified)  |
+| org member        | Anyone with an organization membership, whatever the role.                          | member                      |
+| workspace manager | Workspace role that runs the workspace.                                             | admin, owner                |
+| workspace editor  | Workspace role that works with the content.                                         | member, user (for the role) |
+| user              | Any signed-in person, whatever their roles.                                         | member, account             |
 
 ## Integrations
 
