@@ -37,6 +37,7 @@ const nimbusConfig = defineNimbusConfig({
         label: tabLabel.selfHosting,
         items: [
           { label: 'Overview', link: '/self-hosting' },
+          'self-hosting/architecture',
           {
             label: 'Install',
             autogenerate: { directory: 'self-hosting/install-options' },
@@ -59,7 +60,6 @@ const nimbusConfig = defineNimbusConfig({
             label: 'Operate',
             items: ['self-hosting/upgrades-and-backups', 'self-hosting/troubleshooting'],
           },
-          'self-hosting/architecture',
         ],
       },
       {

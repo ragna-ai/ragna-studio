@@ -4,6 +4,7 @@
  * Add new components here as you build (or install) them.
  */
 
+import SelfHostingDiagram from './components/SelfHostingDiagram.astro';
 import { Aside } from './components/ui/aside';
 import { Card } from './components/ui/card';
 import { CardGrid } from './components/ui/card-grid';
@@ -16,6 +17,7 @@ export const components = {
   Card,
   CardGrid,
   PackageManagers,
+  SelfHostingDiagram,
   Step,
   Steps,
   TabItem,
