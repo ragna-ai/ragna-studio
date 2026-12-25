@@ -23,6 +23,16 @@
         fail_msg: Set RAGNA_VERSION in .env, for example RAGNA_VERSION="0.15.0".
       become: false
 
+    - name: Check that .env has no placeholder secrets
+      ansible.builtin.assert:
+        that: >-
+          lookup('ansible.builtin.file', env_file)
+          is not search('(?m)^(BETTER_AUTH_SECRET=["\x27]?replace-me|(DB|REDIS)_PASSWORD=["\x27]?changeme)')
+        fail_msg: >-
+          .env still has placeholder values from .env.example. Set BETTER_AUTH_SECRET, DB_PASSWORD and
+          REDIS_PASSWORD to new secrets.
+      become: false
+
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
         timeout: 300

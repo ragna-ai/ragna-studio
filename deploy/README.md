@@ -87,6 +87,8 @@ And fill in these:
 | `MAIL_*` and `SMTP_*`                                 | Optional, see [Optional providers](https://docs.ragna.io/self-hosting/optional-providers)                                                                    |
 | `S3_*`, `MEDIA_URL` and `NUXT_PUBLIC_MEDIA_URL`       | Optional, see [Storage](https://docs.ragna.io/self-hosting/storage)                                                                                          |
 
+The playbook stops if `BETTER_AUTH_SECRET`, `DB_PASSWORD` or `REDIS_PASSWORD` still has its placeholder value.
+
 Then encrypt the file:
 
 ```bash
