@@ -2,13 +2,13 @@
 
 > Design for [prd.md](./prd.md), issue #392 (with #259 and #160).
 
-| Image      | Runner                            | Extra                                                                          |
-| ---------- | --------------------------------- | ------------------------------------------------------------------------------ |
-| migrate    | `oven/bun:<v>-distroless`         | `USER 1000:1000`                                                               |
-| api        | `oven/bun:<v>-distroless`         | `USER 1000:1000`, libgcc_s                                                     |
-| web        | `oven/bun:<v>-distroless`         | Nitro bun preset, `docker-entry.mjs`, `USER 1001:1001`, libstdc++ and libgcc_s |
-| worker     | `oven/bun:<v>-distroless`         | own ffmpeg, `USER 1000:1000`, libstdc++, libgcc_s and zlib                     |
-| webbrowser | `oven/bun:<v>-debian` (unchanged) | chromium, tini, wget                                                           |
+| Image      | Runner                            | Extra                                                      |
+| ---------- | --------------------------------- | ---------------------------------------------------------- |
+| migrate    | `oven/bun:<v>-distroless`         | `USER 1000:1000`                                           |
+| api        | `oven/bun:<v>-distroless`         | `USER 1000:1000`, libgcc_s                                 |
+| web        | `oven/bun:<v>-distroless`         | Nitro bun preset, `docker-entry.mjs`, `USER 1001:1001`     |
+| worker     | `oven/bun:<v>-distroless`         | own ffmpeg, `USER 1000:1000`, libstdc++, libgcc_s and zlib |
+| webbrowser | `oven/bun:<v>-debian` (unchanged) | chromium, tini, wget                                       |
 
 ## Runners
 
@@ -41,10 +41,11 @@ The apt layer refreshes when the `debian:13-slim` digest changes. Renovate bumps
 - **Bun preset:** the web Dockerfile sets `NITRO_PRESET=bun` for the build (`turbo.json` passes it
   through as a build env). The bun preset reads `NITRO_PORT` and `NITRO_HOST`, so the runner sets
   those instead of `NUXT_PORT` and `NUXT_HOST`.
-- **Build stage on Debian slim:** the build traces sharp (for `@nuxt/image`'s `/_ipx` route) into
-  `.output`. An Alpine build stage traces the musl binary, which can't load on the glibc runner.
+- **No native libraries:** the web image ships no sharp since `@nuxt/image` was removed, so the runner
+  copies only `.output` and the entry.
 - **`docker-entry.mjs`:** the bun preset registers no signal handler, and Bun as PID 1 ignores
-  SIGTERM without one. The entry exits on SIGTERM and SIGINT, then imports the server.
+  SIGTERM without one. The entry exits on SIGTERM and SIGINT, then imports the server. Nitro 3's bun
+  preset handles both signals itself, so remove the entry when the web app moves to Nitro 3.
 
 ## Worker ffmpeg
 
@@ -80,7 +81,7 @@ and Redis on a private Docker network and removes everything on exit.
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | migrate    | no shell, migrate and seed on a fresh database                                                                                          |
 | backend    | no shell, healthy, clean stop, `backend.mjs` (BullMQ round trip)                                                                        |
-| frontend   | no shell, healthy, `/_ipx` resize, clean stop                                                                                           |
+| frontend   | no shell, healthy, `GET /favicon.png`, clean stop                                                                                       |
 | worker     | no shell, `worker.mjs` (PDF extraction, watermark of mp4 and webm fixtures, BullMQ round trip), boot on a migrated database, clean stop |
 | webbrowser | healthy                                                                                                                                 |
 
