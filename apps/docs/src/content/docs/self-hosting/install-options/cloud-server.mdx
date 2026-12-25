@@ -1,0 +1,158 @@
+---
+title: Deploy on a cloud server
+description: From an empty cloud account to a running RAGNA Studio, with a cloud-init sample that prepares the server.
+sidebar:
+  order: 3
+  label: Cloud server
+---
+
+This page covers the whole way from a new virtual server to RAGNA Studio on its own domains. It uses the [one-line setup](/self-hosting/install-options/one-line-setup). A cloud-init file installs Docker and the Caddy reverse proxy on the first boot.
+
+The steps work with any cloud provider that offers Ubuntu servers and accepts cloud-init user data.
+
+## Requirements
+
+- An account at a cloud provider and an SSH key.
+- A domain with access to its DNS records.
+- An OAuth client from Google or Microsoft, see [OAuth](/self-hosting/sign-in-and-access#oauth). The redirect URI is `https://api.example.com/auth/callback/<provider>`.
+- At least one LLM API key (Anthropic, OpenAI, Google Gemini or Mistral).
+- Optional: two S3-compatible buckets, see [Storage](/self-hosting/storage).
+
+## Step 1: Prepare the cloud-init file
+
+Save this file as `cloud-init.yaml`. Replace `app.example.com` and `api.example.com` with the real domains.
+
+```yaml title="cloud-init.yaml"
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - openssl
+
+write_files:
+  - path: /etc/caddy/Caddyfile
+    content: |
+      app.example.com {
+        reverse_proxy 127.0.0.1:3000
+      }
+
+      api.example.com {
+        reverse_proxy 127.0.0.1:3010
+      }
+
+runcmd:
+  - |
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    . /etc/os-release
+
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key -o /etc/apt/keyrings/caddy.asc
+    chmod a+r /etc/apt/keyrings/docker.asc /etc/apt/keyrings/caddy.asc
+
+    echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" \
+      > /etc/apt/sources.list.d/docker.list
+    echo "deb [signed-by=/etc/apt/keyrings/caddy.asc] https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version main" \
+      > /etc/apt/sources.list.d/caddy.list
+
+    apt-get update
+    # confold keeps the Caddyfile written above.
+    apt-get install -y -o Dpkg::Options::=--force-confold \
+      docker-ce docker-ce-cli containerd.io docker-compose-plugin caddy
+```
+
+<Aside type="caution" title="No secrets in cloud-init">
+  Many providers keep user data readable from the server and in their console. This file contains no
+  secrets on purpose. The installer asks for them in step 3.
+</Aside>
+
+## Step 2: Create the server
+
+Create a server with these settings:
+
+| Setting         | Value                                                                          |
+| --------------- | ------------------------------------------------------------------------------ |
+| Image           | Ubuntu 24.04 LTS or 26.04 LTS                                                  |
+| Size            | See [Requirements](/self-hosting#server)                                       |
+| Public IP       | A static IPv4 address, so the DNS records stay valid                           |
+| SSH key         | The operator's public key                                                      |
+| User data       | The content of `cloud-init.yaml`. Some providers call this field cloud config. |
+| Inbound traffic | TCP 80 and 443 from everywhere, TCP 22 from the operator's IP address only     |
+
+Set the inbound rules in the provider's firewall (also called a security group).
+
+Log in over SSH and wait until the first boot is done:
+
+```bash
+cloud-init status --wait
+```
+
+It ends with `status: done`. If it reports an error, the cause is in `/var/log/cloud-init-output.log`.
+
+<Aside type="note" title="OpenTofu and Terraform">
+  The same file works for servers created as code. Pass it to the provider's server resource,
+  usually as the `user_data` argument. RAGNA Studio doesn't ship a module.
+</Aside>
+
+## Step 3: Install RAGNA Studio
+
+Run the installer as root in `/opt`:
+
+```bash
+sudo -i
+cd /opt
+curl -fsSL https://get.ragna.io | sh
+```
+
+Enter the two public URLs as app and API URL, then the OAuth client, storage and AI keys. The settings end up in `/opt/ragna-studio/.env`.
+
+## Step 4: Restrict sign-in
+
+By default, every user with an account at the OAuth provider can sign in. Set the allowed users before the domains go live, in `/opt/ragna-studio/.env`:
+
+```bash title=".env"
+ALLOWED_LOGIN_EMAILS="operator@example.com,teammate@example.com"
+```
+
+Then run the installer again from `/opt`. It keeps the `.env` and restarts the services with the new setting:
+
+```bash
+cd /opt
+curl -fsSL https://get.ragna.io | sh
+```
+
+See [Restricting sign-up](/self-hosting/sign-in-and-access#restricting-sign-up) for details.
+
+## Step 5: Point the domains at the server
+
+Create two DNS records with the server's public IPv4 address:
+
+| Type | Name              | Value                  |
+| ---- | ----------------- | ---------------------- |
+| A    | `app.example.com` | The server's public IP |
+| A    | `api.example.com` | The server's public IP |
+
+Once both names resolve to the server, restart Caddy. It then requests the TLS certificates right away:
+
+```bash
+sudo systemctl restart caddy
+```
+
+## Step 6: Verify it's working
+
+```bash
+curl https://api.example.com/health
+```
+
+This returns `{"status":"ok"}`. Then open `https://app.example.com` and sign in.
+
+If the certificate is missing, check the Caddy logs with `sudo journalctl -u caddy`. For everything else, see [Troubleshooting](/self-hosting/troubleshooting).
+
+## Next steps
+
+- Go through the [security checklist](/self-hosting/security).
+- Set up [backups](/self-hosting/upgrades-and-backups#backups). A server snapshot doesn't include the storage buckets.
+- Run [upgrades](/self-hosting/upgrades-and-backups#upgrades) as root from `/opt`.

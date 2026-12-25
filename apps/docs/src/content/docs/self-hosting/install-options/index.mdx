@@ -6,11 +6,12 @@ sidebar:
   label: Compare options
 ---
 
-Both options run the same release images with the same compose files. They differ in who writes the setup.
+All options run the same release images with the same compose files. They differ in who writes the setup and where it starts.
 
-| Option                                                                       | Best for                                                                                                                        |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| [One-line setup](/self-hosting/install-options/one-line-setup)               | Most installs. One command checks the system, writes `.env` with generated secrets, asks for the settings and starts the stack. |
-| [Install using Docker Compose](/self-hosting/install-options/docker-compose) | Full control. The operator downloads the compose files and writes `.env` by hand.                                               |
+| Option                                                                       | Best for                                                                                                                                  |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [One-line setup](/self-hosting/install-options/one-line-setup)               | Most installs. One command checks the system, writes `.env` with generated secrets, asks for the settings and starts the stack.           |
+| [Install using Docker Compose](/self-hosting/install-options/docker-compose) | Full control. The operator downloads the compose files and writes `.env` by hand.                                                         |
+| [Cloud server](/self-hosting/install-options/cloud-server)                   | A new server at a cloud provider. A cloud-init file prepares Docker and the reverse proxy, then the one-line setup installs RAGNA Studio. |
 
 Switching later is possible. A manual setup with `RAGNA_VERSION` in `.env` works with the installer's `--upgrade`.

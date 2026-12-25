@@ -213,7 +213,7 @@ ask_domains() {
 
 ask_oauth() {
   info "Sign-in (OAuth)"
-  echo "Create an OAuth client at Google or Microsoft first. See https://docs.ragna.io/self-hosting/configuration#oauth"
+  echo "Create an OAuth client at Google or Microsoft first. See https://docs.ragna.io/self-hosting/sign-in-and-access#oauth"
   provider=$(prompt "Provider [google/microsoft] (default: google)")
   provider=${provider:-google}
   case $provider in
