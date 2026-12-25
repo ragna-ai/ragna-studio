@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        provider: [hetzner]
+        provider: [hetzner, aws, azure]
     defaults:
       run:
         working-directory: deploy/tofu/${{ matrix.provider }}

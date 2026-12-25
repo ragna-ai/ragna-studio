@@ -3,6 +3,11 @@
   become: true
   gather_facts: false
 
+  # New cloud servers often run apt by themselves on the first boot.
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 300
+
   vars:
     install_dir: /opt/ragna-studio
     dump_dir: /opt/ragna-studio-dumps

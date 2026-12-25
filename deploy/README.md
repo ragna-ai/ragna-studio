@@ -2,21 +2,28 @@
 
 An example to copy and adapt: OpenTofu creates one server, Ansible installs and upgrades RAGNA Studio on it. To set up a server by hand instead, see [Self-hosting](https://docs.ragna.io/self-hosting).
 
-| Folder         | Does                                                                             |
-| -------------- | -------------------------------------------------------------------------------- |
-| `tofu/hetzner` | Creates the server and its firewall                                              |
-| `ansible`      | Installs Docker and Caddy, dumps the database, copies `.env`, runs the installer |
+| Folder            | Does                                                                             |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `tofu/<provider>` | Creates the server and its firewall on Hetzner, AWS or Azure                     |
+| `ansible`         | Installs Docker and Caddy, dumps the database, copies `.env`, runs the installer |
 
 The playbook also works on a fresh Ubuntu server from another provider. Skip step 1 then.
 
-**Needed:** [OpenTofu](https://opentofu.org/docs/intro/install/), [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/), a Hetzner Cloud API token, a domain, an OAuth client and an AI key.
+**Needed:** [OpenTofu](https://opentofu.org/docs/intro/install/), [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/), an account at the provider, a domain, an OAuth client and an AI key.
 
 ## 1. Create the server
 
+| Provider | Folder         | Sign in with                                               | Login user  |
+| -------- | -------------- | ---------------------------------------------------------- | ----------- |
+| Hetzner  | `tofu/hetzner` | `export HCLOUD_TOKEN=...`                                  | `root`      |
+| AWS      | `tofu/aws`     | The AWS CLI, for example `aws sso login` and `AWS_PROFILE` | `ubuntu`    |
+| Azure    | `tofu/azure`   | `az login`, then `az account set --subscription <name>`    | `azureuser` |
+
+Sign in, then:
+
 ```bash
-cd deploy/tofu/hetzner
+cd deploy/tofu/<provider>
 cp terraform.tfvars.example terraform.tfvars   # SSH key and the addresses that may use SSH
-export HCLOUD_TOKEN=...
 tofu init
 tofu apply
 ```
@@ -31,7 +38,7 @@ Point two A records at the IP address, for example `app.example.com` and `api.ex
 
 ```bash
 cd ../../ansible
-cp inventory.example.yml inventory.yml         # IP address and the two domains
+cp inventory.example.yml inventory.yml         # IP address, login user and the two domains
 VERSION=X.Y.Z                                  # from the GitHub releases, without the v
 curl -fsSL "https://raw.githubusercontent.com/ragna-ai/ragna-studio/v$VERSION/.env.example" -o .env
 echo "RAGNA_VERSION=\"$VERSION\"" >> .env
@@ -61,7 +68,7 @@ ansible-vault encrypt .env
 
 ## 4. Install
 
-Log in once with `ssh root@<ip>` to accept the host key. Then:
+Log in once with `ssh <user>@<ip>` to accept the host key. Then:
 
 ```bash
 ansible-playbook -i inventory.yml --ask-vault-pass playbook.yml
@@ -85,7 +92,7 @@ Each run first dumps the database to `/opt/ragna-studio-dumps` and stops if that
 **The dumps are on the same server.** Copy them to another machine regularly, and delete old ones:
 
 ```bash
-scp "root@<ip>:/opt/ragna-studio-dumps/*.dump" .
+ssh <user>@<ip> sudo tar -C /opt -c ragna-studio-dumps | tar -x
 ```
 
 To move to a new server or undo an upgrade, follow [Restore a dump](https://docs.ragna.io/self-hosting/upgrades-and-backups#restore-a-dump). In its last step, change `RAGNA_VERSION` here if needed and run the playbook instead of the installer.
@@ -93,6 +100,9 @@ To move to a new server or undo an upgrade, follow [Restore a dump](https://docs
 ## Good to know
 
 - **SSH times out:** the operator's IP address has changed. Update `ssh_allowed_cidrs` and run `tofu apply`.
+- **The provider rejects the server size:** new accounts often have a low vCPU limit, and not every region has every size. Request a higher limit, or set another size or region in `terraform.tfvars`.
+- **AWS finds no default VPC:** create one with `aws ec2 create-default-vpc --region <region>`.
+- **Azure Blob Storage doesn't work for files:** it has no S3 API. Use another provider's bucket.
 - **No emails arrive:** many clouds block outgoing mail on port 25. Use port 587 or Brevo.
 - **Kernel updates** install automatically but need a reboot now and then. RAGNA Studio starts again by itself.
 - **Deleting the server:** OpenTofu refuses, because the database is on it. Remove `prevent_destroy` in `main.tf` first.

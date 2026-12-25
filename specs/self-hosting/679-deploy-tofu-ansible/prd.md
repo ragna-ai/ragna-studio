@@ -36,8 +36,7 @@ installer or a README sentence can cover stays out.
 
 ## Phases
 
-1. **Hetzner and the playbook** (US-1 to US-3). This PR.
-2. **AWS, then Azure** (US-4). Own issue and PR each, once phase 1 has run on a real server.
+One phase: the playbook with Hetzner, AWS and Azure (US-1 to US-4), all in one PR.
 
 ## User stories
 
@@ -124,7 +123,7 @@ else is checked by hand on a throwaway server, and the result goes into the PR.
 ```text
 deploy/
   README.md
-  tofu/hetzner/main.tf        # firewall, SSH key, server, variables, outputs
+  tofu/<provider>/main.tf     # hetzner, aws, azure: firewall, SSH key, server, variables, outputs
   ansible/playbook.yml        # one play, no roles
 ```
 
