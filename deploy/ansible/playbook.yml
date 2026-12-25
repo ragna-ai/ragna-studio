@@ -37,29 +37,43 @@
       ansible.builtin.setup:
         gather_subset: [distribution]
 
+    - name: Look for other software and an earlier run
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop: ['{{ dump_dir }}', /etc/caddy/Caddyfile, /etc/docker/daemon.json, /usr/bin/docker]
+      register: existing
+
+    - name: Check that the server is new or was set up by this playbook
+      ansible.builtin.assert:
+        that: >-
+          existing.results[0].stat.exists
+          or existing.results | selectattr('stat.exists') | length == 0
+          or (overwrite_server | default(false) | bool)
+        fail_msg: >-
+          This server already has Docker or Caddy. The playbook overwrites their configuration, which
+          can break other sites on it. Use a new server, or add -e overwrite_server=true.
+
+    - name: Create the dump folder
+      ansible.builtin.file:
+        path: '{{ dump_dir }}'
+        state: directory
+        mode: '0700'
+
     - name: Look for an existing database
       ansible.builtin.stat:
         path: /var/lib/docker/volumes/ragna_studio_postgres_data
       register: database
 
     - name: Dump the database
+      ansible.builtin.shell: |
+        set -eu
+        umask 077
+        dump="{{ dump_dir }}/$(date +%Y-%m-%dT%H-%M-%S).dump"
+        docker exec ragna_studio_postgresql \
+          sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$dump.partial"
+        mv "$dump.partial" "$dump"
       when: database.stat.exists and not (skip_dump | default(false) | bool)
-      block:
-        - name: Create the dump folder
-          ansible.builtin.file:
-            path: '{{ dump_dir }}'
-            state: directory
-            mode: '0700'
-
-        - name: Write the dump
-          ansible.builtin.shell: |
-            set -eu
-            umask 077
-            dump="{{ dump_dir }}/$(date +%Y-%m-%dT%H-%M-%S).dump"
-            docker exec ragna_studio_postgresql \
-              sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > "$dump.partial"
-            mv "$dump.partial" "$dump"
-          changed_when: true
+      changed_when: true
 
     - name: Install base packages
       ansible.builtin.apt:

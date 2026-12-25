@@ -1,7 +1,14 @@
 # Deploy to a cloud server
 
 > [!WARNING]
-> **This example is not production-ready.** It has not been tested on a real server or cloud account yet, including the upgrade, dump and restore steps. Use it as a starting point: review it, adapt it and test it on a throwaway server first.
+> **A starting point, not a production setup.** Everything runs on one server, including the database and its dumps. If that server is lost, so is the data, unless copies exist elsewhere. There is no monitoring, no failover and no scheduled backup.
+>
+> Before using it with real data:
+>
+> - Use a new, empty server. The playbook overwrites the Caddy and Docker configuration.
+> - Decide who may sign in. By default, every user with an account at the OAuth provider can, and uses the operator's AI keys. `ALLOWED_LOGIN_EMAILS` limits this.
+> - Copy the dumps, `.env` and the vault password to a safe place outside the server.
+> - Try a restore once.
 
 An example to copy and adapt: OpenTofu creates one server, Ansible installs and upgrades RAGNA Studio on it. To set up a server by hand instead, see [Self-hosting](https://docs.ragna.io/self-hosting).
 
@@ -10,7 +17,7 @@ An example to copy and adapt: OpenTofu creates one server, Ansible installs and 
 | `tofu/<provider>` | Creates the server and its firewall on Hetzner, AWS or Azure                     |
 | `ansible`         | Installs Docker and Caddy, dumps the database, copies `.env`, runs the installer |
 
-The playbook also works on a fresh Ubuntu server from another provider. Skip step 1 then.
+The playbook also works on a new, empty Ubuntu server from another provider. Skip step 1 then. It stops if the server already has Docker or Caddy.
 
 **Needed:** [OpenTofu](https://opentofu.org/docs/intro/install/), [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/), an account at the provider, a domain, an OAuth client and an AI key.
 
@@ -30,6 +37,8 @@ cp terraform.tfvars.example terraform.tfvars   # SSH key and the addresses that 
 tofu init
 tofu apply
 ```
+
+Allow SSH only from known addresses, never from `0.0.0.0/0`.
 
 The output is the server's IP address. The state file `terraform.tfstate` stays on this machine. Keep it: OpenTofu needs it for later changes.
 
@@ -59,7 +68,7 @@ Edit `.env`:
 | AI key                                                | At least one, for example `ANTHROPIC_API_KEY`                                   |
 | `S3_*` and `MEDIA_URL`                                | Optional, see [Storage](https://docs.ragna.io/self-hosting/storage)             |
 
-**Set `ALLOWED_LOGIN_EMAILS`.** While it is empty, every user with an account at the OAuth provider can sign in.
+**`ALLOWED_LOGIN_EMAILS` decides who may sign in.** While it is empty, every user with an account at the OAuth provider can sign in and use the AI keys.
 
 Then encrypt the file:
 
@@ -88,11 +97,16 @@ ansible-playbook -i inventory.yml --ask-vault-pass playbook.yml
 
 Each run first dumps the database to `/opt/ragna-studio-dumps` and stops if that fails. If Postgres is down and the playbook has to fix it, add `-e skip_dump=true`.
 
+**Don't change these after the first install:**
+
+- `APP_KEY` and `BETTER_AUTH_SECRET`: stored connections can't be decrypted with a new value. To replace `APP_KEY`, keep the old one in `APP_PREVIOUS_KEYS`.
+- `DB_PASSWORD`: Postgres keeps the old password, so RAGNA Studio can't connect.
+
 **Don't go back to an older version by changing `RAGNA_VERSION` alone.** Migrations only go forward. Restore the dump from before the upgrade first.
 
 ## Backups
 
-**The dumps are on the same server.** Copy them to another machine regularly, and delete old ones:
+**The dumps are on the same server, and they don't contain the files in the S3 buckets.** Back up the buckets separately. Copy the dumps to another machine regularly, and delete old ones:
 
 ```bash
 ssh <user>@<ip> sudo tar -C /opt -c ragna-studio-dumps | tar -x
@@ -108,4 +122,4 @@ To move to a new server or undo an upgrade, follow [Restore a dump](https://docs
 - **Azure Blob Storage doesn't work for files:** it has no S3 API. Use another provider's bucket.
 - **No emails arrive:** many clouds block outgoing mail on port 25. Use port 587 or Brevo.
 - **Kernel updates** install automatically but need a reboot now and then. RAGNA Studio starts again by itself.
-- **Deleting the server:** OpenTofu refuses, because the database is on it. Remove `prevent_destroy` in `main.tf` first.
+- **Deleting the server:** OpenTofu refuses, because the database is on it. Remove `prevent_destroy` in `main.tf` first. This doesn't protect against deleting it in the provider's console.

@@ -68,6 +68,8 @@ has to be answered or edited on the server.
   then it fails and names the missing setting.
 - **US-2.4** Given an existing Ubuntu server that OpenTofu did not create, when the operator runs the
   playbook against it, then the result is the same.
+- **US-2.5** Given a server that already has Docker or Caddy from another setup, when the operator runs
+  the playbook, then it stops before it changes the server, unless the operator allows it.
 
 ### US-3 Dump and restore (P1)
 
@@ -98,7 +100,7 @@ else is checked by hand on a throwaway server, and the result goes into the PR.
 | Criterion                | Level                         | Folder       |
 | ------------------------ | ----------------------------- | ------------ |
 | US-1.1 to US-1.4         | manual, real provider account | PR test plan |
-| US-2.1 to US-2.4         | manual, real server           | PR test plan |
+| US-2.1 to US-2.5         | manual, real server           | PR test plan |
 | US-3.1 to US-3.3, US-4.1 | manual, real server           | PR test plan |
 | US-4.2                   | review                        | `deploy/`    |
 
@@ -140,7 +142,8 @@ and the generated secrets. The inventory holds the address, login user and the t
 
 **Playbook order:**
 
-1. Wait for SSH and for the first boot to finish.
+1. Stop without a version. Wait for SSH and for the first boot to finish.
+   Stop if the server has Docker or Caddy but no dump folder from an earlier run.
 2. Turn on automatic security updates.
 3. Install Docker and Caddy from their official sources. Docker uses its `local` log driver, which
    limits log size. The Compose files set no limit.
@@ -154,7 +157,8 @@ The installer needs no change for this.
 **README, one or two sentences each:**
 
 - Order: `tofu apply`, DNS, playbook. Caddy needs DNS for its certificates.
-- Set `ALLOWED_LOGIN_EMAILS` first. An empty list lets every Google or Microsoft account sign in.
+- `ALLOWED_LOGIN_EMAILS` decides who may sign in. An empty list lets every Google or Microsoft
+  account sign in. That is the default and the operator's choice.
 - Never go back to an older version. Restore the dump instead.
 - Keep `.env` and the vault password safe. Without them, stored connections can't be decrypted.
 - Copy dumps off the server and delete old ones.
