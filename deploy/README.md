@@ -6,7 +6,7 @@
 > Before using it with real data:
 >
 > - Use a new, empty server. The playbook overwrites the Caddy and Docker configuration.
-> - Set `ALLOWED_LOGIN_EMAILS` to limit who can sign in. By default, every user with an account at the OAuth provider can, and uses the operator's AI keys.
+> - Set `ALLOWED_LOGIN_EMAILS` to limit who can sign in. By default, anyone with an account at the OAuth provider can sign in, and their AI usage is billed to your API keys.
 > - Copy the dumps, `.env` and the vault password to a safe place outside the server.
 > - Try a restore once.
 
