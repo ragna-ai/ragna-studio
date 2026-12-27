@@ -5,7 +5,6 @@ import * as z from 'zod';
 const timestampShape = {
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 
 const syncStateSchema = z.enum(['idle', 'syncing', 'error', 'reauth_required']);
@@ -35,7 +34,6 @@ export const accountResponseSchema = z.strictObject({
     connectionId: z.string(),
     integrationId: integrationIdSchema,
     email: z.string(),
-    syncCursor: z.string().nullable(),
     defaultAgentId: z.string().nullable(),
     syncState: syncStateSchema,
     lastSyncedAt: z.string().nullable(),

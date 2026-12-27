@@ -37,7 +37,6 @@ export interface ChatDto {
   createdAt: Date;
   updatedAt: Date;
   lastMessageAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface ChatForkSourceDto {
@@ -110,7 +109,6 @@ function toChatDto(chat: Chat): ChatDto {
     createdAt: chat.createdAt,
     updatedAt: chat.updatedAt,
     lastMessageAt: chat.lastMessageAt,
-    deletedAt: chat.deletedAt,
   };
 }
 

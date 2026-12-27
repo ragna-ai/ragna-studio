@@ -11,11 +11,8 @@ export interface AiModelDto {
   displayName: string;
   description: string;
   capabilities: AiModel['capabilities'];
-  meta: AiModel['meta'];
-  pricing: AiModel['pricing'];
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface AiModelProviderDto {
@@ -28,7 +25,7 @@ export interface AiModelListResponse {
   providers: AiModelProviderDto[];
 }
 
-export function toAiModelDto(aiModel: AiModel): AiModelDto {
+function toAiModelDto(aiModel: AiModel): AiModelDto {
   return {
     id: aiModel.id,
     provider: aiModel.provider,
@@ -39,11 +36,8 @@ export function toAiModelDto(aiModel: AiModel): AiModelDto {
     displayName: aiModel.displayName,
     description: aiModel.description,
     capabilities: aiModel.capabilities,
-    meta: aiModel.meta,
-    pricing: aiModel.pricing,
     createdAt: aiModel.createdAt,
     updatedAt: aiModel.updatedAt,
-    deletedAt: aiModel.deletedAt,
   };
 }
 

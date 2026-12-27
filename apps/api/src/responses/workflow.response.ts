@@ -1,6 +1,7 @@
 import type {
   Workflow,
   WorkflowRun,
+  WorkflowRunListItem,
   WorkflowRunStep,
   WorkflowRunWithSteps,
   WorkflowWithSchedulePaused,
@@ -24,10 +25,8 @@ interface WorkflowDto {
   publishedDefinition: WorkflowDefinition | null;
   scheduleCron: string | null;
   scheduleTimezone: string | null;
-  agentIds: string[];
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface WorkflowDetailDto extends WorkflowDto {
@@ -46,13 +45,12 @@ interface WorkflowListItemDto {
   updatedAt: Date;
 }
 
-interface WorkflowRunDto {
+interface WorkflowRunListItemDto {
   id: string;
   workflowId: string;
   status: WorkflowRunStatus;
   triggeredBy: WorkflowRunTrigger;
   triggeredByUserId: string | null;
-  definition: WorkflowDefinition;
   input: string | null;
   output: string | null;
   error: string | null;
@@ -60,7 +58,10 @@ interface WorkflowRunDto {
   finishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
+}
+
+interface WorkflowRunDto extends WorkflowRunListItemDto {
+  definition: WorkflowDefinition;
 }
 
 interface WorkflowRunStepDto {
@@ -76,7 +77,6 @@ interface WorkflowRunStepDto {
   finishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface WorkflowRunDetailDto extends WorkflowRunDto {
@@ -94,10 +94,8 @@ function toWorkflowDto(workflow: Workflow): WorkflowDto {
     publishedDefinition: workflow.publishedDefinition,
     scheduleCron: workflow.scheduleCron,
     scheduleTimezone: workflow.scheduleTimezone,
-    agentIds: workflow.agentIds,
     createdAt: workflow.createdAt,
     updatedAt: workflow.updatedAt,
-    deletedAt: workflow.deletedAt,
   };
 }
 
@@ -121,14 +119,13 @@ function toWorkflowListItemDto(
   };
 }
 
-function toWorkflowRunDto(run: WorkflowRun): WorkflowRunDto {
+function toWorkflowRunListItemDto(run: WorkflowRunListItem): WorkflowRunListItemDto {
   return {
     id: run.id,
     workflowId: run.workflowId,
     status: run.status,
     triggeredBy: run.triggeredBy,
     triggeredByUserId: run.triggeredByUserId,
-    definition: run.definition,
     input: run.input,
     output: run.output,
     error: run.error,
@@ -136,8 +133,11 @@ function toWorkflowRunDto(run: WorkflowRun): WorkflowRunDto {
     finishedAt: run.finishedAt,
     createdAt: run.createdAt,
     updatedAt: run.updatedAt,
-    deletedAt: run.deletedAt,
   };
+}
+
+function toWorkflowRunDto(run: WorkflowRun): WorkflowRunDto {
+  return { ...toWorkflowRunListItemDto(run), definition: run.definition };
 }
 
 function toWorkflowRunStepDto(step: WorkflowRunStep): WorkflowRunStepDto {
@@ -154,7 +154,6 @@ function toWorkflowRunStepDto(step: WorkflowRunStep): WorkflowRunStepDto {
     finishedAt: step.finishedAt,
     createdAt: step.createdAt,
     updatedAt: step.updatedAt,
-    deletedAt: step.deletedAt,
   };
 }
 
@@ -180,7 +179,7 @@ export interface WorkflowRunResponse {
 }
 
 export interface WorkflowRunListResponse {
-  runs: WorkflowRunDto[];
+  runs: WorkflowRunListItemDto[];
 }
 
 export interface WorkflowRunDetailResponse {
@@ -211,8 +210,8 @@ export function toWorkflowRunResponse(run: WorkflowRun): WorkflowRunResponse {
   return { run: toWorkflowRunDto(run) };
 }
 
-export function toWorkflowRunListResponse(runs: WorkflowRun[]): WorkflowRunListResponse {
-  return { runs: runs.map(toWorkflowRunDto) };
+export function toWorkflowRunListResponse(runs: WorkflowRunListItem[]): WorkflowRunListResponse {
+  return { runs: runs.map(toWorkflowRunListItemDto) };
 }
 
 export function toWorkflowRunDetailResponse(run: WorkflowRunWithSteps): WorkflowRunDetailResponse {

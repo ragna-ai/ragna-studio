@@ -16,7 +16,6 @@ const folderWithCountSchema = z.strictObject({
   id: z.string(),
   workspaceId: z.string(),
   name: z.string(),
-  deletedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   documentCount: z.number(),

@@ -20,7 +20,6 @@ const rowSchema = z.strictObject({
   data: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
   sortOrder: z.string(),
   writtenBy: z.string(),
-  deletedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

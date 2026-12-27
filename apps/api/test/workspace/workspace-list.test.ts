@@ -17,7 +17,6 @@ const listedWorkspaceSchema = z.strictObject({
   workspaceRole: z.enum(['manager', 'editor']),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 const listResponseSchema = z.strictObject({ workspaces: z.array(listedWorkspaceSchema) });
 

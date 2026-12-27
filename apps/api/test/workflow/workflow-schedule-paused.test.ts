@@ -39,13 +39,11 @@ const workflowSchema = z.strictObject({
   description: z.string().nullable(),
   definition: definitionSchema,
   publishedDefinition: definitionSchema.nullable(),
-  agentIds: z.array(z.string()),
   scheduleCron: z.string().nullable(),
   scheduleTimezone: z.string().nullable(),
   schedulePaused: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 interface Team {

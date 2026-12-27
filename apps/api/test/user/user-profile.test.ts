@@ -5,7 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-const sessionUserSchema = z.strictObject({
+const userProfileSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   email: z.string(),
@@ -14,17 +14,10 @@ const sessionUserSchema = z.strictObject({
   createdAt: z.string(),
   updatedAt: z.string(),
   role: z.string().nullable(),
-  banned: z.boolean().nullable(),
-  banReason: z.string().nullable(),
-  banExpires: z.string().nullable(),
   locale: z.string().nullable(),
 });
 
-const userProfileResponseSchema = z.strictObject({ user: sessionUserSchema });
-
-const updatedUserProfileResponseSchema = z.strictObject({
-  user: sessionUserSchema.extend({ deletedAt: z.string().nullable() }),
-});
+const userProfileResponseSchema = z.strictObject({ user: userProfileSchema });
 
 function patchProfile(cookieHeader: string, body: object) {
   return app.request('/user/profile', {
@@ -70,7 +63,7 @@ describe('PATCH /user/profile language', () => {
     const response = await patchProfile(cookieHeader, { locale: 'en' });
 
     expect(response.status).toBe(StatusCodes.OK);
-    expect(updatedUserProfileResponseSchema.parse(await response.json()).user.locale).toBe('en');
+    expect(userProfileResponseSchema.parse(await response.json()).user.locale).toBe('en');
     const read = await app.request('/user/profile', { headers: { cookie: cookieHeader } });
     expect(userProfileResponseSchema.parse(await read.json()).user.locale).toBe('en');
   });

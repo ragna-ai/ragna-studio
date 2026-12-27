@@ -51,8 +51,6 @@ const workflowShape = {
   userId: z.string().nullable(),
   workspaceId: z.string(),
   definition: definitionSchema,
-  agentIds: z.array(z.string()),
-  deletedAt: z.string().nullable(),
 };
 
 const workflowSchema = z.strictObject(workflowShape);
@@ -87,7 +85,6 @@ const workflowRunShape = {
   finishedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 
 const workflowRunSchema = z.strictObject(workflowRunShape);
@@ -105,11 +102,13 @@ const workflowRunStepSchema = z.strictObject({
   finishedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 const runResponseSchema = z.strictObject({ run: workflowRunSchema });
-const runListResponseSchema = z.strictObject({ runs: z.array(workflowRunSchema) });
+const { definition: _definition, ...listedRunShape } = workflowRunShape;
+const runListResponseSchema = z.strictObject({
+  runs: z.array(z.strictObject(listedRunShape)),
+});
 const runWithStepsResponseSchema = z.strictObject({
   run: z.strictObject({ ...workflowRunShape, steps: z.array(workflowRunStepSchema) }),
 });
@@ -475,7 +474,8 @@ describe('GET /workspace/:workspaceId/workflow/:workflowId/run/:runId', () => {
       { headers: { cookie: cookieHeader } },
     );
     const list = runListResponseSchema.parse(await listResponse.json());
-    expect(list.runs).toEqual([run]);
+    const { definition: _definition, ...listedRun } = run;
+    expect(list.runs).toEqual([listedRun]);
   });
 });
 

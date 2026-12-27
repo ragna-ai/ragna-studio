@@ -22,7 +22,6 @@ export interface EmailMessageDto {
   needsReply: boolean;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface EmailAttachmentDto {
@@ -73,7 +72,6 @@ function toEmailMessageDto(message: EmailMessage): EmailMessageDto {
     needsReply: message.needsReply,
     createdAt: message.createdAt,
     updatedAt: message.updatedAt,
-    deletedAt: message.deletedAt,
   };
 }
 

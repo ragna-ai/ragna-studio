@@ -10,10 +10,8 @@ interface WorkspaceDto {
   organizationId: string;
   name: string;
   visibility: WorkspaceVisibility;
-  personalUserId: string | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface AccessibleWorkspaceDto {
@@ -24,7 +22,6 @@ interface AccessibleWorkspaceDto {
   workspaceRole: WorkspaceRole;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 function toWorkspaceDto(workspace: Workspace): WorkspaceDto {
@@ -33,10 +30,8 @@ function toWorkspaceDto(workspace: Workspace): WorkspaceDto {
     organizationId: workspace.organizationId,
     name: workspace.name,
     visibility: workspace.visibility,
-    personalUserId: workspace.personalUserId,
     createdAt: workspace.createdAt,
     updatedAt: workspace.updatedAt,
-    deletedAt: workspace.deletedAt,
   };
 }
 
@@ -52,7 +47,6 @@ function toAccessibleWorkspaceDto({
     workspaceRole,
     createdAt: workspace.createdAt,
     updatedAt: workspace.updatedAt,
-    deletedAt: workspace.deletedAt,
   };
 }
 

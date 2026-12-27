@@ -16,13 +16,11 @@ export interface EmailAccountDto {
   connectionId: string;
   integrationId: EmailAccount['integrationId'];
   email: string;
-  syncCursor: string | null;
   defaultAgentId: string | null;
   syncState: EmailAccount['syncState'];
   lastSyncedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 /** Sent without an envelope key. */
@@ -57,13 +55,11 @@ function toEmailAccountDto(account: EmailAccount): EmailAccountDto {
     connectionId: account.connectionId,
     integrationId: account.integrationId,
     email: account.email,
-    syncCursor: account.syncCursor,
     defaultAgentId: account.defaultAgentId,
     syncState: account.syncState,
     lastSyncedAt: account.lastSyncedAt,
     createdAt: account.createdAt,
     updatedAt: account.updatedAt,
-    deletedAt: account.deletedAt,
   };
 }
 

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { authMiddleware } from '../middlewares/authMiddleware';
-import { toUpdatedUserProfileResponse, toUserProfileResponse } from '../responses/user.response';
+import { toUserProfileResponse } from '../responses/user.response';
 import { updateUserProfile } from '../services/user.service';
 import { validUpdateUserProfileBody } from '../validation';
 
@@ -26,5 +26,5 @@ export const userController = new Hono()
 
     const user = await updateUserProfile({ userId, name, locale });
 
-    return c.json(toUpdatedUserProfileResponse(user));
+    return c.json(toUserProfileResponse(user));
   });

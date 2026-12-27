@@ -1,6 +1,7 @@
 import type {
   Workflow,
   WorkflowRun,
+  WorkflowRunListItem,
   WorkflowRunWithSteps,
   WorkflowWithSchedulePaused,
 } from '@repo/database';
@@ -408,7 +409,7 @@ export async function listWorkflowRuns({
 }: {
   workspaceId: string;
   workflowId: string;
-}): Promise<WorkflowRun[]> {
+}): Promise<WorkflowRunListItem[]> {
   await loadOwnedWorkflow({ workspaceId, workflowId });
 
   const { error, data: runs } = await tryCatch(() => getRunsByWorkflowId({ workflowId }));

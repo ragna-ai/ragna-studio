@@ -17,10 +17,8 @@ const createdWorkspaceSchema = z.strictObject({
     organizationId: z.string(),
     name: z.string(),
     visibility: z.enum(['organization', 'restricted']),
-    personalUserId: z.null(),
     createdAt: z.string(),
     updatedAt: z.string(),
-    deletedAt: z.null(),
   }),
 });
 

@@ -34,6 +34,12 @@ export interface CreateMcpConnectionRequest {
   workspaceId: string;
 }
 
+/** The created connection comes without the client and workspace names. */
+export type McpCreatedConnection = Omit<
+  McpConnection,
+  'clientName' | 'workspaceName'
+>;
+
 export interface McpConnectionResponse {
-  connection: McpConnection;
+  connection: McpCreatedConnection;
 }

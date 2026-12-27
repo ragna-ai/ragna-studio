@@ -11,7 +11,6 @@ export const chatSchema = z.strictObject({
   createdAt: z.string(),
   updatedAt: z.string(),
   lastMessageAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 export const chatAgentSchema = z.strictObject({

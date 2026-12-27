@@ -19,7 +19,6 @@ interface DatasetDto {
   columns: DatasetColumn[];
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface DatasetWithRowCountDto extends DatasetDto {
@@ -34,7 +33,6 @@ interface DatasetRowDto {
   writtenBy: DatasetRowWriter;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 function toDatasetDto(dataset: Dataset): DatasetDto {
@@ -48,7 +46,6 @@ function toDatasetDto(dataset: Dataset): DatasetDto {
     columns: dataset.columns,
     createdAt: dataset.createdAt,
     updatedAt: dataset.updatedAt,
-    deletedAt: dataset.deletedAt,
   };
 }
 
@@ -65,7 +62,6 @@ function toDatasetRowDto(row: DatasetRow): DatasetRowDto {
     writtenBy: row.writtenBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    deletedAt: row.deletedAt,
   };
 }
 

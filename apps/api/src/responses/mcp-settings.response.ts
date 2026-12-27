@@ -13,13 +13,10 @@ export interface McpConnectionSummaryDto {
 
 export interface McpConnectionDto {
   id: string;
-  userId: string;
   clientId: string;
   workspaceId: string;
   lastUsedAt: Date | null;
   createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface McpSettingsResponse {
@@ -51,13 +48,10 @@ function toMcpConnectionSummaryDto(connection: McpConnectionSummary): McpConnect
 function toMcpConnectionDto(connection: McpConnection): McpConnectionDto {
   return {
     id: connection.id,
-    userId: connection.userId,
     clientId: connection.clientId,
     workspaceId: connection.workspaceId,
     lastUsedAt: connection.lastUsedAt,
     createdAt: connection.createdAt,
-    updatedAt: connection.updatedAt,
-    deletedAt: connection.deletedAt,
   };
 }
 

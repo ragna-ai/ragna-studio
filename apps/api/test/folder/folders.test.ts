@@ -14,7 +14,6 @@ const folderShape = {
   name: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 const folderSchema = z.strictObject(folderShape);
 const countedFolderSchema = z.strictObject({ ...folderShape, documentCount: z.number() });

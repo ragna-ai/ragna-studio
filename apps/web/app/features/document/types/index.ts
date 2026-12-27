@@ -41,7 +41,6 @@ export interface Folder {
   name: string;
   createdAt: string;
   updatedAt: string;
-  deletedAt: string | null;
   documentCount: number;
 }
 

@@ -6,7 +6,6 @@ interface FolderDto {
   name: string;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface FolderWithDocumentCountDto extends FolderDto {
@@ -20,7 +19,6 @@ function toFolderDto(folder: Folder): FolderDto {
     name: folder.name,
     createdAt: folder.createdAt,
     updatedAt: folder.updatedAt,
-    deletedAt: folder.deletedAt,
   };
 }
 

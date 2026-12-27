@@ -9,7 +9,6 @@ export interface EmailCategoryDto {
   autoDraft: boolean;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface EmailCategoryResponse {
@@ -30,7 +29,6 @@ function toEmailCategoryDto(category: EmailCategory): EmailCategoryDto {
     autoDraft: category.autoDraft,
     createdAt: category.createdAt,
     updatedAt: category.updatedAt,
-    deletedAt: category.deletedAt,
   };
 }
 
