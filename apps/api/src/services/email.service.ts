@@ -11,7 +11,6 @@ import type {
   EmailDraftKind,
   EmailDraftStatus,
   EmailMessage,
-  EmailMessageBody,
   EmailMessageFolder,
   EmailParticipant,
   EmailThreadWithMessages,
@@ -1241,18 +1240,15 @@ async function applyMessageAction({
 // provider actually reports back. Any single message's failure (provider
 // call or the local persist) is logged and that message falls back to its
 // last-known row instead of failing the whole batch.
-// The failure fallback is the loaded row, which may carry its stored body.
-export type ThreadActionMessage = EmailMessage & { body?: EmailMessageBody | null };
-
 async function applyActionToMessages({
   provider,
   messages,
   action,
 }: {
   provider: MailProvider;
-  messages: ThreadActionMessage[];
+  messages: EmailMessage[];
   action: MailboxAction;
-}): Promise<ThreadActionMessage[]> {
+}): Promise<EmailMessage[]> {
   return Promise.all(
     messages.map(async (message) => {
       const { error: actionError, data: result } = await tryCatch(() =>
@@ -1291,7 +1287,7 @@ async function applyThreadAction({
   userId: string;
   threadId: string;
   action: MailboxAction;
-}): Promise<ThreadActionMessage[]> {
+}): Promise<EmailMessage[]> {
   const account = await loadEmailAccount({ userId });
   const thread = await requireOwnedThread({ accountId: account.id, threadId });
 

@@ -168,22 +168,8 @@ export const messageResponseSchema = z.strictObject({
   message: z.strictObject(messageRowShape),
 });
 
-// A message whose provider call or flag update failed still carries its stored body.
 export const threadActionResponseSchema = z.strictObject({
-  messages: z.array(
-    z.strictObject({
-      ...messageRowShape,
-      body: z
-        .strictObject({
-          messageId: z.string(),
-          textBody: z.string().nullable(),
-          htmlBody: z.string().nullable(),
-          ...timestampShape,
-        })
-        .nullable()
-        .optional(),
-    }),
-  ),
+  messages: z.array(z.strictObject(messageRowShape)),
 });
 
 export const bulkTrashResponseSchema = z.strictObject({

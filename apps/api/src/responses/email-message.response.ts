@@ -1,6 +1,6 @@
-import type { EmailMessage, EmailMessageBody } from '@repo/database';
+import type { EmailMessage } from '@repo/database';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
-import type { SentEmail, ThreadActionMessage } from '../services/email.service';
+import type { SentEmail } from '../services/email.service';
 import { toEmailParticipantDto, type EmailParticipantDto } from './email-participant.response';
 
 export interface EmailMessageDto {
@@ -25,20 +25,6 @@ export interface EmailMessageDto {
   deletedAt: Date | null;
 }
 
-export interface StoredEmailBodyDto {
-  messageId: string;
-  textBody: string | null;
-  htmlBody: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
-}
-
-export interface ThreadActionMessageDto extends EmailMessageDto {
-  /** Only on a message whose provider call or flag update failed. */
-  body?: StoredEmailBodyDto | null;
-}
-
 export interface EmailAttachmentDto {
   partId: string;
   attachmentId: string;
@@ -54,7 +40,7 @@ export interface EmailMessageResponse {
 }
 
 export interface EmailThreadMessagesResponse {
-  messages: ThreadActionMessageDto[];
+  messages: EmailMessageDto[];
 }
 
 export interface EmailAttachmentListResponse {
@@ -91,25 +77,6 @@ function toEmailMessageDto(message: EmailMessage): EmailMessageDto {
   };
 }
 
-function toStoredEmailBodyDto(body: EmailMessageBody | null): StoredEmailBodyDto | null {
-  if (!body) return null;
-
-  return {
-    messageId: body.messageId,
-    textBody: body.textBody,
-    htmlBody: body.htmlBody,
-    createdAt: body.createdAt,
-    updatedAt: body.updatedAt,
-    deletedAt: body.deletedAt,
-  };
-}
-
-function toThreadActionMessageDto(message: ThreadActionMessage): ThreadActionMessageDto {
-  const dto: ThreadActionMessageDto = toEmailMessageDto(message);
-  if (message.body !== undefined) dto.body = toStoredEmailBodyDto(message.body);
-  return dto;
-}
-
 function toEmailAttachmentDto(attachment: MailAttachmentMeta): EmailAttachmentDto {
   return {
     partId: attachment.partId,
@@ -127,9 +94,9 @@ export function toEmailMessageResponse(message: EmailMessage): EmailMessageRespo
 }
 
 export function toEmailThreadMessagesResponse(
-  messages: ThreadActionMessage[],
+  messages: EmailMessage[],
 ): EmailThreadMessagesResponse {
-  return { messages: messages.map(toThreadActionMessageDto) };
+  return { messages: messages.map(toEmailMessageDto) };
 }
 
 export function toEmailAttachmentListResponse(
