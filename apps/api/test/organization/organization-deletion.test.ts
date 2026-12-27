@@ -22,24 +22,18 @@ import { seedMcpConnection, seedOAuthClient } from '../mcp/support/mcp-fixtures'
 import { activeOrganizationId, insertInvitation } from './invitation-fixtures';
 import { memberIdOf, organizationRequest, startSessionFor } from './member-fixtures';
 
-const organizationBodySchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
-  role: z.string(),
-  deletedAt: z.string().nullable(),
+const organizationResponseSchema = z.strictObject({
+  organization: z.strictObject({
+    id: z.string(),
+    name: z.string(),
+    role: z.string(),
+    deletedAt: z.string().nullable(),
+  }),
 });
 const organizationDeletedBodySchema = problemDetailsSchema
   .extend({ code: z.literal('ORGANIZATION_DELETED'), error: z.string() })
   .strict();
 const signInErrorSchema = z.object({ message: z.string() });
-const restoredOrganizationSchema = z.strictObject({
-  organization: z.strictObject({
-    id: z.string(),
-    name: z.string(),
-    role: z.string(),
-    deletedAt: z.null(),
-  }),
-});
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -163,8 +157,8 @@ describe('while the organization is deleted', () => {
     const response = await organizationRequest(owner.cookieHeader, 'GET', '');
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = organizationBodySchema.parse(await response.json());
-    expect(body.deletedAt).not.toBeNull();
+    const body = organizationResponseSchema.parse(await response.json());
+    expect(body.organization.deletedAt).not.toBeNull();
   });
 
   test('an active organization reports deletedAt null', async () => {
@@ -172,7 +166,8 @@ describe('while the organization is deleted', () => {
 
     const response = await organizationRequest(owner.cookieHeader, 'GET', '');
 
-    expect(organizationBodySchema.parse(await response.json()).deletedAt).toBeNull();
+    const body = organizationResponseSchema.parse(await response.json());
+    expect(body.organization.deletedAt).toBeNull();
   });
 
   test('workspace requests are rejected for the owner', async () => {
@@ -304,8 +299,8 @@ describe('POST /organization/restore', () => {
     const response = await organizationRequest(owner.cookieHeader, 'POST', '/restore');
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = restoredOrganizationSchema.parse(await response.json());
-    expect(body.organization.id).toBe(organizationId);
+    const body = organizationResponseSchema.parse(await response.json());
+    expect(body.organization).toMatchObject({ id: organizationId, deletedAt: null });
     const org = await db.query.organization.findFirst({ where: { id: organizationId } });
     expect(org?.deletedAt).toBeNull();
     const restored = await db.query.user.findFirst({ where: { id: colleague.userId } });

@@ -42,10 +42,7 @@ export interface RestrictedWorkspaceDto {
   createdAt: Date;
 }
 
-/** Sent without an envelope key. */
-export type OrganizationResponse = OrganizationDto;
-
-export interface RestoredOrganizationResponse {
+export interface OrganizationResponse {
   organization: OrganizationDto;
 }
 
@@ -109,12 +106,6 @@ function toRestrictedWorkspaceDto(workspace: RestrictedWorkspace): RestrictedWor
 }
 
 export function toOrganizationResponse(organization: CurrentOrganization): OrganizationResponse {
-  return toOrganizationDto(organization);
-}
-
-export function toRestoredOrganizationResponse(
-  organization: CurrentOrganization,
-): RestoredOrganizationResponse {
   return { organization: toOrganizationDto(organization) };
 }
 

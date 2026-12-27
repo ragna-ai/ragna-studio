@@ -58,10 +58,17 @@ jobs:
             root_changed=true
           fi
 
+          # The lint setup and the check scripts need build-and-check, but no tests.
+          checks_changed=false
+          if git diff --name-only "$BASE...HEAD" |
+            grep -qE '^(\.oxlintrc\.json|scripts/(check-[^/]+|oxlint/.+)\.mjs)$'; then
+            checks_changed=true
+          fi
+
           code=false
           tests=false
           e2e=false
-          if [ "$root_changed" = true ] || [ -n "$affected" ]; then code=true; fi
+          if [ "$root_changed" = true ] || [ "$checks_changed" = true ] || [ -n "$affected" ]; then code=true; fi
           if [ "$root_changed" = true ] || echo "$affected" | grep -qxE '@repo/api|@repo/worker'; then tests=true; fi
           if [ "$root_changed" = true ] || echo "$affected" | grep -qxE '@repo/api|@repo/web'; then e2e=true; fi
 
@@ -72,7 +79,7 @@ jobs:
             image_legs=$(AFFECTED_PACKAGES="$affected" scripts/image-smoke/select-legs.sh)
           fi
 
-          echo "Affected packages: ${affected:-none}, root files changed: $root_changed"
+          echo "Affected packages: ${affected:-none}, root files changed: $root_changed, checks changed: $checks_changed"
           echo "Image legs: $(echo "$image_legs" | jq -c 'map(.image + " " + .slug)')"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "tests=$tests" >> "$GITHUB_OUTPUT"
