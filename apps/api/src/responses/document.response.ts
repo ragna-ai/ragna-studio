@@ -1,12 +1,11 @@
-import type { DocumentWithRelations } from '@repo/database';
+import type { DocumentListRow, DocumentWithRelations } from '@repo/database';
 
-interface DocumentDto {
+interface DocumentListItemDto {
   id: string;
   workspaceId: string;
   folderId: string | null;
   folderName: string | null;
   title: string;
-  content: string;
   createdByUserId: string | null;
   createdByUserName: string | null;
   createdByAgentId: string | null;
@@ -15,22 +14,25 @@ interface DocumentDto {
   updatedAt: Date;
 }
 
+interface DocumentDto extends DocumentListItemDto {
+  content: string;
+}
+
 export interface DocumentResponse {
   document: DocumentDto;
 }
 
 export interface DocumentListResponse {
-  documents: DocumentDto[];
+  documents: DocumentListItemDto[];
 }
 
-function toDocumentDto(document: DocumentWithRelations): DocumentDto {
+function toDocumentListItemDto(document: DocumentListRow): DocumentListItemDto {
   return {
     id: document.id,
     workspaceId: document.workspaceId,
     folderId: document.folderId,
     folderName: document.folder?.name ?? null,
     title: document.title,
-    content: document.content,
     createdByUserId: document.createdByUserId,
     // Names come from the joined relations, only the author's kind is non-null.
     createdByUserName: document.createdByUser?.name ?? null,
@@ -41,10 +43,14 @@ function toDocumentDto(document: DocumentWithRelations): DocumentDto {
   };
 }
 
+function toDocumentDto(document: DocumentWithRelations): DocumentDto {
+  return { ...toDocumentListItemDto(document), content: document.content };
+}
+
 export function toDocumentResponse(document: DocumentWithRelations): DocumentResponse {
   return { document: toDocumentDto(document) };
 }
 
-export function toDocumentListResponse(documents: DocumentWithRelations[]): DocumentListResponse {
-  return { documents: documents.map(toDocumentDto) };
+export function toDocumentListResponse(documents: DocumentListRow[]): DocumentListResponse {
+  return { documents: documents.map(toDocumentListItemDto) };
 }

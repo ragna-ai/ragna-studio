@@ -1,4 +1,18 @@
-import { and, asc, eq, exists, inArray, isNull, lt, ne, not, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  getColumns,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  not,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { db } from '../db';
 import type {
   ChatAttachment,
@@ -191,16 +205,20 @@ function mediaVisibleToUser(userId: string): SQL {
   return sql`not (${hiddenOrFailClosed})`;
 }
 
-/** The workspace's media the user may see, in one query. */
+export type MediaListRow = Omit<Media, 'extractedText'>;
+
+/** The workspace's media the user may see, without the extracted text, in one query. */
 export async function getMediaVisibleToUser({
   workspaceId,
   userId,
 }: {
   workspaceId: string;
   userId: string;
-}): Promise<Media[]> {
+}): Promise<MediaListRow[]> {
+  const { extractedText: _extractedText, ...columns } = getColumns(media);
+
   return db
-    .select()
+    .select(columns)
     .from(media)
     .where(and(eq(media.ownerWorkspaceId, workspaceId), mediaVisibleToUser(userId)));
 }

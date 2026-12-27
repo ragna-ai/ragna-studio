@@ -3,12 +3,12 @@ import { useForm } from '@tanstack/vue-form';
 import { z } from 'zod';
 import { toast } from '~/lib/toast';
 import { useUpdateDocument } from '~/features/document/composables/useDocumentApi';
-import type { Document } from '~/features/document/types';
+import type { DocumentListItem } from '~/features/document/types';
 
 // Props
 interface Props {
   /** The document to rename; the dialog does nothing while it's `null`. */
-  document: Document | null;
+  document: DocumentListItem | null;
 }
 const props = defineProps<Props>();
 

@@ -18,7 +18,7 @@ import {
   useGetFolder,
   useGetFolders,
 } from '~/features/document/composables/useFolderApi';
-import type { Document, Folder } from '~/features/document/types';
+import type { DocumentListItem, Folder } from '~/features/document/types';
 import { isNotFoundError } from '~/lib/api-error';
 import { useWorkspaceScopeStore } from '~/features/workspace/stores/workspacescope.store';
 
@@ -27,7 +27,7 @@ const isCreateDialogOpen = ref(false);
 const isCreateFolderOpen = ref(false);
 const folderToRename = ref<Folder | null>(null);
 const isRenameFolderOpen = ref(false);
-const documentToRename = ref<Document | null>(null);
+const documentToRename = ref<DocumentListItem | null>(null);
 const isRenameDocumentOpen = ref(false);
 
 // Composables
@@ -90,7 +90,7 @@ function startRenameFolder(folder: Folder) {
   isRenameFolderOpen.value = true;
 }
 
-function startRenameDocument(document: Document) {
+function startRenameDocument(document: DocumentListItem) {
   documentToRename.value = document;
   isRenameDocumentOpen.value = true;
 }

@@ -1,4 +1,4 @@
-import type { ChatAttachment, Media } from '@repo/database';
+import type { ChatAttachment, Media, MediaListRow } from '@repo/database';
 import {
   createChatAttachment,
   deleteChatAttachmentById,
@@ -384,7 +384,7 @@ export async function listMediaForWorkspace({
 }: {
   userId: string;
   workspaceId: string;
-}): Promise<Media[]> {
+}): Promise<MediaListRow[]> {
   const { error, data: mediaRows } = await tryCatch(() =>
     getMediaVisibleToUser({ workspaceId, userId }),
   );

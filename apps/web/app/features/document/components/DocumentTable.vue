@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DocumentMoveSubmenu from '~/features/document/components/DocumentMoveSubmenu.vue';
 import { usePrefetchDocument } from '~/features/document/composables/useDocumentApi';
-import type { Document, Folder } from '~/features/document/types';
+import type { DocumentListItem, Folder } from '~/features/document/types';
 
 export interface MoveDocumentPayload {
   documentId: string;
@@ -10,7 +10,7 @@ export interface MoveDocumentPayload {
 
 // Props
 interface Props {
-  documents: Document[];
+  documents: DocumentListItem[];
   /** Folder rows shown above the documents (top level only). */
   folderRows: Folder[];
   /** Targets offered by the "Move to folder" menu. */
@@ -23,7 +23,7 @@ defineProps<Props>();
 interface Emits {
   'open-folder': [folderId: string];
   'rename-folder': [folder: Folder];
-  'rename-document': [document: Document];
+  'rename-document': [document: DocumentListItem];
   'delete-folder': [folder: Folder];
   'delete-document': [documentId: string];
   'move-document': [payload: MoveDocumentPayload];
@@ -36,7 +36,7 @@ const prefetchDocument = usePrefetchDocument();
 const { formatDateTime } = useDateTimeFormat();
 
 // Functions
-function authorName(document: Document): string {
+function authorName(document: DocumentListItem): string {
   return (
     document.createdByAgentName ??
     document.createdByUserName ??
@@ -44,7 +44,7 @@ function authorName(document: Document): string {
   );
 }
 
-function documentPath(document: Document): string {
+function documentPath(document: DocumentListItem): string {
   return `/document/${document.id}`;
 }
 </script>

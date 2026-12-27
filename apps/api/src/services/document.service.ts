@@ -1,4 +1,4 @@
-import type { DocumentFolderFilter, DocumentWithRelations } from '@repo/database';
+import type { DocumentFolderFilter, DocumentListRow, DocumentWithRelations } from '@repo/database';
 import {
   createDocument,
   deleteDocumentById,
@@ -75,7 +75,7 @@ export async function listDocuments({
 }: {
   workspaceId: string;
   folderId?: string;
-}): Promise<DocumentWithRelations[]> {
+}): Promise<DocumentListRow[]> {
   const folderFilter = await resolveFolderFilter({ workspaceId, folderId });
   const { error, data: documents } = await tryCatch(() =>
     getDocumentsByWorkspaceId({ workspaceId, folderFilter }),

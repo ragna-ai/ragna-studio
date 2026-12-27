@@ -27,7 +27,8 @@ const documentSchema = z.strictObject({
   updatedAt: z.string(),
 });
 const documentResponseSchema = z.strictObject({ document: documentSchema });
-const documentListSchema = z.strictObject({ documents: z.array(documentSchema) });
+const documentListItemSchema = documentSchema.omit({ content: true });
+const documentListSchema = z.strictObject({ documents: z.array(documentListItemSchema) });
 
 async function listDocumentIds(
   cookieHeader: string,
@@ -75,7 +76,8 @@ describe('document response', () => {
     expect(documentResponseSchema.parse(await getResponse.json()).document).toEqual(document);
 
     const listResponse = await app.request(path, getRequest(cookieHeader));
-    expect(documentListSchema.parse(await listResponse.json()).documents).toEqual([document]);
+    const { content: _content, ...listItem } = document;
+    expect(documentListSchema.parse(await listResponse.json()).documents).toEqual([listItem]);
 
     const patchResponse = await app.request(
       `${path}/${document.id}`,
