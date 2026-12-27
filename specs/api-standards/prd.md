@@ -189,15 +189,40 @@ They get service files as part of the migration.
 
 ## Response envelope
 
+Rollout: #684.
+
+The service returns the resource, the controller adds the envelope key: `c.json({ agent })`.
+
 - **Single resource**: `{ <resource>: {...} }`, e.g. `{ agent: {...} }`.
   `201` on create, `200` otherwise.
 - **List**: `{ <resource>s: [...], meta: {...} }`, plural key for the array,
-  e.g. `{ agents: [...], meta: { totalCount: 42 } }`.
-- **Delete**: `200` with `{ message: '<Resource> deleted successfully' }`
-  (matches all existing controllers, keeps Hono RPC types simple).
-- **Errors**: thrown exceptions only; the global `onError` in `app.ts`
-  formats `{ code, error }`. Controllers and services never build error
-  responses by hand.
+  e.g. `{ agents: [...], meta: { totalCount: 42 } }`. Bounded lists may omit
+  `meta` (see [Pagination](#pagination)).
+- **Delete**: `200` with `{ message: '<Resource> deleted successfully' }`.
+- **Action** (publish, cancel, add a member): the changed resource under its
+  key, e.g. `{ run: {...} }`. An action that changes no single resource returns
+  `{ message }`. Never `{ success: true }`: the status code already says it.
+- **Errors**: thrown exceptions only, formatted by the global `onError` as
+  problem details. See the [API errors standard](../standards/api-errors/prd.md).
+
+### Resource mappers
+
+A service never returns a database record as it is. Each resource has one
+mapper, so a new column becomes an API field only when someone adds it there.
+
+- **Name**: `to<Name>Response(record): <Name>Response`, with an exported
+  `<Name>Response` interface. One name per resource across the API. Variants
+  are named for their role: `toAgentDetailResponse`.
+- **Placement**: in the resource's service file, next to the interface. A
+  mapper used by several services goes into `apps/api/src/utils`, like
+  `toAgentMarkResponse`.
+- **Fields**: every field is named. No `...record` spread.
+
+### Enforcement
+
+- A lint rule bans `@repo/database` imports in `apps/api/src/controllers`.
+- API tests parse responses with `z.strictObject`, so an unexpected field fails
+  the test.
 
 ## Pagination
 

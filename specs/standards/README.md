@@ -10,7 +10,7 @@ re-decide them. It answers the checklist below and links the standard.
 | Standard                                                  | Covers                                                    | Status             |
 | --------------------------------------------------------- | --------------------------------------------------------- | ------------------ |
 | [Deletion and retention](./deletion-and-retention/prd.md) | Hard delete, trash, `deleted_record`, purge, GDPR erasure | proposed           |
-| [Workspace container model](../api-standards/prd.md)      | Routes, scope, access boundary                            | implemented        |
+| [Workspace container model](../api-standards/prd.md)      | Routes, scope, access boundary, response envelope         | implemented        |
 | [Resource guard](../api-standards/resource-guard.md)      | Scope checks at repository writes                         | implemented        |
 | Audit log                                                 | Actor, tenant, action, target, before/after               | not written (#171) |
 | [API errors](./api-errors/prd.md)                         | RFC 9457 `application/problem+json`                       | implemented        |
