@@ -1,6 +1,7 @@
 import {
   getMembershipByUserId,
   getOrganizationMember,
+  getOrganizationMemberListItem,
   hasOrganizationRole,
   listCreditUsageByUser,
   listOrganizationMembers,
@@ -27,41 +28,33 @@ import {
 
 const MICRO_CREDITS_PER_CREDIT = 1_000_000;
 
-export interface OrganizationResponse {
+export interface CurrentOrganization {
   id: string;
   name: string;
   role: string;
   deletedAt: string | null;
 }
 
-export interface OrganizationMemberUserResponse {
+export interface OrganizationMemberIdentity {
   name: string;
   email: string;
   image: string | null;
   deletedAt: string | null;
 }
 
-export interface OrganizationMemberResponse {
+export interface OrganizationMemberDetails {
   id: string;
   userId: string;
   role: string;
   createdAt: string;
-  user: OrganizationMemberUserResponse;
+  user: OrganizationMemberIdentity;
 }
 
-export interface OrganizationMembersResponse {
-  members: OrganizationMemberResponse[];
-}
-
-export interface MemberUsageResponse {
+export interface MemberUsage {
   userId: string | null;
   name: string | null;
   eventCount: number;
   credits: number;
-}
-
-export interface OrganizationUsageResponse {
-  members: MemberUsageResponse[];
 }
 
 function isOwner(membership: UserMembership): boolean {
@@ -115,7 +108,7 @@ export async function getOrganizationForUser({
   userId,
 }: {
   userId: string;
-}): Promise<OrganizationResponse> {
+}): Promise<CurrentOrganization> {
   const membership = await requireMembership({ userId });
   return {
     id: membership.organizationId,
@@ -125,7 +118,7 @@ export async function getOrganizationForUser({
   };
 }
 
-function toOrganizationMember(row: OrganizationMemberListItem): OrganizationMemberResponse {
+function toOrganizationMember(row: OrganizationMemberListItem): OrganizationMemberDetails {
   return {
     id: row.id,
     userId: row.userId,
@@ -144,11 +137,11 @@ export async function listMembersForUser({
   userId,
 }: {
   userId: string;
-}): Promise<OrganizationMembersResponse> {
+}): Promise<OrganizationMemberDetails[]> {
   const caller = await requireActiveMembership({ userId });
   const rows = await listOrganizationMembers({ organizationId: caller.organizationId });
 
-  return { members: rows.map(toOrganizationMember) };
+  return rows.map(toOrganizationMember);
 }
 
 export async function deleteOrganizationForUser({ userId }: { userId: string }): Promise<void> {
@@ -162,7 +155,7 @@ export async function restoreOrganizationForUser({
   userId,
 }: {
   userId: string;
-}): Promise<OrganizationResponse> {
+}): Promise<CurrentOrganization> {
   const caller = await requireMembership({ userId });
   if (!isOwner(caller)) throw new ForbiddenException();
   if (!caller.organizationDeletedAt) {
@@ -201,7 +194,7 @@ export async function restoreMemberForUser({
 }: {
   userId: string;
   organizationMemberId: string;
-}): Promise<OrganizationMemberResponse> {
+}): Promise<OrganizationMemberDetails> {
   const caller = await requireOwnerOrAdmin({ userId });
   const target = await requireMemberOfOrganization({
     organizationId: caller.organizationId,
@@ -212,8 +205,10 @@ export async function restoreMemberForUser({
 
   await restoreMemberAccount({ userId: target.userId });
 
-  const rows = await listOrganizationMembers({ organizationId: caller.organizationId });
-  const restored = rows.find((row) => row.id === target.organizationMemberId);
+  const restored = await getOrganizationMemberListItem({
+    organizationId: caller.organizationId,
+    organizationMemberId: target.organizationMemberId,
+  });
   if (!restored) throw new NotFoundException('Member not found');
   return toOrganizationMember(restored);
 }
@@ -259,21 +254,19 @@ export async function getUsageByMemberForUser({
   userId,
 }: {
   userId: string;
-}): Promise<OrganizationUsageResponse> {
+}): Promise<MemberUsage[]> {
   const caller = await requireOwnerOrAdmin({ userId });
   const rows = await listCreditUsageByUser({ organizationId: caller.organizationId });
 
-  return {
-    members: rows.map((row) => ({
-      userId: row.userId,
-      name: row.userName,
-      eventCount: row.eventCount,
-      credits: Number(row.chargedMicroCredits) / MICRO_CREDITS_PER_CREDIT,
-    })),
-  };
+  return rows.map((row) => ({
+    userId: row.userId,
+    name: row.userName,
+    eventCount: row.eventCount,
+    credits: Number(row.chargedMicroCredits) / MICRO_CREDITS_PER_CREDIT,
+  }));
 }
 
-export interface RestrictedWorkspaceResponse {
+export interface RestrictedWorkspace {
   id: string;
   name: string;
   memberCount: number;
@@ -281,26 +274,20 @@ export interface RestrictedWorkspaceResponse {
   createdAt: Date;
 }
 
-export interface RestrictedWorkspacesResponse {
-  workspaces: RestrictedWorkspaceResponse[];
-}
-
 /** [GET] /organization/workspaces: every restricted workspace, for org owners and org admins. */
 export async function listRestrictedWorkspacesForUser({
   userId,
 }: {
   userId: string;
-}): Promise<RestrictedWorkspacesResponse> {
+}): Promise<RestrictedWorkspace[]> {
   const caller = await requireOwnerOrAdmin({ userId });
   const rows = await listRestrictedWorkspaces({ organizationId: caller.organizationId, userId });
 
-  return {
-    workspaces: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      memberCount: row.memberCount,
-      isWorkspaceMember: row.isWorkspaceMember,
-      createdAt: row.createdAt,
-    })),
-  };
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    memberCount: row.memberCount,
+    isWorkspaceMember: row.isWorkspaceMember,
+    createdAt: row.createdAt,
+  }));
 }

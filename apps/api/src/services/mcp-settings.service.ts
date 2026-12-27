@@ -12,20 +12,13 @@ import {
 } from '@repo/database';
 import { ForbiddenException, NotFoundException } from '../exceptions';
 
-export interface McpSettingsResponse {
+export interface McpSettingsView {
   enabled: boolean;
   access: McpAccess;
   connectorUrl: string;
 }
 
-export interface McpConnectionListResponse {
-  connections: McpConnectionSummary[];
-}
-
-function toMcpSettingsResponse(settings: {
-  enabled: boolean;
-  access: McpAccess;
-}): McpSettingsResponse {
+function toMcpSettingsView(settings: { enabled: boolean; access: McpAccess }): McpSettingsView {
   return {
     enabled: settings.enabled,
     access: settings.access,
@@ -37,9 +30,9 @@ export async function getMcpSettingsForUser({
   userId,
 }: {
   userId: string;
-}): Promise<McpSettingsResponse> {
+}): Promise<McpSettingsView> {
   const settings = await getMcpSettings({ userId });
-  return toMcpSettingsResponse(settings);
+  return toMcpSettingsView(settings);
 }
 
 /**
@@ -54,7 +47,7 @@ export async function updateMcpSettingsForUser({
   userId: string;
   enabled: boolean;
   access: McpAccess;
-}): Promise<McpSettingsResponse> {
+}): Promise<McpSettingsView> {
   const settings = await upsertMcpSettings({ userId, enabled, access });
 
   if (!enabled) {
@@ -67,16 +60,15 @@ export async function updateMcpSettingsForUser({
     await deleteAllMcpConnections({ userId });
   }
 
-  return toMcpSettingsResponse(settings);
+  return toMcpSettingsView(settings);
 }
 
 export async function listMcpConnectionsForUser({
   userId,
 }: {
   userId: string;
-}): Promise<McpConnectionListResponse> {
-  const connections = await listMcpConnections({ userId });
-  return { connections };
+}): Promise<McpConnectionSummary[]> {
+  return listMcpConnections({ userId });
 }
 
 export async function createMcpConnectionForUser({

@@ -5,6 +5,18 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 import { singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard, type WorkspaceGuardEnv } from '../middlewares/workspaceGuard';
 import {
+  toAgentLockResponse,
+  toAgentUsageResponse,
+  toAgentVersionListResponse,
+} from '../responses/agent-lock.response';
+import {
+  toAgentDetailResponse,
+  toAgentImageUploadResponse,
+  toAgentListResponse,
+  toAgentMemoryResponse,
+  toAgentResponse,
+} from '../responses/agent.response';
+import {
   approveAgentForWorkspace,
   getAgentUsageForWorkspace,
   listAgentVersionsForWorkspace,
@@ -55,7 +67,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { agents, totalCount } = await listAgentsForWorkspace({
+    const agentList = await listAgentsForWorkspace({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
@@ -63,7 +75,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       searchQuery: query.searchQuery,
     });
 
-    return c.json({ agents, meta: { totalCount } });
+    return c.json(toAgentListResponse(agentList));
   })
   /**
    * [POST] /workspace/:workspaceId/agent
@@ -74,7 +86,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const agent = await createAgentForWorkspace({
+    const savedAgent = await createAgentForWorkspace({
       workspaceId: workspace.id,
       userId: user.id,
       name: body.name,
@@ -90,7 +102,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       settings: body.settings,
     });
 
-    return c.json({ agent }, StatusCodes.CREATED);
+    return c.json(toAgentResponse(savedAgent), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/agent/from-template
@@ -101,13 +113,13 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const agent = await createAgentFromTemplateForWorkspace({
+    const savedAgent = await createAgentFromTemplateForWorkspace({
       workspaceId: workspace.id,
       userId: user.id,
       templateId: body.templateId,
     });
 
-    return c.json({ agent }, StatusCodes.CREATED);
+    return c.json(toAgentResponse(savedAgent), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/agent/image-upload
@@ -124,9 +136,9 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       throw new BadRequestException('A file is required');
     }
 
-    const uploaded = await uploadAgentImage({ workspaceId: workspace.id, file });
+    const uploadedImage = await uploadAgentImage({ workspaceId: workspace.id, file });
 
-    return c.json(uploaded, StatusCodes.CREATED);
+    return c.json(toAgentImageUploadResponse(uploadedImage), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/agent/:agentId
@@ -135,13 +147,13 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const agent = await getAgentForWorkspace({
+    const agentDetail = await getAgentForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
       viewer: getLockViewer(c),
     });
 
-    return c.json({ agent });
+    return c.json(toAgentDetailResponse(agentDetail));
   })
   /**
    * [PATCH] /workspace/:workspaceId/agent/:agentId
@@ -153,7 +165,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const agent = await updateAgentForWorkspace({
+    const savedAgent = await updateAgentForWorkspace({
       userId: user.id,
       workspaceId: workspace.id,
       agentId: param.agentId,
@@ -170,7 +182,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       settings: body.settings,
     });
 
-    return c.json({ agent });
+    return c.json(toAgentResponse(savedAgent));
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId
@@ -193,13 +205,13 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await lockAgentForWorkspace({
+    const lock = await lockAgentForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
       viewer: getLockViewer(c),
     });
 
-    return c.json(result);
+    return c.json(toAgentLockResponse(lock));
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId/lock
@@ -211,14 +223,14 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const param = c.req.valid('param');
     const query = c.req.valid('query');
 
-    const result = await unlockAgentForWorkspace({
+    const lock = await unlockAgentForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
       viewer: getLockViewer(c),
       stopRuns: query.stopRuns ?? false,
     });
 
-    return c.json(result);
+    return c.json(toAgentLockResponse(lock));
   })
   /**
    * [POST] /workspace/:workspaceId/agent/:agentId/unattended-approval
@@ -228,13 +240,13 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await approveAgentForWorkspace({
+    const lock = await approveAgentForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
       viewer: getLockViewer(c),
     });
 
-    return c.json(result);
+    return c.json(toAgentLockResponse(lock));
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId/unattended-approval
@@ -243,13 +255,13 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await revokeAgentApprovalForWorkspace({
+    const lock = await revokeAgentApprovalForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
       viewer: getLockViewer(c),
     });
 
-    return c.json(result);
+    return c.json(toAgentLockResponse(lock));
   })
   /**
    * [GET] /workspace/:workspaceId/agent/:agentId/versions
@@ -258,12 +270,12 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await listAgentVersionsForWorkspace({
+    const versions = await listAgentVersionsForWorkspace({
       workspaceId: workspace.id,
       agentId: param.agentId,
     });
 
-    return c.json(result);
+    return c.json(toAgentVersionListResponse(versions));
   })
   /**
    * [GET] /workspace/:workspaceId/agent/:agentId/usage
@@ -278,7 +290,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       agentId: param.agentId,
     });
 
-    return c.json(usage);
+    return c.json(toAgentUsageResponse(usage));
   })
   /**
    * [GET] /workspace/:workspaceId/agent/:agentId/memory
@@ -292,7 +304,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       agentId: param.agentId,
     });
 
-    return c.json({ memory: { content } });
+    return c.json(toAgentMemoryResponse(content));
   })
   /**
    * [PUT] /workspace/:workspaceId/agent/:agentId/memory
@@ -309,5 +321,5 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
       content: body.content,
     });
 
-    return c.json({ memory: { content } });
+    return c.json(toAgentMemoryResponse(content));
   });

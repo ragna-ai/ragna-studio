@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
+import {
+  agentDetailResponseSchema,
+  agentListResponseSchema,
+  agentResponseSchema,
+} from './agent-schemas';
 
 // An agent may only pin a default dataset of its own workspace.
 
 const idSchema = z.object({ id: z.string() });
-const agentSchema = z.object({ id: z.string(), defaultDatasetId: z.string().nullable() });
-const agentResponseSchema = z.object({ agent: agentSchema });
 
 function jsonRequest(cookieHeader: string, method: string, body: Record<string, unknown>) {
   return {
@@ -58,14 +61,14 @@ async function getAgent(cookieHeader: string, workspaceId: string, agentId: stri
   const response = await app.request(`/workspace/${workspaceId}/agent/${agentId}`, {
     headers: { cookie: cookieHeader },
   });
-  return agentResponseSchema.parse(await response.json()).agent;
+  return agentDetailResponseSchema.parse(await response.json()).agent;
 }
 
 async function countAgents(cookieHeader: string, workspaceId: string): Promise<number> {
   const response = await app.request(`/workspace/${workspaceId}/agent`, {
     headers: { cookie: cookieHeader },
   });
-  return z.object({ agents: z.array(idSchema) }).parse(await response.json()).agents.length;
+  return agentListResponseSchema.parse(await response.json()).agents.length;
 }
 
 interface ForeignDatasetCase {

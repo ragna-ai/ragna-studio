@@ -11,18 +11,16 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 import { authorizeChannel } from '../../src/services/channel.service';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import {
+  chatListResponseSchema,
+  chatResponseSchema,
+  chatSearchResponseSchema,
+} from './chat-schemas';
 
 // Chats are private to their author, even inside a shared workspace.
 
 const idSchema = z.object({ id: z.string() });
-const chatListSchema = z.object({
-  chats: z.array(idSchema.loose()),
-  meta: z.strictObject({ totalCount: z.number() }),
-});
-const searchSchema = z.object({
-  results: z.array(idSchema.loose()),
-  totalCount: z.number(),
-});
 const overviewChatsSchema = z.object({
   chats: z.object({ items: z.array(idSchema.loose()), total: z.number() }).loose(),
 });
@@ -49,14 +47,14 @@ async function seedOwnerChatWithColleague(): Promise<Colleagues> {
     headers: { cookie: owner.cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Assistant', aiModelId, systemPrompt: 'Be helpful.' }),
   });
-  const { agent } = z.object({ agent: idSchema }).parse(await agentResponse.json());
+  const { agent } = agentResponseSchema.parse(await agentResponse.json());
 
   const chatResponse = await app.request(`/workspace/${owner.workspaceId}/chat`, {
     method: 'POST',
     headers: { cookie: owner.cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ agentId: agent.id, title: 'Secret plans' }),
   });
-  const { chat } = z.object({ chat: idSchema }).parse(await chatResponse.json());
+  const { chat } = chatResponseSchema.parse(await chatResponse.json());
 
   await app.request(`/workspace/${owner.workspaceId}/chat/${chat.id}`, {
     method: 'PATCH',
@@ -87,8 +85,10 @@ describe('chat privacy between workspace members', () => {
   test('the author sees the chat, the colleague does not see it in the list', async () => {
     const { owner, colleague, chatId } = await seedOwnerChatWithColleague();
 
-    const ownerList = chatListSchema.parse(await (await request(owner, '/chat')).json());
-    const colleagueList = chatListSchema.parse(await (await request(colleague, '/chat')).json());
+    const ownerList = chatListResponseSchema.parse(await (await request(owner, '/chat')).json());
+    const colleagueList = chatListResponseSchema.parse(
+      await (await request(colleague, '/chat')).json(),
+    );
 
     expect(ownerList.chats.map((c) => c.id)).toEqual([chatId]);
     expect(colleagueList.chats).toEqual([]);
@@ -140,13 +140,13 @@ describe('chat privacy between workspace members', () => {
   test("hides the author's chat from a colleague's search, by title and by content", async () => {
     const { owner, colleague } = await seedOwnerChatWithColleague();
 
-    const byTitle = searchSchema.parse(
+    const byTitle = chatSearchResponseSchema.parse(
       await (await request(colleague, '/chat/search?q=Secret')).json(),
     );
-    const byContent = searchSchema.parse(
+    const byContent = chatSearchResponseSchema.parse(
       await (await request(colleague, '/chat/search?q=needle')).json(),
     );
-    const ownerContent = searchSchema.parse(
+    const ownerContent = chatSearchResponseSchema.parse(
       await (await request(owner, '/chat/search?q=needle')).json(),
     );
 

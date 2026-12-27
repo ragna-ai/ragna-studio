@@ -8,10 +8,8 @@ import {
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
-
-const createdAgentSchema = z.object({ agent: z.object({ id: z.string(), name: z.string() }) });
+import { agentResponseSchema } from './agent-schemas';
 
 interface AgentSession {
   workspaceId: string;
@@ -35,7 +33,7 @@ async function createAgentThroughApi(session: AgentSession, name: string) {
       systemPrompt: 'You are helpful.',
     }),
   });
-  return createdAgentSchema.parse(await response.json()).agent;
+  return agentResponseSchema.parse(await response.json()).agent;
 }
 
 async function linkAgentToKnowledgeBase(values: NewAgentKnowledgeBase): Promise<void> {

@@ -16,16 +16,16 @@ import { app } from '../../src/app';
 // Both are user-global (authMiddleware only,
 // no workspaceGuard), so the only auth check is a session cookie.
 
-const balanceResponseSchema = z.object({
-  credit: z.object({
+const balanceResponseSchema = z.strictObject({
+  credit: z.strictObject({
     balanceCredits: z.number(),
     balanceMicroCredits: z.string(),
   }),
 });
 
-const usageResponseSchema = z.object({
+const usageResponseSchema = z.strictObject({
   usages: z.array(
-    z.object({
+    z.strictObject({
       id: z.string(),
       feature: z.enum(['chat', 'workflow', 'team']),
       provider: z.string(),
@@ -37,7 +37,7 @@ const usageResponseSchema = z.object({
       createdAt: z.string(),
     }),
   ),
-  meta: z.object({ totalCount: z.number() }),
+  meta: z.strictObject({ totalCount: z.number() }),
 });
 
 describe('GET /credit/balance', () => {

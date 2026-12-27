@@ -26,62 +26,30 @@ import {
   NotFoundException,
 } from '../exceptions';
 import { throwIfForeignReference } from '../utils/foreign-reference';
-import { toAgentMarkResponse } from '../utils/agent-mark';
 import { toKnowledgeRemoveJob } from '@repo/knowledge';
 import { relayOutbox } from '@repo/queue';
 import { deleteKnowledgeFilesForAgent } from './knowledge-file.service';
 import {
   resolveAgentLockActions,
-  toAgentLockResponse,
+  toAgentLock,
+  type AgentLock,
   type AgentLockActions,
-  type AgentLockResponse,
   type AgentLockViewer,
 } from './agent-lock.service';
 import { getOwnedImageMedia } from './media.service';
 
 type AgentWithImageMedia = NonNullable<Awaited<ReturnType<typeof getAgentByIdAndWorkspaceId>>>;
 
-/** The agent row as the API returns it: the lock pointer is exposed as `lock` instead. */
-type AgentFields = Omit<Agent, 'lockedVersionId'>;
-
-/** An agent as the API returns it: the row plus the public URL of its image, null without one. */
-export type AgentResponse = AgentFields & { imageUrl: string | null };
-
-/** The detail variant also carries the agent's AI model and its lock. */
-export type AgentDetailResponse = Omit<
-  AgentWithImageMedia,
-  'imageMedia' | 'lockedVersion' | 'lockedVersionId'
-> & {
-  imageUrl: string | null;
-  lock: AgentLockResponse | null;
-  lockActions: AgentLockActions;
-};
-
-function toAgentResponse(
-  agentRow: Agent,
-  imageMedia: AgentWithImageMedia['imageMedia'],
-): AgentResponse {
-  const { lockedVersionId: _lockedVersionId, ...agentFields } = agentRow;
-  return { ...agentFields, imageUrl: toAgentMarkResponse({ ...agentFields, imageMedia }).imageUrl };
+/** A written agent with the image its mark uses, null without one. */
+export interface SavedAgent {
+  agent: Agent;
+  imageMedia: AgentWithImageMedia['imageMedia'];
 }
 
-async function toAgentDetailResponse(
-  agentRecord: AgentWithImageMedia,
-  { viewer, workspaceId }: { viewer: AgentLockViewer; workspaceId: string },
-): Promise<AgentDetailResponse> {
-  const {
-    imageMedia,
-    lockedVersion,
-    lockedVersionId: _lockedVersionId,
-    ...agentFields
-  } = agentRecord;
-  const lockActions = await resolveAgentLockActions({ viewer, workspaceId, lockedVersion });
-  return {
-    ...agentFields,
-    imageUrl: toAgentMarkResponse({ ...agentFields, imageMedia }).imageUrl,
-    lock: toAgentLockResponse(lockedVersion),
-    lockActions,
-  };
+export interface AgentDetail {
+  agent: AgentWithImageMedia;
+  lock: AgentLock | null;
+  lockActions: AgentLockActions;
 }
 
 /**
@@ -114,23 +82,15 @@ async function loadAgentInWorkspace({
 }
 
 type AgentListRow = Awaited<ReturnType<typeof getAgentsByWorkspaceId>>[number];
-export type AgentListItem = Omit<AgentListRow, 'imageMedia' | 'lockedVersion'> & {
-  imageUrl: string | null;
-  lock: AgentLockResponse | null;
-};
 
-export interface AgentListResponse {
-  agents: AgentListItem[];
-  totalCount: number;
+export interface ListedAgent {
+  agent: AgentListRow;
+  lock: AgentLock | null;
 }
 
-function toAgentListItem(agentRow: AgentListRow): AgentListItem {
-  const { imageMedia, lockedVersion, ...agentFields } = agentRow;
-  return {
-    ...agentFields,
-    imageUrl: toAgentMarkResponse({ ...agentFields, imageMedia }).imageUrl,
-    lock: toAgentLockResponse(lockedVersion),
-  };
+export interface AgentList {
+  agents: ListedAgent[];
+  totalCount: number;
 }
 
 /**
@@ -150,7 +110,7 @@ export async function listAgentsForWorkspace({
   limit: number;
   sort: 'asc' | 'desc';
   searchQuery?: string;
-}): Promise<AgentListResponse> {
+}): Promise<AgentList> {
   const offset = (page - 1) * limit;
 
   const { error: countError, data: totalCount } = await tryCatch(() =>
@@ -171,7 +131,11 @@ export async function listAgentsForWorkspace({
     throw new InternalServerErrorException('Failed to list agents');
   }
 
-  return { agents: agents.map(toAgentListItem), totalCount };
+  const listedAgents = agents.map((agent) => ({
+    agent,
+    lock: toAgentLock(agent.lockedVersion),
+  }));
+  return { agents: listedAgents, totalCount };
 }
 
 /**
@@ -185,9 +149,11 @@ export async function getAgentForWorkspace({
   workspaceId: string;
   agentId: string;
   viewer: AgentLockViewer;
-}): Promise<AgentDetailResponse> {
-  const agentRecord = await loadAgentInWorkspace({ agentId, workspaceId });
-  return toAgentDetailResponse(agentRecord, { viewer, workspaceId });
+}): Promise<AgentDetail> {
+  const agent = await loadAgentInWorkspace({ agentId, workspaceId });
+  const { lockedVersion } = agent;
+  const lockActions = await resolveAgentLockActions({ viewer, workspaceId, lockedVersion });
+  return { agent, lock: toAgentLock(lockedVersion), lockActions };
 }
 
 export interface CreateAgentInput {
@@ -211,7 +177,7 @@ export interface CreateAgentInput {
  * Creates an agent in the given workspace. Replaces the old upsert
  * endpoint's create half.
  */
-export async function createAgentForWorkspace(input: CreateAgentInput): Promise<AgentResponse> {
+export async function createAgentForWorkspace(input: CreateAgentInput): Promise<SavedAgent> {
   const { userId, workspaceId, imageMediaId } = input;
   const imageMedia = imageMediaId
     ? await getOwnedImageMedia({ userId, workspaceId, mediaId: imageMediaId })
@@ -228,7 +194,7 @@ export async function createAgentForWorkspace(input: CreateAgentInput): Promise<
     throw new InternalServerErrorException('Failed to create agent');
   }
 
-  return toAgentResponse(createdAgent, imageMedia);
+  return { agent: createdAgent, imageMedia };
 }
 
 export interface CreateAgentFromTemplateInput {
@@ -243,7 +209,7 @@ export interface CreateAgentFromTemplateInput {
  */
 export async function createAgentFromTemplateForWorkspace(
   input: CreateAgentFromTemplateInput,
-): Promise<AgentResponse> {
+): Promise<SavedAgent> {
   const { error, data: createdAgent } = await tryCatch(() => createAgentFromTemplate(input));
 
   if (error !== null) {
@@ -255,18 +221,14 @@ export async function createAgentFromTemplateForWorkspace(
     throw new NotFoundException('Agent template not found');
   }
 
-  return toAgentResponse(createdAgent, null);
-}
-
-export interface AgentTemplateListResponse {
-  templates: AgentTemplateListItem[];
+  return { agent: createdAgent, imageMedia: null };
 }
 
 /**
  * [GET] /agent-template
  * Lists every agent template with its model's display name.
  */
-export async function listAgentTemplatesForUser(): Promise<AgentTemplateListResponse> {
+export async function listAgentTemplatesForUser(): Promise<AgentTemplateListItem[]> {
   const { error, data: templates } = await tryCatch(() => listAgentTemplates());
 
   if (error !== null || !templates) {
@@ -274,7 +236,7 @@ export async function listAgentTemplatesForUser(): Promise<AgentTemplateListResp
     throw new InternalServerErrorException('Failed to list agent templates');
   }
 
-  return { templates };
+  return templates;
 }
 
 export interface UpdateAgentInput {
@@ -298,7 +260,7 @@ export interface UpdateAgentInput {
  * [PATCH] /workspace/:workspaceId/agent/:agentId
  * Partial update. Replaces the old upsert endpoint's update half.
  */
-export async function updateAgentForWorkspace(input: UpdateAgentInput): Promise<AgentResponse> {
+export async function updateAgentForWorkspace(input: UpdateAgentInput): Promise<SavedAgent> {
   const { userId, workspaceId, agentId } = input;
   const previousAgent = await loadAgentInWorkspace({ agentId, workspaceId });
 
@@ -344,7 +306,7 @@ export async function updateAgentForWorkspace(input: UpdateAgentInput): Promise<
   }
 
   const { imageMedia } = await loadAgentInWorkspace({ agentId, workspaceId });
-  return toAgentResponse(updatedAgent, imageMedia);
+  return { agent: updatedAgent, imageMedia };
 }
 
 /**

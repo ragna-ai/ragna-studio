@@ -2,67 +2,20 @@ import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from
 import { createPrimaryId } from '@repo/utils';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedOlderAndNewerChat, sendChatMessage } from './chat-fixtures';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import {
+  chatDetailResponseSchema,
+  chatListResponseSchema,
+  chatResponseSchema,
+} from './chat-schemas';
+import { createChatMessages } from '@repo/database';
 
 // Metadata CRUD for /workspace/:workspaceId/chat.
 // Streaming/WebSocket chat (runChatStream, ws.controller.ts)
 // is out of scope here. Auth/authorization are covered exhaustively in
 // test/auth/; this file only checks the chat feature's own behavior.
-
-const chatSchema = z.strictObject({
-  id: z.string(),
-  userId: z.string(),
-  workspaceId: z.string(),
-  agentId: z.string(),
-  title: z.string(),
-  forkedFromChatId: z.string().nullable(),
-  forkedFromMessageId: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  lastMessageAt: z.string(),
-  deletedAt: z.string().nullable(),
-});
-
-const chatAgentSchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
-  icon: z.string().nullable(),
-  tone: z.string().nullable(),
-  imageUrl: z.string().nullable(),
-  aiModel: z.strictObject({
-    id: z.string(),
-    provider: z.string(),
-    displayName: z.string(),
-  }),
-});
-
-const chatSummarySchema = z.strictObject({
-  id: z.string(),
-  title: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  lastMessageAt: z.string(),
-  agent: chatAgentSchema,
-  forkedFrom: z.strictObject({ chatId: z.string(), title: z.string() }).nullable(),
-});
-
-const chatDetailSchema = z.strictObject({
-  id: z.string(),
-  agent: chatAgentSchema,
-  title: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  messages: z.array(z.unknown()).nullable(),
-});
-
-const chatListResponseSchema = z.strictObject({
-  chats: z.array(chatSummarySchema),
-  meta: z.strictObject({ totalCount: z.number() }),
-});
-const chatResponseSchema = z.strictObject({ chat: chatSchema });
-const chatDetailResponseSchema = z.strictObject({ chat: chatDetailSchema });
 
 async function createAgent(cookieHeader: string, workspaceId: string, name = 'Assistant') {
   const { aiModelId } = await seedTokenPricedAiModel();
@@ -72,7 +25,7 @@ async function createAgent(cookieHeader: string, workspaceId: string, name = 'As
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ name, aiModelId, systemPrompt: 'You are a helpful assistant.' }),
   });
-  const body = z.object({ agent: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = agentResponseSchema.parse(await response.json());
   return body.agent.id;
 }
 
@@ -267,6 +220,27 @@ describe('GET /workspace/:workspaceId/chat/:chatId', () => {
     expect(body.chat.id).toBe(chat.id);
     expect(body.chat.agent.id).toBe(agentId);
     expect(body.chat.messages).toBeNull();
+  });
+
+  test('returns stored messages, leaving out empty metadata', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const agentId = await createAgent(cookieHeader, workspaceId);
+    const { chat } = await createChat(cookieHeader, workspaceId, agentId);
+    const parts = [{ type: 'text', text: 'Hello' }];
+    await createChatMessages([{ chatId: chat.id, role: 'user', parts, metadata: null }]);
+    await createChatMessages([
+      { chatId: chat.id, role: 'assistant', parts, metadata: { stopped: true } },
+    ]);
+
+    const response = await app.request(`/workspace/${workspaceId}/chat/${chat.id}`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    const { messages } = chatDetailResponseSchema.parse(await response.json()).chat;
+    expect(messages).toEqual([
+      { id: expect.any(String), role: 'user', parts },
+      { id: expect.any(String), role: 'assistant', parts, metadata: { stopped: true } },
+    ]);
   });
 
   test('404s for a chat id that does not exist', async () => {

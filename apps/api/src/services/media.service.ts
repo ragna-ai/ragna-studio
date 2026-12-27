@@ -126,9 +126,13 @@ async function extractChatAttachmentText({
   return capExtractedText(extractedText);
 }
 
-interface StoredChatAttachmentFile {
+export interface StoredChatAttachmentFile {
   kind: MediaKind;
   mediaRow: Media;
+}
+
+export interface UploadedChatAttachment extends StoredChatAttachmentFile {
+  attachmentRow: ChatAttachment;
 }
 
 /**
@@ -162,54 +166,6 @@ async function storeChatAttachmentFile({
   return { kind: sniffed.kind, mediaRow };
 }
 
-function buildChatAttachmentUrl({
-  workspaceId,
-  mediaId,
-  kind,
-}: {
-  workspaceId: string;
-  mediaId: string;
-  kind: MediaKind;
-}): string {
-  if (IMAGE_KINDS.includes(kind)) {
-    return toChatUploadImageUrl({ ownerId: workspaceId, mediaId });
-  }
-
-  // Private documents bucket: no public URL, only the authenticated
-  // download route (media.controller.ts).
-  return `/workspace/${workspaceId}/media/${mediaId}/download`;
-}
-
-export interface ChatAttachmentResponse {
-  id: string;
-  mediaId: string;
-  filename: string;
-  mediaType: string;
-  size: number;
-  url: string;
-}
-
-function toChatAttachmentResponse({
-  workspaceId,
-  kind,
-  mediaRow,
-  attachmentRow,
-}: {
-  workspaceId: string;
-  kind: MediaKind;
-  mediaRow: Media;
-  attachmentRow: ChatAttachment;
-}): ChatAttachmentResponse {
-  return {
-    id: attachmentRow.id,
-    mediaId: mediaRow.id,
-    filename: mediaRow.filename,
-    mediaType: mediaRow.mimeType,
-    size: mediaRow.size,
-    url: buildChatAttachmentUrl({ workspaceId, mediaId: mediaRow.id, kind }),
-  };
-}
-
 /** Loads a chat scoped to its author and workspace, throwing if it isn't theirs.
  * Mirrors chat.service.ts's `getChatForWorkspace` ownership check; kept
  * local since importing chat.service.ts here would create a circular
@@ -240,10 +196,6 @@ async function loadOwnedChat({
   return chatRecord;
 }
 
-export interface UploadChatAttachmentsResponse {
-  attachments: ChatAttachmentResponse[];
-}
-
 /**
  * [POST] /workspace/:workspaceId/chat/:chatId/attachments
  * Validates, stores, and links one or more files to a chat. Validation is
@@ -260,7 +212,7 @@ export async function uploadChatAttachments({
   workspaceId: string;
   chatId: string;
   files: File[];
-}): Promise<UploadChatAttachmentsResponse> {
+}): Promise<UploadedChatAttachment[]> {
   await loadOwnedChat({ userId, workspaceId, chatId });
 
   if (files.length === 0) {
@@ -314,11 +266,7 @@ export async function uploadChatAttachments({
     throw new InternalServerErrorException('Failed to save attachments');
   }
 
-  return {
-    attachments: created.map(({ kind, mediaRow, attachmentRow }) =>
-      toChatAttachmentResponse({ workspaceId, kind, mediaRow, attachmentRow }),
-    ),
-  };
+  return created;
 }
 
 /**

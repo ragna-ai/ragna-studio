@@ -1,15 +1,13 @@
 import { db, sql } from '@repo/database';
 import { chat } from '@repo/database/schema';
 import { seedCreditAccount, seedTokenPricedAiModel } from '@repo/testing';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { runChatStream } from '../../src/services/chat.service';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import { chatResponseSchema } from './chat-schemas';
 
 const OLDER_CHAT_DATE = new Date('2020-01-01T00:00:00Z');
 const NEWER_CHAT_DATE = new Date('2021-01-01T00:00:00Z');
-
-const idResponseSchema = (key: 'agent' | 'chat') =>
-  z.strictObject({ [key]: z.looseObject({ id: z.string() }) }).transform((body) => body[key].id);
 
 export interface SeededChatPair {
   userId: string;
@@ -52,14 +50,16 @@ export async function seedOlderAndNewerChat(user: AuthenticatedUser): Promise<Se
     aiModelId,
     systemPrompt: 'You are helpful.',
   });
-  const agentId = idResponseSchema('agent').parse(agentBody);
+  const agentId = agentResponseSchema.parse(agentBody).agent.id;
 
-  const olderChatId = idResponseSchema('chat').parse(
+  const { chat: olderChat } = chatResponseSchema.parse(
     await postJson(`/workspace/${workspaceId}/chat`, cookieHeader, { agentId }),
   );
-  const newerChatId = idResponseSchema('chat').parse(
+  const { chat: newerChat } = chatResponseSchema.parse(
     await postJson(`/workspace/${workspaceId}/chat`, cookieHeader, { agentId }),
   );
+  const olderChatId = olderChat.id;
+  const newerChatId = newerChat.id;
   await backdateChat(olderChatId, OLDER_CHAT_DATE);
   await backdateChat(newerChatId, NEWER_CHAT_DATE);
 

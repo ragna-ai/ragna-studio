@@ -13,12 +13,13 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { runChatStream } from '../../src/services/chat.service';
 import { websocket } from '../../src/ws/socket';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import { chatResponseSchema } from './chat-schemas';
 
 const OUT_OF_CREDITS_TYPE = problemTypeUri('out-of-credits');
 const ABOUT_BLANK = 'about:blank';
 const PROVIDER_FAILURE_MESSAGE = 'upstream provider exploded: secret-internal-detail';
 
-const idSchema = z.object({ id: z.string() });
 const frameSchema = z.object({
   channel: z.string(),
   type: z.string(),
@@ -69,13 +70,13 @@ async function seedChat(balanceMicroCredits: bigint) {
     `/workspace/${workspaceId}/agent`,
     cookieHeader,
     { name: 'Assistant', aiModelId, systemPrompt: 'Be helpful.' },
-    z.object({ agent: idSchema }),
+    agentResponseSchema,
   );
   const { chat } = await postJson(
     `/workspace/${workspaceId}/chat`,
     cookieHeader,
     { agentId: agent.id },
-    z.object({ chat: idSchema }),
+    chatResponseSchema,
   );
   return { userId, cookieHeader, chatId: chat.id };
 }

@@ -3,38 +3,12 @@ import { chatMessage } from '@repo/database/schema';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import { chatResponseSchema, chatSearchResponseSchema } from './chat-schemas';
 
 // GET /workspace/:workspaceId/chat/search. Messages are seeded straight into
 // the table because no route creates them outside the streaming path.
-
-const searchResponseSchema = z.strictObject({
-  results: z.array(
-    z.strictObject({
-      id: z.string(),
-      title: z.string(),
-      titleMatched: z.boolean(),
-      updatedAt: z.string(),
-      agent: z.strictObject({
-        id: z.string(),
-        name: z.string(),
-        icon: z.string().nullable(),
-        tone: z.string().nullable(),
-        imageUrl: z.string().nullable(),
-        aiModel: z.strictObject({
-          id: z.string(),
-          provider: z.string(),
-          displayName: z.string(),
-        }),
-      }),
-      messageSnippets: z.array(z.strictObject({ messageId: z.string(), snippet: z.string() })),
-    }),
-  ),
-  totalCount: z.number(),
-});
-
-const createdChatSchema = z.object({ chat: z.object({ id: z.string() }) });
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -47,7 +21,7 @@ async function createAgent(cookieHeader: string, workspaceId: string) {
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Assistant', aiModelId, systemPrompt: 'Be helpful.' }),
   });
-  const body = z.object({ agent: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = agentResponseSchema.parse(await response.json());
   return body.agent.id;
 }
 
@@ -57,7 +31,7 @@ async function createChat(cookieHeader: string, workspaceId: string, agentId: st
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ agentId }),
   });
-  return createdChatSchema.parse(await response.json()).chat.id;
+  return chatResponseSchema.parse(await response.json()).chat.id;
 }
 
 async function renameChat(
@@ -93,7 +67,7 @@ async function search(cookieHeader: string, workspaceId: string, query: string) 
     headers: { cookie: cookieHeader },
   });
   expect(response.status).toBe(StatusCodes.OK);
-  return searchResponseSchema.parse(await response.json());
+  return chatSearchResponseSchema.parse(await response.json());
 }
 
 describe('GET /workspace/:workspaceId/chat/search', () => {

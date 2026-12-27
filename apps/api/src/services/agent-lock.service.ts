@@ -171,12 +171,17 @@ export interface AgentLockUser {
   name: string;
 }
 
-export interface AgentLockResponse {
+export interface AgentLockApproval {
+  approvedBy: AgentLockUser | null;
+  approvedAt: Date;
+}
+
+export interface AgentLock {
   versionId: string;
   versionNumber: number;
   lockedBy: AgentLockUser | null;
   lockedAt: Date;
-  approval: { approvedBy: AgentLockUser | null; approvedAt: Date } | null;
+  approval: AgentLockApproval | null;
 }
 
 interface LockedVersionRelation {
@@ -189,9 +194,8 @@ interface LockedVersionRelation {
   approvedBy: AgentLockUser | null;
 }
 
-export function toAgentLockResponse(
-  lockedVersion: LockedVersionRelation | null,
-): AgentLockResponse | null {
+/** A revoked approval no longer counts. */
+export function toAgentLock(lockedVersion: LockedVersionRelation | null): AgentLock | null {
   if (!lockedVersion) return null;
 
   const hasLiveApproval = lockedVersion.approvedAt !== null && lockedVersion.revokedAt === null;
@@ -217,7 +221,7 @@ interface AgentLockRequest extends AgentScope {
 }
 
 interface LoadedAgentLock {
-  lock: AgentLockResponse | null;
+  lock: AgentLock | null;
   actions: AgentLockActions;
 }
 
@@ -245,16 +249,12 @@ async function loadAgentLock({
     workspaceId,
     lockedVersion: agentRecord.lockedVersion,
   });
-  return { lock: toAgentLockResponse(agentRecord.lockedVersion), actions };
+  return { lock: toAgentLock(agentRecord.lockedVersion), actions };
 }
 
-export interface AgentLockMutationResponse {
-  lock: AgentLockResponse | null;
-}
-
-async function respondWithCurrentLock(scope: AgentScope): Promise<AgentLockMutationResponse> {
+async function loadCurrentLock(scope: AgentScope): Promise<AgentLock | null> {
   const agentRecord = await loadAgentRecord(scope);
-  return { lock: toAgentLockResponse(agentRecord.lockedVersion) };
+  return toAgentLock(agentRecord.lockedVersion);
 }
 
 function throwInternalError(error: unknown, message: string): never {
@@ -263,9 +263,7 @@ function throwInternalError(error: unknown, message: string): never {
 }
 
 /** [POST] /workspace/:workspaceId/agent/:agentId/lock */
-export async function lockAgentForWorkspace(
-  request: AgentLockRequest,
-): Promise<AgentLockMutationResponse> {
+export async function lockAgentForWorkspace(request: AgentLockRequest): Promise<AgentLock | null> {
   const { workspaceId, agentId, viewer } = request;
   const { lock, actions } = await loadAgentLock(request);
   if (lock) throw new AgentAlreadyLockedException();
@@ -280,7 +278,7 @@ export async function lockAgentForWorkspace(
   if (result.status === 'already-locked') throw new AgentAlreadyLockedException();
   if (result.status === 'knowledge-files-not-ready') throw new KnowledgeFilesNotReadyException();
 
-  return respondWithCurrentLock({ workspaceId, agentId });
+  return loadCurrentLock({ workspaceId, agentId });
 }
 
 interface UnlockAgentRequest extends AgentLockRequest {
@@ -292,7 +290,7 @@ interface UnlockAgentRequest extends AgentLockRequest {
 export async function unlockAgentForWorkspace({
   stopRuns,
   ...request
-}: UnlockAgentRequest): Promise<AgentLockMutationResponse> {
+}: UnlockAgentRequest): Promise<AgentLock | null> {
   const { workspaceId, agentId, viewer } = request;
   const { lock, actions } = await loadAgentLock(request);
   if (!lock) throw new AgentNotLockedException();
@@ -312,13 +310,13 @@ export async function unlockAgentForWorkspace({
 
   if (result.status === 'not-locked') throw new AgentNotLockedException();
 
-  return { lock: null };
+  return null;
 }
 
 /** [POST] /workspace/:workspaceId/agent/:agentId/unattended-approval */
 export async function approveAgentForWorkspace(
   request: AgentLockRequest,
-): Promise<AgentLockMutationResponse> {
+): Promise<AgentLock | null> {
   const { workspaceId, agentId, viewer } = request;
   const { lock, actions } = await loadAgentLock(request);
   if (lock?.approval) throw new AgentAlreadyApprovedException();
@@ -333,13 +331,13 @@ export async function approveAgentForWorkspace(
   if (result.status === 'already-approved') throw new AgentAlreadyApprovedException();
   if (result.status === 'knowledge-files-not-ready') throw new KnowledgeFilesNotReadyException();
 
-  return respondWithCurrentLock({ workspaceId, agentId });
+  return loadCurrentLock({ workspaceId, agentId });
 }
 
 /** [DELETE] /workspace/:workspaceId/agent/:agentId/unattended-approval */
 export async function revokeAgentApprovalForWorkspace(
   request: AgentLockRequest,
-): Promise<AgentLockMutationResponse> {
+): Promise<AgentLock | null> {
   const { workspaceId, agentId, viewer } = request;
   const { lock, actions } = await loadAgentLock(request);
   if (!lock?.approval) throw new AgentNotApprovedException();
@@ -353,20 +351,16 @@ export async function revokeAgentApprovalForWorkspace(
 
   await cancelActiveTaskRunsOfAgent({ workspaceId, agentId });
 
-  return respondWithCurrentLock({ workspaceId, agentId });
+  return loadCurrentLock({ workspaceId, agentId });
 }
 
-type AgentVersionRow = Awaited<ReturnType<typeof listAgentVersions>>[number];
-
-export interface AgentVersionListResponse {
-  versions: AgentVersionRow[];
-}
+export type AgentVersionRow = Awaited<ReturnType<typeof listAgentVersions>>[number];
 
 /** [GET] /workspace/:workspaceId/agent/:agentId/versions */
 export async function listAgentVersionsForWorkspace({
   workspaceId,
   agentId,
-}: AgentScope): Promise<AgentVersionListResponse> {
+}: AgentScope): Promise<AgentVersionRow[]> {
   await loadAgentRecord({ workspaceId, agentId });
 
   const { error, data: versions } = await tryCatch(() =>
@@ -374,7 +368,7 @@ export async function listAgentVersionsForWorkspace({
   );
   if (error !== null || !versions) throwInternalError(error, 'Failed to list agent versions');
 
-  return { versions };
+  return versions;
 }
 
 /** [GET] /workspace/:workspaceId/agent/:agentId/usage */

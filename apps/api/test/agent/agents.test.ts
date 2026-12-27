@@ -1,77 +1,33 @@
 import { db } from '@repo/database';
-import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
+import {
+  resetProviderMocks,
+  seedAuthenticatedUser,
+  seedTokenPricedAiModel,
+  truncateAllTables,
+} from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
+import {
+  agentDetailResponseSchema,
+  agentImageUploadResponseSchema,
+  agentListResponseSchema,
+  agentMemoryResponseSchema,
+  agentResponseSchema,
+} from './agent-schemas';
+import {
+  agentRoutes,
+  createAgent as createLockableAgent,
+  seedLockTeam,
+} from './agent-lock-fixtures';
+
+const ONE_PX_PNG =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 // Plain CRUD + memory endpoints for /workspace/:workspaceId/agent.
 // Auth/authorization are covered
 // exhaustively in test/auth/ and test/workspace/workspace-authorization.test.ts;
 // this file only checks the agent feature's own behavior.
-
-const toolGrantsSchema = z.array(
-  z.union([
-    z.strictObject({ id: z.string() }),
-    z.strictObject({ id: z.string(), access: z.enum(['read', 'write']) }),
-  ]),
-);
-
-const agentSchema = z.strictObject({
-  id: z.string(),
-  userId: z.string(),
-  workspaceId: z.string(),
-  aiModelId: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  systemPrompt: z.string(),
-  context: z.string().nullable(),
-  toolGrants: toolGrantsSchema,
-  defaultDatasetId: z.string().nullable(),
-  icon: z.string().nullable(),
-  tone: z.string().nullable(),
-  imageUrl: z.string().nullable(),
-  imageMediaId: z.string().nullable(),
-  settings: z.record(z.string(), z.unknown()),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
-});
-
-// The list endpoint selects a narrower column set, with the AI model as a nested relation.
-const agentListItemSchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  toolGrants: toolGrantsSchema,
-  icon: z.string().nullable(),
-  tone: z.string().nullable(),
-  imageUrl: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  aiModel: z.strictObject({ provider: z.string(), model: z.string(), displayName: z.string() }),
-  lock: z.null(),
-});
-
-const agentListResponseSchema = z.object({
-  agents: z.array(agentListItemSchema),
-  meta: z.object({ totalCount: z.number() }),
-});
-const agentResponseSchema = z.object({ agent: agentSchema });
-// GET returns the agent with its AI model relation attached.
-const agentWithModelResponseSchema = z.object({
-  agent: agentSchema.extend({
-    aiModel: z.record(z.string(), z.unknown()),
-    lock: z.null(),
-    lockActions: z.strictObject({
-      canLock: z.boolean(),
-      canUnlock: z.boolean(),
-      canApprove: z.boolean(),
-      canRevoke: z.boolean(),
-    }),
-  }),
-});
-const agentMemoryResponseSchema = z.object({ memory: z.object({ content: z.string() }) });
 
 async function createAgent(
   cookieHeader: string,
@@ -486,7 +442,7 @@ describe('agent tool grants', () => {
     const response = await app.request(`/workspace/${workspaceId}/agent/${created.id}`, {
       headers: { cookie: cookieHeader },
     });
-    expect(agentWithModelResponseSchema.parse(await response.json()).agent.toolGrants).toEqual(
+    expect(agentDetailResponseSchema.parse(await response.json()).agent.toolGrants).toEqual(
       sortedGrants,
     );
   });
@@ -680,5 +636,57 @@ describe('PUT /workspace/:workspaceId/agent/:agentId/memory', () => {
     });
     const getBody = agentMemoryResponseSchema.parse(await getResponse.json());
     expect(getBody.memory.content).toBe('Second version');
+  });
+});
+
+describe('GET /workspace/:workspaceId/agent/:agentId with an image', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  async function seedAgentWithImage() {
+    const team = await seedLockTeam();
+    const { cookieHeader } = team.manager;
+    const formData = new FormData();
+    formData.append('file', new File([Buffer.from(ONE_PX_PNG, 'base64')], 'mark.png'));
+    const upload = await app.request(`/workspace/${team.workspaceId}/agent/image-upload`, {
+      method: 'POST',
+      headers: { cookie: cookieHeader },
+      body: formData,
+    });
+    const { mediaId } = agentImageUploadResponseSchema.parse(await upload.json());
+    const agentId = await createLockableAgent(team.manager, {
+      aiModelId: team.aiModelId,
+      imageMediaId: mediaId,
+    });
+    const base = `/workspace/${team.workspaceId}/agent`;
+    const routes = agentRoutes({ workspaceId: team.workspaceId, agentId });
+    return { team, base, routes, mediaId };
+  }
+
+  test('returns an unlocked agent', async () => {
+    const { team, routes, mediaId } = await seedAgentWithImage();
+
+    const agent = await routes.detail(team.manager);
+
+    expect(agent.imageMediaId).toBe(mediaId);
+    expect(agent.imageUrl).toStartWith('https://media.test/');
+    expect(agent.lock).toBeNull();
+  });
+
+  test('returns a locked, approved agent, in the detail and in the list', async () => {
+    const { team, base, routes } = await seedAgentWithImage();
+    await routes.approve(team.manager);
+
+    const agent = await routes.detail(team.manager);
+    const listResponse = await app.request(base, {
+      headers: { cookie: team.manager.cookieHeader },
+    });
+    const { agents } = agentListResponseSchema.parse(await listResponse.json());
+
+    expect(agent.lock?.approval?.approvedBy?.id).toBe(team.manager.userId);
+    expect(agents[0]?.lock).toEqual(agent.lock);
+    expect(agents[0]?.imageUrl).toBe(agent.imageUrl);
   });
 });

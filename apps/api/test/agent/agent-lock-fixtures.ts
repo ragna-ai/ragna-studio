@@ -12,39 +12,11 @@ import {
   seedOrganizationWithRoles,
   type SeededUser,
 } from '../workspace/workspace-access-fixtures';
-
-const userReferenceSchema = z.strictObject({ id: z.string(), name: z.string() });
-
-export const lockSchema = z.strictObject({
-  versionId: z.string(),
-  versionNumber: z.number(),
-  lockedBy: userReferenceSchema.nullable(),
-  lockedAt: z.iso.datetime(),
-  approval: z
-    .strictObject({ approvedBy: userReferenceSchema.nullable(), approvedAt: z.iso.datetime() })
-    .nullable(),
-});
-
-export const lockActionsSchema = z.strictObject({
-  canLock: z.boolean(),
-  canUnlock: z.boolean(),
-  canApprove: z.boolean(),
-  canRevoke: z.boolean(),
-});
+import { agentDetailResponseSchema, agentResponseSchema, lockSchema } from './agent-schemas';
 
 export const lockResponseSchema = z.strictObject({ lock: lockSchema.nullable() });
 
-const agentDetailSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  systemPrompt: z.string(),
-  context: z.string().nullable(),
-  toolGrants: z.array(z.object({ id: z.string(), access: z.string().optional() })),
-  defaultDatasetId: z.string().nullable(),
-  aiModelId: z.string(),
-  lock: lockSchema.nullable(),
-  lockActions: lockActionsSchema,
-});
+const userReferenceSchema = z.strictObject({ id: z.string(), name: z.string() });
 
 export const versionSchema = z.strictObject({
   id: z.string(),
@@ -129,7 +101,7 @@ export async function createAgent(
     `/workspace/${user.workspaceId}/agent`,
     jsonRequest(user.cookieHeader, 'POST', { name: 'Support bot', systemPrompt: 'Help.', ...body }),
   );
-  return z.object({ agent: z.object({ id: z.string() }) }).parse(await response.json()).agent.id;
+  return agentResponseSchema.parse(await response.json()).agent.id;
 }
 
 /** Requests against one agent's lock routes, as the given user. */
@@ -138,7 +110,7 @@ export function agentRoutes({ workspaceId, agentId }: { workspaceId: string; age
   return {
     detail: async (user: SeededUser) => {
       const response = await app.request(base, { headers: { cookie: user.cookieHeader } });
-      return z.object({ agent: agentDetailSchema }).parse(await response.json()).agent;
+      return agentDetailResponseSchema.parse(await response.json()).agent;
     },
     lock: (user: SeededUser) => app.request(`${base}/lock`, jsonRequest(user.cookieHeader, 'POST')),
     unlock: (user: SeededUser) =>

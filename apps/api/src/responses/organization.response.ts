@@ -1,21 +1,71 @@
 import type {
-  OrganizationMemberResponse,
-  OrganizationResponse,
+  CurrentOrganization,
+  MemberUsage,
+  OrganizationMemberDetails,
+  RestrictedWorkspace,
 } from '../services/organization.service';
 
-// The same bodies as the GET routes, whose interfaces still live in the service.
-type OrganizationDto = OrganizationResponse;
-type OrganizationMemberDto = OrganizationMemberResponse;
+export interface OrganizationDto {
+  id: string;
+  name: string;
+  role: string;
+  deletedAt: string | null;
+}
+
+export interface OrganizationMemberUserDto {
+  name: string;
+  email: string;
+  image: string | null;
+  deletedAt: string | null;
+}
+
+export interface OrganizationMemberDto {
+  id: string;
+  userId: string;
+  role: string;
+  createdAt: string;
+  user: OrganizationMemberUserDto;
+}
+
+export interface MemberUsageDto {
+  userId: string | null;
+  name: string | null;
+  eventCount: number;
+  credits: number;
+}
+
+export interface RestrictedWorkspaceDto {
+  id: string;
+  name: string;
+  memberCount: number;
+  isWorkspaceMember: boolean;
+  createdAt: Date;
+}
+
+/** Sent without an envelope key. */
+export type OrganizationResponse = OrganizationDto;
 
 export interface RestoredOrganizationResponse {
   organization: OrganizationDto;
+}
+
+export interface OrganizationMemberListResponse {
+  members: OrganizationMemberDto[];
 }
 
 export interface RestoredOrganizationMemberResponse {
   member: OrganizationMemberDto;
 }
 
-function toOrganizationDto(organization: OrganizationResponse): OrganizationDto {
+export interface OrganizationUsageResponse {
+  members: MemberUsageDto[];
+}
+
+export interface RestrictedWorkspaceListResponse {
+  workspaces: RestrictedWorkspaceDto[];
+}
+
+function toOrganizationDto(organization: CurrentOrganization): OrganizationDto {
   return {
     id: organization.id,
     name: organization.name,
@@ -24,7 +74,7 @@ function toOrganizationDto(organization: OrganizationResponse): OrganizationDto 
   };
 }
 
-function toOrganizationMemberDto(member: OrganizationMemberResponse): OrganizationMemberDto {
+function toOrganizationMemberDto(member: OrganizationMemberDetails): OrganizationMemberDto {
   return {
     id: member.id,
     userId: member.userId,
@@ -39,14 +89,53 @@ function toOrganizationMemberDto(member: OrganizationMemberResponse): Organizati
   };
 }
 
+function toMemberUsageDto(usage: MemberUsage): MemberUsageDto {
+  return {
+    userId: usage.userId,
+    name: usage.name,
+    eventCount: usage.eventCount,
+    credits: usage.credits,
+  };
+}
+
+function toRestrictedWorkspaceDto(workspace: RestrictedWorkspace): RestrictedWorkspaceDto {
+  return {
+    id: workspace.id,
+    name: workspace.name,
+    memberCount: workspace.memberCount,
+    isWorkspaceMember: workspace.isWorkspaceMember,
+    createdAt: workspace.createdAt,
+  };
+}
+
+export function toOrganizationResponse(organization: CurrentOrganization): OrganizationResponse {
+  return toOrganizationDto(organization);
+}
+
 export function toRestoredOrganizationResponse(
-  organization: OrganizationResponse,
+  organization: CurrentOrganization,
 ): RestoredOrganizationResponse {
   return { organization: toOrganizationDto(organization) };
 }
 
+export function toOrganizationMemberListResponse(
+  members: OrganizationMemberDetails[],
+): OrganizationMemberListResponse {
+  return { members: members.map(toOrganizationMemberDto) };
+}
+
 export function toRestoredOrganizationMemberResponse(
-  member: OrganizationMemberResponse,
+  member: OrganizationMemberDetails,
 ): RestoredOrganizationMemberResponse {
   return { member: toOrganizationMemberDto(member) };
+}
+
+export function toOrganizationUsageResponse(usages: MemberUsage[]): OrganizationUsageResponse {
+  return { members: usages.map(toMemberUsageDto) };
+}
+
+export function toRestrictedWorkspaceListResponse(
+  workspaces: RestrictedWorkspace[],
+): RestrictedWorkspaceListResponse {
+  return { workspaces: workspaces.map(toRestrictedWorkspaceDto) };
 }

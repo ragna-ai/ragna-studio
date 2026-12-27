@@ -1,6 +1,17 @@
-import type { WorkspaceMemberListItem } from '@repo/database';
+import type { WorkspaceMemberListItem, WorkspaceRole } from '@repo/database';
 
-type WorkspaceMemberDto = WorkspaceMemberListItem;
+export interface WorkspaceMemberDto {
+  userId: string;
+  workspaceRole: WorkspaceRole;
+  createdAt: Date;
+  name: string;
+  email: string;
+  image: string | null;
+}
+
+export interface WorkspaceMemberListResponse {
+  members: WorkspaceMemberDto[];
+}
 
 export interface WorkspaceMemberResponse {
   member: WorkspaceMemberDto;
@@ -15,6 +26,12 @@ function toWorkspaceMemberDto(member: WorkspaceMemberListItem): WorkspaceMemberD
     email: member.email,
     image: member.image,
   };
+}
+
+export function toWorkspaceMemberListResponse(
+  members: WorkspaceMemberListItem[],
+): WorkspaceMemberListResponse {
+  return { members: members.map(toWorkspaceMemberDto) };
 }
 
 export function toWorkspaceMemberResponse(

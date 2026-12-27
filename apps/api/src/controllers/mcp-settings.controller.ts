@@ -3,6 +3,11 @@ import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { requireMcpEnabled } from '../middlewares/requireMcpEnabled';
 import {
+  toMcpConnectionListResponse,
+  toMcpConnectionResponse,
+  toMcpSettingsResponse,
+} from '../responses/mcp-settings.response';
+import {
   createMcpConnectionForUser,
   deleteMcpConnectionForUser,
   getMcpSettingsForUser,
@@ -27,7 +32,7 @@ export const mcpSettingsController = new Hono()
   .get('/', async (c) => {
     const user = c.get('user');
     const settings = await getMcpSettingsForUser({ userId: user.id });
-    return c.json(settings);
+    return c.json(toMcpSettingsResponse(settings));
   })
   /**
    * [PUT] /mcp-settings
@@ -42,7 +47,7 @@ export const mcpSettingsController = new Hono()
       enabled: body.enabled,
       access: body.access,
     });
-    return c.json(settings);
+    return c.json(toMcpSettingsResponse(settings));
   })
   /**
    * [GET] /mcp-settings/connections
@@ -50,8 +55,8 @@ export const mcpSettingsController = new Hono()
    */
   .get('/connections', async (c) => {
     const user = c.get('user');
-    const result = await listMcpConnectionsForUser({ userId: user.id });
-    return c.json(result);
+    const connections = await listMcpConnectionsForUser({ userId: user.id });
+    return c.json(toMcpConnectionListResponse(connections));
   })
   /**
    * [POST] /mcp-settings/connections
@@ -67,7 +72,7 @@ export const mcpSettingsController = new Hono()
       clientId: body.clientId,
       workspaceId: body.workspaceId,
     });
-    return c.json({ connection }, StatusCodes.CREATED);
+    return c.json(toMcpConnectionResponse(connection), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /mcp-settings/connections/:connectionId

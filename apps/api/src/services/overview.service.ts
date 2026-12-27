@@ -1,4 +1,11 @@
-import type { TaskPriority, TaskStatus } from '@repo/database';
+import type {
+  CalendarTask,
+  RecentAgent,
+  RecentChat,
+  RecentDocument,
+  RecentTask,
+  RecentWorkflow,
+} from '@repo/database';
 import {
   getActiveTaskCountByWorkspaceId,
   getAgentCountByWorkspaceId,
@@ -14,12 +21,10 @@ import {
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
-import type { WorkflowRunStatus } from '@repo/workflow';
 import { InternalServerErrorException } from '../exceptions';
-import { toAgentMarkResponse } from '../utils/agent-mark';
 
 // Home overview cards: one aggregated read per workspace,
-// five entities in parallel. Slim, card-only DTOs, never full rows. Data
+// five entities in parallel. Slim, card-only rows, never full rows. Data
 // access lives in packages/database/src/repositories/overview.repo.ts (plus
 // the existing per-entity count functions); this file only orchestrates the
 // parallel reads and flattens each repo row into its card DTO, the same
@@ -47,76 +52,20 @@ function getCalendarWindow(): { start: Date; end: Date } {
   return { start, end };
 }
 
-export interface OverviewTaskItem {
-  id: string;
-  number: number;
-  title: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: Date | null;
-  updatedAt: Date;
-}
-
-export interface OverviewCalendarTaskItem {
-  id: string;
-  number: number;
-  title: string;
-  status: TaskStatus;
-  priority: TaskPriority;
-  dueDate: Date | null;
-  assignedAgent: { id: string; name: string } | null;
-}
-
-export interface OverviewChatItem {
-  id: string;
-  title: string;
-  agentId: string;
-  agentName: string;
-  icon: string | null;
-  tone: string | null;
-  imageUrl: string | null;
-  updatedAt: Date;
-  lastMessageAt: Date;
-}
-
-export interface OverviewWorkflowItem {
-  id: string;
-  name: string;
-  lastRunStatus: WorkflowRunStatus | null;
-  updatedAt: Date;
-}
-
-export interface OverviewAgentItem {
-  id: string;
-  name: string;
-  description: string | null;
-  modelName: string;
-  icon: string | null;
-  tone: string | null;
-  imageUrl: string | null;
-  updatedAt: Date;
-}
-
-export interface OverviewDocumentItem {
-  id: string;
-  title: string;
-  updatedAt: Date;
-}
-
-interface OverviewSection<TItem> {
+export interface OverviewSection<TItem> {
   items: TItem[];
   total: number;
 }
 
 export interface WorkspaceOverview {
-  tasks: OverviewSection<OverviewTaskItem>;
-  chats: OverviewSection<OverviewChatItem>;
-  workflows: OverviewSection<OverviewWorkflowItem>;
-  agents: OverviewSection<OverviewAgentItem>;
-  documents: OverviewSection<OverviewDocumentItem>;
+  tasks: OverviewSection<RecentTask>;
+  chats: OverviewSection<RecentChat>;
+  workflows: OverviewSection<RecentWorkflow>;
+  agents: OverviewSection<RecentAgent>;
+  documents: OverviewSection<RecentDocument>;
   // Not a section: the calendar card pages through this bounded window
   // client-side instead of paginating against a workspace total.
-  calendarTasks: OverviewCalendarTaskItem[];
+  calendarTasks: CalendarTask[];
 }
 
 /**
@@ -171,46 +120,11 @@ export async function getWorkspaceOverview({
   ] = data;
 
   return {
-    tasks: {
-      items: taskRows,
-      total: taskTotal,
-    },
-    chats: {
-      items: chatRows.map((chatRecord) => ({
-        id: chatRecord.id,
-        title: chatRecord.title,
-        agentId: chatRecord.agent.id,
-        agentName: chatRecord.agent.name,
-        ...toAgentMarkResponse(chatRecord.agent),
-        updatedAt: chatRecord.updatedAt,
-        lastMessageAt: chatRecord.lastMessageAt,
-      })),
-      total: chatTotal,
-    },
-    workflows: {
-      items: workflowRows.map((workflowRecord) => ({
-        id: workflowRecord.id,
-        name: workflowRecord.name,
-        lastRunStatus: workflowRecord.runs[0]?.status ?? null,
-        updatedAt: workflowRecord.updatedAt,
-      })),
-      total: workflowTotal,
-    },
-    agents: {
-      items: agentRows.map((agentRecord) => ({
-        id: agentRecord.id,
-        name: agentRecord.name,
-        description: agentRecord.description,
-        modelName: agentRecord.aiModel.displayName,
-        ...toAgentMarkResponse(agentRecord),
-        updatedAt: agentRecord.updatedAt,
-      })),
-      total: agentTotal,
-    },
-    documents: {
-      items: documentRows,
-      total: documentTotal,
-    },
+    tasks: { items: taskRows, total: taskTotal },
+    chats: { items: chatRows, total: chatTotal },
+    workflows: { items: workflowRows, total: workflowTotal },
+    agents: { items: agentRows, total: agentTotal },
+    documents: { items: documentRows, total: documentTotal },
     calendarTasks: calendarTaskRows,
   };
 }
