@@ -1,4 +1,4 @@
-import type { TaskRun, TaskRunWithRelations, WorkspaceRole } from '@repo/database';
+import type { TaskRunWithRelations, WorkspaceRole } from '@repo/database';
 import {
   cancelActiveTaskRunsInWorkspace,
   cancelTaskRunById,
@@ -37,44 +37,10 @@ interface TaskRunTarget extends TaskRunScope {
   taskRunId: string;
 }
 
-export interface TaskRunResponse {
-  id: string;
-  taskId: string;
-  status: TaskRun['status'];
-  outcome: TaskRun['outcome'];
-  error: string | null;
-  agent: TaskRunWithRelations['agent'];
-  agentVersion: TaskRunWithRelations['agentVersion'] | null;
-  startedBy: TaskRunWithRelations['startedByUser'];
-  trace: TaskRun['trace'];
-  usage: TaskRun['usage'] | null;
-  createdAt: Date;
-  startedAt: Date | null;
-  finishedAt: Date | null;
-}
-
-function toTaskRunResponse(run: TaskRunWithRelations): TaskRunResponse {
-  return {
-    id: run.id,
-    taskId: run.taskId,
-    status: run.status,
-    outcome: run.outcome,
-    error: run.error,
-    agent: run.agent,
-    agentVersion: run.agentVersion,
-    startedBy: run.startedByUser,
-    trace: run.trace,
-    usage: run.usage,
-    createdAt: run.createdAt,
-    startedAt: run.startedAt,
-    finishedAt: run.finishedAt,
-  };
-}
-
-async function loadTaskRunResponse(target: TaskRunTarget): Promise<TaskRunResponse> {
+async function loadTaskRun(target: TaskRunTarget): Promise<TaskRunWithRelations> {
   const [run] = await listTaskRunsWithRelations(target);
   if (!run) throw new NotFoundException('Run not found');
-  return toTaskRunResponse(run);
+  return run;
 }
 
 async function assertBalanceCoversRun(workspaceId: string): Promise<void> {
@@ -137,7 +103,7 @@ export async function startTaskRunForUser({
   taskId,
   userId,
   agentId: requestedAgentId,
-}: StartTaskRunParams): Promise<TaskRunResponse> {
+}: StartTaskRunParams): Promise<TaskRunWithRelations> {
   if (!config.taskRunsEnabled) throw new TaskRunsDisabledException();
 
   const taskRecord = await getTask({ workspaceId, taskId });
@@ -181,28 +147,27 @@ export async function startTaskRunForUser({
     throw error;
   }
 
-  return loadTaskRunResponse(target);
+  return loadTaskRun(target);
 }
 
 /** [GET] /workspace/:workspaceId/task/:taskId/runs */
-export async function listTaskRuns(scope: TaskRunScope): Promise<TaskRunResponse[]> {
+export async function listTaskRuns(scope: TaskRunScope): Promise<TaskRunWithRelations[]> {
   await getTask(scope);
-  const runs = await listTaskRunsWithRelations(scope);
-  return runs.map(toTaskRunResponse);
+  return listTaskRunsWithRelations(scope);
 }
 
 /** [POST] /workspace/:workspaceId/task/:taskId/runs/:taskRunId/cancel */
-export async function cancelTaskRun(target: TaskRunTarget): Promise<TaskRunResponse> {
+export async function cancelTaskRun(target: TaskRunTarget): Promise<TaskRunWithRelations> {
   const run = await getTaskRunById(target);
   if (!run || run.taskId !== target.taskId) throw new NotFoundException('Run not found');
 
   const canceled = await cancelTaskRunById(target);
   if (canceled.length === 0) throw new ConflictException('This run has already finished.');
 
-  return loadTaskRunResponse(target);
+  return loadTaskRun(target);
 }
 
-export interface CancelAllTaskRunsResponse {
+export interface CanceledTaskRunsCount {
   canceledCount: number;
 }
 
@@ -213,7 +178,7 @@ export async function cancelAllTaskRuns({
 }: {
   workspaceId: string;
   workspaceRole: WorkspaceRole;
-}): Promise<CancelAllTaskRunsResponse> {
+}): Promise<CanceledTaskRunsCount> {
   if (workspaceRole !== WORKSPACE_MANAGER_ROLE) throw new ForbiddenException();
 
   const canceled = await cancelActiveTaskRunsInWorkspace({ workspaceId });

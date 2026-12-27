@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toCanceledTaskRunsResponse } from '../responses/task-run.response';
 import { cancelAllTaskRuns } from '../services/task-run.service';
 
 export const taskRunController = new Hono()
@@ -14,10 +15,10 @@ export const taskRunController = new Hono()
   .post('/cancel-all', async (c) => {
     const workspace = c.get('workspace');
 
-    const result = await cancelAllTaskRuns({
+    const canceledRuns = await cancelAllTaskRuns({
       workspaceId: workspace.id,
       workspaceRole: c.get('workspaceRole'),
     });
 
-    return c.json(result);
+    return c.json(toCanceledTaskRunsResponse(canceledRuns));
   });

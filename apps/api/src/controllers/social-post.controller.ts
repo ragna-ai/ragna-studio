@@ -5,6 +5,11 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 import { singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
 import {
+  toSocialPostListResponse,
+  toSocialPostMediaResponse,
+  toSocialPostResponse,
+} from '../responses/social-post.response';
+import {
   attachSocialPostMedia,
   createSocialPostForUser,
   deleteSocialPost,
@@ -37,14 +42,14 @@ export const socialPostController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { posts, meta } = await listSocialPosts({
+    const socialPostList = await listSocialPosts({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ posts, meta });
+    return c.json(toSocialPostListResponse(socialPostList));
   })
   /**
    * [POST] /workspace/:workspaceId/social-post
@@ -62,7 +67,7 @@ export const socialPostController = new Hono()
       content: body.content,
     });
 
-    return c.json({ post }, StatusCodes.CREATED);
+    return c.json(toSocialPostResponse(post), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/social-post/:socialPostId
@@ -76,7 +81,7 @@ export const socialPostController = new Hono()
       socialPostId: param.socialPostId,
     });
 
-    return c.json({ post });
+    return c.json(toSocialPostResponse(post));
   })
   /**
    * [PATCH] /workspace/:workspaceId/social-post/:socialPostId
@@ -93,7 +98,7 @@ export const socialPostController = new Hono()
       content: body.content,
     });
 
-    return c.json({ post });
+    return c.json(toSocialPostResponse(post));
   })
   /**
    * [DELETE] /workspace/:workspaceId/social-post/:socialPostId
@@ -132,7 +137,7 @@ export const socialPostController = new Hono()
         throw new BadRequestException('A file is required');
       }
 
-      const media = await attachSocialPostMedia({
+      const attachment = await attachSocialPostMedia({
         workspaceId: workspace.id,
         socialPostId: param.socialPostId,
         userId: user.id,
@@ -140,7 +145,7 @@ export const socialPostController = new Hono()
         altText,
       });
 
-      return c.json({ media }, StatusCodes.CREATED);
+      return c.json(toSocialPostMediaResponse(attachment), StatusCodes.CREATED);
     },
   )
   /**
@@ -156,14 +161,14 @@ export const socialPostController = new Hono()
       const { socialPostId, mediaId } = c.req.valid('param');
       const { altText } = c.req.valid('json');
 
-      const media = await updateSocialPostMediaAltTextForUser({
+      const attachment = await updateSocialPostMediaAltTextForUser({
         workspaceId: workspace.id,
         socialPostId,
         mediaId,
         altText,
       });
 
-      return c.json({ media });
+      return c.json(toSocialPostMediaResponse(attachment));
     },
   )
   /**
@@ -196,5 +201,5 @@ export const socialPostController = new Hono()
 
     if (result.linkedinNotConnected) throw new LinkedinNotConnectedException();
 
-    return c.json({ post: result.post });
+    return c.json(toSocialPostResponse(result.details));
   });

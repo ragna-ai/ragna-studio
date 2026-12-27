@@ -3,6 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toTaskAttachmentListResponse } from '../responses/task-attachment.response';
+import {
+  toTaskCommentListResponse,
+  toTaskCommentResponse,
+} from '../responses/task-comment.response';
+import { toTaskRunListResponse, toTaskRunResponse } from '../responses/task-run.response';
 import {
   toTaskDetailResponse,
   toTaskListResponse,
@@ -159,12 +165,12 @@ export const taskController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const { attachments } = await listTaskAttachments({
+    const attachments = await listTaskAttachments({
       workspaceId: workspace.id,
       taskId: param.taskId,
     });
 
-    return c.json({ attachments });
+    return c.json(toTaskAttachmentListResponse({ workspaceId: workspace.id, attachments }));
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/attachments
@@ -180,13 +186,16 @@ export const taskController = new Hono()
     const files = Array.isArray(filesField) ? filesField : filesField ? [filesField] : [];
     const uploadedFiles = files.filter((file): file is File => file instanceof File);
 
-    const { attachments } = await uploadTaskAttachments({
+    const attachments = await uploadTaskAttachments({
       workspaceId: workspace.id,
       taskId: param.taskId,
       files: uploadedFiles,
     });
 
-    return c.json({ attachments }, StatusCodes.CREATED);
+    return c.json(
+      toTaskAttachmentListResponse({ workspaceId: workspace.id, attachments }),
+      StatusCodes.CREATED,
+    );
   })
   /**
    * [DELETE] /workspace/:workspaceId/task/:taskId/attachments/:attachmentId
@@ -214,7 +223,7 @@ export const taskController = new Hono()
 
     const runs = await listTaskRuns({ workspaceId: workspace.id, taskId: param.taskId });
 
-    return c.json({ runs });
+    return c.json(toTaskRunListResponse(runs));
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/runs
@@ -235,7 +244,7 @@ export const taskController = new Hono()
       agentId: body.agentId,
     });
 
-    return c.json({ run }, StatusCodes.CREATED);
+    return c.json(toTaskRunResponse(run), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/runs/:taskRunId/cancel
@@ -251,7 +260,7 @@ export const taskController = new Hono()
       taskRunId: param.taskRunId,
     });
 
-    return c.json({ run });
+    return c.json(toTaskRunResponse(run));
   })
   /**
    * [GET] /workspace/:workspaceId/task/:taskId/comments
@@ -268,7 +277,7 @@ export const taskController = new Hono()
       viewer: { userId: user.id, workspaceRole: c.get('workspaceRole') },
     });
 
-    return c.json({ comments });
+    return c.json(toTaskCommentListResponse(comments));
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/comments
@@ -287,7 +296,7 @@ export const taskController = new Hono()
       body: body.body,
     });
 
-    return c.json({ comment }, StatusCodes.CREATED);
+    return c.json(toTaskCommentResponse(comment), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId/task/:taskId/comments/:commentId
@@ -311,7 +320,7 @@ export const taskController = new Hono()
         body: body.body,
       });
 
-      return c.json({ comment });
+      return c.json(toTaskCommentResponse(comment));
     },
   )
   /**

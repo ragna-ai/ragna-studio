@@ -5,6 +5,11 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 import { singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
 import {
+  toGenImageListResponse,
+  toRequestedGenImageListResponse,
+} from '../responses/gen-image.response';
+import { toUploadedImageInputResponse } from '../responses/media.response';
+import {
   deleteGenImage,
   generateImagesForWorkspace,
   listGenImages,
@@ -28,14 +33,14 @@ export const genImageController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { genImages, meta } = await listGenImages({
+    const genImageList = await listGenImages({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ genImages, meta });
+    return c.json(toGenImageListResponse(genImageList));
   })
   /**
    * [POST] /workspace/:workspaceId/gen-image
@@ -46,13 +51,13 @@ export const genImageController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const { genImages } = await generateImagesForWorkspace({
+    const genImages = await generateImagesForWorkspace({
       userId: user.id,
       workspaceId: workspace.id,
       input: body,
     });
 
-    return c.json({ genImages }, StatusCodes.CREATED);
+    return c.json(toRequestedGenImageListResponse(genImages), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/gen-image/reference-upload
@@ -69,9 +74,9 @@ export const genImageController = new Hono()
       throw new BadRequestException('A file is required');
     }
 
-    const uploaded = await uploadGenImageReference({ workspaceId: workspace.id, file });
+    const referenceImage = await uploadGenImageReference({ workspaceId: workspace.id, file });
 
-    return c.json(uploaded, StatusCodes.CREATED);
+    return c.json(toUploadedImageInputResponse(referenceImage), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/gen-image/:genImageId

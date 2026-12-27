@@ -5,6 +5,11 @@ import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit, singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
 import {
+  toKnowledgeFileListResponse,
+  toKnowledgeFileResponse,
+  toUploadedKnowledgeFilesResponse,
+} from '../responses/knowledge-file.response';
+import {
   deleteKnowledgeFile,
   listKnowledgeFiles,
   renameKnowledgeFile,
@@ -30,12 +35,12 @@ export const knowledgeFileController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await listKnowledgeFiles({
+    const knowledgeFiles = await listKnowledgeFiles({
       agentId: param.agentId,
       workspaceId: workspace.id,
     });
 
-    return c.json(result);
+    return c.json(toKnowledgeFileListResponse(knowledgeFiles));
   })
   /**
    * [POST] /workspace/:workspaceId/agent/:agentId/context-document
@@ -56,7 +61,7 @@ export const knowledgeFileController = new Hono()
       files: uploadedFiles,
     });
 
-    return c.json({ documents }, StatusCodes.CREATED);
+    return c.json(toUploadedKnowledgeFilesResponse(documents), StatusCodes.CREATED);
   })
   /**
    * [PUT] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/file
@@ -80,7 +85,7 @@ export const knowledgeFileController = new Hono()
       file,
     });
 
-    return c.json({ document });
+    return c.json(toKnowledgeFileResponse(document));
   })
   /**
    * [PATCH] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
@@ -98,7 +103,7 @@ export const knowledgeFileController = new Hono()
       name: body.name,
     });
 
-    return c.json({ document });
+    return c.json(toKnowledgeFileResponse(document));
   })
   /**
    * [POST] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/retry
@@ -114,7 +119,7 @@ export const knowledgeFileController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json({ document });
+    return c.json(toKnowledgeFileResponse(document));
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId

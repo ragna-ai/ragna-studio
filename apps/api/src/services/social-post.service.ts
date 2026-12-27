@@ -7,7 +7,6 @@ import type {
   SocialPostMediaWithMedia,
   SocialPostWithMedia,
 } from '@repo/database';
-import type { SocialPlatform, SocialPostSource, SocialPostStatus } from '@repo/database/schema';
 import {
   createMedia,
   createSocialPost,
@@ -33,7 +32,7 @@ import {
 } from '@repo/integrations/social';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
-import { toPublicMediaUrl, uploadObjectBuffer } from '@repo/storage';
+import { uploadObjectBuffer } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 import { randomUUID } from 'node:crypto';
 import {
@@ -64,90 +63,24 @@ function isAllowedMediaMimeType(mimeType: string): mimeType is AllowedMediaMimeT
   return mimeType in MEDIA_EXTENSION_BY_MIME_TYPE;
 }
 
-// storageKey lives on the joined media row now, not directly on
-// social_post_media; added back onto the
-// flat response here since the frontend DTO still expects it alongside
-// mediaId (external DTOs unchanged). Field set matches the frontend's
-// SocialPostMedia interface (useSocialPostApi.ts) exactly: workspace-internal
-// columns (socialPostId, mediaId, origin, timestamps) stay server-side.
-export interface SocialPostMediaResponse {
-  id: string;
-  storageKey: string;
-  mimeType: string;
-  altText: string | null;
-  sortOrder: number;
-  imageUrl: string;
+export type SocialPostConnection = Pick<
+  IntegrationConnection,
+  'id' | 'externalEmail' | 'displayName'
+>;
+
+export interface SocialPostDetails {
+  post: SocialPost;
+  media: SocialPostMediaWithMedia[];
+  connection: SocialPostConnection | null;
 }
 
-// Takes the link row and its joined media row as two separate parameters
-// instead of one `SocialPostMediaWithMedia`, so a call site with only the
-// link row and a separately-fetched media row (attachSocialPostMedia,
-// updateSocialPostMediaAltTextForUser) never has to fake the joined shape
-// with `{ ...row, media }`.
-function toMediaResponse(row: SocialPostMedia, media: Media): SocialPostMediaResponse {
-  return {
-    id: row.id,
-    storageKey: media.storageKey,
-    mimeType: row.mimeType,
-    altText: row.altText,
-    sortOrder: row.sortOrder,
-    imageUrl: toPublicMediaUrl(media.storageKey),
-  };
+export interface SocialPostAttachment {
+  link: SocialPostMedia;
+  media: Media;
 }
 
-// Field set matches the frontend's SocialPost interface (useSocialPostApi.ts)
-// exactly: userId, workspaceId and deletedAt stay server-side.
-export interface SocialPostConnectionResponse {
-  id: string;
-  externalEmail: string | null;
-  displayName: string | null;
-}
-
-export interface SocialPostResponse {
-  id: string;
-  platform: SocialPlatform;
-  content: string;
-  status: SocialPostStatus;
-  source: SocialPostSource;
-  externalId: string | null;
-  externalUrl: string | null;
-  publishedAt: Date | null;
-  publishError: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  media: SocialPostMediaResponse[];
-  connection: SocialPostConnectionResponse | null;
-}
-
-// Takes the post row and its media rows as two separate parameters instead
-// of one `SocialPostWithMedia`, so a call site whose post and media come
-// from different queries (publishSocialPost re-uses media loaded earlier;
-// createSocialPostForUser has none yet) never has to fake the joined shape
-// with `{ ...post, media }`.
-function toPostResponse(
-  post: SocialPost,
-  media: SocialPostMediaWithMedia[],
-  connection: SocialPostConnectionResponse | null,
-): SocialPostResponse {
-  return {
-    id: post.id,
-    platform: post.platform,
-    content: post.content,
-    status: post.status,
-    source: post.source,
-    externalId: post.externalId,
-    externalUrl: post.externalUrl,
-    publishedAt: post.publishedAt,
-    publishError: post.publishError,
-    createdAt: post.createdAt,
-    updatedAt: post.updatedAt,
-    media: media.map((item) => toMediaResponse(item, item.media)),
-    connection: connection && {
-      id: connection.id,
-      externalEmail: connection.externalEmail,
-      displayName: connection.displayName,
-    },
-  };
+function toSocialPostDetails(post: SocialPostWithMedia): SocialPostDetails {
+  return { post, media: post.media, connection: post.connection };
 }
 
 /** Loads a post and 404s if it doesn't exist in the given workspace. */
@@ -175,7 +108,7 @@ async function loadOwnedPost({
 }
 
 export interface ListSocialPostsResult {
-  posts: SocialPostResponse[];
+  posts: SocialPostDetails[];
   meta: { totalCount: number };
 }
 
@@ -215,7 +148,7 @@ export async function listSocialPosts({
   }
 
   return {
-    posts: posts.map((post) => toPostResponse(post, post.media, post.connection)),
+    posts: posts.map(toSocialPostDetails),
     meta: { totalCount: totalCount ?? 0 },
   };
 }
@@ -233,7 +166,7 @@ export async function createSocialPostForUser({
   workspaceId: string;
   userId: string;
   content: string;
-}): Promise<SocialPostResponse> {
+}): Promise<SocialPostDetails> {
   const { error, data: created } = await tryCatch(() =>
     createSocialPost({ userId, workspaceId, platform: 'linkedin', content, source: 'user' }),
   );
@@ -243,7 +176,7 @@ export async function createSocialPostForUser({
     throw new InternalServerErrorException('Failed to create social post');
   }
 
-  return toPostResponse(created, [], null);
+  return { post: created, media: [], connection: null };
 }
 
 /**
@@ -255,9 +188,9 @@ export async function getSocialPost({
 }: {
   workspaceId: string;
   socialPostId: string;
-}): Promise<SocialPostResponse> {
+}): Promise<SocialPostDetails> {
   const post = await loadOwnedPost({ workspaceId, socialPostId });
-  return toPostResponse(post, post.media, post.connection);
+  return toSocialPostDetails(post);
 }
 
 /**
@@ -272,7 +205,7 @@ export async function updateSocialPostForUser({
   workspaceId: string;
   socialPostId: string;
   content: string;
-}): Promise<SocialPostResponse> {
+}): Promise<SocialPostDetails> {
   const { error, data: updated } = await tryCatch(() =>
     updateSocialPostContent({ id: socialPostId, workspaceId, content }),
   );
@@ -287,10 +220,10 @@ export async function updateSocialPostForUser({
   }
 
   // updateSocialPostContent only writes the content column and has no media
-  // join, so the response is built from a fresh read instead (matches the
+  // join, so the post is read again (matches the
   // re-read pattern in videogen.service.ts's generateVideoForWorkspace).
   const post = await loadOwnedPost({ workspaceId, socialPostId });
-  return toPostResponse(post, post.media, post.connection);
+  return toSocialPostDetails(post);
 }
 
 /**
@@ -345,7 +278,7 @@ export async function attachSocialPostMedia({
   userId: string;
   file: File;
   altText?: string;
-}): Promise<SocialPostMediaResponse> {
+}): Promise<SocialPostAttachment> {
   const post = await loadOwnedPost({ workspaceId, socialPostId });
 
   if (post.status !== 'draft') {
@@ -420,7 +353,7 @@ export async function attachSocialPostMedia({
     throw new InternalServerErrorException('Failed to save image');
   }
 
-  return toMediaResponse(createdMedia, mediaRow);
+  return { link: createdMedia, media: mediaRow };
 }
 
 /**
@@ -437,7 +370,7 @@ export async function updateSocialPostMediaAltTextForUser({
   socialPostId: string;
   mediaId: string;
   altText: string;
-}): Promise<SocialPostMediaResponse> {
+}): Promise<SocialPostAttachment> {
   const post = await loadOwnedPost({ workspaceId, socialPostId });
 
   if (post.status !== 'draft') {
@@ -458,7 +391,7 @@ export async function updateSocialPostMediaAltTextForUser({
   }
 
   // The alt-text update doesn't touch which media row this link points at,
-  // so the joined media from the already-loaded post covers the response
+  // so the joined media from the already-loaded post is enough
   // without a second query.
   const media = post.media.find((item) => item.id === mediaId)?.media;
 
@@ -467,7 +400,7 @@ export async function updateSocialPostMediaAltTextForUser({
     throw new InternalServerErrorException('Failed to update image');
   }
 
-  return toMediaResponse(updated, media);
+  return { link: updated, media };
 }
 
 /**
@@ -503,7 +436,7 @@ export async function removeSocialPostMedia({
 
 export type PublishSocialPostResult =
   | { linkedinNotConnected: true }
-  | { linkedinNotConnected: false; post: SocialPostResponse };
+  | { linkedinNotConnected: false; details: SocialPostDetails };
 
 export interface PublishSocialPostParams {
   workspaceId: string;
@@ -587,13 +520,13 @@ export async function publishSocialPost({
   // of this function (`post.media`) is still accurate, no re-read needed.
   return {
     linkedinNotConnected: false,
-    post: toPostResponse(publishedPost, post.media, sent.connection),
+    details: { post: publishedPost, media: post.media, connection: sent.connection },
   };
 }
 
 type SendPostOutcome =
   | { linkedinNotConnected: true }
-  | { linkedinNotConnected: false; published: LinkedinPost; connection: IntegrationConnection };
+  | { linkedinNotConnected: false; published: LinkedinPost; connection: SocialPostConnection };
 
 interface SendPostToLinkedinParams {
   post: SocialPostWithMedia;
@@ -655,5 +588,12 @@ async function sendPostToLinkedin({
     throw new InternalServerErrorException('Failed to publish to LinkedIn');
   }
 
-  return { linkedinNotConnected: false, published, connection };
+  // The full record holds credentials, so only these fields leave this function.
+  const { id, externalEmail, displayName } = connection;
+
+  return {
+    linkedinNotConnected: false,
+    published,
+    connection: { id, externalEmail, displayName },
+  };
 }

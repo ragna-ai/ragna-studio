@@ -29,7 +29,7 @@ const documentSchema = z.strictObject({
   name: z.string(),
   mimeType: z.string(),
   fileSize: z.number(),
-  status: z.enum(['pending', 'processing', 'completed', 'failed']),
+  status: z.enum(['pending', 'ingesting', 'ready', 'failed']),
   isTruncated: z.boolean(),
   errorMessage: z.string().nullable(),
   createdAt: z.iso.datetime(),
@@ -241,6 +241,35 @@ describe('PATCH /workspace/:workspaceId/agent/:agentId/context-document/:documen
     );
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
+  });
+});
+
+describe('PUT /workspace/:workspaceId/agent/:agentId/context-document/:documentId/file', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('replaces the file and keeps the name', async () => {
+    const { workspaceId, agentId, cookieHeader } = await seedAgent();
+    const { documents } = await uploadDocument(
+      cookieHeader,
+      workspaceId,
+      agentId,
+      textFile('notes.txt'),
+    );
+    const formData = new FormData();
+    formData.append('file', csvFile('people.csv'));
+
+    const response = await app.request(
+      `/workspace/${workspaceId}/agent/${agentId}/context-document/${documents[0]?.id}/file`,
+      { method: 'PUT', headers: { cookie: cookieHeader }, body: formData },
+    );
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const { document } = documentResponseSchema.parse(await response.json());
+    expect(document.name).toBe('notes.txt');
+    expect(document.mimeType).toBe('text/csv');
   });
 });
 

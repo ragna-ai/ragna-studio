@@ -1,6 +1,11 @@
 import { problemDetailsSchema, problemTypeUri } from '@repo/api-errors';
 import { buildAgentToolset } from '@repo/ai';
-import { createGenImageRecords, createMedia, db } from '@repo/database';
+import {
+  createGenImageRecords,
+  createMedia,
+  createSocialPostMediaRecords,
+  db,
+} from '@repo/database';
 import { account } from '@repo/database/schema';
 import {
   expireConnectionAccessToken,
@@ -26,11 +31,7 @@ import { stubToolExecutionOptions } from '../stub-tool-execution-options';
 // `/publish` runs the real LinkedIn publisher against the vendor HTTP fake
 // (@repo/testing's linkedin.routes.ts).
 
-// Every route (list/get/create/PATCH/publish) now returns `toPostResponse`'s
-// shape (social-post.service.ts): `media` is always present, and
-// userId/workspaceId/deletedAt never leave the API, since the frontend's
-// SocialPost DTO (useSocialPostApi.ts) never declares them. `.strict()`
-// catches a future spread silently reintroducing one of those.
+// userId, workspaceId and deletedAt never leave the API, so the schemas are strict.
 const postSchema = z
   .object({
     id: z.string(),
@@ -44,7 +45,16 @@ const postSchema = z
     publishError: z.string().nullable(),
     createdAt: z.string(),
     updatedAt: z.string(),
-    media: z.array(z.object({ id: z.string() })),
+    media: z.array(
+      z.strictObject({
+        id: z.string(),
+        storageKey: z.string(),
+        mimeType: z.string(),
+        altText: z.string().nullable(),
+        sortOrder: z.number(),
+        imageUrl: z.string(),
+      }),
+    ),
     connection: z
       .object({
         id: z.string(),
@@ -58,10 +68,10 @@ const postSchema = z
 
 const postBodySchema = z.object({ commentary: z.string(), author: z.string() });
 
-const postResponseSchema = z.object({ post: postSchema });
-const listResponseSchema = z.object({
+const postResponseSchema = z.strictObject({ post: postSchema });
+const listResponseSchema = z.strictObject({
   posts: z.array(postSchema),
-  meta: z.object({ totalCount: z.number() }),
+  meta: z.strictObject({ totalCount: z.number() }),
 });
 
 async function createDraft(cookieHeader: string, workspaceId: string, content = 'Draft content') {
@@ -229,6 +239,24 @@ describe('POST /workspace/:workspaceId/social-post/:socialPostId/publish', () =>
       externalEmail: 'anna@brand.example',
     });
     const created = await createDraft(cookieHeader, workspaceId, 'Ready to publish');
+    const media = await createMedia({
+      ownerWorkspaceId: workspaceId,
+      bucket: 'images',
+      storageKey: `${userId}/social/photo.png`,
+      filename: 'photo.png',
+      mimeType: 'image/png',
+      size: 10,
+      origin: 'uploaded',
+    });
+    await createSocialPostMediaRecords([
+      {
+        socialPostId: created.id,
+        mediaId: media.id,
+        mimeType: 'image/png',
+        origin: 'upload',
+        sortOrder: 0,
+      },
+    ]);
 
     const response = await app.request(
       `/workspace/${workspaceId}/social-post/${created.id}/publish`,
@@ -248,6 +276,7 @@ describe('POST /workspace/:workspaceId/social-post/:socialPostId/publish', () =>
       externalEmail: 'anna@brand.example',
       displayName: null,
     });
+    expect(body.post.media.map((item) => item.storageKey)).toEqual([media.storageKey]);
 
     const listResponse = await app.request(`/workspace/${workspaceId}/social-post`, {
       headers: { cookie: cookieHeader },

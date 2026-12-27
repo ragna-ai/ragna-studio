@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMediaListResponse } from '../responses/media.response';
 import { downloadMedia, listMediaForWorkspace } from '../services/media.service';
 import { buildAttachmentContentDisposition } from '../utils/content-disposition';
 import { validMediaIdParam } from '../validation';
@@ -18,7 +19,7 @@ export const mediaController = new Hono()
     const user = c.get('user');
     const workspace = c.get('workspace');
     const media = await listMediaForWorkspace({ userId: user.id, workspaceId: workspace.id });
-    return c.json({ media });
+    return c.json(toMediaListResponse(media));
   })
   /**
    * [GET] /workspace/:workspaceId/media/:mediaId/download
