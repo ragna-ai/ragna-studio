@@ -40,7 +40,7 @@ and webbrowser run on **Bun**. Every package states its purpose in the `descript
 
 | To change                                      | Look in                                                                                                |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| REST routes, request validation, WebSocket     | `apps/api` (Hono): `src/controllers` (routes only), `src/services` (logic), `src/validation`, `src/ws` |
+| REST routes, validation, responses, WebSocket  | `apps/api/src` (Hono): `controllers` (routes), `services` (all logic), `validation`, `responses`, `ws` |
 | Pages, components, composables                 | `apps/web` (Nuxt 4 SPA, shadcn-vue, Tailwind v4, TanStack Form + Zod)                                  |
 | Background jobs and crons                      | `apps/worker` (`src/processors`, `src/crons`) and `@repo/queue` (queue names, job DTOs)                |
 | Web scraping and browser automation            | `apps/webbrowser` (Hono + Puppeteer, internal only)                                                    |
@@ -60,8 +60,9 @@ and webbrowser run on **Bun**. Every package states its purpose in the `descript
 
 ### Key patterns
 
-**API layers**: controllers in `apps/api` only declare routes, validate input and call a service. Logic, helpers and
-their interfaces live in the service file.
+**API layers**: controllers in `apps/api` only declare routes, validate input, call a service and map its result with
+`to<Name>Response` from `src/responses`. Logic, helpers and their interfaces live in the service file. Rules for
+mappers and the envelope: `specs/api-standards/prd.md`.
 
 **AI tool schemas**: an agent tool's `inputSchema` is a flat `z.object` at the top level. A top-level union or
 discriminated union makes Anthropic reject the request (`input_schema.type: Field required`).

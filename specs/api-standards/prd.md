@@ -173,12 +173,13 @@ Known gaps that this leaves open, accepted for now:
 Codifies the `document.controller.ts` style. Controllers are thin:
 
 - **Controller** (`controllers/<resource>.controller.ts`): `basePath`,
-  middlewares, validation, one service call per handler, return the response
-  envelope. No `tryCatch`, no `logger`, no direct `@repo/database` imports,
-  no business logic.
+  middlewares, validation, one service call per handler, map the result and
+  return the response envelope. No `tryCatch`, no `logger`, no direct
+  `@repo/database` imports, no business logic.
 - **Service** (`services/<resource>.service.ts`): business logic, calls
   `@repo/database` repos, owns `tryCatch` + `logger.error`, throws the HTTP
-  exceptions from `src/exceptions`. Helpers and interfaces live here.
+  exceptions from `src/exceptions`. Helpers and interfaces live here, except
+  response mappers and their interfaces.
 - **Validation** (`middlewares/validationMiddlewares.ts`): zod schemas via
   `myzValidator`, exported as `valid<Thing><Kind>` (e.g.
   `validAgentIdParam`, `validCreateAgentBody`).
@@ -191,7 +192,7 @@ They get service files as part of the migration.
 
 Rollout: #684.
 
-The service returns the resource, the controller adds the envelope key: `c.json({ agent })`.
+The service returns its own data. The controller maps it and adds the envelope key.
 
 - **Single resource**: `{ <resource>: {...} }`, e.g. `{ agent: {...} }`.
   `201` on create, `200` otherwise.
@@ -205,18 +206,34 @@ The service returns the resource, the controller adds the envelope key: `c.json(
 - **Errors**: thrown exceptions only, formatted by the global `onError` as
   problem details. See the [API errors standard](../standards/api-errors/prd.md).
 
-### Resource mappers
+### Response mappers
 
-A service never returns a database record as it is. Each resource has one
-mapper, so a new column becomes an API field only when someone adds it there.
+The controller maps what the service returns, so a new column becomes an API
+field only when someone adds it to a mapper:
+
+```ts
+const task = await getTask({ workspaceId: workspace.id, taskId: param.taskId });
+return c.json({ task: toTaskResponse(task) });
+```
 
 - **Name**: `to<Name>Response(record): <Name>Response`, with an exported
   `<Name>Response` interface. One name per resource across the API. Variants
   are named for their role: `toAgentDetailResponse`.
-- **Placement**: in the resource's service file, next to the interface. A
-  mapper used by several services goes into `apps/api/src/utils`, like
-  `toAgentMarkResponse`.
+- **Placement**: `apps/api/src/responses/<resource>.response.ts`, the
+  counterpart of `src/validation/<resource>.schema.ts`. Only controllers and
+  other mappers import it, never a service.
 - **Fields**: every field is named. No `...record` spread.
+- **No loading**: a mapper is synchronous and gets loaded data only. A mapper
+  that queries runs once per list item.
+- **Rules stay in the service**: permission results such as `canEdit` are part
+  of what the service returns. The mapper copies them.
+- **Naming in the controller**: `c.json` always gets an object literal, and the
+  variable has the name of its key: `task`, not `result`, `response` or
+  `taskRecord`.
+
+Why the controller: services call each other, for example a task run loads its
+task. A service that returned responses would tie that logic to the API shape.
+See the [research](./reference/response-mapping-research-2026-12-27.md).
 
 ### Enforcement
 
