@@ -128,7 +128,8 @@ describe('DELETE /workspace/:workspaceId/task-label/:taskLabelId', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request(`/workspace/${workspaceId}/task-label`, {
       headers: { cookie: cookieHeader },

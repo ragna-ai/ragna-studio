@@ -324,7 +324,7 @@ describe('GET /workspace/:workspaceId/task/:taskId/comments', () => {
       method: 'DELETE',
       headers: { cookie: fixture.org.owner.cookieHeader },
     });
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     const [comment] = await fetchComments(fixture, fixture.org.owner);
     expect(comment?.body).toBe('agent text');
@@ -456,7 +456,8 @@ describe('DELETE /workspace/:workspaceId/task/:taskId/comments/:commentId', () =
 
     const response = await deleteComment(fixture, fixture.org.member, created.id);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await fetchComments(fixture, fixture.org.owner)).toEqual([]);
   });
 
@@ -476,7 +477,7 @@ describe('DELETE /workspace/:workspaceId/task/:taskId/comments/:commentId', () =
 
     const response = await deleteComment(fixture, fixture.org.owner, created.id);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await fetchComments(fixture, fixture.org.owner)).toEqual([]);
   });
 
@@ -488,7 +489,7 @@ describe('DELETE /workspace/:workspaceId/task/:taskId/comments/:commentId', () =
     const asManager = await deleteComment(fixture, fixture.org.owner, commentId);
 
     expect(asEditor.status).toBe(StatusCodes.FORBIDDEN);
-    expect(asManager.status).toBe(StatusCodes.OK);
+    expect(asManager.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('answers 404 for a comment that does not exist', async () => {
@@ -517,7 +518,7 @@ describe('DELETE /workspace/:workspaceId/task/:taskId/comments/:commentId', () =
       method: 'DELETE',
       headers: { cookie: fixture.org.owner.cookieHeader },
     });
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     const remaining = await db.query.taskComment.findMany({ where: { taskId: fixture.taskId } });
     expect(remaining).toEqual([]);

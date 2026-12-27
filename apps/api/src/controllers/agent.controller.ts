@@ -183,7 +183,7 @@ export const agentController = new Hono<WorkspaceGuardEnv>()
 
     await deleteAgentForWorkspace({ workspaceId: workspace.id, agentId: param.agentId });
 
-    return c.json({ message: 'Agent deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/agent/:agentId/lock

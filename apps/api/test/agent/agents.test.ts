@@ -588,7 +588,8 @@ describe('DELETE /workspace/:workspaceId/agent/:agentId', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request(`/workspace/${workspaceId}/agent`, {
       headers: { cookie: cookieHeader },

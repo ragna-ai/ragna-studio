@@ -531,7 +531,7 @@ describe('an agent with an image', () => {
       headers: { cookie: session.cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await getMediaById({ id: mediaId })).toBeNull();
   });
 });

@@ -31,7 +31,6 @@ const organizationBodySchema = z.strictObject({
 const organizationDeletedBodySchema = problemDetailsSchema
   .extend({ code: z.literal('ORGANIZATION_DELETED'), error: z.string() })
   .strict();
-const successBodySchema = z.strictObject({ success: z.literal(true) });
 const signInErrorSchema = z.object({ message: z.string() });
 
 beforeEach(async () => {
@@ -67,8 +66,8 @@ describe('DELETE /organization', () => {
 
     const response = await deleteOrganization(owner.cookieHeader);
 
-    expect(response.status).toBe(StatusCodes.OK);
-    successBodySchema.parse(await response.json());
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     const row = await db.query.organization.findFirst({ where: { id: organizationId } });
     expect(row?.deletedAt).toBeInstanceOf(Date);
     for (const colleague of colleagues) {
@@ -296,8 +295,7 @@ describe('POST /organization/restore', () => {
 
     const response = await organizationRequest(owner.cookieHeader, 'POST', '/restore');
 
-    expect(response.status).toBe(StatusCodes.OK);
-    successBodySchema.parse(await response.json());
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const org = await db.query.organization.findFirst({ where: { id: organizationId } });
     expect(org?.deletedAt).toBeNull();
     const restored = await db.query.user.findFirst({ where: { id: colleague.userId } });

@@ -365,7 +365,8 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(deleteObjectsMock).not.toHaveBeenCalled();
 
     const listResponse = await app.request(`/workspace/${workspaceId}/gen-video`, {
@@ -393,7 +394,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     // Both media live in one bucket, so they come off in a single batched deleteObjects call.
     expect(deleteObjectsMock).toHaveBeenCalledTimes(1);
     const deletedKeys = deleteObjectsMock.mock.calls.flatMap(([calledBucket, keys]) => {
@@ -462,7 +463,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(deleteObjectsMock).toHaveBeenCalledTimes(1);
     expect(deleteObjectsMock.mock.calls[0]).toEqual([bucketName, [storageKey]]);
     expect(await getMediaById({ id: imageMedia.id })).not.toBeNull();
@@ -485,7 +486,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     const listResponse = await app.request(`/workspace/${workspaceId}/gen-video`, {
       headers: { cookie: cookieHeader },

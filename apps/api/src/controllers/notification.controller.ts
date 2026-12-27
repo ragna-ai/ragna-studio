@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
+import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import {
   toNotificationCountResponse,
-  toNotificationDeletedResponse,
   toNotificationListResponse,
   toNotificationResponse,
 } from '../responses/notification.response';
@@ -93,5 +93,5 @@ export const notificationController = new Hono()
 
     await deleteUserNotification({ notificationId: param.id, userId: user.id });
 
-    return c.json(toNotificationDeletedResponse());
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

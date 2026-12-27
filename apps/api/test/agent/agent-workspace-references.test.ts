@@ -159,7 +159,7 @@ describe('agent defaultDatasetId stays inside the workspace', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
     expect((await getAgent(cookieHeader, workspaceId, agent.id)).defaultDatasetId).toBeNull();
   });
 });

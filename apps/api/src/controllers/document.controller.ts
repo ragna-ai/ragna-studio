@@ -101,7 +101,7 @@ export const documentController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json({ message: 'Document deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [GET] /workspace/:workspaceId/document/:documentId/export

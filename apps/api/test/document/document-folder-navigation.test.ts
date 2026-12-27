@@ -32,6 +32,22 @@ beforeEach(async () => {
   await truncateAllTables();
 });
 
+describe('DELETE /workspace/:workspaceId/document/:documentId', () => {
+  test('removes the document and answers without a body', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const documentId = await createDocument(cookieHeader, workspaceId);
+
+    const response = await app.request(`/workspace/${workspaceId}/document/${documentId}`, {
+      method: 'DELETE',
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
+    expect(await listDocumentIds(cookieHeader, workspaceId)).toEqual([]);
+  });
+});
+
 describe('GET /workspace/:workspaceId/document folder filter', () => {
   async function seedFilingFixture() {
     const { workspaceId, cookieHeader } = await seedAuthenticatedUser();

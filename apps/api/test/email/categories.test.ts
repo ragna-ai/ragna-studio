@@ -125,7 +125,8 @@ describe('DELETE /email/category/:categoryId', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
 
     const listResponse = await app.request('/email/category', {
       headers: { cookie: cookieHeader },
@@ -194,7 +195,8 @@ describe('DELETE /email/auto-draft-sender/:senderId', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
 
     const listResponse = await app.request('/email/auto-draft-sender', {
       headers: { cookie: cookieHeader },

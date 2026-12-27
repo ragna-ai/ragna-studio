@@ -130,5 +130,5 @@ export const knowledgeFileController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json({ message: 'Document deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

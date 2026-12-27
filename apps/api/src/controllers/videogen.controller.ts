@@ -104,5 +104,5 @@ export const genVideoController = new Hono()
 
     await deleteGenVideo({ workspaceId: workspace.id, genVideoId: param.genVideoId });
 
-    return c.json({ message: 'Generated video deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

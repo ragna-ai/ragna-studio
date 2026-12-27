@@ -338,7 +338,8 @@ describe('POST /email/account/disconnect', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
 
     const statusResponse = await app.request('/email/account', {
       headers: { cookie: cookieHeader },
@@ -381,7 +382,7 @@ describe('POST /email/account/disconnect', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(providerHttp.revokeRequests).toHaveLength(0);
     expect((await getConnectionById({ id: connection.id }))?.enabledIntegrations).toEqual([
       'google-drive',

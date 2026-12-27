@@ -102,7 +102,8 @@ describe('POST /workspace/:workspaceId/members', () => {
       workspaceRole: 'editor',
     });
 
-    expect(response.status).toBe(StatusCodes.CREATED);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await roleOf(workspaceId, org.admin.userId)).toBe('editor');
   });
 
@@ -130,7 +131,7 @@ describe('POST /workspace/:workspaceId/members', () => {
       workspaceRole: 'manager',
     });
 
-    expect(response.status).toBe(StatusCodes.CREATED);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('rejects a user of another organization', async () => {
@@ -195,7 +196,7 @@ describe('POST /workspace/:workspaceId/members', () => {
       membersPath(workspaceId),
       { userId: org.member.userId, workspaceRole: 'manager' },
     );
-    expect(managerResponse.status).toBe(StatusCodes.CREATED);
+    expect(managerResponse.status).toBe(StatusCodes.NO_CONTENT);
     expect(await roleOf(workspaceId, org.member.userId)).toBe('manager');
   });
 
@@ -266,7 +267,8 @@ describe('PATCH /workspace/:workspaceId/members/:userId', () => {
       { workspaceRole: 'manager' },
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBe('manager');
   });
 
@@ -343,7 +345,8 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.otherMember.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBeUndefined();
     const after = await jsonRequest(org.otherMember.cookieHeader, 'GET', membersPath(workspaceId));
     expect(after.status).toBe(StatusCodes.NOT_FOUND);
@@ -359,7 +362,7 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.otherMember.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBeUndefined();
   });
 
@@ -387,7 +390,7 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.member.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('answers 404 for a user without a row', async () => {

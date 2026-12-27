@@ -44,7 +44,7 @@ export const workspaceMemberController = new Hono()
       workspaceRole: body.workspaceRole,
     });
 
-    return c.json({ success: true }, StatusCodes.CREATED);
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [PATCH] /workspace/:workspaceId/members/:userId
@@ -63,7 +63,7 @@ export const workspaceMemberController = new Hono()
       workspaceRole: body.workspaceRole,
     });
 
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [DELETE] /workspace/:workspaceId/members/:userId
@@ -82,5 +82,5 @@ export const workspaceMemberController = new Hono()
       userId: param.userId,
     });
 
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

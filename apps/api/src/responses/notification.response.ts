@@ -23,10 +23,6 @@ export interface NotificationCountResponse {
   count: number;
 }
 
-export interface NotificationDeletedResponse {
-  success: true;
-}
-
 function toNotificationDto(notification: Notification): NotificationDto {
   return {
     id: notification.id,
@@ -51,8 +47,4 @@ export function toNotificationListResponse({
 
 export function toNotificationCountResponse(count: number): NotificationCountResponse {
   return { count };
-}
-
-export function toNotificationDeletedResponse(): NotificationDeletedResponse {
-  return { success: true };
 }

@@ -220,7 +220,7 @@ describe('DELETE /workspace/:workspaceId', () => {
 
     const response = await jsonRequest(member.cookieHeader, 'DELETE', `/workspace/${workspaceId}`);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await db.query.workspace.findFirst({ where: { id: workspaceId } })).toBeUndefined();
   });
 
@@ -255,7 +255,7 @@ describe('DELETE /workspace/:workspaceId', () => {
       `/workspace/${owner.workspaceId}`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('answers 404 for a user of another organization', async () => {

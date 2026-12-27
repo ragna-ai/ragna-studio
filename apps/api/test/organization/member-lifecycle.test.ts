@@ -104,7 +104,7 @@ describe('removing a member', () => {
       `/members/${memberId}`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const user = await db.query.user.findFirst({ where: { id: target.userId } });
     expect(user?.deletedAt).toBeInstanceOf(Date);
     expect(user?.banned).toBe(true);
@@ -153,7 +153,7 @@ describe('removing a member', () => {
       `/members/${await memberIdOf(target.userId)}`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('a plain member cannot remove anyone', async () => {
@@ -225,7 +225,7 @@ describe('restoring a member', () => {
       `/members/${memberId}/restore`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const user = await db.query.user.findFirst({ where: { id: target.userId } });
     expect(user?.deletedAt).toBeNull();
     expect(user?.banned).toBe(false);
@@ -279,7 +279,7 @@ describe('leaving the organization', () => {
 
     const response = await organizationRequest(leaver.cookieHeader, 'POST', '/leave');
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const user = await db.query.user.findFirst({ where: { id: leaver.userId } });
     expect(user?.banReason).toBe('member_removed');
     expect(user?.deletedAt).toBeInstanceOf(Date);

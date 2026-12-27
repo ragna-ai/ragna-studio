@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
-import { toMessageResponse } from '../responses/message.response';
 import { toWorkspaceListResponse, toWorkspaceResponse } from '../responses/workspace.response';
 import {
   createWorkspaceForUser,
@@ -74,5 +73,5 @@ export const workspaceController = new Hono()
 
     await deleteWorkspaceForUser({ userId: user.id, workspaceId: param.workspaceId });
 
-    return c.json(toMessageResponse('Workspace deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

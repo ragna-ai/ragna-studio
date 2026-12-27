@@ -106,7 +106,7 @@ export const socialPostController = new Hono()
 
     await deleteSocialPost({ workspaceId: workspace.id, socialPostId: param.socialPostId });
 
-    return c.json({ message: 'Social post deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/social-post/:socialPostId/media
@@ -177,7 +177,7 @@ export const socialPostController = new Hono()
 
     await removeSocialPostMedia({ workspaceId: workspace.id, socialPostId, mediaId });
 
-    return c.json({ message: 'Image removed successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/social-post/:socialPostId/publish

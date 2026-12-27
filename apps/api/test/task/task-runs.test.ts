@@ -726,7 +726,7 @@ describe('the task lock answers with a typed problem', () => {
 
     const response = await taskRequest(fixture, `/${fixture.taskId}`, 'DELETE');
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 });
 

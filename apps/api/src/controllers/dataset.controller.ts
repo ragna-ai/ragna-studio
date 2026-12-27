@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
-import { toMessageResponse } from '../responses/message.response';
 import {
   toDatasetListResponse,
   toDatasetResponse,
@@ -119,7 +118,7 @@ export const datasetController = new Hono()
 
     await deleteDataset({ workspaceId: workspace.id, datasetId: param.datasetId });
 
-    return c.json(toMessageResponse('Dataset deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [GET] /workspace/:workspaceId/dataset/:datasetId/export
@@ -206,7 +205,7 @@ export const datasetController = new Hono()
       rowId: param.rowId,
     });
 
-    return c.json(toMessageResponse('Row deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move

@@ -235,7 +235,7 @@ describe('task deletes keep working with references', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
     expect((await getTask(cookieHeader, workspaceId, task.id)).assignedAgentId).toBeNull();
   });
 
@@ -250,7 +250,7 @@ describe('task deletes keep working with references', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
     expect((await getTask(cookieHeader, workspaceId, task.id)).labels).toEqual([]);
   });
 
@@ -266,7 +266,7 @@ describe('task deletes keep working with references', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 });
 
