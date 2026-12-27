@@ -113,3 +113,24 @@ describe('task attachment text extraction on upload', () => {
     expect(mediaRow?.textExtractionStatus).toBe('pending');
   });
 });
+
+describe('DELETE /workspace/:workspaceId/task/:taskId/attachments/:attachmentId', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('removes the attachment and answers without a body', async () => {
+    const fixture = await seedTask();
+    const attachment = await uploadFile(fixture, csvFile());
+
+    const response = await app.request(
+      `/workspace/${fixture.workspaceId}/task/${fixture.taskId}/attachments/${attachment.id}`,
+      { method: 'DELETE', headers: { cookie: fixture.cookieHeader } },
+    );
+
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
+    expect(await getMediaById({ id: attachment.mediaId })).toBeNull();
+  });
+});

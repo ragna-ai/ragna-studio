@@ -158,7 +158,8 @@ describe('DELETE /workspace/:workspaceId/dataset/:datasetId/row/:rowId', () => {
       `/workspace/${workspaceId}/dataset/${datasetId}/row/${removed.id}`,
       { method: 'DELETE', headers: { cookie: cookieHeader } },
     );
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request(`/workspace/${workspaceId}/dataset/${datasetId}/row`, {
       headers: { cookie: cookieHeader },

@@ -1,5 +1,10 @@
 import { Hono } from 'hono';
+import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import {
+  toRestoredOrganizationMemberResponse,
+  toRestoredOrganizationResponse,
+} from '../responses/organization.response';
 import {
   deleteOrganizationForUser,
   getOrganizationForUser,
@@ -52,7 +57,7 @@ export const organizationController = new Hono()
   .delete('/', async (c) => {
     const user = c.get('user');
     await deleteOrganizationForUser({ userId: user.id });
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /organization/restore
@@ -60,8 +65,8 @@ export const organizationController = new Hono()
    */
   .post('/restore', async (c) => {
     const user = c.get('user');
-    await restoreOrganizationForUser({ userId: user.id });
-    return c.json({ success: true });
+    const organization = await restoreOrganizationForUser({ userId: user.id });
+    return c.json(toRestoredOrganizationResponse(organization));
   })
   /**
    * [GET] /organization/usage
@@ -80,7 +85,7 @@ export const organizationController = new Hono()
     const user = c.get('user');
     const { memberId } = c.req.valid('param');
     await removeMemberForUser({ userId: user.id, organizationMemberId: memberId });
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /organization/members/:memberId/restore
@@ -89,8 +94,11 @@ export const organizationController = new Hono()
   .post('/members/:memberId/restore', validMemberIdParam, async (c) => {
     const user = c.get('user');
     const { memberId } = c.req.valid('param');
-    await restoreMemberForUser({ userId: user.id, organizationMemberId: memberId });
-    return c.json({ success: true });
+    const member = await restoreMemberForUser({
+      userId: user.id,
+      organizationMemberId: memberId,
+    });
+    return c.json(toRestoredOrganizationMemberResponse(member));
   })
   /**
    * [POST] /organization/leave
@@ -99,7 +107,7 @@ export const organizationController = new Hono()
   .post('/leave', async (c) => {
     const user = c.get('user');
     await leaveOrganization({ userId: user.id });
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /organization/transfer-ownership
@@ -109,5 +117,5 @@ export const organizationController = new Hono()
     const user = c.get('user');
     const { memberId } = c.req.valid('json');
     await transferOwnershipForUser({ userId: user.id, organizationMemberId: memberId });
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

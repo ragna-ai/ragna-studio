@@ -28,7 +28,7 @@ describe('POST /organization/transfer-ownership', () => {
       memberId: await memberIdOf(colleague.userId),
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await roleOf(colleague.userId)).toBe('owner');
     expect(await roleOf(owner.userId)).toBe('admin');
   });

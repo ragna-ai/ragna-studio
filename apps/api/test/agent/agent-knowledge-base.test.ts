@@ -87,7 +87,7 @@ describe('an agent and its knowledge base', () => {
       headers: { cookie: session.cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await db.select().from(knowledgeBase)).toEqual([]);
     expect(await db.select().from(knowledgeFile)).toEqual([]);
     expect(await db.select().from(agentKnowledgeBase)).toEqual([]);

@@ -459,7 +459,8 @@ describe('DELETE /workspace/:workspaceId/gen-image/:genImageId', () => {
     // mediaId is null on a pending row:
     // deleteGenImage's refcount cleanup must skip it
     // instead of trying to refcount-delete a null media id.
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(deleteObjectsMock).not.toHaveBeenCalled();
 
     const listResponse = await app.request(`/workspace/${workspaceId}/gen-image`, {
@@ -480,7 +481,7 @@ describe('DELETE /workspace/:workspaceId/gen-image/:genImageId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(deleteObjectsMock).toHaveBeenCalledTimes(1);
     expect(deleteObjectsMock.mock.calls[0]).toEqual([bucketName, [storageKey]]);
 
@@ -508,7 +509,7 @@ describe('DELETE /workspace/:workspaceId/gen-image/:genImageId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     const listResponse = await app.request(`/workspace/${workspaceId}/gen-image`, {
       headers: { cookie: cookieHeader },

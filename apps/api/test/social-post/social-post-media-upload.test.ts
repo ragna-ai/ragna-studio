@@ -13,6 +13,7 @@ import { expectValidationProblem } from '../expect-validation-problem';
 const ALT_TEXT_LIMIT = 4_086;
 
 const createdSchema = z.object({ post: z.object({ id: z.string() }) });
+const uploadedSchema = z.object({ media: z.object({ id: z.string() }) });
 const postSchema = z.object({ post: z.object({ media: z.array(z.object({ id: z.string() })) }) });
 
 async function seedDraft() {
@@ -59,6 +60,29 @@ describe('POST /workspace/:workspaceId/social-post/:socialPostId/media alt text'
 
     await expectValidationProblem(response, { pointer: '#/altText', rule: 'too_big' });
     expect(uploadObjectBufferMock).not.toHaveBeenCalled();
+    const stored = await app.request(postPath, { headers: { cookie: cookieHeader } });
+    expect(postSchema.parse(await stored.json()).post.media).toEqual([]);
+  });
+});
+
+describe('DELETE /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('removes the image from the draft', async () => {
+    const { cookieHeader, postPath } = await seedDraft();
+    const uploaded = await uploadImage(postPath, cookieHeader, 'A chart');
+    const { media } = uploadedSchema.parse(await uploaded.json());
+
+    const response = await app.request(`${postPath}/media/${media.id}`, {
+      method: 'DELETE',
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     const stored = await app.request(postPath, { headers: { cookie: cookieHeader } });
     expect(postSchema.parse(await stored.json()).post.media).toEqual([]);
   });

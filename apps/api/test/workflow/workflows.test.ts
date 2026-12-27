@@ -334,7 +334,8 @@ describe('DELETE /workspace/:workspaceId/workflow/:workflowId', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request(`/workspace/${workspaceId}/workflow`, {
       headers: { cookie: cookieHeader },
@@ -421,7 +422,7 @@ describe('POST /workspace/:workspaceId/workflow/:workflowId/run', () => {
 
     const { status, run } = await createRun(cookieHeader, workspaceId, workflow.id);
 
-    expect(status).toBe(StatusCodes.OK);
+    expect(status).toBe(StatusCodes.CREATED);
     expect(run.workflowId).toBe(workflow.id);
     expect(run.status).toBe('pending');
     expect(run.triggeredBy).toBe('manual');

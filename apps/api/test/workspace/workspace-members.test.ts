@@ -11,18 +11,16 @@ import {
 } from './workspace-access-fixtures';
 import { jsonRequest, softDeleteUser } from './workspace-request-fixtures';
 
-const membersSchema = z.strictObject({
-  members: z.array(
-    z.strictObject({
-      userId: z.string(),
-      workspaceRole: z.enum(['manager', 'editor']),
-      createdAt: z.string(),
-      name: z.string(),
-      email: z.string(),
-      image: z.string().nullable(),
-    }),
-  ),
+const memberSchema = z.strictObject({
+  userId: z.string(),
+  workspaceRole: z.enum(['manager', 'editor']),
+  createdAt: z.string(),
+  name: z.string(),
+  email: z.string(),
+  image: z.string().nullable(),
 });
+const membersSchema = z.strictObject({ members: z.array(memberSchema) });
+const memberResponseSchema = z.strictObject({ member: memberSchema });
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -103,6 +101,8 @@ describe('POST /workspace/:workspaceId/members', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
+    const { member } = memberResponseSchema.parse(await response.json());
+    expect(member).toMatchObject({ userId: org.admin.userId, workspaceRole: 'editor' });
     expect(await roleOf(workspaceId, org.admin.userId)).toBe('editor');
   });
 
@@ -131,6 +131,7 @@ describe('POST /workspace/:workspaceId/members', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
+    memberResponseSchema.parse(await response.json());
   });
 
   test('rejects a user of another organization', async () => {
@@ -267,6 +268,8 @@ describe('PATCH /workspace/:workspaceId/members/:userId', () => {
     );
 
     expect(response.status).toBe(StatusCodes.OK);
+    const { member } = memberResponseSchema.parse(await response.json());
+    expect(member).toMatchObject({ userId: org.otherMember.userId, workspaceRole: 'manager' });
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBe('manager');
   });
 
@@ -343,7 +346,8 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.otherMember.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBeUndefined();
     const after = await jsonRequest(org.otherMember.cookieHeader, 'GET', membersPath(workspaceId));
     expect(after.status).toBe(StatusCodes.NOT_FOUND);
@@ -359,7 +363,7 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.otherMember.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBeUndefined();
   });
 
@@ -387,7 +391,7 @@ describe('DELETE /workspace/:workspaceId/members/:userId', () => {
       membersPath(workspaceId, org.member.userId),
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
   });
 
   test('answers 404 for a user without a row', async () => {

@@ -63,7 +63,7 @@ export const integrationController = new Hono()
     const user = c.get('user');
     const { connectionId } = c.req.valid('param');
     await removeConnectionForUser({ userId: user.id, connectionId });
-    return c.json({ message: 'Connection removed successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [DELETE] /integration/connection/:connectionId/integrations/:integrationId

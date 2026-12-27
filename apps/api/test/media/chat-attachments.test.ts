@@ -302,7 +302,8 @@ describe('DELETE /workspace/:workspaceId/chat/:chatId/attachments/:attachmentId'
       { method: 'DELETE', headers: { cookie: cookieHeader } },
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(await getChatAttachmentById({ id: attachment.id })).toBeNull();
     expect(await getMediaById({ id: attachment.mediaId })).toBeNull();
   });
@@ -322,7 +323,7 @@ describe('DELETE /workspace/:workspaceId/chat/:chatId/attachments/:attachmentId'
       { method: 'DELETE', headers: { cookie: cookieHeader } },
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await getChatAttachmentById({ id: attachment.id })).toBeNull();
     expect(await getMediaById({ id: attachment.mediaId })).not.toBeNull();
   });
@@ -355,7 +356,7 @@ describe('DELETE /workspace/:workspaceId/chat/:chatId (attachment cleanup)', () 
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await getMediaById({ id: mediaId })).toBeNull();
   });
 
@@ -371,7 +372,7 @@ describe('DELETE /workspace/:workspaceId/chat/:chatId (attachment cleanup)', () 
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await getMediaById({ id: mediaId })).not.toBeNull();
   });
 });

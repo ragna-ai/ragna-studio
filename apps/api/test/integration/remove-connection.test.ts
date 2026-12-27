@@ -45,7 +45,8 @@ describe('removing a connection', () => {
 
     const response = await removeConnection(cookieHeader, connection.id);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect(providerHttp.revokeRequests).toEqual([
       { provider: 'google', token: refreshToken ?? 'missing' },
     ]);
@@ -59,7 +60,7 @@ describe('removing a connection', () => {
 
     const response = await removeConnection(cookieHeader, connection.id);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(providerHttp.revokeRequests).toHaveLength(0);
     expect(await listConnections(cookieHeader)).toHaveLength(0);
   });

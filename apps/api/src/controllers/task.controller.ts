@@ -3,7 +3,6 @@ import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
-import { toMessageResponse } from '../responses/message.response';
 import {
   toTaskDetailResponse,
   toTaskListResponse,
@@ -132,7 +131,7 @@ export const taskController = new Hono()
 
     await deleteTaskForUser({ workspaceId: workspace.id, taskId: param.taskId });
 
-    return c.json(toMessageResponse('Task deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/move
@@ -203,7 +202,7 @@ export const taskController = new Hono()
       attachmentId: param.attachmentId,
     });
 
-    return c.json(toMessageResponse('Attachment deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [GET] /workspace/:workspaceId/task/:taskId/runs
@@ -331,5 +330,5 @@ export const taskController = new Hono()
       viewer: { userId: user.id, workspaceRole: c.get('workspaceRole') },
     });
 
-    return c.json(toMessageResponse('Comment deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

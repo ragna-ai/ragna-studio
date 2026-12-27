@@ -289,7 +289,8 @@ describe('DELETE /workspace/:workspaceId/agent/:agentId/context-document/:docume
       `/workspace/${workspaceId}/agent/${agentId}/context-document/${documentId}`,
       { method: 'DELETE', headers: { cookie: cookieHeader } },
     );
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request(
       `/workspace/${workspaceId}/agent/${agentId}/context-document`,
@@ -381,6 +382,7 @@ describe('knowledge file outbox', () => {
       { method: 'POST', headers: { cookie: cookieHeader } },
     );
 
+    expect(response.status).toBe(StatusCodes.ACCEPTED);
     const body = documentResponseSchema.parse(await response.json());
     expect(body.document.status).toBe('pending');
     expect(body.document.errorMessage).toBeNull();
@@ -469,7 +471,7 @@ describe('knowledge file outbox', () => {
       headers: { cookie: cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const jobNames = (await outboxEntriesFor(fileId)).map((entry) => entry.jobName);
     expect(jobNames).toEqual(['ingest-knowledge-file', 'remove-knowledge-file']);
     expect(relayedJobs().map((job) => job.name)).toContain('remove-knowledge-file');

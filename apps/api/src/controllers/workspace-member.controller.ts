@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toWorkspaceMemberResponse } from '../responses/workspace-member.response';
 import {
   addMemberToWorkspace,
   changeWorkspaceMemberRole,
@@ -37,14 +38,14 @@ export const workspaceMemberController = new Hono()
     const callerWorkspaceRole = c.get('workspaceRole');
     const body = c.req.valid('json');
 
-    await addMemberToWorkspace({
+    const member = await addMemberToWorkspace({
       workspace,
       callerWorkspaceRole,
       userId: body.userId,
       workspaceRole: body.workspaceRole,
     });
 
-    return c.json({ success: true }, StatusCodes.CREATED);
+    return c.json(toWorkspaceMemberResponse(member), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId/members/:userId
@@ -56,14 +57,14 @@ export const workspaceMemberController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    await changeWorkspaceMemberRole({
+    const member = await changeWorkspaceMemberRole({
       workspace,
       callerWorkspaceRole,
       userId: param.userId,
       workspaceRole: body.workspaceRole,
     });
 
-    return c.json({ success: true });
+    return c.json(toWorkspaceMemberResponse(member));
   })
   /**
    * [DELETE] /workspace/:workspaceId/members/:userId
@@ -82,5 +83,5 @@ export const workspaceMemberController = new Hono()
       userId: param.userId,
     });
 
-    return c.json({ success: true });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

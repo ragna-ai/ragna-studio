@@ -82,5 +82,5 @@ export const genImageController = new Hono()
 
     await deleteGenImage({ workspaceId: workspace.id, genImageId: param.genImageId });
 
-    return c.json({ message: 'Generated image deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

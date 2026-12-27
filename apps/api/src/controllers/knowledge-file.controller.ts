@@ -114,7 +114,7 @@ export const knowledgeFileController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json({ document });
+    return c.json({ document }, StatusCodes.ACCEPTED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
@@ -130,5 +130,5 @@ export const knowledgeFileController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json({ message: 'Document deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

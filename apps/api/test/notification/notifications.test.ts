@@ -30,7 +30,6 @@ const notificationListResponseSchema = z.strictObject({
 });
 const notificationResponseSchema = z.strictObject({ notification: notificationSchema });
 const countResponseSchema = z.strictObject({ count: z.number() });
-const deleteResponseSchema = z.strictObject({ success: z.literal(true) });
 
 function seedNotification(userId: string, overrides: Partial<NewNotification> = {}) {
   return createNotification({
@@ -178,8 +177,8 @@ describe('DELETE /notification/:id', () => {
       method: 'DELETE',
       headers: { cookie: cookieHeader },
     });
-    expect(deleteResponse.status).toBe(StatusCodes.OK);
-    deleteResponseSchema.parse(await deleteResponse.json());
+    expect(deleteResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await deleteResponse.text()).toBe('');
 
     const listResponse = await app.request('/notification', {
       headers: { cookie: cookieHeader },

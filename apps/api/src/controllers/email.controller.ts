@@ -96,7 +96,7 @@ export const emailController = new Hono()
   .post('/account/disconnect', async (c) => {
     const user = c.get('user');
     await disconnectEmailAccount({ userId: user.id });
-    return c.json({ message: 'Email account disconnected successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /email/account/sync
@@ -166,7 +166,7 @@ export const emailController = new Hono()
     const { categoryId } = c.req.valid('param');
 
     await deleteEmailCategoryForUser({ userId: user.id, categoryId });
-    return c.json({ message: 'Category deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   // --- Auto-draft senders -----------------------------------------------
   /**
@@ -195,7 +195,7 @@ export const emailController = new Hono()
     const { senderId } = c.req.valid('param');
 
     await removeAutoDraftSenderForUser({ userId: user.id, senderId });
-    return c.json({ message: 'Sender removed successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   // --- Search (before /thread/:threadId so "search" never matches as an id) --
   /**

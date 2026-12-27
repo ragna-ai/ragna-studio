@@ -188,7 +188,8 @@ describe('editing a locked agent', () => {
       headers: { cookie: team.editor.cookieHeader },
     });
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(await response.text()).toBe('');
     expect((await storedAgent(agentId))?.defaultDatasetId).toBeNull();
   });
 });
@@ -368,7 +369,7 @@ describe('deleting an agent', () => {
 
     const response = await routes.remove(team.editor);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     const versions = await db.query.agentVersion.findMany({
       where: { workspaceId: team.workspaceId },
     });

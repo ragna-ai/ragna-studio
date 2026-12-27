@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
-import { toMessageResponse } from '../responses/message.response';
 import { toTaskLabelListResponse, toTaskLabelResponse } from '../responses/task-label.response';
 import {
   createTaskLabelForWorkspace,
@@ -78,5 +77,5 @@ export const taskLabelController = new Hono()
       taskLabelId: param.taskLabelId,
     });
 
-    return c.json(toMessageResponse('Task label deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   });

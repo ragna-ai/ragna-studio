@@ -156,7 +156,7 @@ export const chatController = new Hono()
       chatId: param.chatId,
     });
 
-    return c.json({ message: 'Chat deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/chat/:chatId/attachments
@@ -198,7 +198,7 @@ export const chatController = new Hono()
       attachmentId: param.attachmentId,
     });
 
-    return c.json({ message: 'Attachment deleted successfully' });
+    return c.body(null, StatusCodes.NO_CONTENT);
   });
 // Chat message streaming (previously [POST] /chat/:chatId) lives on the WS
 // `chat:<chatId>` channel (see ws.controller.ts + services/chat.service.ts's

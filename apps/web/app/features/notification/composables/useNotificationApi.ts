@@ -90,9 +90,9 @@ export function useDeleteNotification() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  return useMutation<{ success: boolean }, unknown, string>({
+  return useMutation<void, unknown, string>({
     mutationFn: (notificationId) =>
-      $api<{ success: boolean }>(`/notification/${notificationId}`, {
+      $api<void>(`/notification/${notificationId}`, {
         method: 'DELETE',
       }),
     onSuccess: () => {

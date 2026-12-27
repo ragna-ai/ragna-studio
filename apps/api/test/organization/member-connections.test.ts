@@ -41,7 +41,7 @@ describe('connections on offboarding', () => {
       `/members/${await memberIdOf(member.userId)}`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(providerHttp.revokeRequests).toHaveLength(1);
     expect(await listUserConnections({ userId: member.userId })).toHaveLength(0);
     expect(await getEmailAccountByUserId({ userId: member.userId })).toBeNull();
@@ -54,7 +54,7 @@ describe('connections on offboarding', () => {
 
     const response = await organizationRequest(member.cookieHeader, 'POST', '/leave');
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(providerHttp.revokeRequests).toHaveLength(1);
     expect(await listUserConnections({ userId: member.userId })).toHaveLength(0);
     expect(await getEmailAccountByUserId({ userId: member.userId })).toBeNull();
@@ -71,7 +71,7 @@ describe('connections on offboarding', () => {
       `/members/${await memberIdOf(member.userId)}`,
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(providerHttp.revokeRequests).toHaveLength(0);
   });
 });

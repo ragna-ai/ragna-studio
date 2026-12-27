@@ -4,7 +4,6 @@ import { WorkflowInvalidException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { creditGuard } from '../middlewares/creditGuard';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
-import { toMessageResponse } from '../responses/message.response';
 import {
   toWorkflowDetailResponse,
   toWorkflowListResponse,
@@ -116,7 +115,7 @@ export const workflowController = new Hono()
 
     await deleteWorkflowForWorkspace({ workspaceId: workspace.id, workflowId: param.workflowId });
 
-    return c.json(toMessageResponse('Workflow deleted successfully'));
+    return c.body(null, StatusCodes.NO_CONTENT);
   })
   /**
    * [POST] /workspace/:workspaceId/workflow/:workflowId/publish
@@ -173,7 +172,7 @@ export const workflowController = new Hono()
 
     if (!result.started) throw new WorkflowInvalidException(result.issues);
 
-    return c.json(toWorkflowRunResponse(result.run));
+    return c.json(toWorkflowRunResponse(result.run), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/workflow/:workflowId/run/:runId
