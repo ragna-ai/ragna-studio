@@ -30,22 +30,8 @@ export interface SeedAuthenticatedUserOptions {
   email?: string;
 }
 
-interface AuthContextWithTestHelpers {
-  test?: TestHelpers;
-}
-
-/**
- * `auth` is exported `as unknown as ReturnType<typeof betterAuth>`
- * (packages/auth/src/server/auth.ts) to sidestep a better-auth type
- * inference issue, which also erases the plugin-specific `ctx.test` type
- * even though testUtils() is registered whenever config.isTest is true.
- * Reconstituting just that slice, typed against better-auth's own
- * TestHelpers, keeps this test-only and avoids an `any`. Shared by every
- * helper in this file that needs `ctx.test`.
- */
 async function getTestHelpers(): Promise<TestHelpers> {
-  const context = await auth.$context;
-  const { test } = context as unknown as AuthContextWithTestHelpers;
+  const { test } = await auth.$context;
 
   if (!test) {
     throw new Error(

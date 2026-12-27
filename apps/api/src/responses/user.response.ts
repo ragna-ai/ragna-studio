@@ -1,8 +1,6 @@
-import type { User } from '@repo/database/schema';
 import type { AuthEnv } from '../middlewares/authMiddleware';
 
-// @repo/auth exports the base better-auth type, which drops the plugin and additional fields it loads.
-type SessionUser = AuthEnv['Variables']['user'] & Partial<Pick<User, 'role' | 'locale'>>;
+type SessionUser = AuthEnv['Variables']['user'];
 
 export interface UserProfileDto {
   id: string;

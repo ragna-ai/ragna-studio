@@ -85,7 +85,7 @@ export const auth = betterAuth({
   // tests can't sign up through the API). Gated on NODE_ENV so it's absent
   // in dev and production.
   plugins: [
-    ...(config.isTest ? [testUtils()] : []),
+    // Conditional plugins go last: a spread before this would drop all plugin fields from the types.
     admin({ bannedUserMessage: bannedUserMessageFor }),
     lastLoginMethod(),
     passkey({
@@ -125,6 +125,7 @@ export const auth = betterAuth({
           }),
         ]
       : []),
+    ...(config.isTest ? [testUtils()] : []),
   ],
   disabledPaths: [
     '/organization/accept-invitation',
@@ -266,4 +267,4 @@ export const auth = betterAuth({
   telemetry: {
     enabled: false,
   },
-}) as unknown as ReturnType<typeof betterAuth>;
+});
