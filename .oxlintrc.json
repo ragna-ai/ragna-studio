@@ -36,6 +36,26 @@
       }
     },
     {
+      "files": ["apps/api/src/controllers/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@ai-sdk/*"],
+                "message": "Vendor SDK code lives in @repo/ai-core. Ask it for a model or call options instead."
+              },
+              {
+                "group": ["@repo/database", "@repo/database/*"],
+                "message": "Controllers don't access the database. Call a service, and map its data in src/responses."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/ai-core/**"],
       "rules": {
         "no-restricted-imports": [

@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { toMessageResponse } from '../responses/message.response';
+import { toWorkspaceListResponse, toWorkspaceResponse } from '../responses/workspace.response';
 import {
   createWorkspaceForUser,
   deleteWorkspaceForUser,
@@ -25,7 +27,7 @@ export const workspaceController = new Hono()
 
     const workspaces = await listWorkspacesForUser({ userId: user.id });
 
-    return c.json({ workspaces });
+    return c.json(toWorkspaceListResponse(workspaces));
   })
   /**
    * [POST] /workspace
@@ -42,7 +44,7 @@ export const workspaceController = new Hono()
       memberUserIds: body.memberUserIds,
     });
 
-    return c.json({ workspace }, StatusCodes.CREATED);
+    return c.json(toWorkspaceResponse(workspace), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId
@@ -59,7 +61,7 @@ export const workspaceController = new Hono()
       name: body.name,
     });
 
-    return c.json({ workspace });
+    return c.json(toWorkspaceResponse(workspace));
   })
   /**
    * [DELETE] /workspace/:workspaceId
@@ -72,5 +74,5 @@ export const workspaceController = new Hono()
 
     await deleteWorkspaceForUser({ userId: user.id, workspaceId: param.workspaceId });
 
-    return c.json({ message: 'Workspace deleted successfully' });
+    return c.json(toMessageResponse('Workspace deleted successfully'));
   });

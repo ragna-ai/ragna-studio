@@ -1,4 +1,6 @@
-import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
+import { approveAgent, createTaskLabel, createTaskRun, db } from '@repo/database';
+import { agent } from '@repo/database/schema';
+import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
@@ -9,20 +11,107 @@ import { app } from '../../src/app';
 // Auth/authorization are covered exhaustively in
 // test/auth/; this file only checks the task feature's own behavior.
 
-const taskSchema = z.object({
+const taskShape = {
   id: z.string(),
   workspaceId: z.string(),
   number: z.number(),
   title: z.string(),
+  description: z.string(),
   status: z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled']),
   priority: z.enum(['none', 'urgent', 'high', 'medium', 'low']),
-  parentTaskId: z.string().nullable(),
+  sortOrder: z.string(),
   dueDate: z.string().nullable(),
   remindDaysBeforeDue: z.number().nullable(),
+  reminderSentAt: z.string().nullable(),
+  parentTaskId: z.string().nullable(),
+  assignedAgentId: z.string().nullable(),
+  createdByUserId: z.string().nullable(),
+  createdByAgentId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
+};
+
+const taskSchema = z.strictObject(taskShape);
+
+const taskRelationsShape = {
+  labels: z.array(
+    z.strictObject({
+      id: z.string(),
+      workspaceId: z.string(),
+      name: z.string(),
+      color: z.string(),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+      deletedAt: z.string().nullable(),
+    }),
+  ),
+  activeRun: z.strictObject({ id: z.string(), status: z.enum(['queued', 'running']) }).nullable(),
+  assignedAgent: z.strictObject({ id: z.string(), name: z.string() }).nullable(),
+};
+
+const boardTaskSchema = z.strictObject({
+  ...taskShape,
+  ...taskRelationsShape,
+  subtaskCount: z.number(),
+  subtaskDoneCount: z.number(),
 });
 
-const taskListResponseSchema = z.object({ tasks: z.array(taskSchema) });
-const taskResponseSchema = z.object({ task: taskSchema });
+const detailTaskSchema = z.strictObject({
+  ...taskShape,
+  ...taskRelationsShape,
+  subtasks: z.array(taskSchema),
+});
+
+const taskListResponseSchema = z.strictObject({ tasks: z.array(boardTaskSchema) });
+const taskResponseSchema = z.strictObject({ task: taskSchema });
+const taskDetailResponseSchema = z.strictObject({ task: detailTaskSchema });
+
+/** A task with a label, a subtask, an assigned agent and a queued run, so no nested field is empty. */
+async function seedTaskWithRelations() {
+  const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
+  const { aiModelId } = await seedTokenPricedAiModel();
+  const [assignee] = await db
+    .insert(agent)
+    .values({
+      userId,
+      workspaceId,
+      aiModelId,
+      name: 'Helper',
+      systemPrompt: 'x',
+      icon: 'bot',
+      tone: 'blue',
+    })
+    .returning({ id: agent.id });
+  if (!assignee) throw new Error('agent not inserted');
+  const approval = await approveAgent({ agentId: assignee.id, workspaceId, userId });
+  if (approval.status !== 'approved') throw new Error(`agent not approved: ${approval.status}`);
+
+  const label = await createTaskLabel({ workspaceId, name: 'Bug', color: '#ff0000' });
+  const { task } = await createTask(cookieHeader, workspaceId, {
+    title: 'Parent',
+    assignedAgentId: assignee.id,
+    labelIds: [label.id],
+  });
+  await createTask(cookieHeader, workspaceId, { title: 'Child', parentTaskId: task.id });
+  const started = await createTaskRun({
+    workspaceId,
+    taskId: task.id,
+    agentId: assignee.id,
+    agentVersionId: approval.version.id,
+    startedByUserId: userId,
+  });
+  if (started.status !== 'created') throw new Error(`run not created: ${started.status}`);
+
+  return {
+    workspaceId,
+    cookieHeader,
+    taskId: task.id,
+    labelId: label.id,
+    activeRun: { id: started.run.id, status: 'queued' as const },
+    assignedAgent: { id: assignee.id, name: 'Helper' },
+  };
+}
 
 async function createTask(
   cookieHeader: string,
@@ -79,6 +168,21 @@ describe('GET /workspace/:workspaceId/task', () => {
     const priorityBody = taskListResponseSchema.parse(await priorityResponse.json());
     expect(priorityBody.tasks.map((task) => task.title)).toEqual(['Todo urgent']);
   });
+
+  test('returns each task with its labels, active run, agent and subtask counts', async () => {
+    const seeded = await seedTaskWithRelations();
+
+    const response = await app.request(`/workspace/${seeded.workspaceId}/task`, {
+      headers: { cookie: seeded.cookieHeader },
+    });
+    const body = taskListResponseSchema.parse(await response.json());
+    const listed = body.tasks.find((task) => task.id === seeded.taskId);
+
+    expect(listed?.labels.map((label) => label.id)).toEqual([seeded.labelId]);
+    expect(listed?.activeRun).toEqual(seeded.activeRun);
+    expect(listed?.assignedAgent).toEqual(seeded.assignedAgent);
+    expect([listed?.subtaskCount, listed?.subtaskDoneCount]).toEqual([1, 0]);
+  });
 });
 
 describe('POST /workspace/:workspaceId/task', () => {
@@ -133,6 +237,21 @@ describe('POST /workspace/:workspaceId/task', () => {
 describe('GET /workspace/:workspaceId/task/:taskId', () => {
   beforeEach(async () => {
     await truncateAllTables();
+  });
+
+  test('returns the task with its labels, active run, agent and subtasks', async () => {
+    const seeded = await seedTaskWithRelations();
+
+    const response = await app.request(`/workspace/${seeded.workspaceId}/task/${seeded.taskId}`, {
+      headers: { cookie: seeded.cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const { task } = taskDetailResponseSchema.parse(await response.json());
+    expect(task.labels.map((label) => label.id)).toEqual([seeded.labelId]);
+    expect(task.activeRun).toEqual(seeded.activeRun);
+    expect(task.assignedAgent).toEqual(seeded.assignedAgent);
+    expect(task.subtasks.map((subtask) => subtask.title)).toEqual(['Child']);
   });
 
   test('404s for a task id that does not exist', async () => {
@@ -198,7 +317,7 @@ describe('DELETE /workspace/:workspaceId/task/:taskId', () => {
     const getChildResponse = await app.request(`/workspace/${workspaceId}/task/${child.id}`, {
       headers: { cookie: cookieHeader },
     });
-    const body = taskResponseSchema.parse(await getChildResponse.json());
+    const body = taskDetailResponseSchema.parse(await getChildResponse.json());
     expect(body.task.parentTaskId).toBeNull();
   });
 });

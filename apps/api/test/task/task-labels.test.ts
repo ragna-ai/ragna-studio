@@ -7,15 +7,18 @@ import { app } from '../../src/app';
 // Plain CRUD for /workspace/:workspaceId/task-label. Auth/authorization are covered exhaustively in
 // test/auth/; this file only checks the task-label feature's own behavior.
 
-const taskLabelSchema = z.object({
+const taskLabelSchema = z.strictObject({
   id: z.string(),
   workspaceId: z.string(),
   name: z.string(),
   color: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
 });
 
-const taskLabelListResponseSchema = z.object({ taskLabels: z.array(taskLabelSchema) });
-const taskLabelResponseSchema = z.object({ taskLabel: taskLabelSchema });
+const taskLabelListResponseSchema = z.strictObject({ taskLabels: z.array(taskLabelSchema) });
+const taskLabelResponseSchema = z.strictObject({ taskLabel: taskLabelSchema });
 
 async function createTaskLabel(
   cookieHeader: string,

@@ -1,4 +1,5 @@
 import { problemDetailsSchema } from '@repo/api-errors';
+import { upsertRunStep } from '@repo/database';
 import { seedAuthenticatedUser, seedCreditAccount, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -29,61 +30,88 @@ const MANUAL_TRIGGER_DEFINITION = {
   edges: [],
 };
 
-const definitionSchema = z.object({
+const definitionSchema = z.strictObject({
   nodes: z.array(z.unknown()),
   edges: z.array(z.unknown()),
 });
 
-const workflowSchema = z.object({
+const listedWorkflowShape = {
   id: z.string(),
-  workspaceId: z.string(),
-  userId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
-  definition: definitionSchema,
   publishedDefinition: definitionSchema.nullable(),
   scheduleCron: z.string().nullable(),
   scheduleTimezone: z.string().nullable(),
-});
+  createdAt: z.string(),
+  updatedAt: z.string(),
+};
+
+const workflowShape = {
+  ...listedWorkflowShape,
+  userId: z.string().nullable(),
+  workspaceId: z.string(),
+  definition: definitionSchema,
+  agentIds: z.array(z.string()),
+  deletedAt: z.string().nullable(),
+};
+
+const workflowSchema = z.strictObject(workflowShape);
+const detailWorkflowSchema = z.strictObject({ ...workflowShape, schedulePaused: z.boolean() });
 
 // The list endpoint projects a narrower column set than the single-workflow
 // endpoints (getAllWorkflowsByWorkspaceId in workflow.repo.ts): no
 // workspaceId/userId, and no draft `definition`.
-const workflowListItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  publishedDefinition: definitionSchema.nullable(),
-  scheduleCron: z.string().nullable(),
-  scheduleTimezone: z.string().nullable(),
+const workflowListItemSchema = z.strictObject({
+  ...listedWorkflowShape,
+  schedulePaused: z.boolean(),
 });
 
-const workflowResponseSchema = z.object({ workflow: workflowSchema });
-const workflowListResponseSchema = z.object({
+const workflowResponseSchema = z.strictObject({ workflow: workflowSchema });
+const workflowDetailResponseSchema = z.strictObject({ workflow: detailWorkflowSchema });
+const workflowListResponseSchema = z.strictObject({
   workflows: z.array(workflowListItemSchema),
-  meta: z.object({ totalCount: z.number() }),
+  meta: z.strictObject({ totalCount: z.number() }),
 });
 
-const workflowRunSchema = z.object({
+const workflowRunShape = {
   id: z.string(),
   workflowId: z.string(),
   status: z.enum(['pending', 'running', 'suspended', 'completed', 'failed', 'cancelled']),
   triggeredBy: z.enum(['manual', 'schedule']),
+  triggeredByUserId: z.string().nullable(),
+  definition: definitionSchema,
   input: z.string().nullable(),
   output: z.string().nullable(),
   error: z.string().nullable(),
-});
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
+};
 
-const workflowRunStepSchema = z.object({
+const workflowRunSchema = z.strictObject(workflowRunShape);
+
+const workflowRunStepSchema = z.strictObject({
   id: z.string(),
+  runId: z.string(),
   nodeId: z.string(),
   status: z.enum(['pending', 'running', 'completed', 'failed', 'skipped']),
+  input: z.string().nullable(),
+  output: z.string().nullable(),
+  trace: z.array(z.unknown()).nullable(),
+  error: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
 });
 
-const runResponseSchema = z.object({ run: workflowRunSchema });
-const runListResponseSchema = z.object({ runs: z.array(workflowRunSchema) });
-const runWithStepsResponseSchema = z.object({
-  run: workflowRunSchema.extend({ steps: z.array(workflowRunStepSchema) }),
+const runResponseSchema = z.strictObject({ run: workflowRunSchema });
+const runListResponseSchema = z.strictObject({ runs: z.array(workflowRunSchema) });
+const runWithStepsResponseSchema = z.strictObject({
+  run: z.strictObject({ ...workflowRunShape, steps: z.array(workflowRunStepSchema) }),
 });
 
 async function createWorkflow(
@@ -220,6 +248,19 @@ describe('POST /workspace/:workspaceId/workflow', () => {
 describe('GET /workspace/:workspaceId/workflow/:workflowId', () => {
   beforeEach(async () => {
     await truncateAllTables();
+  });
+
+  test('returns the workflow with its schedule state', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const { workflow } = await createWorkflow(cookieHeader, workspaceId);
+
+    const response = await app.request(`/workspace/${workspaceId}/workflow/${workflow.id}`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const body = workflowDetailResponseSchema.parse(await response.json());
+    expect(body.workflow).toEqual({ ...workflow, schedulePaused: false });
   });
 
   test('404s for a workflow id that does not exist', async () => {
@@ -416,6 +457,7 @@ describe('GET /workspace/:workspaceId/workflow/:workflowId/run/:runId', () => {
     await seedCreditAccount({ userId, balanceMicroCredits: 10_000_000n });
     const workflow = await seedPublishedWorkflow(cookieHeader, workspaceId);
     const { run } = await createRun(cookieHeader, workspaceId, workflow.id);
+    await upsertRunStep({ runId: run.id, nodeId: 'trigger-1', status: 'completed' });
 
     const response = await app.request(
       `/workspace/${workspaceId}/workflow/${workflow.id}/run/${run.id}`,
@@ -425,7 +467,14 @@ describe('GET /workspace/:workspaceId/workflow/:workflowId/run/:runId', () => {
     expect(response.status).toBe(StatusCodes.OK);
     const body = runWithStepsResponseSchema.parse(await response.json());
     expect(body.run.id).toBe(run.id);
-    expect(body.run.steps).toEqual([]);
+    expect(body.run.steps.map((step) => step.nodeId)).toEqual(['trigger-1']);
+
+    const listResponse = await app.request(
+      `/workspace/${workspaceId}/workflow/${workflow.id}/run`,
+      { headers: { cookie: cookieHeader } },
+    );
+    const list = runListResponseSchema.parse(await listResponse.json());
+    expect(list.runs).toEqual([run]);
   });
 });
 

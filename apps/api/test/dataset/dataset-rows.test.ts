@@ -8,14 +8,19 @@ import { app } from '../../src/app';
 // Auth/authorization are covered exhaustively in test/auth/;
 // this file only checks the dataset row feature's own behavior.
 
-const datasetRowSchema = z.object({
+const datasetRowSchema = z.strictObject({
   id: z.string(),
   datasetId: z.string(),
   data: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+  sortOrder: z.string(),
+  writtenBy: z.enum(['user', 'agent', 'mcp']),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
 });
 
-const rowListResponseSchema = z.object({ rows: z.array(datasetRowSchema) });
-const rowResponseSchema = z.object({ row: datasetRowSchema });
+const rowListResponseSchema = z.strictObject({ rows: z.array(datasetRowSchema) });
+const rowResponseSchema = z.strictObject({ row: datasetRowSchema });
 
 const nameColumn = { id: 'col-name', name: 'Name', type: 'text' as const };
 
@@ -185,6 +190,7 @@ describe('POST /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move', () =
       },
     );
     expect(moveResponse.status).toBe(StatusCodes.OK);
+    expect(rowResponseSchema.parse(await moveResponse.json()).row.id).toBe(ada.id);
 
     const listResponse = await app.request(`/workspace/${workspaceId}/dataset/${datasetId}/row`, {
       headers: { cookie: cookieHeader },

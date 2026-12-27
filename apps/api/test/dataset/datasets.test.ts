@@ -8,27 +8,33 @@ import { app } from '../../src/app';
 // Auth/authorization are covered exhaustively in test/auth/; this file only
 // checks the dataset feature's own behavior.
 
-const datasetColumnSchema = z.object({
+const datasetColumnSchema = z.strictObject({
   id: z.string(),
   name: z.string(),
   type: z.enum(['text', 'number', 'date', 'select']),
 });
 
-const datasetSchema = z.object({
+const datasetShape = {
   id: z.string(),
+  userId: z.string().nullable(),
   workspaceId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  origin: z.enum(['user', 'agent', 'mcp']),
   columns: z.array(datasetColumnSchema),
-});
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
+};
 
-const datasetWithRowCountSchema = datasetSchema.extend({ rowCount: z.number() });
+const datasetSchema = z.strictObject(datasetShape);
+const datasetWithRowCountSchema = z.strictObject({ ...datasetShape, rowCount: z.number() });
 
-const datasetListResponseSchema = z.object({
+const datasetListResponseSchema = z.strictObject({
   datasets: z.array(datasetWithRowCountSchema),
-  meta: z.object({ totalCount: z.number() }),
+  meta: z.strictObject({ totalCount: z.number() }),
 });
-const datasetResponseSchema = z.object({ dataset: datasetSchema });
+const datasetResponseSchema = z.strictObject({ dataset: datasetSchema });
 
 const nameColumn = { id: 'col-name', name: 'Name', type: 'text' as const };
 
@@ -160,6 +166,19 @@ describe('POST /workspace/:workspaceId/dataset', () => {
 describe('GET /workspace/:workspaceId/dataset/:datasetId', () => {
   beforeEach(async () => {
     await truncateAllTables();
+  });
+
+  test('returns the dataset with its columns', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const { dataset } = await createDataset(cookieHeader, workspaceId);
+
+    const response = await app.request(`/workspace/${workspaceId}/dataset/${dataset.id}`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const body = datasetResponseSchema.parse(await response.json());
+    expect(body.dataset).toEqual(dataset);
   });
 
   test('404s for a dataset id that does not exist', async () => {

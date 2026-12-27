@@ -13,14 +13,27 @@ import { app } from '../../src/app';
 // exhaustively in test/auth/; this file only checks the workspace feature's
 // own behavior.
 
-const workspaceSchema = z.object({
+const workspaceShape = {
   id: z.string(),
   organizationId: z.string(),
   name: z.string(),
+  visibility: z.enum(['personal', 'organization', 'restricted']),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
+};
+
+const listedWorkspaceSchema = z.strictObject({
+  ...workspaceShape,
+  workspaceRole: z.enum(['manager', 'editor']),
+});
+const workspaceSchema = z.strictObject({
+  ...workspaceShape,
+  personalUserId: z.string().nullable(),
 });
 
-const workspaceListResponseSchema = z.object({ workspaces: z.array(workspaceSchema) });
-const workspaceResponseSchema = z.object({ workspace: workspaceSchema });
+const workspaceListResponseSchema = z.strictObject({ workspaces: z.array(listedWorkspaceSchema) });
+const workspaceResponseSchema = z.strictObject({ workspace: workspaceSchema });
 
 async function createWorkspace(cookieHeader: string, name = 'Marketing') {
   const response = await app.request('/workspace', {

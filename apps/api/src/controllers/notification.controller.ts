@@ -1,16 +1,19 @@
-import {
-  deleteAllNotifications,
-  deleteNotification,
-  getUnreadNotificationCount,
-  listNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
-} from '@repo/database';
-import { logger } from '@repo/logger';
-import { tryCatch } from '@repo/utils';
 import { Hono } from 'hono';
-import { InternalServerErrorException, NotFoundException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import {
+  toNotificationCountResponse,
+  toNotificationDeletedResponse,
+  toNotificationListResponse,
+  toNotificationResponse,
+} from '../responses/notification.response';
+import {
+  countUnreadNotifications,
+  deleteAllUserNotifications,
+  deleteUserNotification,
+  listUserNotifications,
+  markAllUserNotificationsRead,
+  markUserNotificationRead,
+} from '../services/notification.service';
 import { validNotificationIdParam, validPaginationQuery } from '../validation';
 
 export const notificationController = new Hono()
@@ -24,24 +27,13 @@ export const notificationController = new Hono()
     const user = c.get('user');
     const query = c.req.valid('query');
 
-    // Calculate offset for pagination ((page number - 1) * page size)
-    const offset = query.page && query.limit ? (query.page - 1) * query.limit : undefined;
+    const notificationList = await listUserNotifications({
+      userId: user.id,
+      page: query.page,
+      limit: query.limit,
+    });
 
-    // Get unread count and fail gracefully
-    const { data: unreadCount } = await tryCatch(() =>
-      getUnreadNotificationCount({ userId: user.id }),
-    );
-
-    const { error, data: notifications } = await tryCatch(() =>
-      listNotifications({ userId: user.id, limit: query.limit, offset }),
-    );
-
-    if (error !== null) {
-      logger.error('Failed to get notifications for user', error);
-      throw new InternalServerErrorException('Failed to get notifications for user');
-    }
-
-    return c.json({ notifications, count: unreadCount || 0 });
+    return c.json(toNotificationListResponse(notificationList));
   })
   /**
    * [GET] /notification/unread-count
@@ -50,16 +42,9 @@ export const notificationController = new Hono()
   .get('/unread-count', async (c) => {
     const user = c.get('user');
 
-    const { error, data: count } = await tryCatch(() =>
-      getUnreadNotificationCount({ userId: user.id }),
-    );
+    const count = await countUnreadNotifications({ userId: user.id });
 
-    if (error !== null) {
-      logger.error('Failed to get unread notification count', error);
-      throw new InternalServerErrorException('Failed to get unread notification count');
-    }
-
-    return c.json({ count });
+    return c.json(toNotificationCountResponse(count));
   })
   /**
    * [PATCH] /notification/read-all
@@ -68,16 +53,9 @@ export const notificationController = new Hono()
   .patch('/read-all', async (c) => {
     const user = c.get('user');
 
-    const { error, data: count } = await tryCatch(() =>
-      markAllNotificationsRead({ userId: user.id }),
-    );
+    const count = await markAllUserNotificationsRead({ userId: user.id });
 
-    if (error !== null) {
-      logger.error('Failed to mark all notifications as read', error);
-      throw new InternalServerErrorException('Failed to mark all notifications as read');
-    }
-
-    return c.json({ count });
+    return c.json(toNotificationCountResponse(count));
   })
   /**
    * [PATCH] /notification/:id/read
@@ -87,20 +65,12 @@ export const notificationController = new Hono()
     const user = c.get('user');
     const param = c.req.valid('param');
 
-    const { error, data: notification } = await tryCatch(() =>
-      markNotificationRead({ id: param.id, userId: user.id }),
-    );
+    const notification = await markUserNotificationRead({
+      notificationId: param.id,
+      userId: user.id,
+    });
 
-    if (error !== null) {
-      logger.error('Failed to mark notification as read', error);
-      throw new InternalServerErrorException('Failed to mark notification as read');
-    }
-
-    if (!notification) {
-      throw new NotFoundException('Notification not found');
-    }
-
-    return c.json({ notification });
+    return c.json(toNotificationResponse(notification));
   })
   /**
    * [DELETE] /notification
@@ -109,16 +79,9 @@ export const notificationController = new Hono()
   .delete('/', async (c) => {
     const user = c.get('user');
 
-    const { error, data: count } = await tryCatch(() =>
-      deleteAllNotifications({ userId: user.id }),
-    );
+    const count = await deleteAllUserNotifications({ userId: user.id });
 
-    if (error !== null) {
-      logger.error('Failed to delete all notifications', error);
-      throw new InternalServerErrorException('Failed to delete all notifications');
-    }
-
-    return c.json({ count });
+    return c.json(toNotificationCountResponse(count));
   })
   /**
    * [DELETE] /notification/:id
@@ -128,18 +91,7 @@ export const notificationController = new Hono()
     const user = c.get('user');
     const param = c.req.valid('param');
 
-    const { error, data: deleted } = await tryCatch(() =>
-      deleteNotification({ id: param.id, userId: user.id }),
-    );
+    await deleteUserNotification({ notificationId: param.id, userId: user.id });
 
-    if (error !== null) {
-      logger.error('Failed to delete notification', error);
-      throw new InternalServerErrorException('Failed to delete notification');
-    }
-
-    if (!deleted) {
-      throw new NotFoundException('Notification not found');
-    }
-
-    return c.json({ success: true });
+    return c.json(toNotificationDeletedResponse());
   });

@@ -15,7 +15,7 @@ import { app } from '../../src/app';
 // controller, so fixture rows are seeded directly via the repo's
 // `createNotification`.
 
-const notificationSchema = z.object({
+const notificationSchema = z.strictObject({
   id: z.string(),
   userId: z.string(),
   type: z.string(),
@@ -24,12 +24,13 @@ const notificationSchema = z.object({
   createdAt: z.string(),
 });
 
-const notificationListResponseSchema = z.object({
+const notificationListResponseSchema = z.strictObject({
   notifications: z.array(notificationSchema),
   count: z.number(),
 });
-const notificationResponseSchema = z.object({ notification: notificationSchema });
-const countResponseSchema = z.object({ count: z.number() });
+const notificationResponseSchema = z.strictObject({ notification: notificationSchema });
+const countResponseSchema = z.strictObject({ count: z.number() });
+const deleteResponseSchema = z.strictObject({ success: z.literal(true) });
 
 function seedNotification(userId: string, overrides: Partial<NewNotification> = {}) {
   return createNotification({
@@ -178,6 +179,7 @@ describe('DELETE /notification/:id', () => {
       headers: { cookie: cookieHeader },
     });
     expect(deleteResponse.status).toBe(StatusCodes.OK);
+    deleteResponseSchema.parse(await deleteResponse.json());
 
     const listResponse = await app.request('/notification', {
       headers: { cookie: cookieHeader },

@@ -9,18 +9,53 @@ import { app } from '../../src/app';
 // test/auth/; this file only checks the aimodel feature's own behavior:
 // listing models and deriving the deduped/capitalized providers list.
 
-const modelSchema = z.object({
+const capabilitiesSchema = z.strictObject({
+  canGenerateText: z.boolean().optional(),
+  canGenerateImage: z.boolean().optional(),
+  canGenerateVideo: z.boolean().optional(),
+  canGenerateAudio: z.boolean().optional(),
+  supportsNegativePrompt: z.boolean().optional(),
+  supportsSeed: z.boolean().optional(),
+  supportsReferenceImages: z.boolean().optional(),
+  maxReferenceImages: z.number().optional(),
+});
+
+const pricingSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('token'),
+    nanoUsdPerInputToken: z.number(),
+    nanoUsdPerOutputToken: z.number(),
+    nanoUsdPerCacheReadToken: z.number().optional(),
+    nanoUsdPerCacheWriteToken: z.number().optional(),
+    markupBps: z.number().optional(),
+  }),
+  z.strictObject({ kind: z.literal('image'), nanoUsdPerImage: z.number() }),
+  z.strictObject({ kind: z.literal('video'), nanoUsdPerSecond: z.number() }),
+]);
+
+const modelSchema = z.strictObject({
   id: z.string(),
   provider: z.string(),
+  model: z.string(),
+  modality: z.string(),
+  family: z.string(),
+  size: z.string(),
   displayName: z.string(),
+  description: z.string(),
+  capabilities: capabilitiesSchema,
+  meta: z.record(z.string(), z.unknown()),
+  pricing: pricingSchema.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
 });
 
-const providerSchema = z.object({
+const providerSchema = z.strictObject({
   id: z.string(),
   displayName: z.string(),
 });
 
-const aiModelResponseSchema = z.object({
+const aiModelResponseSchema = z.strictObject({
   models: z.array(modelSchema),
   providers: z.array(providerSchema),
 });

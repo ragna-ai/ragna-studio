@@ -1,8 +1,7 @@
-import { getAllAiModels } from '@repo/database';
-import { tryCatch } from '@repo/utils';
 import { Hono } from 'hono';
-import { NotFoundException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { toAiModelListResponse } from '../responses/ai-model.response';
+import { listAiModels } from '../services/ai-model.service';
 
 export const aiModelController = new Hono()
   .basePath('/aimodel')
@@ -12,19 +11,7 @@ export const aiModelController = new Hono()
    * Get all AI models
    */
   .get('/', async (c) => {
-    // Fetch all AI models from the database
-    const { error, data: aiModels } = await tryCatch(() => getAllAiModels());
+    const aiModelList = await listAiModels();
 
-    if (error !== null || !aiModels) {
-      throw new NotFoundException('AI Models not found');
-    }
-
-    const uniqueProviders = Array.from(new Set(aiModels.map((model) => model.provider)));
-
-    const providers = uniqueProviders.map((provider) => ({
-      id: provider,
-      displayName: provider.charAt(0).toUpperCase() + provider.slice(1),
-    }));
-
-    return c.json({ models: aiModels, providers });
+    return c.json(toAiModelListResponse(aiModelList));
   });

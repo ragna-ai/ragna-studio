@@ -173,12 +173,13 @@ Known gaps that this leaves open, accepted for now:
 Codifies the `document.controller.ts` style. Controllers are thin:
 
 - **Controller** (`controllers/<resource>.controller.ts`): `basePath`,
-  middlewares, validation, one service call per handler, return the response
-  envelope. No `tryCatch`, no `logger`, no direct `@repo/database` imports,
-  no business logic.
+  middlewares, validation, one service call per handler, map the result and
+  return the response envelope. No `tryCatch`, no `logger`, no direct
+  `@repo/database` imports, no business logic.
 - **Service** (`services/<resource>.service.ts`): business logic, calls
   `@repo/database` repos, owns `tryCatch` + `logger.error`, throws the HTTP
-  exceptions from `src/exceptions`. Helpers and interfaces live here.
+  exceptions from `src/exceptions`. Helpers and interfaces live here, except
+  response mappers and their interfaces.
 - **Validation** (`middlewares/validationMiddlewares.ts`): zod schemas via
   `myzValidator`, exported as `valid<Thing><Kind>` (e.g.
   `validAgentIdParam`, `validCreateAgentBody`).
@@ -189,15 +190,65 @@ They get service files as part of the migration.
 
 ## Response envelope
 
+Rollout: #684.
+
+The service returns its own data. A response mapper builds the whole body from
+it, including the envelope key. Every handler that returns JSON ends the same way:
+`return c.json(to<Name>Response(...), <optional status code>)`.
+
 - **Single resource**: `{ <resource>: {...} }`, e.g. `{ agent: {...} }`.
   `201` on create, `200` otherwise.
 - **List**: `{ <resource>s: [...], meta: {...} }`, plural key for the array,
-  e.g. `{ agents: [...], meta: { totalCount: 42 } }`.
-- **Delete**: `200` with `{ message: '<Resource> deleted successfully' }`
-  (matches all existing controllers, keeps Hono RPC types simple).
-- **Errors**: thrown exceptions only; the global `onError` in `app.ts`
-  formats `{ code, error }`. Controllers and services never build error
-  responses by hand.
+  e.g. `{ agents: [...], meta: { totalCount: 42 } }`. Bounded lists may omit
+  `meta` (see [Pagination](#pagination)).
+- **Delete**: `204` without a body: `c.body(null, StatusCodes.NO_CONTENT)`.
+  `202` when the deletion continues in the background. `200` with a body only
+  when it says more than "it worked", e.g. `{ count: 12 }`.
+- **Action** (publish, cancel, add a member): the changed resource under its
+  key, e.g. `{ run: {...} }`, or `204` when there is nothing to return.
+- **No success flags or messages**: never `{ success: true }` or `{ message }`.
+  Failures are thrown, so the status code already says it.
+- **Errors**: thrown exceptions only, formatted by the global `onError` as
+  problem details. See the [API errors standard](../standards/api-errors/prd.md).
+
+### Response mappers
+
+A new column becomes an API field only when someone adds it to a mapper:
+
+```ts
+const task = await createTaskForUser({ ... });
+return c.json(toTaskResponse(task), StatusCodes.CREATED); // { task: {...} }
+```
+
+- **Only mappers in `c.json`**: the first argument is always a
+  `to<Name>Response(...)` call, also for lists and counts. Never an
+  object literal or a bare variable.
+- **Name**: `to<Name>Response`, with an exported `<Name>Response` interface for
+  the body. One name per resource across the API. Lists are
+  `to<Name>ListResponse`. Other variants are named for their role:
+  `toAgentDetailResponse`.
+- **Resource inside the body**: `to<Name>Dto` maps one record and names every
+  field, no `...record` spread. Single, list and nested bodies share it. It
+  stays private to the file unless another response file nests the resource.
+- **Placement**: `apps/api/src/responses/<resource>.response.ts`, the
+  counterpart of `src/validation/<resource>.schema.ts`. Only controllers and
+  other mappers import it, never a service.
+- **No loading**: a mapper is synchronous and gets loaded data only. A mapper
+  that queries runs once per list item.
+- **Rules stay in the service**: permission results such as `canEdit` are part
+  of what the service returns. The mapper copies them.
+- **Naming in the controller**: a variable is named for what it holds: `task`,
+  not `result`, `response` or `taskRecord`.
+
+Why the controller: services call each other, for example a task run loads its
+task. A service that returned responses would tie that logic to the API shape.
+See the [research](./reference/response-mapping-research-2026-12-27.md).
+
+### Enforcement
+
+- A lint rule bans `@repo/database` imports in `apps/api/src/controllers`.
+- API tests parse responses with `z.strictObject`, so an unexpected field fails
+  the test.
 
 ## Pagination
 
