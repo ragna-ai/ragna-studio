@@ -411,6 +411,7 @@ describe('knowledge file outbox', () => {
       { method: 'POST', headers: { cookie: cookieHeader } },
     );
 
+    expect(response.status).toBe(StatusCodes.ACCEPTED);
     const body = documentResponseSchema.parse(await response.json());
     expect(body.document.status).toBe('pending');
     expect(body.document.errorMessage).toBeNull();

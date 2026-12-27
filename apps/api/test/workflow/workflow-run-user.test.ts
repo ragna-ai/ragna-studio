@@ -95,7 +95,7 @@ describe('POST /workspace/:workspaceId/workflow/:workflowId/run', () => {
       },
     );
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.CREATED);
     const { run } = z
       .object({ run: z.object({ id: z.string() }).loose() })
       .parse(await response.json());

@@ -13,6 +13,7 @@ import {
   softDeleteMemberAccount,
   softDeleteOrganization,
   transferOrganizationOwnership,
+  type OrganizationMemberListItem,
   type OrganizationMemberRecord,
   type UserMembership,
 } from '@repo/database';
@@ -124,6 +125,21 @@ export async function getOrganizationForUser({
   };
 }
 
+function toOrganizationMember(row: OrganizationMemberListItem): OrganizationMemberResponse {
+  return {
+    id: row.id,
+    userId: row.userId,
+    role: row.organizationRole,
+    createdAt: row.createdAt.toISOString(),
+    user: {
+      name: row.userName,
+      email: row.userEmail,
+      image: row.userImage,
+      deletedAt: row.userDeletedAt?.toISOString() ?? null,
+    },
+  };
+}
+
 export async function listMembersForUser({
   userId,
 }: {
@@ -132,20 +148,7 @@ export async function listMembersForUser({
   const caller = await requireActiveMembership({ userId });
   const rows = await listOrganizationMembers({ organizationId: caller.organizationId });
 
-  return {
-    members: rows.map((row) => ({
-      id: row.id,
-      userId: row.userId,
-      role: row.organizationRole,
-      createdAt: row.createdAt.toISOString(),
-      user: {
-        name: row.userName,
-        email: row.userEmail,
-        image: row.userImage,
-        deletedAt: row.userDeletedAt?.toISOString() ?? null,
-      },
-    })),
-  };
+  return { members: rows.map(toOrganizationMember) };
 }
 
 export async function deleteOrganizationForUser({ userId }: { userId: string }): Promise<void> {
@@ -155,7 +158,11 @@ export async function deleteOrganizationForUser({ userId }: { userId: string }):
   await softDeleteOrganization({ organizationId: caller.organizationId });
 }
 
-export async function restoreOrganizationForUser({ userId }: { userId: string }): Promise<void> {
+export async function restoreOrganizationForUser({
+  userId,
+}: {
+  userId: string;
+}): Promise<OrganizationResponse> {
   const caller = await requireMembership({ userId });
   if (!isOwner(caller)) throw new ForbiddenException();
   if (!caller.organizationDeletedAt) {
@@ -163,6 +170,8 @@ export async function restoreOrganizationForUser({ userId }: { userId: string })
   }
 
   await restoreOrganization({ organizationId: caller.organizationId });
+
+  return getOrganizationForUser({ userId });
 }
 
 export async function removeMemberForUser({
@@ -192,7 +201,7 @@ export async function restoreMemberForUser({
 }: {
   userId: string;
   organizationMemberId: string;
-}): Promise<void> {
+}): Promise<OrganizationMemberResponse> {
   const caller = await requireOwnerOrAdmin({ userId });
   const target = await requireMemberOfOrganization({
     organizationId: caller.organizationId,
@@ -202,6 +211,11 @@ export async function restoreMemberForUser({
   if (!wasRemoved) throw new NotFoundException('Member not found');
 
   await restoreMemberAccount({ userId: target.userId });
+
+  const rows = await listOrganizationMembers({ organizationId: caller.organizationId });
+  const restored = rows.find((row) => row.id === target.organizationMemberId);
+  if (!restored) throw new NotFoundException('Member not found');
+  return toOrganizationMember(restored);
 }
 
 export async function leaveOrganization({ userId }: { userId: string }): Promise<void> {

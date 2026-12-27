@@ -90,11 +90,8 @@ export interface WorkspaceMemberListItem {
   image: string | null;
 }
 
-export async function listWorkspaceMembers({
-  workspaceId,
-}: {
-  workspaceId: string;
-}): Promise<WorkspaceMemberListItem[]> {
+/** The member columns joined with their user, without a filter. */
+function selectWorkspaceMembers() {
   return db
     .select({
       userId: workspaceMember.userId,
@@ -105,9 +102,31 @@ export async function listWorkspaceMembers({
       image: user.image,
     })
     .from(workspaceMember)
-    .innerJoin(user, eq(user.id, workspaceMember.userId))
+    .innerJoin(user, eq(user.id, workspaceMember.userId));
+}
+
+export async function listWorkspaceMembers({
+  workspaceId,
+}: {
+  workspaceId: string;
+}): Promise<WorkspaceMemberListItem[]> {
+  return selectWorkspaceMembers()
     .where(eq(workspaceMember.workspaceId, workspaceId))
     .orderBy(workspaceMember.createdAt);
+}
+
+export async function getWorkspaceMember({
+  workspaceId,
+  userId,
+}: {
+  workspaceId: string;
+  userId: string;
+}): Promise<WorkspaceMemberListItem | null> {
+  const [member] = await selectWorkspaceMembers().where(
+    and(eq(workspaceMember.workspaceId, workspaceId), eq(workspaceMember.userId, userId)),
+  );
+
+  return member ?? null;
 }
 
 /** Returns false when the user already has a row in the workspace. */

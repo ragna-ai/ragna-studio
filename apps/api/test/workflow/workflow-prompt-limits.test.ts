@@ -157,7 +157,7 @@ describe('workflow node prompt length limit', () => {
     );
 
     expect(readResponse.status).toBe(StatusCodes.OK);
-    expect(runResponse.status).toBe(StatusCodes.OK);
+    expect(runResponse.status).toBe(StatusCodes.CREATED);
     const run = z.object({ run: z.object({ status: z.string() }) }).parse(await runResponse.json());
     expect(run.run.status).toBe('pending');
   });

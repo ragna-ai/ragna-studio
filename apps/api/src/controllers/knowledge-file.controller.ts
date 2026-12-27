@@ -119,7 +119,7 @@ export const knowledgeFileController = new Hono()
       documentId: param.documentId,
     });
 
-    return c.json(toKnowledgeFileResponse(document));
+    return c.json(toKnowledgeFileResponse(document), StatusCodes.ACCEPTED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId

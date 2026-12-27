@@ -422,7 +422,7 @@ describe('POST /workspace/:workspaceId/workflow/:workflowId/run', () => {
 
     const { status, run } = await createRun(cookieHeader, workspaceId, workflow.id);
 
-    expect(status).toBe(StatusCodes.OK);
+    expect(status).toBe(StatusCodes.CREATED);
     expect(run.workflowId).toBe(workflow.id);
     expect(run.status).toBe('pending');
     expect(run.triggeredBy).toBe('manual');
