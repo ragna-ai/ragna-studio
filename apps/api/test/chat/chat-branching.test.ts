@@ -7,42 +7,19 @@ import {
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import {
+  chatDetailResponseSchema,
+  chatListResponseSchema,
+  chatResponseSchema,
+} from './chat-schemas';
 
 // "Branch from here": copies a chat's messages up
 // to and including a given message into a brand new, independent chat.
 // Auth/authorization for /workspace/:workspaceId/* in general are covered
 // exhaustively in test/auth/; this file checks the branch endpoint's own
 // copy behavior.
-
-const branchedChatSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  workspaceId: z.string(),
-  agentId: z.string(),
-  title: z.string(),
-  forkedFromChatId: z.string().nullable(),
-  forkedFromMessageId: z.string().nullable(),
-});
-const branchResponseSchema = z.object({ chat: branchedChatSchema });
-
-const chatMessageSchema = z.object({ id: z.string(), role: z.string() });
-const chatDetailSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  messages: z.array(chatMessageSchema).nullable(),
-});
-const chatDetailResponseSchema = z.object({ chat: chatDetailSchema });
-
-const chatHistorySchema = z.object({
-  chats: z.array(
-    z.object({
-      id: z.string(),
-      forkedFrom: z.object({ chatId: z.string(), title: z.string() }).nullable(),
-    }),
-  ),
-});
 
 async function createAgent(cookieHeader: string, workspaceId: string): Promise<string> {
   const { aiModelId } = await seedTokenPricedAiModel();
@@ -52,7 +29,7 @@ async function createAgent(cookieHeader: string, workspaceId: string): Promise<s
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Assistant', aiModelId, systemPrompt: 'You are helpful.' }),
   });
-  const body = z.object({ agent: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = agentResponseSchema.parse(await response.json());
   return body.agent.id;
 }
 
@@ -66,7 +43,7 @@ async function createChat(
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ agentId }),
   });
-  const body = z.object({ chat: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = chatResponseSchema.parse(await response.json());
   return body.chat.id;
 }
 
@@ -118,7 +95,7 @@ describe('POST /workspace/:workspaceId/chat/:chatId/branch', () => {
     const { status, body } = await branchChat(cookieHeader, workspaceId, chatId, second.id);
 
     expect(status).toBe(StatusCodes.CREATED);
-    const { chat: branchedChat } = branchResponseSchema.parse(body);
+    const { chat: branchedChat } = chatResponseSchema.parse(body);
     expect(branchedChat.forkedFromChatId).toBe(chatId);
     expect(branchedChat.forkedFromMessageId).toBe(second.id);
     expect(branchedChat.title).toBe('Chat (branch)');
@@ -138,7 +115,7 @@ describe('POST /workspace/:workspaceId/chat/:chatId/branch', () => {
     await seedMessage(chatId, 'assistant', 'Hi there');
     await seedMessage(chatId, 'user', 'A follow-up, after the cutoff');
 
-    const { chat: branchedChat } = branchResponseSchema.parse(
+    const { chat: branchedChat } = chatResponseSchema.parse(
       (await branchChat(cookieHeader, workspaceId, chatId, first.id)).body,
     );
 
@@ -180,7 +157,7 @@ describe('POST /workspace/:workspaceId/chat/:chatId/branch', () => {
 
     expect(await countMediaReferences({ mediaId: media.id })).toBe(1);
 
-    const { chat: branchedChat } = branchResponseSchema.parse(
+    const { chat: branchedChat } = chatResponseSchema.parse(
       (await branchChat(cookieHeader, workspaceId, chatId, message.id)).body,
     );
 
@@ -237,14 +214,14 @@ describe('POST /workspace/:workspaceId/chat/:chatId/branch', () => {
     const agentId = await createAgent(cookieHeader, workspaceId);
     const chatId = await createChat(cookieHeader, workspaceId, agentId);
     const message = await seedMessage(chatId, 'user', 'Hello');
-    const { chat: branchedChat } = branchResponseSchema.parse(
+    const { chat: branchedChat } = chatResponseSchema.parse(
       (await branchChat(cookieHeader, workspaceId, chatId, message.id)).body,
     );
 
     const response = await app.request(`/workspace/${workspaceId}/chat`, {
       headers: { cookie: cookieHeader },
     });
-    const body = chatHistorySchema.parse(await response.json());
+    const body = chatListResponseSchema.parse(await response.json());
 
     const listedBranch = body.chats.find((c) => c.id === branchedChat.id);
     expect(listedBranch?.forkedFrom).toEqual({ chatId, title: 'Chat' });

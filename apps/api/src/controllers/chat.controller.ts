@@ -3,6 +3,13 @@ import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toChatAttachmentListResponse } from '../responses/chat-attachment.response';
+import {
+  toChatDetailResponse,
+  toChatListResponse,
+  toChatResponse,
+  toChatSearchResponse,
+} from '../responses/chat.response';
 import {
   branchChatForWorkspace,
   createChatForWorkspace,
@@ -36,7 +43,7 @@ export const chatController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { chats, totalCount } = await listChatsForWorkspace({
+    const chatList = await listChatsForWorkspace({
       userId: user.id,
       workspaceId: workspace.id,
       page: query.page,
@@ -44,7 +51,7 @@ export const chatController = new Hono()
       sort: query.sort,
     });
 
-    return c.json({ chats, meta: { totalCount } });
+    return c.json(toChatListResponse(chatList));
   })
   /**
    * [POST] /workspace/:workspaceId/chat
@@ -61,7 +68,7 @@ export const chatController = new Hono()
       agentId: body.agentId,
     });
 
-    return c.json({ chat }, StatusCodes.CREATED);
+    return c.json(toChatResponse(chat), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/chat/search
@@ -74,7 +81,7 @@ export const chatController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const result = await searchChatsForWorkspace({
+    const search = await searchChatsForWorkspace({
       userId: user.id,
       workspaceId: workspace.id,
       q: query.q,
@@ -84,7 +91,7 @@ export const chatController = new Hono()
       caseSensitive: query.caseSensitive,
     });
 
-    return c.json(result);
+    return c.json(toChatSearchResponse(search));
   })
   /**
    * [GET] /workspace/:workspaceId/chat/:chatId
@@ -100,7 +107,7 @@ export const chatController = new Hono()
       chatId: param.chatId,
     });
 
-    return c.json({ chat });
+    return c.json(toChatDetailResponse(chat));
   })
   /**
    * [PATCH] /workspace/:workspaceId/chat/:chatId
@@ -119,7 +126,7 @@ export const chatController = new Hono()
       title: body.title,
     });
 
-    return c.json({ chat });
+    return c.json(toChatResponse(chat));
   })
   /**
    * [POST] /workspace/:workspaceId/chat/:chatId/branch
@@ -139,7 +146,7 @@ export const chatController = new Hono()
       messageId: body.messageId,
     });
 
-    return c.json({ chat }, StatusCodes.CREATED);
+    return c.json(toChatResponse(chat), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/chat/:chatId
@@ -173,14 +180,14 @@ export const chatController = new Hono()
     const files = Array.isArray(filesField) ? filesField : filesField ? [filesField] : [];
     const uploadedFiles = files.filter((file): file is File => file instanceof File);
 
-    const result = await uploadChatAttachments({
+    const attachments = await uploadChatAttachments({
       userId: user.id,
       workspaceId: workspace.id,
       chatId: param.chatId,
       files: uploadedFiles,
     });
 
-    return c.json(result, StatusCodes.CREATED);
+    return c.json(toChatAttachmentListResponse(workspace.id, attachments), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/chat/:chatId/attachments/:attachmentId

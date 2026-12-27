@@ -302,12 +302,7 @@ export interface OrganizationMemberListItem {
   userDeletedAt: Date | null;
 }
 
-/** Every member of the organization, removed ones included, in one query. */
-export async function listOrganizationMembers({
-  organizationId,
-}: {
-  organizationId: string;
-}): Promise<OrganizationMemberListItem[]> {
+function selectOrganizationMembers() {
   return db
     .select({
       id: organizationMember.id,
@@ -320,9 +315,34 @@ export async function listOrganizationMembers({
       userDeletedAt: user.deletedAt,
     })
     .from(organizationMember)
-    .innerJoin(user, eq(user.id, organizationMember.userId))
+    .innerJoin(user, eq(user.id, organizationMember.userId));
+}
+
+/** Every member of the organization, removed ones included, in one query. */
+export async function listOrganizationMembers({
+  organizationId,
+}: {
+  organizationId: string;
+}): Promise<OrganizationMemberListItem[]> {
+  return selectOrganizationMembers()
     .where(eq(organizationMember.organizationId, organizationId))
     .orderBy(organizationMember.createdAt);
+}
+
+export async function getOrganizationMemberListItem({
+  organizationId,
+  organizationMemberId,
+}: {
+  organizationId: string;
+  organizationMemberId: string;
+}): Promise<OrganizationMemberListItem | null> {
+  const [member] = await selectOrganizationMembers().where(
+    and(
+      eq(organizationMember.organizationId, organizationId),
+      eq(organizationMember.id, organizationMemberId),
+    ),
+  );
+  return member ?? null;
 }
 
 async function revokeMcpAccess(tx: OrganizationTransaction, userIds: string[]): Promise<void> {

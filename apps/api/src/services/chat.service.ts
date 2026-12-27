@@ -22,7 +22,7 @@ import {
   normalizeUsage,
   type NormalizedUsage,
 } from '@repo/ai-core';
-import type { Chat, ChatSearchMessageSnippet, Media } from '@repo/database';
+import type { Chat, ChatSearchMatchedChat, ChatSearchMessageSnippet, Media } from '@repo/database';
 import {
   ChatMessageConflictError,
   DEFAULT_CHAT_TITLE,
@@ -59,7 +59,6 @@ import { chatRunStore, startChatRun, type ChatRun } from './chat-run.service';
 import { toProblemDetails } from '../exceptions/problem-details';
 import { answerPendingApprovals, denyOpenApprovals } from './chat-approval.service';
 import { assertCanSpend } from './credit.service';
-import { toAgentMarkResponse, type AgentMarkResponse } from '../utils/agent-mark';
 
 // CHAT CRUD
 //
@@ -68,30 +67,10 @@ import { toAgentMarkResponse, type AgentMarkResponse } from '../utils/agent-mark
 // author, so access is scoped by userId and workspaceId together. The
 // streaming pipeline further down has no workspace id and checks userId.
 
-export interface ChatAgentResponse extends AgentMarkResponse {
-  id: string;
-  name: string;
-  aiModel: {
-    id: string;
-    provider: string;
-    displayName: string;
-  };
-}
+export type ListedChat = Awaited<ReturnType<typeof getChats>>[number];
 
-export interface ChatSummaryResponse {
-  id: string;
-  title: string;
-  createdAt: Date;
-  updatedAt: Date;
-  lastMessageAt: Date;
-  agent: ChatAgentResponse;
-  // Branching provenance: set when this chat was
-  // created via "Branch from here", null for an ordinary chat.
-  forkedFrom: { chatId: string; title: string } | null;
-}
-
-export interface ChatListResponse {
-  chats: ChatSummaryResponse[];
+export interface ChatList {
+  chats: ListedChat[];
   totalCount: number;
 }
 
@@ -111,7 +90,7 @@ export async function listChatsForWorkspace({
   page: number;
   limit: number;
   sort: 'asc' | 'desc';
-}): Promise<ChatListResponse> {
+}): Promise<ChatList> {
   const offset = (page - 1) * limit;
 
   const { error: countError, data: totalCount } = await tryCatch(() =>
@@ -132,43 +111,16 @@ export async function listChatsForWorkspace({
     throw new InternalServerErrorException('Failed to list chats');
   }
 
-  return {
-    chats: chats.map((chatRecord) => ({
-      id: chatRecord.id,
-      title: chatRecord.title,
-      createdAt: chatRecord.createdAt,
-      updatedAt: chatRecord.updatedAt,
-      lastMessageAt: chatRecord.lastMessageAt,
-      agent: {
-        id: chatRecord.agent.id,
-        name: chatRecord.agent.name,
-        ...toAgentMarkResponse(chatRecord.agent),
-        aiModel: {
-          id: chatRecord.agent.aiModel.id,
-          provider: chatRecord.agent.aiModel.provider,
-          displayName: chatRecord.agent.aiModel.displayName,
-        },
-      },
-      forkedFrom:
-        chatRecord.forkedFromChatId && chatRecord.forkedFromChat
-          ? { chatId: chatRecord.forkedFromChatId, title: chatRecord.forkedFromChat.title }
-          : null,
-    })),
-    totalCount,
-  };
+  return { chats, totalCount };
 }
 
-export interface ChatSearchResult {
-  id: string;
-  title: string;
-  titleMatched: boolean;
-  updatedAt: Date;
-  agent: ChatAgentResponse;
+export interface ChatSearchHit {
+  chat: ChatSearchMatchedChat;
   messageSnippets: ChatSearchMessageSnippet[];
 }
 
-export interface ChatSearchResponse {
-  results: ChatSearchResult[];
+export interface ChatSearch {
+  results: ChatSearchHit[];
   totalCount: number;
 }
 
@@ -195,7 +147,7 @@ export async function searchChatsForWorkspace({
   limit: number;
   snippetsPerChat: number;
   caseSensitive: boolean;
-}): Promise<ChatSearchResponse> {
+}): Promise<ChatSearch> {
   const offset = (page - 1) * limit;
 
   const { error: countError, data: totalCount } = await tryCatch(() =>
@@ -238,42 +190,15 @@ export async function searchChatsForWorkspace({
     snippetsByChatId.set(chatId, chatSnippets);
   }
 
-  const results = matchedChats.map((matchedChat): ChatSearchResult => ({
-    id: matchedChat.id,
-    title: matchedChat.title,
-    titleMatched: matchedChat.titleMatched,
-    updatedAt: matchedChat.updatedAt,
-    agent: {
-      id: matchedChat.agent.id,
-      name: matchedChat.agent.name,
-      ...toAgentMarkResponse(matchedChat.agent),
-      aiModel: {
-        id: matchedChat.agent.aiModel.id,
-        provider: matchedChat.agent.aiModel.provider,
-        displayName: matchedChat.agent.aiModel.displayName,
-      },
-    },
-    messageSnippets: snippetsByChatId.get(matchedChat.id) ?? [],
+  const results = matchedChats.map((chat) => ({
+    chat,
+    messageSnippets: snippetsByChatId.get(chat.id) ?? [],
   }));
 
   return { results, totalCount };
 }
 
-export interface ChatMessageResponse {
-  id: string;
-  role: string;
-  parts: unknown[];
-  metadata?: Record<string, unknown>;
-}
-
-export interface ChatDetailResponse {
-  id: string;
-  agent: ChatAgentResponse;
-  title: string;
-  createdAt: Date;
-  updatedAt: Date;
-  messages: ChatMessageResponse[] | null;
-}
+export type ChatDetail = NonNullable<Awaited<ReturnType<typeof getChatById>>>;
 
 /**
  * [GET] /workspace/:workspaceId/chat/:chatId
@@ -286,7 +211,7 @@ export async function getChatForWorkspace({
   userId: string;
   workspaceId: string;
   chatId: string;
-}): Promise<ChatDetailResponse> {
+}): Promise<ChatDetail> {
   const { error, data: chatRecord } = await tryCatch(() =>
     getChatById({ chatId, userId, workspaceId }),
   );
@@ -300,32 +225,7 @@ export async function getChatForWorkspace({
     throw new NotFoundException('Chat not found');
   }
 
-  // Return stored messages strictly UIMessage-shaped ({ id, role, parts,
-  // metadata? }) so the client can feed them into useChat as-is.
-  const messages = chatRecord.messages.map((message) => ({
-    id: message.id,
-    role: message.role,
-    parts: message.parts,
-    metadata: message.metadata ?? undefined,
-  }));
-
-  return {
-    id: chatRecord.id,
-    agent: {
-      id: chatRecord.agent.id,
-      name: chatRecord.agent.name,
-      ...toAgentMarkResponse(chatRecord.agent),
-      aiModel: {
-        id: chatRecord.agent.aiModel.id,
-        provider: chatRecord.agent.aiModel.provider,
-        displayName: chatRecord.agent.aiModel.displayName,
-      },
-    },
-    title: chatRecord.title,
-    createdAt: chatRecord.createdAt,
-    updatedAt: chatRecord.updatedAt,
-    messages: messages.length ? messages : null,
-  };
+  return chatRecord;
 }
 
 /**

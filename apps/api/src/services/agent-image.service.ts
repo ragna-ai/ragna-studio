@@ -13,7 +13,7 @@ export const MAX_AGENT_IMAGE_BYTES = 2 * MB;
 
 const AGENT_IMAGE_KINDS: readonly MediaKind[] = ['png', 'jpeg'];
 
-export interface UploadedAgentImageResponse {
+export interface UploadedAgentImage {
   mediaId: string;
 }
 
@@ -29,7 +29,7 @@ export async function uploadAgentImage({
 }: {
   workspaceId: string;
   file: File;
-}): Promise<UploadedAgentImageResponse> {
+}): Promise<UploadedAgentImage> {
   if (file.size > MAX_AGENT_IMAGE_BYTES) {
     throw new PayloadTooLargeException(`Image must be ${MAX_AGENT_IMAGE_BYTES / MB} MB or smaller`);
   }

@@ -2,6 +2,11 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import {
+  toIntegrationCatalogResponse,
+  toIntegrationConnectionListResponse,
+  toIntegrationConnectResponse,
+} from '../responses/integration.response';
+import {
   completeIntegrationConnect,
   listConnectableIntegrations,
   listConnectionsForUser,
@@ -22,14 +27,17 @@ export const integrationController = new Hono()
   /**
    * [GET] /integration/catalog
    */
-  .get('/catalog', (c) => c.json({ integrations: listConnectableIntegrations() }))
+  .get('/catalog', (c) => {
+    const catalog = listConnectableIntegrations();
+    return c.json(toIntegrationCatalogResponse(catalog));
+  })
   /**
    * [GET] /integration/connection
    */
   .get('/connection', async (c) => {
     const user = c.get('user');
     const connections = await listConnectionsForUser({ userId: user.id });
-    return c.json({ connections });
+    return c.json(toIntegrationConnectionListResponse(connections));
   })
   /**
    * [POST] /integration/connect
@@ -38,7 +46,7 @@ export const integrationController = new Hono()
     const user = c.get('user');
     const { integrationId, returnPath } = c.req.valid('json');
     const url = await startIntegrationConnect({ userId: user.id, integrationId, returnPath });
-    return c.json({ url });
+    return c.json(toIntegrationConnectResponse(url));
   })
   /**
    * [GET] /integration/oauth/callback

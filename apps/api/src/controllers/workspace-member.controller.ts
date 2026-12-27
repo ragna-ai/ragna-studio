@@ -2,7 +2,10 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
-import { toWorkspaceMemberResponse } from '../responses/workspace-member.response';
+import {
+  toWorkspaceMemberListResponse,
+  toWorkspaceMemberResponse,
+} from '../responses/workspace-member.response';
 import {
   addMemberToWorkspace,
   changeWorkspaceMemberRole,
@@ -27,7 +30,7 @@ export const workspaceMemberController = new Hono()
     const workspace = c.get('workspace');
 
     const members = await listMembersOfWorkspace({ workspace });
-    return c.json(members);
+    return c.json(toWorkspaceMemberListResponse(members));
   })
   /**
    * [POST] /workspace/:workspaceId/members

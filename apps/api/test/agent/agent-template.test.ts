@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
+import { agentResponseSchema } from './agent-schemas';
 
 const templateListSchema = z.strictObject({
   templates: z.array(
@@ -16,20 +17,6 @@ const templateListSchema = z.strictObject({
       aiModel: z.strictObject({ displayName: z.string() }),
     }),
   ),
-});
-
-const createdAgentSchema = z.object({
-  agent: z.object({
-    id: z.string(),
-    userId: z.string(),
-    workspaceId: z.string(),
-    aiModelId: z.string(),
-    name: z.string(),
-    description: z.string().nullable(),
-    systemPrompt: z.string(),
-    toolGrants: z.array(z.strictObject({ id: z.string() })),
-    settings: z.record(z.string(), z.unknown()),
-  }),
 });
 
 async function seedTemplate() {
@@ -106,7 +93,7 @@ describe('POST /workspace/:workspaceId/agent/from-template', () => {
     const response = await postFromTemplate(cookieHeader, workspaceId, template.id);
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const { agent } = createdAgentSchema.parse(await response.json());
+    const { agent } = agentResponseSchema.parse(await response.json());
     expect(agent).toMatchObject({
       userId,
       workspaceId,
@@ -127,7 +114,7 @@ describe('POST /workspace/:workspaceId/agent/from-template', () => {
 
     const response = await postFromTemplate(cookieHeader, workspaceId, template.id);
 
-    const { agent } = createdAgentSchema.parse(await response.json());
+    const { agent } = agentResponseSchema.parse(await response.json());
     const links = await db.query.agentKnowledgeBase.findMany({
       where: { agentId: agent.id },
       with: { knowledgeBase: true },

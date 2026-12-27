@@ -9,15 +9,15 @@ import { seedMcpConnection, seedOAuthClient, TEST_MCP_CLIENT_ID } from './suppor
 // /mcp-settings: C4, session-authenticated REST for the
 // settings page slice 4 builds against.
 
-const mcpSettingsResponseSchema = z.object({
+const mcpSettingsResponseSchema = z.strictObject({
   enabled: z.boolean(),
-  access: z.object({ datasets: z.enum(['off', 'read', 'write']).optional() }),
+  access: z.strictObject({ datasets: z.enum(['off', 'read', 'write']).optional() }),
   connectorUrl: z.string(),
 });
 
-const mcpConnectionListResponseSchema = z.object({
+const mcpConnectionListResponseSchema = z.strictObject({
   connections: z.array(
-    z.object({
+    z.strictObject({
       id: z.string(),
       clientId: z.string(),
       clientName: z.string().nullable(),
@@ -29,11 +29,16 @@ const mcpConnectionListResponseSchema = z.object({
   ),
 });
 
-const mcpConnectionCreateResponseSchema = z.object({
-  connection: z.object({
+const mcpConnectionCreateResponseSchema = z.strictObject({
+  connection: z.strictObject({
     id: z.string(),
+    userId: z.string(),
     clientId: z.string(),
     workspaceId: z.string(),
+    lastUsedAt: z.string().nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    deletedAt: z.string().nullable(),
   }),
 });
 

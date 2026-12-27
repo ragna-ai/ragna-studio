@@ -10,9 +10,10 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { MAX_FILES_PER_UPLOAD_REQUEST } from '../../src/utils/upload-limits';
+import { agentResponseSchema } from '../agent/agent-schemas';
+import { chatAttachmentUploadResponseSchema, chatResponseSchema } from '../chat/chat-schemas';
 
 // Chat attachment upload/delete.
 // Auth/authorization for /workspace/:workspaceId/*
@@ -50,16 +51,6 @@ function pptxFile(name = 'slides.pptx'): File {
   });
 }
 
-const chatAttachmentSchema = z.object({
-  id: z.string(),
-  mediaId: z.string(),
-  filename: z.string(),
-  mediaType: z.string(),
-  size: z.number(),
-  url: z.string(),
-});
-const uploadResponseSchema = z.object({ attachments: z.array(chatAttachmentSchema) });
-
 async function createAgent(cookieHeader: string, workspaceId: string): Promise<string> {
   const { aiModelId } = await seedTokenPricedAiModel();
 
@@ -68,7 +59,7 @@ async function createAgent(cookieHeader: string, workspaceId: string): Promise<s
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'Assistant', aiModelId, systemPrompt: 'You are helpful.' }),
   });
-  const body = z.object({ agent: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = agentResponseSchema.parse(await response.json());
   return body.agent.id;
 }
 
@@ -82,7 +73,7 @@ async function createChat(
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
     body: JSON.stringify({ agentId }),
   });
-  const body = z.object({ chat: z.object({ id: z.string() }) }).parse(await response.json());
+  const body = chatResponseSchema.parse(await response.json());
   return body.chat.id;
 }
 
@@ -114,7 +105,7 @@ async function uploadAttachments(
     status: response.status,
     // A rejected upload returns the plain error envelope, not
     // `{ attachments }`, so this only parses the shape on success.
-    attachments: response.ok ? uploadResponseSchema.parse(json).attachments : [],
+    attachments: response.ok ? chatAttachmentUploadResponseSchema.parse(json).attachments : [],
   };
 }
 

@@ -4,6 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedOlderAndNewerChat, sendChatMessage } from '../chat/chat-fixtures';
+import { db } from '@repo/database';
 
 // Aggregated read for /workspace/:workspaceId/overview: five capped
 // sections (tasks, chats, workflows, agents, documents) plus a workspace
@@ -80,11 +81,16 @@ const overviewResponseSchema = z.strictObject({
   calendarTasks: z.array(calendarTaskItemSchema),
 });
 
-async function createTask(cookieHeader: string, workspaceId: string, title: string) {
+async function createTask(
+  cookieHeader: string,
+  workspaceId: string,
+  title: string,
+  fields: Record<string, unknown> = {},
+) {
   return app.request(`/workspace/${workspaceId}/task`, {
     method: 'POST',
     headers: { cookie: cookieHeader, 'content-type': 'application/json' },
-    body: JSON.stringify({ title }),
+    body: JSON.stringify({ title, ...fields }),
   });
 }
 
@@ -151,6 +157,32 @@ describe('GET /workspace/:workspaceId/overview', () => {
 
     const { body } = await getOverview(cookieHeader, workspaceId);
     expect(body.chats.items.map((chatItem) => chatItem.id)).toEqual([olderChatId, newerChatId]);
+  });
+
+  test('fills every section with its card fields', async () => {
+    const user = await seedAuthenticatedUser();
+    const { workspaceId, cookieHeader } = user;
+    await seedOlderAndNewerChat(user);
+    const agent = await db.query.agent.findFirst({ where: { workspaceId } });
+    await createTask(cookieHeader, workspaceId, 'Due today', {
+      dueDate: new Date().toISOString(),
+      assignedAgentId: agent?.id,
+    });
+    await createDocument(cookieHeader, workspaceId, 'Launch notes');
+    await app.request(`/workspace/${workspaceId}/workflow`, {
+      method: 'POST',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Digest', definition: { nodes: [], edges: [] } }),
+    });
+
+    const { body } = await getOverview(cookieHeader, workspaceId);
+
+    expect(body.tasks.items).toHaveLength(1);
+    expect(body.calendarTasks[0]?.assignedAgent).toEqual({ id: agent!.id, name: 'Assistant' });
+    expect(body.workflows.items[0]?.lastRunStatus).toBeNull();
+    expect(body.agents.items[0]?.modelName).toEqual(expect.any(String));
+    expect(body.chats.items).toHaveLength(2);
+    expect(body.documents.items).toHaveLength(1);
   });
 
   test('caps items at 5 but reports the full total', async () => {

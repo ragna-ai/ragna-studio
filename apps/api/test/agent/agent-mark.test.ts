@@ -17,6 +17,18 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
+import {
+  chatDetailResponseSchema,
+  chatListResponseSchema,
+  chatResponseSchema,
+  chatSearchResponseSchema,
+} from '../chat/chat-schemas';
+import {
+  agentDetailResponseSchema,
+  agentImageUploadResponseSchema,
+  agentListResponseSchema,
+  agentResponseSchema,
+} from './agent-schemas';
 
 // The agent mark: an icon on a tone, or an uploaded image. The resize itself
 // runs in apps/worker (see its test); here the upload, validation, storage
@@ -30,49 +42,10 @@ function pngFile(name = 'mark.png'): File {
   return new File([Buffer.from(ONE_PX_PNG_BASE64, 'base64')], name, { type: 'image/png' });
 }
 
-const markFieldsSchema = {
-  icon: z.string().nullable(),
-  tone: z.string().nullable(),
-  imageUrl: z.string().nullable(),
-};
-
-const agentIdentitySchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
-  ...markFieldsSchema,
-});
-const aiModelSummarySchema = z.strictObject({
-  id: z.string(),
-  provider: z.string(),
-  displayName: z.string(),
-});
-
-const agentDetailSchema = z.looseObject({
-  id: z.string(),
-  imageMediaId: z.string().nullable(),
-  ...markFieldsSchema,
-});
-const agentResponseSchema = z.object({ agent: agentDetailSchema });
-const agentListResponseSchema = z.object({
-  agents: z.array(z.looseObject({ id: z.string(), ...markFieldsSchema })),
-});
-const uploadResponseSchema = z.strictObject({ mediaId: z.string() });
-const chatListResponseSchema = z.object({
-  chats: z.array(
-    z.looseObject({ agent: agentIdentitySchema.extend({ aiModel: aiModelSummarySchema }) }),
-  ),
-});
-const chatDetailResponseSchema = z.object({
-  chat: z.looseObject({ agent: agentIdentitySchema.extend({ aiModel: aiModelSummarySchema }) }),
-});
-const chatSearchResponseSchema = z.object({
-  results: z.array(
-    z.looseObject({ agent: agentIdentitySchema.extend({ aiModel: aiModelSummarySchema }) }),
-  ),
-});
-const overviewResponseSchema = z.object({
-  agents: z.object({ items: z.array(z.looseObject({ id: z.string(), ...markFieldsSchema })) }),
-  chats: z.object({ items: z.array(z.looseObject({ agentId: z.string(), ...markFieldsSchema })) }),
+// The full overview shape is checked in test/overview.
+const overviewMarkSchema = z.object({
+  agents: z.object({ items: z.array(z.looseObject({ id: z.string() })) }),
+  chats: z.object({ items: z.array(z.looseObject({ agentId: z.string() })) }),
 });
 
 interface Session {
@@ -119,7 +92,7 @@ async function uploadAgentImage(
 
 async function uploadedMediaId(session: Session): Promise<string> {
   const response = await uploadAgentImage(session);
-  return uploadResponseSchema.parse(await response.json()).mediaId;
+  return agentImageUploadResponseSchema.parse(await response.json()).mediaId;
 }
 
 async function backdateMedia(mediaId: string): Promise<void> {
@@ -134,7 +107,7 @@ async function getAgent(session: Session, agentId: string) {
   const response = await app.request(`/workspace/${session.workspaceId}/agent/${agentId}`, {
     headers: { cookie: session.cookieHeader },
   });
-  return agentResponseSchema.parse(await response.json()).agent;
+  return agentDetailResponseSchema.parse(await response.json()).agent;
 }
 
 describe('agent mark lists', () => {
@@ -379,7 +352,7 @@ describe('POST /workspace/:workspaceId/agent/image-upload', () => {
     const response = await uploadAgentImage(session);
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = uploadResponseSchema.parse(await response.json());
+    const body = agentImageUploadResponseSchema.parse(await response.json());
     const mediaRow = await getMediaById({ id: body.mediaId });
     expect(mediaRow?.ownerWorkspaceId).toBe(session.workspaceId);
     expect(mediaRow?.mimeType).toBe('image/png');
@@ -556,9 +529,7 @@ describe('every payload that carries an agent name carries its mark', () => {
       `/workspace/${session.workspaceId}/chat`,
       jsonRequest(session.cookieHeader, 'POST', { agentId }),
     );
-    const { chat } = z
-      .object({ chat: z.object({ id: z.string() }) })
-      .parse(await chatResponse.json());
+    const { chat } = chatResponseSchema.parse(await chatResponse.json());
     const expectedMark = {
       icon: 'bank',
       tone: 'dusk',
@@ -614,7 +585,7 @@ describe('every payload that carries an agent name carries its mark', () => {
   test('the home overview', async () => {
     const { session, agentId, expectedMark } = await seedMarkedAgentWithChat();
 
-    const body = overviewResponseSchema.parse(await getJson(session, '/overview'));
+    const body = overviewMarkSchema.parse(await getJson(session, '/overview'));
 
     expect(body.agents.items.find((agent) => agent.id === agentId)).toMatchObject(expectedMark);
     expect(body.chats.items[0]).toMatchObject({ agentId, ...expectedMark });

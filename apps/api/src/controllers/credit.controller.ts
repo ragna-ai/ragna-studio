@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { toCreditBalanceResponse, toCreditUsageListResponse } from '../responses/credit.response';
 import { getCreditBalanceForUser, listCreditUsageForUser } from '../services/credit.service';
 import { validPaginationQuery } from '../validation';
 
@@ -15,9 +16,9 @@ export const creditController = new Hono()
   .get('/balance', async (c) => {
     const user = c.get('user');
 
-    const credit = await getCreditBalanceForUser({ userId: user.id });
+    const balance = await getCreditBalanceForUser({ userId: user.id });
 
-    return c.json({ credit });
+    return c.json(toCreditBalanceResponse(balance));
   })
   /**
    * [GET] /credit/usage
@@ -27,12 +28,12 @@ export const creditController = new Hono()
     const user = c.get('user');
     const query = c.req.valid('query');
 
-    const { usages, totalCount } = await listCreditUsageForUser({
+    const usagePage = await listCreditUsageForUser({
       userId: user.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ usages, meta: { totalCount } });
+    return c.json(toCreditUsageListResponse(usagePage));
   });

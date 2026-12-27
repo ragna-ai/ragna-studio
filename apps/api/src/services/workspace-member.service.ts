@@ -19,10 +19,6 @@ import {
   NotFoundException,
 } from '../exceptions';
 
-export interface WorkspaceMembersResponse {
-  members: WorkspaceMemberListItem[];
-}
-
 interface WorkspaceMemberContext {
   workspace: Workspace;
   callerWorkspaceRole: WorkspaceRole;
@@ -65,20 +61,9 @@ export async function listMembersOfWorkspace({
   workspace,
 }: {
   workspace: Workspace;
-}): Promise<WorkspaceMembersResponse> {
+}): Promise<WorkspaceMemberListItem[]> {
   requireNotPersonal(workspace);
-  const rows = await listWorkspaceMembers({ workspaceId: workspace.id });
-
-  return {
-    members: rows.map((row) => ({
-      userId: row.userId,
-      workspaceRole: row.workspaceRole,
-      createdAt: row.createdAt,
-      name: row.name,
-      email: row.email,
-      image: row.image,
-    })),
-  };
+  return listWorkspaceMembers({ workspaceId: workspace.id });
 }
 
 /** [POST] /workspace/:workspaceId/members. Workspace managers only. */

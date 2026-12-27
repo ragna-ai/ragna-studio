@@ -2,8 +2,12 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import {
+  toOrganizationMemberListResponse,
+  toOrganizationResponse,
+  toOrganizationUsageResponse,
   toRestoredOrganizationMemberResponse,
   toRestoredOrganizationResponse,
+  toRestrictedWorkspaceListResponse,
 } from '../responses/organization.response';
 import {
   deleteOrganizationForUser,
@@ -30,7 +34,7 @@ export const organizationController = new Hono()
   .get('/', async (c) => {
     const user = c.get('user');
     const organization = await getOrganizationForUser({ userId: user.id });
-    return c.json(organization);
+    return c.json(toOrganizationResponse(organization));
   })
   /**
    * [GET] /organization/members
@@ -39,7 +43,7 @@ export const organizationController = new Hono()
   .get('/members', async (c) => {
     const user = c.get('user');
     const members = await listMembersForUser({ userId: user.id });
-    return c.json(members);
+    return c.json(toOrganizationMemberListResponse(members));
   })
   /**
    * [GET] /organization/workspaces
@@ -48,7 +52,7 @@ export const organizationController = new Hono()
   .get('/workspaces', async (c) => {
     const user = c.get('user');
     const workspaces = await listRestrictedWorkspacesForUser({ userId: user.id });
-    return c.json(workspaces);
+    return c.json(toRestrictedWorkspaceListResponse(workspaces));
   })
   /**
    * [DELETE] /organization
@@ -74,8 +78,8 @@ export const organizationController = new Hono()
    */
   .get('/usage', async (c) => {
     const user = c.get('user');
-    const usage = await getUsageByMemberForUser({ userId: user.id });
-    return c.json(usage);
+    const memberUsages = await getUsageByMemberForUser({ userId: user.id });
+    return c.json(toOrganizationUsageResponse(memberUsages));
   })
   /**
    * [DELETE] /organization/members/:memberId

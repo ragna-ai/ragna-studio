@@ -28,7 +28,7 @@ export interface AiModelListResponse {
   providers: AiModelProviderDto[];
 }
 
-function toAiModelDto(aiModel: AiModel): AiModelDto {
+export function toAiModelDto(aiModel: AiModel): AiModelDto {
   return {
     id: aiModel.id,
     provider: aiModel.provider,

@@ -3,16 +3,12 @@ import { agent as agentTable } from '@repo/database/schema';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { expectValidationProblem } from '../expect-validation-problem';
+import { agentResponseSchema } from './agent-schemas';
 
 const LIMIT = 30_000;
 const DESCRIPTION_LIMIT = 1_000;
-const agentResponseSchema = z.object({
-  agent: z.object({ id: z.string(), name: z.string(), systemPrompt: z.string() }),
-});
-
 function jsonRequest(cookieHeader: string, method: string, body: Record<string, unknown>) {
   return {
     method,

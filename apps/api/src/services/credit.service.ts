@@ -23,7 +23,7 @@ import {
 // 1 credit = 1,000,000 micro-credits.
 const MICRO_CREDITS_PER_CREDIT = 1_000_000;
 
-export interface CreditBalanceResponse {
+export interface CreditBalance {
   balanceCredits: number;
   balanceMicroCredits: string;
 }
@@ -32,7 +32,7 @@ export interface CreditBalanceResponse {
 // unitPrices: those are platform margin, not the user's business.
 // Mapping through this interface explicitly,
 // rather than returning the row, is what keeps them from leaking.
-export interface CreditUsageResponse {
+export interface CreditUsageEntry {
   id: string;
   feature: CreditUsageFeature;
   provider: string;
@@ -44,8 +44,8 @@ export interface CreditUsageResponse {
   createdAt: Date;
 }
 
-export interface CreditUsageListResponse {
-  usages: CreditUsageResponse[];
+export interface CreditUsagePage {
+  usages: CreditUsageEntry[];
   totalCount: number;
 }
 
@@ -159,7 +159,7 @@ export async function getCreditBalanceForUser({
   userId,
 }: {
   userId: string;
-}): Promise<CreditBalanceResponse> {
+}): Promise<CreditBalance> {
   const spendState = await resolveOwnCreditSpendState({ userId });
   const balanceMicroCredits = spendState?.balanceMicroCredits ?? 0n;
 
@@ -171,7 +171,7 @@ export async function getCreditBalanceForUser({
   };
 }
 
-function toCreditUsageResponse(event: CreditUsageEvent): CreditUsageResponse {
+function toCreditUsageEntry(event: CreditUsageEvent): CreditUsageEntry {
   return {
     id: event.id,
     feature: event.feature,
@@ -200,7 +200,7 @@ export async function listCreditUsageForUser({
   page: number;
   limit: number;
   sort: 'asc' | 'desc';
-}): Promise<CreditUsageListResponse> {
+}): Promise<CreditUsagePage> {
   const spendState = await resolveOwnCreditSpendState({ userId });
 
   // No account yet means no usage yet.
@@ -230,7 +230,7 @@ export async function listCreditUsageForUser({
   }
 
   return {
-    usages: events.map(toCreditUsageResponse),
+    usages: events.map(toCreditUsageEntry),
     totalCount,
   };
 }
