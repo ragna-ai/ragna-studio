@@ -172,7 +172,7 @@ export const workflowController = new Hono()
 
     if (!result.started) throw new WorkflowInvalidException(result.issues);
 
-    return c.json(toWorkflowRunResponse(result.run));
+    return c.json(toWorkflowRunResponse(result.run), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/workflow/:workflowId/run/:runId

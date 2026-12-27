@@ -11,18 +11,16 @@ import {
 } from './workspace-access-fixtures';
 import { jsonRequest, softDeleteUser } from './workspace-request-fixtures';
 
-const membersSchema = z.strictObject({
-  members: z.array(
-    z.strictObject({
-      userId: z.string(),
-      workspaceRole: z.enum(['manager', 'editor']),
-      createdAt: z.string(),
-      name: z.string(),
-      email: z.string(),
-      image: z.string().nullable(),
-    }),
-  ),
+const memberSchema = z.strictObject({
+  userId: z.string(),
+  workspaceRole: z.enum(['manager', 'editor']),
+  createdAt: z.string(),
+  name: z.string(),
+  email: z.string(),
+  image: z.string().nullable(),
 });
+const membersSchema = z.strictObject({ members: z.array(memberSchema) });
+const memberResponseSchema = z.strictObject({ member: memberSchema });
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -102,8 +100,9 @@ describe('POST /workspace/:workspaceId/members', () => {
       workspaceRole: 'editor',
     });
 
-    expect(response.status).toBe(StatusCodes.NO_CONTENT);
-    expect(await response.text()).toBe('');
+    expect(response.status).toBe(StatusCodes.CREATED);
+    const { member } = memberResponseSchema.parse(await response.json());
+    expect(member).toMatchObject({ userId: org.admin.userId, workspaceRole: 'editor' });
     expect(await roleOf(workspaceId, org.admin.userId)).toBe('editor');
   });
 
@@ -131,7 +130,8 @@ describe('POST /workspace/:workspaceId/members', () => {
       workspaceRole: 'manager',
     });
 
-    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(response.status).toBe(StatusCodes.CREATED);
+    memberResponseSchema.parse(await response.json());
   });
 
   test('rejects a user of another organization', async () => {
@@ -196,7 +196,7 @@ describe('POST /workspace/:workspaceId/members', () => {
       membersPath(workspaceId),
       { userId: org.member.userId, workspaceRole: 'manager' },
     );
-    expect(managerResponse.status).toBe(StatusCodes.NO_CONTENT);
+    expect(managerResponse.status).toBe(StatusCodes.CREATED);
     expect(await roleOf(workspaceId, org.member.userId)).toBe('manager');
   });
 
@@ -267,8 +267,9 @@ describe('PATCH /workspace/:workspaceId/members/:userId', () => {
       { workspaceRole: 'manager' },
     );
 
-    expect(response.status).toBe(StatusCodes.NO_CONTENT);
-    expect(await response.text()).toBe('');
+    expect(response.status).toBe(StatusCodes.OK);
+    const { member } = memberResponseSchema.parse(await response.json());
+    expect(member).toMatchObject({ userId: org.otherMember.userId, workspaceRole: 'manager' });
     expect(await roleOf(workspaceId, org.otherMember.userId)).toBe('manager');
   });
 

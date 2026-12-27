@@ -30,6 +30,20 @@ const organizationBodySchema = z.strictObject({
   deletedAt: z.null(),
 });
 
+const restoredMemberSchema = z.strictObject({
+  member: z.strictObject({
+    id: z.string(),
+    userId: z.string(),
+    role: z.string(),
+    createdAt: z.string(),
+    user: z.strictObject({
+      name: z.string(),
+      email: z.string(),
+      image: z.string().nullable(),
+      deletedAt: z.null(),
+    }),
+  }),
+});
 const errorBodySchema = z.object({ message: z.string() });
 const apiErrorBodySchema = problemDetailsSchema
   .extend({ code: z.number(), error: z.string() })
@@ -225,7 +239,9 @@ describe('restoring a member', () => {
       `/members/${memberId}/restore`,
     );
 
-    expect(response.status).toBe(StatusCodes.NO_CONTENT);
+    expect(response.status).toBe(StatusCodes.OK);
+    const { member } = restoredMemberSchema.parse(await response.json());
+    expect(member).toMatchObject({ id: memberId, userId: target.userId });
     const user = await db.query.user.findFirst({ where: { id: target.userId } });
     expect(user?.deletedAt).toBeNull();
     expect(user?.banned).toBe(false);

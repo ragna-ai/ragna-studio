@@ -197,19 +197,30 @@ it, including the envelope key. Every handler that returns JSON ends the same wa
 `return c.json(to<Name>Response(...), <optional status code>)`.
 
 - **Single resource**: `{ <resource>: {...} }`, e.g. `{ agent: {...} }`.
-  `201` on create, `200` otherwise.
 - **List**: `{ <resource>s: [...], meta: {...} }`, plural key for the array,
   e.g. `{ agents: [...], meta: { totalCount: 42 } }`. Bounded lists may omit
   `meta` (see [Pagination](#pagination)).
-- **Delete**: `204` without a body: `c.body(null, StatusCodes.NO_CONTENT)`.
-  `202` when the deletion continues in the background. `200` with a body only
-  when it says more than "it worked", e.g. `{ count: 12 }`.
-- **Action** (publish, cancel, add a member): the changed resource under its
-  key, e.g. `{ run: {...} }`, or `204` when there is nothing to return.
 - **No success flags or messages**: never `{ success: true }` or `{ message }`.
   Failures are thrown, so the status code already says it.
 - **Errors**: thrown exceptions only, formatted by the global `onError` as
   problem details. See the [API errors standard](../standards/api-errors/prd.md).
+
+### Status codes
+
+The status follows from what the request did
+([RFC 9110, section 15.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3)):
+
+| What happened                                                      | Status | Body                                         |
+| ------------------------------------------------------------------ | ------ | -------------------------------------------- |
+| Created a resource, e.g. a task or a workspace member              | `201`  | The new resource                             |
+| Changed a resource: edit, publish, cancel, restore                 | `200`  | The updated resource                         |
+| Read a resource or a list                                          | `200`  | The resource or list                         |
+| Accepted work that finishes in the background                      | `202`  | The resource with its status, or none        |
+| Deleted a resource, or did something with no resource to send back | `204`  | None: `c.body(null, StatusCodes.NO_CONTENT)` |
+
+A delete returns `200` with a body only when it says more than "it worked", e.g.
+`{ count: 12 }`. A queued job that has its own record, such as a generated image,
+is a created resource: `201`.
 
 ### Response mappers
 

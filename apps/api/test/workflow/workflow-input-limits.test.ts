@@ -106,7 +106,7 @@ describe('workflow description and run input length limits', () => {
   test('starts a run with an input at the limit', async () => {
     const response = await runWithInput(RUN_INPUT_LIMIT);
 
-    expect(response.status).toBe(StatusCodes.OK);
+    expect(response.status).toBe(StatusCodes.CREATED);
   });
 
   test('rejects a run with an input over the limit', async () => {

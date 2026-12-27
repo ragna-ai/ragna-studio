@@ -1,6 +1,7 @@
 import {
   deleteWorkspaceMember,
   filterActiveOrganizationMemberUserIds,
+  getWorkspaceMember,
   insertWorkspaceMember,
   listWorkspaceMembers,
   updateWorkspaceMemberRole,
@@ -8,6 +9,7 @@ import {
   WORKSPACE_VISIBILITY_ORGANIZATION,
   WORKSPACE_VISIBILITY_PERSONAL,
   type Workspace,
+  type WorkspaceMemberListItem,
   type WorkspaceRole,
 } from '@repo/database';
 import {
@@ -17,17 +19,8 @@ import {
   NotFoundException,
 } from '../exceptions';
 
-export interface WorkspaceMemberResponse {
-  userId: string;
-  workspaceRole: WorkspaceRole;
-  createdAt: Date;
-  name: string;
-  email: string;
-  image: string | null;
-}
-
 export interface WorkspaceMembersResponse {
-  members: WorkspaceMemberResponse[];
+  members: WorkspaceMemberListItem[];
 }
 
 interface WorkspaceMemberContext {
@@ -53,6 +46,18 @@ function requireRoleAllowedFor(workspace: Workspace, workspaceRole: WorkspaceRol
   ) {
     throw new BadRequestException('Organization workspaces only accept the manager role');
   }
+}
+
+async function requireWorkspaceMember({
+  workspaceId,
+  userId,
+}: {
+  workspaceId: string;
+  userId: string;
+}): Promise<WorkspaceMemberListItem> {
+  const member = await getWorkspaceMember({ workspaceId, userId });
+  if (!member) throw new NotFoundException('Workspace member not found');
+  return member;
 }
 
 /** [GET] /workspace/:workspaceId/members */
@@ -82,7 +87,10 @@ export async function addMemberToWorkspace({
   callerWorkspaceRole,
   userId,
   workspaceRole,
-}: WorkspaceMemberContext & { userId: string; workspaceRole: WorkspaceRole }): Promise<void> {
+}: WorkspaceMemberContext & {
+  userId: string;
+  workspaceRole: WorkspaceRole;
+}): Promise<WorkspaceMemberListItem> {
   requireNotPersonal(workspace);
   requireManager(callerWorkspaceRole);
   requireRoleAllowedFor(workspace, workspaceRole);
@@ -101,6 +109,8 @@ export async function addMemberToWorkspace({
     workspaceRole,
   });
   if (!inserted) throw new ConflictException('User is already a member of this workspace');
+
+  return requireWorkspaceMember({ workspaceId: workspace.id, userId });
 }
 
 /** [PATCH] /workspace/:workspaceId/members/:userId. Workspace managers only. */
@@ -109,7 +119,10 @@ export async function changeWorkspaceMemberRole({
   callerWorkspaceRole,
   userId,
   workspaceRole,
-}: WorkspaceMemberContext & { userId: string; workspaceRole: WorkspaceRole }): Promise<void> {
+}: WorkspaceMemberContext & {
+  userId: string;
+  workspaceRole: WorkspaceRole;
+}): Promise<WorkspaceMemberListItem> {
   requireNotPersonal(workspace);
   requireManager(callerWorkspaceRole);
   requireRoleAllowedFor(workspace, workspaceRole);
@@ -120,6 +133,8 @@ export async function changeWorkspaceMemberRole({
     workspaceRole,
   });
   if (!updated) throw new NotFoundException('Workspace member not found');
+
+  return requireWorkspaceMember({ workspaceId: workspace.id, userId });
 }
 
 /** [DELETE] /workspace/:workspaceId/members/:userId. Workspace managers, or the member leaving. */
