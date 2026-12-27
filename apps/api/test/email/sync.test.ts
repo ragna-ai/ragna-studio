@@ -2,7 +2,6 @@ import { resetProviderMocks, seedAuthenticatedUser, truncateAllTables } from '@r
 import { EMAIL_SYNC_QUEUE } from '@repo/queue';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import {
@@ -11,6 +10,7 @@ import {
   getPendingEmailJobCount,
   resetEmailQueueMock,
 } from './support/email-queue.mock';
+import { accountSyncResponseSchema } from './email-schemas';
 
 // Manual "Sync now".
 // email.service.ts's syncEmailAccountNowForUser always calls
@@ -47,9 +47,7 @@ describe('POST /email/account/sync', () => {
     const response = await triggerSync(cookieHeader);
 
     expect(response.status).toBe(StatusCodes.ACCEPTED);
-    const body = z
-      .object({ account: z.object({ id: z.string(), syncState: z.string() }) })
-      .parse(await response.json());
+    const body = accountSyncResponseSchema.parse(await response.json());
     expect(body.account.id).toBe(accountId);
     expect(emailSyncAddMock).toHaveBeenCalledTimes(1);
     expect(emailSyncAddMock.mock.calls[0]?.[2]).toMatchObject({ jobId: accountId });

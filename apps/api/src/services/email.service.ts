@@ -11,6 +11,7 @@ import type {
   EmailDraftKind,
   EmailDraftStatus,
   EmailMessage,
+  EmailMessageBody,
   EmailMessageFolder,
   EmailParticipant,
   EmailThreadWithMessages,
@@ -123,19 +124,21 @@ async function loadEmailAccount({ userId }: { userId: string }): Promise<EmailAc
   return account;
 }
 
-export interface EmailAccountStatusResponse {
-  connected: boolean;
-  account: {
-    id: string;
-    integrationId: MailIntegrationId;
-    email: string;
-    defaultAgentId: string | null;
-    syncState: EmailAccountSyncState;
-    lastSyncedAt: Date | null;
-  } | null;
+export interface EmailAccountSummary {
+  id: string;
+  integrationId: MailIntegrationId;
+  email: string;
+  defaultAgentId: string | null;
+  syncState: EmailAccountSyncState;
+  lastSyncedAt: Date | null;
 }
 
-function toAccountStatus(account: EmailAccount | null): EmailAccountStatusResponse {
+export interface EmailAccountStatus {
+  connected: boolean;
+  account: EmailAccountSummary | null;
+}
+
+function toAccountStatus(account: EmailAccount | null): EmailAccountStatus {
   if (!account) {
     return { connected: false, account: null };
   }
@@ -160,7 +163,7 @@ export async function getEmailAccountStatus({
   userId,
 }: {
   userId: string;
-}): Promise<EmailAccountStatusResponse> {
+}): Promise<EmailAccountStatus> {
   const { error, data: account } = await tryCatch(() => getEmailAccountByUserId({ userId }));
 
   if (error !== null) {
@@ -325,7 +328,7 @@ export async function syncEmailAccountNowForUser({
   userId,
 }: {
   userId: string;
-}): Promise<EmailAccountStatusResponse['account']> {
+}): Promise<EmailAccountSummary | null> {
   const account = await loadEmailAccount({ userId });
 
   const { error } = await tryCatch(() =>
@@ -723,7 +726,7 @@ function groupMessagesByThreadId(messages: EmailMessage[]): Map<string, EmailMes
   return messagesByThreadId;
 }
 
-export interface EmailThreadListResponse {
+export interface EmailThreadPage {
   threads: EmailThreadSummary[];
   hasMore: boolean;
 }
@@ -751,7 +754,7 @@ export async function listEmailThreadsForUser({
   dateTo?: Date;
   page: number;
   limit: number;
-}): Promise<EmailThreadListResponse> {
+}): Promise<EmailThreadPage> {
   const account = await loadEmailAccount({ userId });
   const offset = (page - 1) * limit;
 
@@ -816,7 +819,7 @@ export interface EmailMessageDetail {
   body: { text: string | null; html: string | null };
 }
 
-export interface EmailThreadDetailResponse {
+export interface EmailThreadDetail {
   thread: EmailThreadSummary;
   messages: EmailMessageDetail[];
 }
@@ -828,7 +831,7 @@ export async function getEmailThreadDetailForUser({
 }: {
   userId: string;
   threadId: string;
-}): Promise<EmailThreadDetailResponse> {
+}): Promise<EmailThreadDetail> {
   const account = await loadEmailAccount({ userId });
   const thread = await requireOwnedThread({ accountId: account.id, threadId });
 
@@ -1061,7 +1064,7 @@ function uniqueParticipants(messages: ProviderMailMessage[]): EmailParticipant[]
 
 // --- Search -----------------------------------------------------------
 
-export interface EmailSearchResponse {
+export interface EmailSearchPage {
   threads: EmailThreadSummary[];
   nextPageToken: string | null;
 }
@@ -1075,7 +1078,7 @@ export async function searchEmailForUser({
   userId: string;
   query: string;
   pageToken?: string;
-}): Promise<EmailSearchResponse> {
+}): Promise<EmailSearchPage> {
   const account = await loadEmailAccount({ userId });
   const provider = await getMailProviderForUser({ userId });
 
@@ -1238,15 +1241,18 @@ async function applyMessageAction({
 // provider actually reports back. Any single message's failure (provider
 // call or the local persist) is logged and that message falls back to its
 // last-known row instead of failing the whole batch.
+// The failure fallback is the loaded row, which may carry its stored body.
+export type ThreadActionMessage = EmailMessage & { body?: EmailMessageBody | null };
+
 async function applyActionToMessages({
   provider,
   messages,
   action,
 }: {
   provider: MailProvider;
-  messages: EmailMessage[];
+  messages: ThreadActionMessage[];
   action: MailboxAction;
-}): Promise<EmailMessage[]> {
+}): Promise<ThreadActionMessage[]> {
   return Promise.all(
     messages.map(async (message) => {
       const { error: actionError, data: result } = await tryCatch(() =>
@@ -1285,7 +1291,7 @@ async function applyThreadAction({
   userId: string;
   threadId: string;
   action: MailboxAction;
-}): Promise<EmailMessage[]> {
+}): Promise<ThreadActionMessage[]> {
   const account = await loadEmailAccount({ userId });
   const thread = await requireOwnedThread({ accountId: account.id, threadId });
 
@@ -1648,7 +1654,7 @@ export interface SendEmailInput {
   extraAttachments?: MailAttachmentInput[];
 }
 
-export interface SendEmailResponse {
+export interface SentEmail {
   messageId: string;
   threadId: string;
 }
@@ -1726,7 +1732,7 @@ async function sendViaExistingDraft({
  * The sent message is never hand-inserted into the local index; it lands
  * there via the next sync.
  */
-export async function sendEmailForUser(input: SendEmailInput): Promise<SendEmailResponse> {
+export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail> {
   const {
     userId,
     to,
@@ -2524,7 +2530,7 @@ export async function sendEmailDraftForUser({
   content?: string;
   mediaIds?: string[];
   files?: File[];
-}): Promise<SendEmailResponse> {
+}): Promise<SentEmail> {
   const account = await loadEmailAccount({ userId });
   const draft = await requireOwnedDraft({ accountId: account.id, draftId });
 

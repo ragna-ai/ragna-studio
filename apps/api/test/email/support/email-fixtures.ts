@@ -8,6 +8,7 @@ import {
 } from '@repo/testing';
 import * as z from 'zod';
 import { app } from '../../../src/app';
+import { accountResponseSchema } from '../email-schemas';
 
 export interface ConnectedGmailAccount {
   userId: string;
@@ -48,9 +49,7 @@ async function connectEmailAccountRequest({
     throw new Error(`connectEmailAccountRequest: connect failed with status ${response.status}`);
   }
 
-  const body = z
-    .object({ account: z.object({ id: z.string(), email: z.string() }) })
-    .parse(await response.json());
+  const body = accountResponseSchema.parse(await response.json());
 
   return { accountId: body.account.id, email: body.account.email };
 }

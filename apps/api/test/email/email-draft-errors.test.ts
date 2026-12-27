@@ -11,6 +11,7 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import { draftResponseSchema } from './email-schemas';
 
 const draftRefSchema = z.object({ id: z.string(), kind: z.string() });
 
@@ -36,7 +37,7 @@ describe('creating a second draft on a thread', () => {
         }),
       });
     const first = await createDraft();
-    const firstDraft = z.object({ draft: draftRefSchema }).parse(await first.json()).draft;
+    const firstDraft = draftResponseSchema.parse(await first.json()).draft;
 
     const second = await createDraft();
 

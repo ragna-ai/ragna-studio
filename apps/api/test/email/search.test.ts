@@ -11,10 +11,10 @@ import {
 import { listEmailMessagesByThreadId } from '@repo/database';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import { searchResponseSchema } from './email-schemas';
 
 // Search proxies Gmail's q=. Gmail's own
 // search does the matching; email.service.ts's searchEmailForUser only
@@ -47,24 +47,6 @@ function buildSubjectedThread(providerThreadId: string) {
     ],
   });
 }
-
-const threadSummarySchema = z.strictObject({
-  id: z.string(),
-  subject: z.string().nullable(),
-  snippet: z.string().nullable(),
-  lastMessageAt: z.string().nullable(),
-  participants: z.array(z.strictObject({ name: z.string().nullable(), email: z.string() })),
-  labelIds: z.array(z.string()),
-  categoryId: z.string().nullable(),
-  isUnread: z.boolean(),
-  isStarred: z.boolean(),
-  messageCount: z.number(),
-});
-
-const searchResponseSchema = z.strictObject({
-  threads: z.array(threadSummarySchema),
-  nextPageToken: z.string().nullable(),
-});
 
 describe('GET /email/search', () => {
   test('hydrates a known thread id from the local index without a second fetch', async () => {

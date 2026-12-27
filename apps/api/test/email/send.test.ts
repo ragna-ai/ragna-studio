@@ -17,11 +17,11 @@ import {
 } from '../workspace/workspace-access-fixtures';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { expectValidationProblem } from '../expect-validation-problem';
 import { createAgentForWorkspace, seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import { draftListResponseSchema, sendResponseSchema } from './email-schemas';
 
 // Compose / send.
 // POST /email/send and POST /email/draft/:draftId/send were just
@@ -66,8 +66,6 @@ function sendEmailRequest(cookieHeader: string, fields: Record<string, FormValue
     body: buildFormData(fields),
   });
 }
-
-const sendResponseSchema = z.object({ messageId: z.string(), threadId: z.string() });
 
 describe('POST /email/send - field normalization', () => {
   test('a bare (single) value normalizes to a one-element array', async () => {
@@ -389,11 +387,7 @@ describe('POST /email/send - draftId', () => {
     const draftsResponse = await app.request(`/email/draft?threadId=${seeded.thread.id}`, {
       headers: { cookie: cookieHeader },
     });
-    const draftsBody = z
-      .object({
-        drafts: z.array(z.object({ id: z.string(), status: z.string(), content: z.string() })),
-      })
-      .parse(await draftsResponse.json());
+    const draftsBody = draftListResponseSchema.parse(await draftsResponse.json());
     const updated = draftsBody.drafts.find((d) => d.id === draft.id);
     expect(updated?.status).toBe('sent');
     expect(updated?.content).toBe('Original AI draft body.');
@@ -432,11 +426,7 @@ describe('POST /email/draft/:draftId/send', () => {
     const draftsResponse = await app.request(`/email/draft?threadId=${seeded.thread.id}`, {
       headers: { cookie: cookieHeader },
     });
-    const draftsBody = z
-      .object({
-        drafts: z.array(z.object({ id: z.string(), status: z.string(), content: z.string() })),
-      })
-      .parse(await draftsResponse.json());
+    const draftsBody = draftListResponseSchema.parse(await draftsResponse.json());
     const updated = draftsBody.drafts.find((d) => d.id === draft.id);
     expect(updated?.status).toBe('sent');
     expect(updated?.content).toBe('Edited by the user before sending.');

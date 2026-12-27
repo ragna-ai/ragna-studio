@@ -11,10 +11,14 @@ import {
 import { getEmailMessageBody, getEmailMessageById } from '@repo/database';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import {
+  categoryResponseSchema,
+  threadDetailResponseSchema,
+  threadListResponseSchema,
+} from './email-schemas';
 
 // Thread listing/detail: lists come from the local index, detail serves
 // stored bodies and fetches + persists missing ones live. Folder derivation, category/label filters, and pagination
@@ -36,23 +40,11 @@ async function connectAccount() {
   return { userId, cookieHeader, accountId };
 }
 
-const threadSummarySchema = z.object({
-  id: z.string(),
-  subject: z.string().nullable(),
-  labelIds: z.array(z.string()),
-  isStarred: z.boolean(),
-  isUnread: z.boolean(),
-});
-const listResponseSchema = z.object({
-  threads: z.array(threadSummarySchema),
-  hasMore: z.boolean(),
-});
-
 async function listThreads(cookieHeader: string, query: string) {
   const response = await app.request(`/email/thread?${query}`, {
     headers: { cookie: cookieHeader },
   });
-  return { status: response.status, body: listResponseSchema.parse(await response.json()) };
+  return { status: response.status, body: threadListResponseSchema.parse(await response.json()) };
 }
 
 describe('GET /email/thread (folders)', () => {
@@ -135,9 +127,7 @@ describe('GET /email/thread (filters)', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z
-      .object({ category: z.object({ id: z.string() }) })
-      .parse(await categoryResponse.json());
+    const { category } = categoryResponseSchema.parse(await categoryResponse.json());
     const matching = await seedEmailThreadWithMessage({ accountId, categoryId: category.id });
     await seedEmailThreadWithMessage({ accountId });
 
@@ -156,9 +146,7 @@ describe('GET /email/thread (filters)', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z
-      .object({ category: z.object({ id: z.string() }) })
-      .parse(await categoryResponse.json());
+    const { category } = categoryResponseSchema.parse(await categoryResponse.json());
     const matching = await seedEmailThreadWithMessage({ accountId, categoryId: category.id });
     await seedEmailThreadWithMessage({
       accountId,
@@ -220,9 +208,7 @@ describe('GET /email/thread (filters)', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z
-      .object({ category: z.object({ id: z.string() }) })
-      .parse(await categoryResponse.json());
+    const { category } = categoryResponseSchema.parse(await categoryResponse.json());
     const trashed = await seedEmailThreadWithMessage({
       accountId,
       categoryId: category.id,
@@ -236,24 +222,6 @@ describe('GET /email/thread (filters)', () => {
 });
 
 describe('GET /email/thread (summary aggregates)', () => {
-  const participantSchema = z.strictObject({ name: z.string().nullable(), email: z.string() });
-  const fullSummarySchema = z.strictObject({
-    id: z.string(),
-    subject: z.string().nullable(),
-    snippet: z.string().nullable(),
-    lastMessageAt: z.string().nullable(),
-    participants: z.array(participantSchema),
-    labelIds: z.array(z.string()),
-    categoryId: z.string().nullable(),
-    isUnread: z.boolean(),
-    isStarred: z.boolean(),
-    messageCount: z.number(),
-  });
-  const fullListSchema = z.strictObject({
-    threads: z.array(fullSummarySchema),
-    hasMore: z.boolean(),
-  });
-
   test('aggregates unread, starred, labels, category and count per thread', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const categoryResponse = await app.request('/email/category', {
@@ -261,9 +229,7 @@ describe('GET /email/thread (summary aggregates)', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z
-      .object({ category: z.object({ id: z.string() }) })
-      .parse(await categoryResponse.json());
+    const { category } = categoryResponseSchema.parse(await categoryResponse.json());
     const base = Date.now();
     const multi = await seedEmailThreadWithMessage({
       accountId,
@@ -292,7 +258,7 @@ describe('GET /email/thread (summary aggregates)', () => {
     });
 
     const response = await app.request('/email/thread', { headers: { cookie: cookieHeader } });
-    const body = fullListSchema.parse(await response.json());
+    const body = threadListResponseSchema.parse(await response.json());
 
     const byId = new Map(body.threads.map((thread) => [thread.id, thread]));
     const multiSummary = byId.get(multi.thread.id);
@@ -357,23 +323,7 @@ describe('GET /email/thread/:threadId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    const participantSchema = z.strictObject({ name: z.string().nullable(), email: z.string() });
-    const messageSchema = z.strictObject({
-      id: z.string(),
-      from: participantSchema,
-      to: z.array(participantSchema),
-      cc: z.array(participantSchema),
-      subject: z.string().nullable(),
-      snippet: z.string().nullable(),
-      sentAt: z.string(),
-      isUnread: z.boolean(),
-      isStarred: z.boolean(),
-      labelIds: z.array(z.string()),
-      categoryId: z.string().nullable(),
-      needsReply: z.boolean(),
-      body: z.strictObject({ text: z.string().nullable(), html: z.string().nullable() }),
-    });
-    const body = z.object({ messages: z.array(messageSchema) }).parse(await response.json());
+    const body = threadDetailResponseSchema.parse(await response.json());
     expect(body.messages.map((message) => message.snippet)).toEqual([
       'First snippet',
       'Second snippet',
@@ -393,11 +343,7 @@ describe('GET /email/thread/:threadId', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z
-      .object({
-        messages: z.array(z.object({ body: z.object({ text: z.string().nullable() }) })),
-      })
-      .parse(await response.json());
+    const body = threadDetailResponseSchema.parse(await response.json());
     expect(body.messages[0]?.body.text).toBe('Already stored text.');
     expect(fetchThreadMock).not.toHaveBeenCalled();
   });
@@ -425,11 +371,7 @@ describe('GET /email/thread/:threadId', () => {
       headers: { cookie: cookieHeader },
     });
     expect(first.status).toBe(StatusCodes.OK);
-    const firstBody = z
-      .object({
-        messages: z.array(z.object({ body: z.object({ text: z.string().nullable() }) })),
-      })
-      .parse(await first.json());
+    const firstBody = threadDetailResponseSchema.parse(await first.json());
     expect(firstBody.messages[0]?.body.text).toBe('Fresh content');
     expect(fetchThreadMock).toHaveBeenCalledTimes(1);
 
@@ -437,11 +379,7 @@ describe('GET /email/thread/:threadId', () => {
       headers: { cookie: cookieHeader },
     });
     expect(second.status).toBe(StatusCodes.OK);
-    const secondBody = z
-      .object({
-        messages: z.array(z.object({ body: z.object({ text: z.string().nullable() }) })),
-      })
-      .parse(await second.json());
+    const secondBody = threadDetailResponseSchema.parse(await second.json());
     expect(secondBody.messages[0]?.body.text).toBe('Fresh content');
     // Second request found the body already persisted - no second live fetch.
     expect(fetchThreadMock).toHaveBeenCalledTimes(1);
@@ -511,12 +449,7 @@ describe('GET /email/thread/:threadId (read-only)', () => {
     const row = await getEmailMessageById({ id: seeded.messageId });
     expect(row?.isUnread).toBe(true);
 
-    const body = z
-      .object({
-        thread: z.object({ isUnread: z.boolean() }),
-        messages: z.array(z.object({ isUnread: z.boolean() })),
-      })
-      .parse(await response.json());
+    const body = threadDetailResponseSchema.parse(await response.json());
     expect(body.thread.isUnread).toBe(true);
     expect(body.messages[0]?.isUnread).toBe(true);
   });
