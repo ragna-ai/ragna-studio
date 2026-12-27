@@ -258,6 +258,10 @@ See the [research](./reference/response-mapping-research-2026-12-27.md).
 ### Enforcement
 
 - A lint rule bans `@repo/database` imports in `apps/api/src/controllers`.
+- In controllers, a lint rule requires `c.json` to receive a direct
+  `to<Name>Response(...)` call, with no `await` inside.
+- In `apps/api/src/responses`, a lint rule allows an object spread only of a
+  `to<Name>Dto(...)` call.
 - API tests parse responses with `z.strictObject`, so an unexpected field fails
   the test.
 
