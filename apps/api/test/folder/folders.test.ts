@@ -8,14 +8,20 @@ import { app } from '../../src/app';
 // Auth/authorization are covered exhaustively in test/auth/;
 // this file only checks the folder feature's own behavior.
 
-const folderSchema = z.object({
+const folderShape = {
   id: z.string(),
   workspaceId: z.string(),
   name: z.string(),
-});
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable(),
+};
+const folderSchema = z.strictObject(folderShape);
+const countedFolderSchema = z.strictObject({ ...folderShape, documentCount: z.number() });
 
-const folderListResponseSchema = z.object({ folders: z.array(folderSchema) });
-const folderResponseSchema = z.object({ folder: folderSchema });
+const folderListResponseSchema = z.strictObject({ folders: z.array(countedFolderSchema) });
+const folderDetailResponseSchema = z.strictObject({ folder: countedFolderSchema });
+const folderResponseSchema = z.strictObject({ folder: folderSchema });
 const documentSchema = z.object({ id: z.string(), folderId: z.string().nullable() });
 const documentResponseSchema = z.object({ document: documentSchema });
 
@@ -57,6 +63,25 @@ describe('GET /workspace/:workspaceId/folder', () => {
 
     const body = folderListResponseSchema.parse(await response.json());
     expect(body.folders.map((folder) => folder.name)).toEqual(['Owned by A']);
+  });
+});
+
+describe('GET /workspace/:workspaceId/folder/:folderId', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  test('returns the folder with its document count', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const created = await createFolder(cookieHeader, workspaceId, 'Contracts');
+
+    const response = await app.request(`/workspace/${workspaceId}/folder/${created.id}`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const { folder } = folderDetailResponseSchema.parse(await response.json());
+    expect(folder).toEqual({ ...created, documentCount: 0 });
   });
 });
 

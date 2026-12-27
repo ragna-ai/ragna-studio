@@ -1,9 +1,7 @@
-import { updateUser } from '@repo/database';
-import { logError } from '@repo/logger';
-import { tryCatch } from '@repo/utils';
 import { Hono } from 'hono';
-import { InternalServerErrorException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
+import { toUpdatedUserProfileResponse, toUserProfileResponse } from '../responses/user.response';
+import { updateUserProfile } from '../services/user.service';
 import { validUpdateUserProfileBody } from '../validation';
 
 export const userController = new Hono()
@@ -16,24 +14,17 @@ export const userController = new Hono()
   .get('/profile', (c) => {
     const user = c.get('user');
 
-    return c.json({ user });
+    return c.json(toUserProfileResponse(user));
   })
   /**
    * [PATCH] /user/profile
    * Update User Profile
    */
   .patch('/profile', validUpdateUserProfileBody, async (c) => {
-    const user = c.get('user');
+    const { id: userId } = c.get('user');
     const { name, locale } = c.req.valid('json');
 
-    const { error, data } = await tryCatch(() => updateUser({ id: user.id, name, locale }));
+    const user = await updateUserProfile({ userId, name, locale });
 
-    if (error !== null) {
-      logError('Update User Profile', error);
-      throw new InternalServerErrorException('Failed to update user profile');
-    }
-
-    return c.json({
-      user: data,
-    });
+    return c.json(toUpdatedUserProfileResponse(user));
   });

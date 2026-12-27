@@ -2,6 +2,8 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMessageResponse } from '../responses/message.response';
+import { toTaskLabelListResponse, toTaskLabelResponse } from '../responses/task-label.response';
 import {
   createTaskLabelForWorkspace,
   deleteTaskLabelForWorkspace,
@@ -28,7 +30,7 @@ export const taskLabelController = new Hono()
 
     const taskLabels = await listTaskLabelsForWorkspace({ workspaceId: workspace.id });
 
-    return c.json({ taskLabels });
+    return c.json(toTaskLabelListResponse(taskLabels));
   })
   /**
    * [POST] /workspace/:workspaceId/task-label
@@ -43,7 +45,7 @@ export const taskLabelController = new Hono()
       color: body.color,
     });
 
-    return c.json({ taskLabel }, StatusCodes.CREATED);
+    return c.json(toTaskLabelResponse(taskLabel), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId/task-label/:taskLabelId
@@ -61,7 +63,7 @@ export const taskLabelController = new Hono()
       color: body.color,
     });
 
-    return c.json({ taskLabel });
+    return c.json(toTaskLabelResponse(taskLabel));
   })
   /**
    * [DELETE] /workspace/:workspaceId/task-label/:taskLabelId
@@ -76,5 +78,5 @@ export const taskLabelController = new Hono()
       taskLabelId: param.taskLabelId,
     });
 
-    return c.json({ message: 'Task label deleted successfully' });
+    return c.json(toMessageResponse('Task label deleted successfully'));
   });

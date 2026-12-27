@@ -4,6 +4,15 @@ import { WorkflowInvalidException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { creditGuard } from '../middlewares/creditGuard';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMessageResponse } from '../responses/message.response';
+import {
+  toWorkflowDetailResponse,
+  toWorkflowListResponse,
+  toWorkflowResponse,
+  toWorkflowRunDetailResponse,
+  toWorkflowRunListResponse,
+  toWorkflowRunResponse,
+} from '../responses/workflow.response';
 import {
   cancelWorkflowRun,
   createWorkflowForUser,
@@ -37,14 +46,14 @@ export const workflowController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { workflows, meta } = await listWorkflows({
+    const workflowPage = await listWorkflows({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ workflows, meta });
+    return c.json(toWorkflowListResponse(workflowPage));
   })
   /**
    * [POST] /workspace/:workspaceId/workflow
@@ -63,7 +72,7 @@ export const workflowController = new Hono()
       definition: body.definition,
     });
 
-    return c.json({ workflow }, StatusCodes.CREATED);
+    return c.json(toWorkflowResponse(workflow), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/workflow/:workflowId
@@ -77,7 +86,7 @@ export const workflowController = new Hono()
       workflowId: param.workflowId,
     });
 
-    return c.json({ workflow });
+    return c.json(toWorkflowDetailResponse(workflow));
   })
   /**
    * [PATCH] /workspace/:workspaceId/workflow/:workflowId
@@ -96,7 +105,7 @@ export const workflowController = new Hono()
       definition: body.definition,
     });
 
-    return c.json({ workflow });
+    return c.json(toWorkflowResponse(workflow));
   })
   /**
    * [DELETE] /workspace/:workspaceId/workflow/:workflowId
@@ -107,7 +116,7 @@ export const workflowController = new Hono()
 
     await deleteWorkflowForWorkspace({ workspaceId: workspace.id, workflowId: param.workflowId });
 
-    return c.json({ message: 'Workflow deleted successfully' });
+    return c.json(toMessageResponse('Workflow deleted successfully'));
   })
   /**
    * [POST] /workspace/:workspaceId/workflow/:workflowId/publish
@@ -124,7 +133,7 @@ export const workflowController = new Hono()
 
     if (!result.published) throw new WorkflowInvalidException(result.issues);
 
-    return c.json({ workflow: result.workflow });
+    return c.json(toWorkflowResponse(result.workflow));
   })
   /**
    * [GET] /workspace/:workspaceId/workflow/:workflowId/run
@@ -140,7 +149,7 @@ export const workflowController = new Hono()
       workflowId: param.workflowId,
     });
 
-    return c.json({ runs });
+    return c.json(toWorkflowRunListResponse(runs));
   })
   /**
    * [POST] /workspace/:workspaceId/workflow/:workflowId/run
@@ -164,7 +173,7 @@ export const workflowController = new Hono()
 
     if (!result.started) throw new WorkflowInvalidException(result.issues);
 
-    return c.json({ run: result.run });
+    return c.json(toWorkflowRunResponse(result.run));
   })
   /**
    * [GET] /workspace/:workspaceId/workflow/:workflowId/run/:runId
@@ -180,7 +189,7 @@ export const workflowController = new Hono()
       runId: param.runId,
     });
 
-    return c.json({ run });
+    return c.json(toWorkflowRunDetailResponse(run));
   })
   /**
    * [POST] /workspace/:workspaceId/workflow/:workflowId/run/:runId/cancel
@@ -196,5 +205,5 @@ export const workflowController = new Hono()
       runId: param.runId,
     });
 
-    return c.json({ run });
+    return c.json(toWorkflowRunDetailResponse(run));
   });

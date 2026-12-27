@@ -3,6 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { multiUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMessageResponse } from '../responses/message.response';
+import {
+  toTaskDetailResponse,
+  toTaskListResponse,
+  toTaskResponse,
+} from '../responses/task.response';
 import {
   listTaskAttachments,
   removeTaskAttachment,
@@ -58,7 +64,7 @@ export const taskController = new Hono()
       taskLabelId: query.taskLabelId,
     });
 
-    return c.json({ tasks });
+    return c.json(toTaskListResponse(tasks));
   })
   /**
    * [POST] /workspace/:workspaceId/task
@@ -70,7 +76,7 @@ export const taskController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const taskRecord = await createTaskForUser({
+    const task = await createTaskForUser({
       workspaceId: workspace.id,
       userId: user.id,
       title: body.title,
@@ -84,7 +90,7 @@ export const taskController = new Hono()
       labelIds: body.labelIds,
     });
 
-    return c.json({ task: taskRecord }, StatusCodes.CREATED);
+    return c.json(toTaskResponse(task), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/task/:taskId
@@ -93,9 +99,9 @@ export const taskController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const taskRecord = await getTask({ workspaceId: workspace.id, taskId: param.taskId });
+    const task = await getTask({ workspaceId: workspace.id, taskId: param.taskId });
 
-    return c.json({ task: taskRecord });
+    return c.json(toTaskDetailResponse(task));
   })
   /**
    * [PATCH] /workspace/:workspaceId/task/:taskId
@@ -108,13 +114,13 @@ export const taskController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const taskRecord = await updateTaskForUser({
+    const task = await updateTaskForUser({
       workspaceId: workspace.id,
       taskId: param.taskId,
       ...body,
     });
 
-    return c.json({ task: taskRecord });
+    return c.json(toTaskResponse(task));
   })
   /**
    * [DELETE] /workspace/:workspaceId/task/:taskId
@@ -126,7 +132,7 @@ export const taskController = new Hono()
 
     await deleteTaskForUser({ workspaceId: workspace.id, taskId: param.taskId });
 
-    return c.json({ message: 'Task deleted successfully' });
+    return c.json(toMessageResponse('Task deleted successfully'));
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/move
@@ -138,14 +144,14 @@ export const taskController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const taskRecord = await moveTaskForUser({
+    const task = await moveTaskForUser({
       workspaceId: workspace.id,
       taskId: param.taskId,
       status: body.status,
       afterTaskId: body.afterTaskId,
     });
 
-    return c.json({ task: taskRecord });
+    return c.json(toTaskResponse(task));
   })
   /**
    * [GET] /workspace/:workspaceId/task/:taskId/attachments
@@ -154,12 +160,12 @@ export const taskController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const result = await listTaskAttachments({
+    const { attachments } = await listTaskAttachments({
       workspaceId: workspace.id,
       taskId: param.taskId,
     });
 
-    return c.json(result);
+    return c.json({ attachments });
   })
   /**
    * [POST] /workspace/:workspaceId/task/:taskId/attachments
@@ -175,13 +181,13 @@ export const taskController = new Hono()
     const files = Array.isArray(filesField) ? filesField : filesField ? [filesField] : [];
     const uploadedFiles = files.filter((file): file is File => file instanceof File);
 
-    const result = await uploadTaskAttachments({
+    const { attachments } = await uploadTaskAttachments({
       workspaceId: workspace.id,
       taskId: param.taskId,
       files: uploadedFiles,
     });
 
-    return c.json(result, StatusCodes.CREATED);
+    return c.json({ attachments }, StatusCodes.CREATED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/task/:taskId/attachments/:attachmentId
@@ -197,7 +203,7 @@ export const taskController = new Hono()
       attachmentId: param.attachmentId,
     });
 
-    return c.json({ message: 'Attachment deleted successfully' });
+    return c.json(toMessageResponse('Attachment deleted successfully'));
   })
   /**
    * [GET] /workspace/:workspaceId/task/:taskId/runs
@@ -325,5 +331,5 @@ export const taskController = new Hono()
       viewer: { userId: user.id, workspaceRole: c.get('workspaceRole') },
     });
 
-    return c.json({ message: 'Comment deleted successfully' });
+    return c.json(toMessageResponse('Comment deleted successfully'));
   });

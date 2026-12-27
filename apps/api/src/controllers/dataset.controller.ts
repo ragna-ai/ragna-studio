@@ -2,6 +2,13 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMessageResponse } from '../responses/message.response';
+import {
+  toDatasetListResponse,
+  toDatasetResponse,
+  toDatasetRowListResponse,
+  toDatasetRowResponse,
+} from '../responses/dataset.response';
 import {
   createDatasetForUser,
   createDatasetRowForUser,
@@ -40,14 +47,14 @@ export const datasetController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { datasets, meta } = await listDatasets({
+    const datasetPage = await listDatasets({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ datasets, meta });
+    return c.json(toDatasetListResponse(datasetPage));
   })
   /**
    * [POST] /workspace/:workspaceId/dataset
@@ -58,7 +65,7 @@ export const datasetController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const createdDataset = await createDatasetForUser({
+    const dataset = await createDatasetForUser({
       workspaceId: workspace.id,
       userId: user.id,
       name: body.name,
@@ -66,7 +73,7 @@ export const datasetController = new Hono()
       columns: body.columns,
     });
 
-    return c.json({ dataset: createdDataset }, StatusCodes.CREATED);
+    return c.json(toDatasetResponse(dataset), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/dataset/:datasetId
@@ -76,12 +83,12 @@ export const datasetController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const datasetRecord = await getDataset({
+    const dataset = await getDataset({
       workspaceId: workspace.id,
       datasetId: param.datasetId,
     });
 
-    return c.json({ dataset: datasetRecord });
+    return c.json(toDatasetResponse(dataset));
   })
   /**
    * [PATCH] /workspace/:workspaceId/dataset/:datasetId
@@ -92,7 +99,7 @@ export const datasetController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const updatedDataset = await updateDatasetForUser({
+    const dataset = await updateDatasetForUser({
       workspaceId: workspace.id,
       datasetId: param.datasetId,
       name: body.name,
@@ -100,7 +107,7 @@ export const datasetController = new Hono()
       columns: body.columns,
     });
 
-    return c.json({ dataset: updatedDataset });
+    return c.json(toDatasetResponse(dataset));
   })
   /**
    * [DELETE] /workspace/:workspaceId/dataset/:datasetId
@@ -112,7 +119,7 @@ export const datasetController = new Hono()
 
     await deleteDataset({ workspaceId: workspace.id, datasetId: param.datasetId });
 
-    return c.json({ message: 'Dataset deleted successfully' });
+    return c.json(toMessageResponse('Dataset deleted successfully'));
   })
   /**
    * [GET] /workspace/:workspaceId/dataset/:datasetId/export
@@ -148,7 +155,7 @@ export const datasetController = new Hono()
       datasetId: param.datasetId,
     });
 
-    return c.json({ rows });
+    return c.json(toDatasetRowListResponse(rows));
   })
   /**
    * [POST] /workspace/:workspaceId/dataset/:datasetId/row
@@ -159,13 +166,13 @@ export const datasetController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const createdRow = await createDatasetRowForUser({
+    const row = await createDatasetRowForUser({
       workspaceId: workspace.id,
       datasetId: param.datasetId,
       data: body.data,
     });
 
-    return c.json({ row: createdRow }, StatusCodes.CREATED);
+    return c.json(toDatasetRowResponse(row), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
@@ -176,14 +183,14 @@ export const datasetController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const updatedRow = await updateDatasetRowForUser({
+    const row = await updateDatasetRowForUser({
       workspaceId: workspace.id,
       datasetId: param.datasetId,
       rowId: param.rowId,
       data: body.data,
     });
 
-    return c.json({ row: updatedRow });
+    return c.json(toDatasetRowResponse(row));
   })
   /**
    * [DELETE] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
@@ -199,7 +206,7 @@ export const datasetController = new Hono()
       rowId: param.rowId,
     });
 
-    return c.json({ message: 'Row deleted successfully' });
+    return c.json(toMessageResponse('Row deleted successfully'));
   })
   /**
    * [POST] /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move
@@ -222,6 +229,6 @@ export const datasetController = new Hono()
         afterRowId: body.afterRowId,
       });
 
-      return c.json({ row });
+      return c.json(toDatasetRowResponse(row));
     },
   );

@@ -1,4 +1,4 @@
-import type { Workspace, WorkspaceRole, WorkspaceVisibility } from '@repo/database';
+import type { Workspace, WorkspaceVisibility } from '@repo/database';
 import {
   createWorkspaceWithMembers,
   deleteWorkspaceById,
@@ -22,17 +22,6 @@ import {
 } from '../exceptions';
 import { requireActiveOrganizationId as requireOrganizationId } from './organization.service';
 
-export interface AccessibleWorkspaceResponse {
-  id: string;
-  organizationId: string;
-  name: string;
-  visibility: WorkspaceVisibility;
-  workspaceRole: WorkspaceRole;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt: Date | null;
-}
-
 /**
  * [GET] /workspace
  * Lists the workspaces the authenticated user can switch to, with their role in each.
@@ -41,7 +30,7 @@ export async function listWorkspacesForUser({
   userId,
 }: {
   userId: string;
-}): Promise<AccessibleWorkspaceResponse[]> {
+}): Promise<WorkspaceAccess[]> {
   await requireOrganizationId({ userId });
   const { error, data: accessList } = await tryCatch(() => listAccessibleWorkspaces({ userId }));
 
@@ -50,16 +39,7 @@ export async function listWorkspacesForUser({
     throw new InternalServerErrorException('Failed to list workspaces for user');
   }
 
-  return accessList.map(({ workspace, workspaceRole }) => ({
-    id: workspace.id,
-    organizationId: workspace.organizationId,
-    name: workspace.name,
-    visibility: workspace.visibility,
-    workspaceRole,
-    createdAt: workspace.createdAt,
-    updatedAt: workspace.updatedAt,
-    deletedAt: workspace.deletedAt,
-  }));
+  return accessList;
 }
 
 export interface CreateWorkspaceInput {

@@ -2,6 +2,12 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toMessageResponse } from '../responses/message.response';
+import {
+  toFolderDetailResponse,
+  toFolderListResponse,
+  toFolderResponse,
+} from '../responses/folder.response';
 import {
   createFolderForUser,
   deleteFolder,
@@ -25,7 +31,7 @@ export const folderController = new Hono()
 
     const folders = await listFolders({ workspaceId: workspace.id });
 
-    return c.json({ folders });
+    return c.json(toFolderListResponse(folders));
   })
   /**
    * [GET] /workspace/:workspaceId/folder/:folderId
@@ -34,12 +40,12 @@ export const folderController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const folderRecord = await getFolder({
+    const folder = await getFolder({
       workspaceId: workspace.id,
       folderId: param.folderId,
     });
 
-    return c.json({ folder: folderRecord });
+    return c.json(toFolderDetailResponse(folder));
   })
   /**
    * [POST] /workspace/:workspaceId/folder
@@ -48,12 +54,12 @@ export const folderController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const folderRecord = await createFolderForUser({
+    const folder = await createFolderForUser({
       workspaceId: workspace.id,
       name: body.name,
     });
 
-    return c.json({ folder: folderRecord }, StatusCodes.CREATED);
+    return c.json(toFolderResponse(folder), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /workspace/:workspaceId/folder/:folderId
@@ -63,13 +69,13 @@ export const folderController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const folderRecord = await renameFolderForUser({
+    const folder = await renameFolderForUser({
       workspaceId: workspace.id,
       folderId: param.folderId,
       name: body.name,
     });
 
-    return c.json({ folder: folderRecord });
+    return c.json(toFolderResponse(folder));
   })
   /**
    * [DELETE] /workspace/:workspaceId/folder/:folderId
@@ -84,5 +90,5 @@ export const folderController = new Hono()
       folderId: param.folderId,
     });
 
-    return c.json({ message: 'Folder deleted successfully' });
+    return c.json(toMessageResponse('Folder deleted successfully'));
   });
