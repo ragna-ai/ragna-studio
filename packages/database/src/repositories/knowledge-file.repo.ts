@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, inArray, lt, ne, notExists, sql } from 'drizzle-orm';
+import { and, asc, count, eq, getColumns, gt, inArray, lt, ne, notExists, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { KnowledgeFile, NewKnowledgeFile } from '../schema';
@@ -66,13 +66,22 @@ export async function createKnowledgeFiles(
   });
 }
 
+export type KnowledgeFileListRow = Omit<KnowledgeFile, 'extractedText'> & { charCount: number };
+
+// Characters outside the basic plane: one for Postgres `length`, two for a JS string length.
+const SUPPLEMENTARY_CHARACTERS = '[\u{10000}-\u{10FFFF}]';
+
+/** The files without their text, and the text's length as JS counts it. */
 export async function getKnowledgeFilesByAgentId({
   agentId,
 }: {
   agentId: string;
-}): Promise<KnowledgeFile[]> {
+}): Promise<KnowledgeFileListRow[]> {
+  const { extractedText, ...columns } = getColumns(knowledgeFile);
+  const charCount = sql<number>`coalesce(2 * length(${extractedText}) - length(regexp_replace(${extractedText}, ${SUPPLEMENTARY_CHARACTERS}, '', 'g')), 0)`;
+
   return db
-    .select()
+    .select({ ...columns, charCount: charCount.mapWith(Number) })
     .from(knowledgeFile)
     .where(inArray(knowledgeFile.knowledgeBaseId, knowledgeBaseIdsOfAgent(db, agentId)))
     .orderBy(asc(knowledgeFile.createdAt));

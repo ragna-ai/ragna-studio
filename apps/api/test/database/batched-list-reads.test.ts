@@ -25,7 +25,7 @@ beforeEach(async () => {
 });
 
 describe('listEmailMessagesByThreadIds', () => {
-  test('returns messages of all given threads, oldest first per thread, with bodies', async () => {
+  test('returns messages of all given threads, oldest first per thread, without bodies', async () => {
     const { userId, cookieHeader } = await seedAuthenticatedUser();
     const { accountId } = await seedConnectedGmailAccount({ userId, cookieHeader });
     const base = Date.now();
@@ -54,7 +54,7 @@ describe('listEmailMessagesByThreadIds', () => {
     const forFirst = messages.filter((m) => m.threadId === first.thread.id);
     expect(forFirst).toHaveLength(2);
     expect(forFirst[0]?.sentAt.getTime()).toBeLessThan(forFirst[1]?.sentAt.getTime() ?? 0);
-    expect(messages.every((m) => m.body !== null)).toBe(true);
+    expect(messages.some((m) => 'body' in m)).toBe(false);
   });
 
   test('returns an empty list for no thread ids', async () => {

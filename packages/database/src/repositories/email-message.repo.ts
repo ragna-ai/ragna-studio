@@ -124,19 +124,18 @@ export async function listEmailMessagesByThreadId({
   });
 }
 
-// Messages of several threads in one query, oldest first, body joined in.
+// Messages of several threads in one query, oldest first, without their bodies.
 export async function listEmailMessagesByThreadIds({
   threadIds,
 }: {
   threadIds: string[];
-}): Promise<EmailMessageWithBody[]> {
+}): Promise<EmailMessage[]> {
   if (threadIds.length === 0) {
     return [];
   }
 
   return db.query.emailMessage.findMany({
     where: { threadId: { in: threadIds } },
-    with: { body: true },
     orderBy: (t, { asc }) => asc(t.sentAt),
   });
 }

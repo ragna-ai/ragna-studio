@@ -130,6 +130,29 @@ describe('GET /workspace/:workspaceId/agent/:agentId/context-document', () => {
   });
 });
 
+describe('GET /workspace/:workspaceId/agent/:agentId/context-document character counts', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('counts a character outside the basic plane as two, like the string length', async () => {
+    const { workspaceId, agentId, cookieHeader } = await seedAgent();
+    await uploadDocument(cookieHeader, workspaceId, agentId, textFile('notes.txt'));
+    const extractedText = 'Grün 日本 😀🎉';
+    await db.update(knowledgeFile).set({ extractedText, status: 'ready' });
+
+    const response = await app.request(
+      `/workspace/${workspaceId}/agent/${agentId}/context-document`,
+      { headers: { cookie: cookieHeader } },
+    );
+
+    const body = documentListResponseSchema.parse(await response.json());
+    expect(body.documents.map((document) => document.charCount)).toEqual([extractedText.length]);
+    expect(body.summary.totalReadyChars).toBe(extractedText.length);
+  });
+});
+
 describe('POST /workspace/:workspaceId/agent/:agentId/context-document', () => {
   beforeEach(async () => {
     await truncateAllTables();

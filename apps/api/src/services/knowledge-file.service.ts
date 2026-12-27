@@ -1,6 +1,6 @@
 import { AGENT_CONTEXT_INJECTION_THRESHOLD } from '@repo/ai';
 import { config } from '@repo/config';
-import type { Agent, KnowledgeFile } from '@repo/database';
+import type { Agent, KnowledgeFile, KnowledgeFileListRow } from '@repo/database';
 import {
   AgentLockedError,
   getAgentByIdAndWorkspaceId,
@@ -221,7 +221,7 @@ export interface KnowledgeFileListSummary {
 }
 
 export interface KnowledgeFileList {
-  documents: KnowledgeFile[];
+  documents: KnowledgeFileListRow[];
   summary: KnowledgeFileListSummary;
 }
 
@@ -251,7 +251,7 @@ export async function listKnowledgeFiles({
 
   const totalReadyChars = documents
     .filter((document) => document.status === 'ready')
-    .reduce((sum, document) => sum + (document.extractedText?.length ?? 0), 0);
+    .reduce((sum, document) => sum + document.charCount, 0);
 
   return {
     documents,

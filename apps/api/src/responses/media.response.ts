@@ -1,4 +1,4 @@
-import type { Media } from '@repo/database';
+import type { MediaListRow } from '@repo/database';
 import type { UploadedImageInput } from '../services/media.service';
 
 interface MediaListItemDto {
@@ -9,7 +9,7 @@ interface MediaListItemDto {
   createdAt: Date;
 }
 
-function toMediaListItemDto(media: Media): MediaListItemDto {
+function toMediaListItemDto(media: MediaListRow): MediaListItemDto {
   return {
     id: media.id,
     filename: media.filename,
@@ -28,7 +28,7 @@ export interface UploadedImageInputResponse {
   imgUrl: string;
 }
 
-export function toMediaListResponse(media: Media[]): MediaListResponse {
+export function toMediaListResponse(media: MediaListRow[]): MediaListResponse {
   return { media: media.map(toMediaListItemDto) };
 }
 

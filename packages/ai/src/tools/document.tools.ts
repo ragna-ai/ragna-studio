@@ -1,4 +1,4 @@
-import type { DocumentWithRelations } from '@repo/database';
+import type { DocumentListRow } from '@repo/database';
 import {
   createDocument,
   getDocumentById,
@@ -32,7 +32,7 @@ const documentSummarySchema = z.strictObject({
 
 type DocumentSummary = z.infer<typeof documentSummarySchema>;
 
-function toDocumentSummary(documentRecord: DocumentWithRelations): DocumentSummary {
+function toDocumentSummary(documentRecord: DocumentListRow): DocumentSummary {
   return {
     id: documentRecord.id,
     title: documentRecord.title,

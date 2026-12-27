@@ -1291,14 +1291,7 @@ async function applyThreadAction({
   const account = await loadEmailAccount({ userId });
   const thread = await requireOwnedThread({ accountId: account.id, threadId });
 
-  const { error, data: messages } = await tryCatch(() =>
-    listEmailMessagesByThreadId({ threadId: thread.id }),
-  );
-
-  if (error !== null || !messages) {
-    logger.error('Failed to load thread messages for action', error);
-    throw new InternalServerErrorException('Failed to update thread');
-  }
+  const { messages } = thread;
 
   if (messages.length === 0) {
     return [];

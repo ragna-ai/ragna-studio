@@ -14,6 +14,8 @@ export type DocumentWithRelations = Document & {
   createdByAgent: { id: string; name: string } | null;
 };
 
+export type DocumentListRow = Omit<DocumentWithRelations, 'content'>;
+
 const documentAuthorColumns = { columns: { id: true, name: true } } as const;
 
 export async function getDocumentCountByWorkspaceId({
@@ -54,9 +56,10 @@ function toDocumentListFilter({ workspaceId, folderFilter }: DocumentListFilterI
 export async function getDocumentsByWorkspaceId({
   workspaceId,
   folderFilter,
-}: DocumentListFilterInput): Promise<DocumentWithRelations[]> {
+}: DocumentListFilterInput): Promise<DocumentListRow[]> {
   return db.query.document.findMany({
     where: toDocumentListFilter({ workspaceId, folderFilter }),
+    columns: { content: false },
     with: {
       folder: true,
       createdByUser: documentAuthorColumns,
