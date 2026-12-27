@@ -192,44 +192,53 @@ They get service files as part of the migration.
 
 Rollout: #684.
 
-The service returns its own data. The controller maps it and adds the envelope key.
+The service returns its own data. A response mapper builds the whole body from
+it, including the envelope key. Every handler that returns JSON ends the same way:
+`return c.json(to<Name>Response(...), <optional status code>)`.
 
 - **Single resource**: `{ <resource>: {...} }`, e.g. `{ agent: {...} }`.
   `201` on create, `200` otherwise.
 - **List**: `{ <resource>s: [...], meta: {...} }`, plural key for the array,
   e.g. `{ agents: [...], meta: { totalCount: 42 } }`. Bounded lists may omit
   `meta` (see [Pagination](#pagination)).
-- **Delete**: `200` with `{ message: '<Resource> deleted successfully' }`.
+- **Delete**: `204` without a body: `c.body(null, StatusCodes.NO_CONTENT)`.
+  `202` when the deletion continues in the background. `200` with a body only
+  when it says more than "it worked", e.g. `{ count: 12 }`.
 - **Action** (publish, cancel, add a member): the changed resource under its
-  key, e.g. `{ run: {...} }`. An action that changes no single resource returns
-  `{ message }`. Never `{ success: true }`: the status code already says it.
+  key, e.g. `{ run: {...} }`, or `204` when there is nothing to return.
+- **No success flags or messages**: never `{ success: true }` or `{ message }`.
+  Failures are thrown, so the status code already says it.
 - **Errors**: thrown exceptions only, formatted by the global `onError` as
   problem details. See the [API errors standard](../standards/api-errors/prd.md).
 
 ### Response mappers
 
-The controller maps what the service returns, so a new column becomes an API
-field only when someone adds it to a mapper:
+A new column becomes an API field only when someone adds it to a mapper:
 
 ```ts
-const task = await getTask({ workspaceId: workspace.id, taskId: param.taskId });
-return c.json({ task: toTaskResponse(task) });
+const task = await createTaskForUser({ ... });
+return c.json(toTaskResponse(task), StatusCodes.CREATED); // { task: {...} }
 ```
 
-- **Name**: `to<Name>Response(record): <Name>Response`, with an exported
-  `<Name>Response` interface. One name per resource across the API. Variants
-  are named for their role: `toAgentDetailResponse`.
+- **Only mappers in `c.json`**: the first argument is always a
+  `to<Name>Response(...)` call, also for lists and counts. Never an
+  object literal or a bare variable.
+- **Name**: `to<Name>Response`, with an exported `<Name>Response` interface for
+  the body. One name per resource across the API. Lists are
+  `to<Name>ListResponse`. Other variants are named for their role:
+  `toAgentDetailResponse`.
+- **Resource inside the body**: `to<Name>Dto` maps one record and names every
+  field, no `...record` spread. Single, list and nested bodies share it. It
+  stays private to the file unless another response file nests the resource.
 - **Placement**: `apps/api/src/responses/<resource>.response.ts`, the
   counterpart of `src/validation/<resource>.schema.ts`. Only controllers and
   other mappers import it, never a service.
-- **Fields**: every field is named. No `...record` spread.
 - **No loading**: a mapper is synchronous and gets loaded data only. A mapper
   that queries runs once per list item.
 - **Rules stay in the service**: permission results such as `canEdit` are part
   of what the service returns. The mapper copies them.
-- **Naming in the controller**: `c.json` always gets an object literal, and the
-  variable has the name of its key: `task`, not `result`, `response` or
-  `taskRecord`.
+- **Naming in the controller**: a variable is named for what it holds: `task`,
+  not `result`, `response` or `taskRecord`.
 
 Why the controller: services call each other, for example a task run loads its
 task. A service that returned responses would tie that logic to the API shape.
