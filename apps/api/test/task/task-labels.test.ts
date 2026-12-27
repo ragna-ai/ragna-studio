@@ -14,7 +14,6 @@ const taskLabelSchema = z.strictObject({
   color: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 const taskLabelListResponseSchema = z.strictObject({ taskLabels: z.array(taskLabelSchema) });

@@ -16,7 +16,6 @@ const datasetRowSchema = z.strictObject({
   writtenBy: z.enum(['user', 'agent', 'mcp']),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 const rowListResponseSchema = z.strictObject({ rows: z.array(datasetRowSchema) });

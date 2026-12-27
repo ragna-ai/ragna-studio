@@ -81,12 +81,16 @@ export async function getRunById({
   return runRecord || null;
 }
 
+export type WorkflowRunListItem = Omit<WorkflowRun, 'definition'>;
+
+/** A workflow's runs without their definition snapshot, newest first. */
 export async function getRunsByWorkflowId({
   workflowId,
 }: {
   workflowId: string;
-}): Promise<WorkflowRun[]> {
+}): Promise<WorkflowRunListItem[]> {
   const runs = await db.query.workflowRun.findMany({
+    columns: { definition: false },
     where: { workflowId },
     orderBy: (t, { desc }) => desc(t.createdAt),
   });

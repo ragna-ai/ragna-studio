@@ -6,7 +6,6 @@ export interface EmailAutoDraftSenderDto {
   senderEmail: string;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface EmailAutoDraftSenderResponse {
@@ -24,7 +23,6 @@ function toEmailAutoDraftSenderDto(sender: EmailAutoDraftSender): EmailAutoDraft
     senderEmail: sender.senderEmail,
     createdAt: sender.createdAt,
     updatedAt: sender.updatedAt,
-    deletedAt: sender.deletedAt,
   };
 }
 

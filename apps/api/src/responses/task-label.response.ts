@@ -7,7 +7,6 @@ export interface TaskLabelDto {
   color: string;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export function toTaskLabelDto(taskLabel: TaskLabel): TaskLabelDto {
@@ -18,7 +17,6 @@ export function toTaskLabelDto(taskLabel: TaskLabel): TaskLabelDto {
     color: taskLabel.color,
     createdAt: taskLabel.createdAt,
     updatedAt: taskLabel.updatedAt,
-    deletedAt: taskLabel.deletedAt,
   };
 }
 

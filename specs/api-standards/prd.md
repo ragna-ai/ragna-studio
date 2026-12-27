@@ -241,6 +241,9 @@ return c.json(toTaskResponse(task), StatusCodes.CREATED); // { task: {...} }
 - **Resource inside the body**: `to<Name>Dto` maps one record and names every
   field, no `...record` spread. Single, list and nested bodies share it. It
   stays private to the file unless another response file nests the resource.
+- **Only fields a client needs**: no internal state (sync cursors, reminder
+  marks) and no `deletedAt`, unless the client shows deleted records, as with
+  organizations and their members.
 - **Placement**: `apps/api/src/responses/<resource>.response.ts`, the
   counterpart of `src/validation/<resource>.schema.ts`. Only controllers and
   other mappers import it, never a service.

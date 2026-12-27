@@ -49,7 +49,6 @@ export interface Task {
   sortOrder: string;
   dueDate: string | null;
   remindDaysBeforeDue: number | null;
-  reminderSentAt: string | null;
   parentTaskId: string | null;
   assignedAgentId: string | null;
   createdByUserId: string | null;

@@ -32,13 +32,10 @@ const mcpConnectionListResponseSchema = z.strictObject({
 const mcpConnectionCreateResponseSchema = z.strictObject({
   connection: z.strictObject({
     id: z.string(),
-    userId: z.string(),
     clientId: z.string(),
     workspaceId: z.string(),
     lastUsedAt: z.string().nullable(),
     createdAt: z.string(),
-    updatedAt: z.string(),
-    deletedAt: z.string().nullable(),
   }),
 });
 

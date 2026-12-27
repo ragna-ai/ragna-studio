@@ -20,19 +20,6 @@ const capabilitiesSchema = z.strictObject({
   maxReferenceImages: z.number().optional(),
 });
 
-const pricingSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('token'),
-    nanoUsdPerInputToken: z.number(),
-    nanoUsdPerOutputToken: z.number(),
-    nanoUsdPerCacheReadToken: z.number().optional(),
-    nanoUsdPerCacheWriteToken: z.number().optional(),
-    markupBps: z.number().optional(),
-  }),
-  z.strictObject({ kind: z.literal('image'), nanoUsdPerImage: z.number() }),
-  z.strictObject({ kind: z.literal('video'), nanoUsdPerSecond: z.number() }),
-]);
-
 const modelSchema = z.strictObject({
   id: z.string(),
   provider: z.string(),
@@ -43,11 +30,8 @@ const modelSchema = z.strictObject({
   displayName: z.string(),
   description: z.string(),
   capabilities: capabilitiesSchema,
-  meta: z.record(z.string(), z.unknown()),
-  pricing: pricingSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 const providerSchema = z.strictObject({

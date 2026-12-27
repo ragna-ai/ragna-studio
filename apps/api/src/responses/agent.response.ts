@@ -1,10 +1,10 @@
 import type { Agent, AgentSettings, StoredAgentToolGrant } from '@repo/database';
+import type { AiModel } from '@repo/database/schema';
 import type { AgentLockActions } from '../services/agent-lock.service';
 import type { UploadedAgentImage } from '../services/agent-image.service';
 import type { AgentDetail, AgentList, ListedAgent, SavedAgent } from '../services/agent.service';
 import { toAgentLockDto, type AgentLockDto } from './agent-lock.response';
 import { toAgentMarkDto } from './agent-mark.response';
-import { toAiModelDto, type AiModelDto } from './ai-model.response';
 
 export interface AgentDto {
   id: string;
@@ -24,19 +24,18 @@ export interface AgentDto {
   settings: AgentSettings;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
-export interface AgentDetailDto extends AgentDto {
-  aiModel: AiModelDto;
-  lock: AgentLockDto | null;
-  lockActions: AgentLockActions;
-}
-
-export interface AgentListModelDto {
+export interface AgentModelDto {
   provider: string;
   model: string;
   displayName: string;
+}
+
+export interface AgentDetailDto extends AgentDto {
+  aiModel: AgentModelDto;
+  lock: AgentLockDto | null;
+  lockActions: AgentLockActions;
 }
 
 export interface AgentListItemDto {
@@ -49,7 +48,7 @@ export interface AgentListItemDto {
   imageUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
-  aiModel: AgentListModelDto;
+  aiModel: AgentModelDto;
   lock: AgentLockDto | null;
 }
 
@@ -72,7 +71,14 @@ function toAgentDto(agent: Agent, imageMedia: SavedAgent['imageMedia']): AgentDt
     settings: agent.settings,
     createdAt: agent.createdAt,
     updatedAt: agent.updatedAt,
-    deletedAt: agent.deletedAt,
+  };
+}
+
+function toAgentModelDto(aiModel: Pick<AiModel, keyof AgentModelDto>): AgentModelDto {
+  return {
+    provider: aiModel.provider,
+    model: aiModel.model,
+    displayName: aiModel.displayName,
   };
 }
 
@@ -87,11 +93,7 @@ function toAgentListItemDto({ agent, lock }: ListedAgent): AgentListItemDto {
     imageUrl: toAgentMarkDto(agent).imageUrl,
     createdAt: agent.createdAt,
     updatedAt: agent.updatedAt,
-    aiModel: {
-      provider: agent.aiModel.provider,
-      model: agent.aiModel.model,
-      displayName: agent.aiModel.displayName,
-    },
+    aiModel: toAgentModelDto(agent.aiModel),
     lock: toAgentLockDto(lock),
   };
 }
@@ -116,7 +118,7 @@ export function toAgentDetailResponse({
   return {
     agent: {
       ...toAgentDto(agent, agent.imageMedia),
-      aiModel: toAiModelDto(agent.aiModel),
+      aiModel: toAgentModelDto(agent.aiModel),
       lock: toAgentLockDto(lock),
       lockActions: {
         canLock: lockActions.canLock,

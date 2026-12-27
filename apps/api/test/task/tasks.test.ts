@@ -22,14 +22,12 @@ const taskShape = {
   sortOrder: z.string(),
   dueDate: z.string().nullable(),
   remindDaysBeforeDue: z.number().nullable(),
-  reminderSentAt: z.string().nullable(),
   parentTaskId: z.string().nullable(),
   assignedAgentId: z.string().nullable(),
   createdByUserId: z.string().nullable(),
   createdByAgentId: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 
 const taskSchema = z.strictObject(taskShape);
@@ -43,7 +41,6 @@ const taskRelationsShape = {
       color: z.string(),
       createdAt: z.string(),
       updatedAt: z.string(),
-      deletedAt: z.string().nullable(),
     }),
   ),
   activeRun: z.strictObject({ id: z.string(), status: z.enum(['queued', 'running']) }).nullable(),

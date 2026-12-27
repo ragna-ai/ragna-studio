@@ -44,28 +44,16 @@ export const agentSchema = z.strictObject({
   settings: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
-const aiModelSchema = z.strictObject({
-  id: z.string(),
+const agentModelSchema = z.strictObject({
   provider: z.string(),
   model: z.string(),
-  modality: z.string(),
-  family: z.string(),
-  size: z.string(),
   displayName: z.string(),
-  description: z.string(),
-  capabilities: z.record(z.string(), z.unknown()),
-  meta: z.record(z.string(), z.unknown()),
-  pricing: z.record(z.string(), z.unknown()).nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 });
 
 export const agentDetailSchema = agentSchema.extend({
-  aiModel: aiModelSchema,
+  aiModel: agentModelSchema,
   lock: lockSchema.nullable(),
   lockActions: lockActionsSchema,
 });
@@ -81,7 +69,7 @@ export const agentListItemSchema = z.strictObject({
   imageUrl: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  aiModel: z.strictObject({ provider: z.string(), model: z.string(), displayName: z.string() }),
+  aiModel: agentModelSchema,
   lock: lockSchema.nullable(),
 });
 

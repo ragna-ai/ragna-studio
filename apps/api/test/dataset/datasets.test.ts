@@ -24,7 +24,6 @@ const datasetShape = {
   columns: z.array(datasetColumnSchema),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 
 const datasetSchema = z.strictObject(datasetShape);

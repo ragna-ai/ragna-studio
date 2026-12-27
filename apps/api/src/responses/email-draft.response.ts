@@ -32,7 +32,6 @@ export interface EmailDraftDto {
   providerDraftId: string | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 export interface EmailDraftResponse {
@@ -77,7 +76,6 @@ function toEmailDraftDto(draft: EmailDraft): EmailDraftDto {
     providerDraftId: draft.providerDraftId,
     createdAt: draft.createdAt,
     updatedAt: draft.updatedAt,
-    deletedAt: draft.deletedAt,
   };
 }
 

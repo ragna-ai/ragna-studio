@@ -19,14 +19,12 @@ interface TaskDto {
   sortOrder: string;
   dueDate: Date | null;
   remindDaysBeforeDue: number | null;
-  reminderSentAt: Date | null;
   parentTaskId: string | null;
   assignedAgentId: string | null;
   createdByUserId: string | null;
   createdByAgentId: string | null;
   createdAt: Date;
   updatedAt: Date;
-  deletedAt: Date | null;
 }
 
 interface TaskActiveRunDto {
@@ -66,14 +64,12 @@ function toTaskDto(task: Task): TaskDto {
     sortOrder: task.sortOrder,
     dueDate: task.dueDate,
     remindDaysBeforeDue: task.remindDaysBeforeDue,
-    reminderSentAt: task.reminderSentAt,
     parentTaskId: task.parentTaskId,
     assignedAgentId: task.assignedAgentId,
     createdByUserId: task.createdByUserId,
     createdByAgentId: task.createdByAgentId,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
-    deletedAt: task.deletedAt,
   };
 }
 

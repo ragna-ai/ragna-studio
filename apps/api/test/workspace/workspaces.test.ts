@@ -20,7 +20,6 @@ const workspaceShape = {
   visibility: z.enum(['personal', 'organization', 'restricted']),
   createdAt: z.string(),
   updatedAt: z.string(),
-  deletedAt: z.string().nullable(),
 };
 
 const listedWorkspaceSchema = z.strictObject({
@@ -29,7 +28,6 @@ const listedWorkspaceSchema = z.strictObject({
 });
 const workspaceSchema = z.strictObject({
   ...workspaceShape,
-  personalUserId: z.string().nullable(),
 });
 
 const workspaceListResponseSchema = z.strictObject({ workspaces: z.array(listedWorkspaceSchema) });

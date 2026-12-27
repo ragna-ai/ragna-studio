@@ -11,7 +11,7 @@ interface UpdateUserProfileBody {
 }
 
 interface UpdateUserProfileResponse {
-  user: AuthSession['user'];
+  user: Omit<AuthSession['user'], 'banned' | 'banReason' | 'banExpires'>;
 }
 
 /** Plain request, so route middleware can call it outside a component. */
