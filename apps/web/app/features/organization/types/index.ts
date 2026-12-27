@@ -1,10 +1,14 @@
 import type { OrganizationAssignableRole } from '@repo/auth/client';
 
-export interface OrganizationResponse {
+export interface Organization {
   id: string;
   name: string;
   role: string;
   deletedAt: string | null;
+}
+
+export interface OrganizationResponse {
+  organization: Organization;
 }
 
 export interface OrganizationMemberUser {

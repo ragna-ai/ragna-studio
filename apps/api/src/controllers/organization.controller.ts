@@ -6,7 +6,6 @@ import {
   toOrganizationResponse,
   toOrganizationUsageResponse,
   toRestoredOrganizationMemberResponse,
-  toRestoredOrganizationResponse,
   toRestrictedWorkspaceListResponse,
 } from '../responses/organization.response';
 import {
@@ -70,7 +69,7 @@ export const organizationController = new Hono()
   .post('/restore', async (c) => {
     const user = c.get('user');
     const organization = await restoreOrganizationForUser({ userId: user.id });
-    return c.json(toRestoredOrganizationResponse(organization));
+    return c.json(toOrganizationResponse(organization));
   })
   /**
    * [GET] /organization/usage

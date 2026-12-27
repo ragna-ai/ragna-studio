@@ -4,6 +4,7 @@ import type {
   OrganizationInvitationRecord,
 } from '@repo/auth/client';
 import type {
+  Organization,
   OrganizationMember,
   OrganizationMembersResponse,
   OrganizationResponse,
@@ -32,10 +33,15 @@ export function organizationErrorMessage(
 
 export function useGetOrganization() {
   const { $api } = useNuxtApp();
-  return useQuery<OrganizationResponse>({
+  return useQuery<Organization>({
     queryKey: organizationKeys.detail,
-    queryFn: ({ signal }) =>
-      $api<OrganizationResponse>('/organization', { method: 'GET', signal }),
+    queryFn: async ({ signal }) =>
+      (
+        await $api<OrganizationResponse>('/organization', {
+          method: 'GET',
+          signal,
+        })
+      ).organization,
     staleTime: Infinity,
   });
 }

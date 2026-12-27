@@ -23,11 +23,13 @@ import {
   startSessionFor,
 } from './member-fixtures';
 
-const organizationBodySchema = z.strictObject({
-  id: z.string(),
-  name: z.string(),
-  role: z.string(),
-  deletedAt: z.null(),
+const organizationResponseSchema = z.strictObject({
+  organization: z.strictObject({
+    id: z.string(),
+    name: z.string(),
+    role: z.string(),
+    deletedAt: z.null(),
+  }),
 });
 
 const restoredMemberSchema = z.strictObject({
@@ -71,11 +73,14 @@ describe('GET /organization', () => {
     const adminResponse = await organizationRequest(colleagues[0]?.cookieHeader ?? '', 'GET', '');
 
     expect(ownerResponse.status).toBe(StatusCodes.OK);
-    expect(organizationBodySchema.parse(await ownerResponse.json())).toMatchObject({
-      id: organizationId,
-      role: 'owner',
-    });
-    expect(organizationBodySchema.parse(await adminResponse.json()).role).toBe('admin');
+    expect(organizationResponseSchema.parse(await ownerResponse.json()).organization).toMatchObject(
+      {
+        id: organizationId,
+        role: 'owner',
+      },
+    );
+    const adminBody = organizationResponseSchema.parse(await adminResponse.json());
+    expect(adminBody.organization.role).toBe('admin');
   });
 
   test('requires a session', async () => {
