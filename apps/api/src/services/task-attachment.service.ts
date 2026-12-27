@@ -1,4 +1,4 @@
-import type { Media, TaskAttachment, TaskWithDetails } from '@repo/database';
+import type { Media, TaskAttachmentWithMediaSummary, TaskWithDetails } from '@repo/database';
 import {
   createTaskAttachment,
   deleteTaskAttachmentById,
@@ -131,44 +131,6 @@ async function enqueueMediaTextExtractions(mediaRows: Media[]): Promise<void> {
   }
 }
 
-function buildTaskAttachmentDownloadUrl({
-  workspaceId,
-  mediaId,
-}: {
-  workspaceId: string;
-  mediaId: string;
-}): string {
-  return `/workspace/${workspaceId}/media/${mediaId}/download`;
-}
-
-export interface TaskAttachmentResponse {
-  id: string;
-  mediaId: string;
-  filename: string;
-  mediaType: string;
-  size: number;
-  url: string;
-}
-
-function toTaskAttachmentResponse({
-  workspaceId,
-  mediaRow,
-  attachmentRow,
-}: {
-  workspaceId: string;
-  mediaRow: Pick<Media, 'id' | 'filename' | 'mimeType' | 'size'>;
-  attachmentRow: TaskAttachment;
-}): TaskAttachmentResponse {
-  return {
-    id: attachmentRow.id,
-    mediaId: mediaRow.id,
-    filename: mediaRow.filename,
-    mediaType: mediaRow.mimeType,
-    size: mediaRow.size,
-    url: buildTaskAttachmentDownloadUrl({ workspaceId, mediaId: mediaRow.id }),
-  };
-}
-
 /** Loads a task scoped to its workspace, throwing 404 if it doesn't exist
  * there. Mirrors media.service.ts's `loadOwnedChat`. */
 async function loadOwnedTask({
@@ -200,10 +162,6 @@ async function loadTaskOpenForEdit(scope: { workspaceId: string; taskId: string 
   if (taskRecord.activeRun) throw new TaskRunActiveException();
 }
 
-export interface UploadTaskAttachmentsResponse {
-  attachments: TaskAttachmentResponse[];
-}
-
 /**
  * [POST] /workspace/:workspaceId/task/:taskId/attachments
  * Validates, stores, and links one or more files to a task. Validation is
@@ -218,7 +176,7 @@ export async function uploadTaskAttachments({
   workspaceId: string;
   taskId: string;
   files: File[];
-}): Promise<UploadTaskAttachmentsResponse> {
+}): Promise<TaskAttachmentWithMediaSummary[]> {
   await loadTaskOpenForEdit({ workspaceId, taskId });
 
   if (files.length === 0) {
@@ -262,7 +220,7 @@ export async function uploadTaskAttachments({
     Promise.all(
       stored.map(async (mediaRow) => {
         const attachmentRow = await createTaskAttachment({ taskId, mediaId: mediaRow.id });
-        return { mediaRow, attachmentRow };
+        return { ...attachmentRow, media: mediaRow };
       }),
     ),
   );
@@ -272,13 +230,9 @@ export async function uploadTaskAttachments({
     throw new InternalServerErrorException('Failed to save attachments');
   }
 
-  await enqueueMediaTextExtractions(created.map(({ mediaRow }) => mediaRow));
+  await enqueueMediaTextExtractions(created.map(({ media }) => media));
 
-  return {
-    attachments: created.map(({ mediaRow, attachmentRow }) =>
-      toTaskAttachmentResponse({ workspaceId, mediaRow, attachmentRow }),
-    ),
-  };
+  return created;
 }
 
 /**
@@ -292,7 +246,7 @@ export async function listTaskAttachments({
 }: {
   workspaceId: string;
   taskId: string;
-}): Promise<UploadTaskAttachmentsResponse> {
+}): Promise<TaskAttachmentWithMediaSummary[]> {
   await loadOwnedTask({ workspaceId, taskId });
 
   const { error, data: attachments } = await tryCatch(() => getTaskAttachmentsByTaskId({ taskId }));
@@ -302,11 +256,7 @@ export async function listTaskAttachments({
     throw new InternalServerErrorException('Failed to list attachments');
   }
 
-  return {
-    attachments: attachments.map(({ media: mediaRow, ...attachmentRow }) =>
-      toTaskAttachmentResponse({ workspaceId, mediaRow, attachmentRow }),
-    ),
-  };
+  return attachments;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { AGENT_CONTEXT_INJECTION_THRESHOLD } from '@repo/ai';
 import { config } from '@repo/config';
-import type { Agent, KnowledgeFile, KnowledgeFileStatus } from '@repo/database';
+import type { Agent, KnowledgeFile } from '@repo/database';
 import {
   AgentLockedError,
   getAgentByIdAndWorkspaceId,
@@ -214,46 +214,14 @@ async function loadOwnedDocument({
   return document;
 }
 
-export interface KnowledgeFileResponse {
-  id: string;
-  name: string;
-  mimeType: string;
-  fileSize: number;
-  status: KnowledgeFileStatus;
-  isTruncated: boolean;
-  errorMessage: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  charCount: number;
-}
-
-// Never includes `extractedText` itself (can be up to 500k chars, see the
-// PRD's limits table) or `storageKey` (an internal R2 detail), only its
-// length: no route in the Web UI needs the full text, but the panel needs
-// the size to show the inject-vs-retrieval mode.
-function toDocumentResponse(document: KnowledgeFile): KnowledgeFileResponse {
-  return {
-    id: document.id,
-    name: document.name,
-    mimeType: document.mimeType,
-    fileSize: document.fileSize,
-    status: document.status,
-    isTruncated: document.isTruncated,
-    errorMessage: document.errorMessage,
-    createdAt: document.createdAt,
-    updatedAt: document.updatedAt,
-    charCount: document.extractedText?.length ?? 0,
-  };
-}
-
 export interface KnowledgeFileListSummary {
   totalReadyChars: number;
   injectionThreshold: number;
   mode: 'inject' | 'retrieval';
 }
 
-export interface KnowledgeFileListResponse {
-  documents: KnowledgeFileResponse[];
+export interface KnowledgeFileList {
+  documents: KnowledgeFile[];
   summary: KnowledgeFileListSummary;
 }
 
@@ -269,7 +237,7 @@ export async function listKnowledgeFiles({
 }: {
   agentId: string;
   workspaceId: string;
-}): Promise<KnowledgeFileListResponse> {
+}): Promise<KnowledgeFileList> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
 
   const { error, data: documents } = await tryCatch(() =>
@@ -286,7 +254,7 @@ export async function listKnowledgeFiles({
     .reduce((sum, document) => sum + (document.extractedText?.length ?? 0), 0);
 
   return {
-    documents: documents.map(toDocumentResponse),
+    documents,
     summary: {
       totalReadyChars,
       injectionThreshold: AGENT_CONTEXT_INJECTION_THRESHOLD,
@@ -310,7 +278,7 @@ export async function uploadKnowledgeFiles({
   agentId: string;
   workspaceId: string;
   files: File[];
-}): Promise<KnowledgeFileResponse[]> {
+}): Promise<KnowledgeFile[]> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
 
@@ -402,7 +370,7 @@ export async function uploadKnowledgeFiles({
     throw new InternalServerErrorException('Failed to save documents');
   }
 
-  return createdDocuments.map(toDocumentResponse);
+  return createdDocuments;
 }
 
 /**
@@ -422,7 +390,7 @@ export async function replaceKnowledgeFileFile({
   workspaceId: string;
   documentId: string;
   file: File;
-}): Promise<KnowledgeFileResponse> {
+}): Promise<KnowledgeFile> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
@@ -471,7 +439,7 @@ export async function replaceKnowledgeFileFile({
   // one, and only that one key: other documents are untouched.
   await deleteKnowledgeFileObjects([document.storageKey]);
 
-  return toDocumentResponse(updated);
+  return updated;
 }
 
 /**
@@ -488,7 +456,7 @@ export async function renameKnowledgeFile({
   workspaceId: string;
   documentId: string;
   name: string;
-}): Promise<KnowledgeFileResponse> {
+}): Promise<KnowledgeFile> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   // Only used for its ownership check: the update below is already scoped
   // to `agentId`, so nothing else from this row is needed.
@@ -504,7 +472,7 @@ export async function renameKnowledgeFile({
     throw new InternalServerErrorException('Failed to rename document');
   }
 
-  return toDocumentResponse(updated);
+  return updated;
 }
 
 /**
@@ -521,7 +489,7 @@ export async function retryKnowledgeFile({
   agentId: string;
   workspaceId: string;
   documentId: string;
-}): Promise<KnowledgeFileResponse> {
+}): Promise<KnowledgeFile> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
   assertAgentUnlocked(agent);
   const document = await loadOwnedDocument({ agentId: agent.id, documentId });
@@ -541,7 +509,7 @@ export async function retryKnowledgeFile({
     throw new InternalServerErrorException('Failed to retry document');
   }
 
-  return toDocumentResponse(updated);
+  return updated;
 }
 
 /**

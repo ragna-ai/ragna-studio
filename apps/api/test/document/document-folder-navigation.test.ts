@@ -12,7 +12,22 @@ import {
   jsonRequest,
 } from './document-fixtures';
 
-const documentListSchema = z.object({ documents: z.array(z.object({ id: z.string() })) });
+const documentSchema = z.strictObject({
+  id: z.string(),
+  workspaceId: z.string(),
+  folderId: z.string().nullable(),
+  folderName: z.string().nullable(),
+  title: z.string(),
+  content: z.string(),
+  createdByUserId: z.string().nullable(),
+  createdByUserName: z.string().nullable(),
+  createdByAgentId: z.string().nullable(),
+  createdByAgentName: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+const documentResponseSchema = z.strictObject({ document: documentSchema });
+const documentListSchema = z.strictObject({ documents: z.array(documentSchema) });
 
 async function listDocumentIds(
   cookieHeader: string,
@@ -30,6 +45,46 @@ async function listDocumentIds(
 
 beforeEach(async () => {
   await truncateAllTables();
+});
+
+describe('document response', () => {
+  test('create, get, update and list name the author and the folder', async () => {
+    const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const folderId = await createFolder(cookieHeader, workspaceId, 'Contracts');
+    const path = `/workspace/${workspaceId}/document`;
+
+    const createResponse = await app.request(
+      path,
+      jsonRequest(cookieHeader, 'POST', { title: 'Offer', content: 'Hello', folderId }),
+    );
+    expect(createResponse.status).toBe(StatusCodes.CREATED);
+    const { document } = documentResponseSchema.parse(await createResponse.json());
+    expect(document).toMatchObject({
+      workspaceId,
+      folderId,
+      folderName: 'Contracts',
+      title: 'Offer',
+      content: 'Hello',
+      createdByUserId: userId,
+      createdByAgentId: null,
+      createdByAgentName: null,
+    });
+    expect(document.createdByUserName).not.toBeNull();
+
+    const getResponse = await app.request(`${path}/${document.id}`, getRequest(cookieHeader));
+    expect(documentResponseSchema.parse(await getResponse.json()).document).toEqual(document);
+
+    const listResponse = await app.request(path, getRequest(cookieHeader));
+    expect(documentListSchema.parse(await listResponse.json()).documents).toEqual([document]);
+
+    const patchResponse = await app.request(
+      `${path}/${document.id}`,
+      jsonRequest(cookieHeader, 'PATCH', { title: 'Final offer' }),
+    );
+    expect(patchResponse.status).toBe(StatusCodes.OK);
+    const updated = documentResponseSchema.parse(await patchResponse.json()).document;
+    expect(updated.title).toBe('Final offer');
+  });
 });
 
 describe('DELETE /workspace/:workspaceId/document/:documentId', () => {

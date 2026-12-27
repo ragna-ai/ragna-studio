@@ -371,7 +371,7 @@ export async function removeChatAttachment({
 
 // IMAGE INPUT UPLOAD
 
-export interface UploadedImageInputResponse {
+export interface UploadedImageInput {
   mediaId: string;
   imgUrl: string;
 }
@@ -388,7 +388,7 @@ export async function storeWorkspaceImageInput({
 }: {
   workspaceId: string;
   file: File;
-}): Promise<UploadedImageInputResponse> {
+}): Promise<UploadedImageInput> {
   if (file.size > MAX_UPLOAD_FILE_BYTES) {
     throw new BadRequestException(`Image must be ${MAX_UPLOAD_FILE_MB} MB or smaller`);
   }
@@ -423,14 +423,6 @@ export async function storeWorkspaceImageInput({
 
 // LIST
 
-export interface MediaListItem {
-  id: string;
-  filename: string;
-  mimeType: string;
-  size: number;
-  createdAt: Date;
-}
-
 /**
  * [GET] /workspace/:workspaceId/media
  * Lists every media row owned by the workspace, newest first. Powers the
@@ -444,7 +436,7 @@ export async function listMediaForWorkspace({
 }: {
   userId: string;
   workspaceId: string;
-}): Promise<MediaListItem[]> {
+}): Promise<Media[]> {
   const { error, data: mediaRows } = await tryCatch(() =>
     getMediaVisibleToUser({ workspaceId, userId }),
   );
@@ -454,15 +446,7 @@ export async function listMediaForWorkspace({
     throw new InternalServerErrorException('Failed to list media');
   }
 
-  return mediaRows
-    .map((mediaRow) => ({
-      id: mediaRow.id,
-      filename: mediaRow.filename,
-      mimeType: mediaRow.mimeType,
-      size: mediaRow.size,
-      createdAt: mediaRow.createdAt,
-    }))
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  return mediaRows.toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 // DOWNLOAD

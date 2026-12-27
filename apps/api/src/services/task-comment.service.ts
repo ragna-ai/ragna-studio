@@ -25,28 +25,7 @@ interface TaskCommentViewer {
   workspaceRole: WorkspaceRole;
 }
 
-interface TaskCommentUserAuthor {
-  kind: 'user';
-  id: string | null;
-  name: string | null;
-}
-
-interface TaskCommentAgentAuthor {
-  kind: 'agent';
-  id: string | null;
-  name: string | null;
-  icon: string | null;
-  tone: string | null;
-}
-
-export interface TaskCommentResponse {
-  id: string;
-  taskId: string;
-  taskRunId: string | null;
-  body: string;
-  editedAt: Date | null;
-  createdAt: Date;
-  author: TaskCommentUserAuthor | TaskCommentAgentAuthor;
+export interface TaskCommentWithPermissions extends TaskCommentWithAuthor {
   canEdit: boolean;
   canDelete: boolean;
 }
@@ -63,35 +42,12 @@ function canDeleteComment(comment: TaskCommentWithAuthor, viewer: TaskCommentVie
   return isOwnUserComment(comment, viewer) || viewer.workspaceRole === WORKSPACE_MANAGER_ROLE;
 }
 
-function toCommentAuthor(comment: TaskCommentWithAuthor) {
-  if (comment.authorKind === 'agent') {
-    return {
-      kind: 'agent',
-      id: comment.authorAgentId,
-      name: comment.authorAgentName,
-      icon: comment.authorAgentIcon,
-      tone: comment.authorAgentTone,
-    } satisfies TaskCommentAgentAuthor;
-  }
-  return {
-    kind: 'user',
-    id: comment.authorUserId,
-    name: comment.authorUserName,
-  } satisfies TaskCommentUserAuthor;
-}
-
-function toCommentResponse(
+function withPermissions(
   comment: TaskCommentWithAuthor,
   viewer: TaskCommentViewer,
-): TaskCommentResponse {
+): TaskCommentWithPermissions {
   return {
-    id: comment.id,
-    taskId: comment.taskId,
-    taskRunId: comment.taskRunId,
-    body: comment.body,
-    editedAt: comment.editedAt,
-    createdAt: comment.createdAt,
-    author: toCommentAuthor(comment),
+    ...comment,
     canEdit: canEditComment(comment, viewer),
     canDelete: canDeleteComment(comment, viewer),
   };
@@ -115,17 +71,20 @@ async function getCommentOrThrow({
 export async function listTaskComments({
   viewer,
   ...scope
-}: TaskCommentScope & { viewer: TaskCommentViewer }): Promise<TaskCommentResponse[]> {
+}: TaskCommentScope & { viewer: TaskCommentViewer }): Promise<TaskCommentWithPermissions[]> {
   await assertTaskExists(scope);
   const comments = await listTaskCommentsByTaskId(scope);
-  return comments.map((comment) => toCommentResponse(comment, viewer));
+  return comments.map((comment) => withPermissions(comment, viewer));
 }
 
 export async function createTaskCommentForUser({
   viewer,
   body,
   ...scope
-}: TaskCommentScope & { viewer: TaskCommentViewer; body: string }): Promise<TaskCommentResponse> {
+}: TaskCommentScope & {
+  viewer: TaskCommentViewer;
+  body: string;
+}): Promise<TaskCommentWithPermissions> {
   const result = await createTaskComment({
     ...scope,
     author: { kind: 'user', userId: viewer.userId },
@@ -138,7 +97,7 @@ export async function createTaskCommentForUser({
   }
 
   const created = await getCommentOrThrow({ ...scope, commentId: result.commentId });
-  return toCommentResponse(created, viewer);
+  return withPermissions(created, viewer);
 }
 
 export async function editTaskComment({
@@ -150,7 +109,7 @@ export async function editTaskComment({
   viewer: TaskCommentViewer;
   commentId: string;
   body: string;
-}): Promise<TaskCommentResponse> {
+}): Promise<TaskCommentWithPermissions> {
   const comment = await getCommentOrThrow({ ...scope, commentId });
   if (comment.authorKind === 'agent') throw new TaskCommentNotEditableException();
   if (!canEditComment(comment, viewer)) throw new ForbiddenException();
@@ -158,7 +117,7 @@ export async function editTaskComment({
   await updateTaskCommentBody({ ...scope, commentId, body });
 
   const updated = await getCommentOrThrow({ ...scope, commentId });
-  return toCommentResponse(updated, viewer);
+  return withPermissions(updated, viewer);
 }
 
 export async function removeTaskComment({

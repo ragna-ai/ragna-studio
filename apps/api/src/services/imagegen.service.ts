@@ -1,6 +1,6 @@
 import type { GenerateImagesInput, GenImageDto } from '@repo/ai';
 import { imageGenProviders, requestGenImages } from '@repo/ai';
-import type { GenImage, GenImageReferenceWithMedia, GenImageWithMedia } from '@repo/database';
+import type { GenImageWithMedia } from '@repo/database';
 import {
   deleteGenImageByIdAndWorkspaceId,
   getAiModelById,
@@ -12,14 +12,13 @@ import {
 import type { AiModel, GenImageReferenceOrigin } from '@repo/database/schema';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
-import { toPublicMediaUrl } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 import {
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
 } from '../exceptions';
-import type { UploadedImageInputResponse } from './media.service';
+import type { UploadedImageInput } from './media.service';
 import { getOwnedImageMedia, storeWorkspaceImageInput } from './media.service';
 
 const DEFAULT_PAGE = 1;
@@ -41,91 +40,9 @@ export type GenerateImagesForWorkspaceInput = Omit<
   referenceImages?: GenImageReferenceInput[];
 };
 
-// status/error and the optional urls mirror @repo/ai's GenImageDto:
-// imgUrl is
-// undefined until the worker fills the row in.
-export interface GenImageResponse {
-  id: string;
-  status: GenImage['status'];
-  error: string | null;
-  prompt: string;
-  createdAt: Date;
-  aspectRatio: string | null;
-  resolution: string | null;
-  seed: number | null;
-  negativePrompt: string | null;
-  visibleWatermark: boolean;
-  provider: string;
-  model: string;
-  referenceImages: { origin: GenImageReferenceOrigin; imgUrl: string }[];
-  imgUrl?: string;
-}
-
-// Reference thumbnails resolve through toPublicMediaUrl the same way the
-// generated image itself does: it works for any key regardless of prefix,
-// so 'upload' and 'genImage' references (different owners, same bucket)
-// need no special-casing here. The storage key comes off the reference's
-// joined media row now, not a jsonb
-// column.
-function toReferenceImageResponse(reference: GenImageReferenceWithMedia): {
-  origin: GenImageReferenceOrigin;
-  imgUrl: string;
-} {
-  return {
-    origin: reference.origin,
-    imgUrl: toPublicMediaUrl(reference.media.storageKey),
-  };
-}
-
-// Mirrors @repo/ai's own toGenImageDto (imagen.service.ts): the list
-// endpoint reads raw GenImage rows straight from the DB, while the generate
-// endpoint gets already-shaped DTOs back from requestGenImages, so both need
-// to end up at the same response shape (toGenImageResponseFromDto below).
-// record.media is null for a pending/processing/failed row,
-// so the urls stay
-// undefined until the worker fills the row in.
-function toGenImageResponse(record: GenImageWithMedia): GenImageResponse {
-  return {
-    id: record.id,
-    status: record.status,
-    error: record.error,
-    prompt: record.prompt,
-    createdAt: record.createdAt,
-    aspectRatio: record.aspectRatio,
-    resolution: record.resolution,
-    seed: record.seed,
-    negativePrompt: record.negativePrompt,
-    visibleWatermark: record.visibleWatermark,
-    provider: record.provider,
-    model: record.model,
-    referenceImages: record.references.map((reference) => toReferenceImageResponse(reference)),
-    imgUrl: record.media ? toPublicMediaUrl(record.media.storageKey) : undefined,
-  };
-}
-
-// requestGenImages (@repo/ai) already returns GenImageDto in the exact
-// shape GenImageResponse needs (decision 4: no reload, every field the
-// response needs is known at request time), so this is a straight
-// pass-through kept as an explicit named mapper rather than relying on
-// structural assignability, so a future @repo/ai DTO change fails here
-// instead of silently changing the public API response.
-function toGenImageResponseFromDto(dto: GenImageDto): GenImageResponse {
-  return {
-    id: dto.id,
-    status: dto.status,
-    error: dto.error,
-    prompt: dto.prompt,
-    createdAt: dto.createdAt,
-    aspectRatio: dto.aspectRatio,
-    resolution: dto.resolution,
-    seed: dto.seed,
-    negativePrompt: dto.negativePrompt,
-    visibleWatermark: dto.visibleWatermark,
-    provider: dto.provider,
-    model: dto.model,
-    referenceImages: dto.referenceImages,
-    imgUrl: dto.imgUrl,
-  };
+export interface ListGenImagesResult {
+  genImages: GenImageWithMedia[];
+  meta: { totalCount: number };
 }
 
 /**
@@ -142,7 +59,7 @@ export async function listGenImages({
   page?: number | null;
   limit?: number | null;
   sort?: 'asc' | 'desc';
-}): Promise<{ genImages: GenImageResponse[]; meta: { totalCount: number } }> {
+}): Promise<ListGenImagesResult> {
   const resolvedPage = page && page > 0 ? page : DEFAULT_PAGE;
   const resolvedLimit = limit && limit > 0 ? limit : DEFAULT_LIMIT;
   const offset = (resolvedPage - 1) * resolvedLimit;
@@ -166,7 +83,7 @@ export async function listGenImages({
     throw new InternalServerErrorException('Failed to count generated images');
   }
 
-  return { genImages: records.map(toGenImageResponse), meta: { totalCount } };
+  return { genImages: records, meta: { totalCount } };
 }
 
 /**
@@ -407,7 +324,7 @@ export async function generateImagesForWorkspace({
   userId: string;
   workspaceId: string;
   input: GenerateImagesForWorkspaceInput;
-}): Promise<{ genImages: GenImageResponse[] }> {
+}): Promise<GenImageDto[]> {
   const {
     aiModelId,
     referenceImages,
@@ -462,7 +379,7 @@ export async function generateImagesForWorkspace({
     throw new InternalServerErrorException('Failed to request image generation');
   }
 
-  return { genImages: created.map(toGenImageResponseFromDto) };
+  return created;
 }
 
 /**
@@ -476,6 +393,6 @@ export async function uploadGenImageReference({
 }: {
   workspaceId: string;
   file: File;
-}): Promise<UploadedImageInputResponse> {
+}): Promise<UploadedImageInput> {
   return storeWorkspaceImageInput({ workspaceId, file });
 }

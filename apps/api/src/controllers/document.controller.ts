@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toDocumentListResponse, toDocumentResponse } from '../responses/document.response';
 import {
   createDocumentForUser,
   deleteDocument,
@@ -34,7 +35,7 @@ export const documentController = new Hono()
 
     const documents = await listDocuments({ workspaceId: workspace.id, folderId: query.folderId });
 
-    return c.json({ documents });
+    return c.json(toDocumentListResponse(documents));
   })
   /**
    * [POST] /workspace/:workspaceId/document
@@ -45,7 +46,7 @@ export const documentController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const documentRecord = await createDocumentForUser({
+    const document = await createDocumentForUser({
       workspaceId: workspace.id,
       userId: user.id,
       title: body.title,
@@ -53,7 +54,7 @@ export const documentController = new Hono()
       folderId: body.folderId,
     });
 
-    return c.json({ document: documentRecord }, StatusCodes.CREATED);
+    return c.json(toDocumentResponse(document), StatusCodes.CREATED);
   })
   /**
    * [GET] /workspace/:workspaceId/document/:documentId
@@ -62,12 +63,12 @@ export const documentController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const documentRecord = await getDocument({
+    const document = await getDocument({
       workspaceId: workspace.id,
       documentId: param.documentId,
     });
 
-    return c.json({ document: documentRecord });
+    return c.json(toDocumentResponse(document));
   })
   /**
    * [PATCH] /workspace/:workspaceId/document/:documentId
@@ -79,7 +80,7 @@ export const documentController = new Hono()
     const param = c.req.valid('param');
     const body = c.req.valid('json');
 
-    const documentRecord = await updateDocumentForUser({
+    const document = await updateDocumentForUser({
       workspaceId: workspace.id,
       documentId: param.documentId,
       title: body.title,
@@ -87,7 +88,7 @@ export const documentController = new Hono()
       folderId: body.folderId,
     });
 
-    return c.json({ document: documentRecord });
+    return c.json(toDocumentResponse(document));
   })
   /**
    * [DELETE] /workspace/:workspaceId/document/:documentId

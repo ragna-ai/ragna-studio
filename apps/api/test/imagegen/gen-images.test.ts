@@ -45,7 +45,10 @@ function pngFile(name: string): File {
   return new File([Buffer.from(ONE_PX_PNG_BASE64, 'base64')], name, { type: 'image/png' });
 }
 
-const uploadResponseSchema = z.object({ mediaId: z.string().min(1), imgUrl: z.string().min(1) });
+const uploadResponseSchema = z.strictObject({
+  mediaId: z.string().min(1),
+  imgUrl: z.string().min(1),
+});
 
 const genImageSchema = z.strictObject({
   id: z.string(),
@@ -225,6 +228,45 @@ describe('POST /workspace/:workspaceId/gen-image', () => {
     expect(listBody.genImages.map((image) => image.id).sort()).toEqual(
       body.genImages.map((image) => image.id).sort(),
     );
+  });
+
+  test('returns the reference images of a request, in the list too', async () => {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const { aiModelId } = await seedImageAiModel({
+      provider: 'bfl',
+      capabilities: {
+        canGenerateImage: true,
+        supportsReferenceImages: true,
+        maxReferenceImages: 1,
+      },
+    });
+    const formData = new FormData();
+    formData.append('file', pngFile('ref.png'));
+    const uploadResponse = await app.request(
+      `/workspace/${workspaceId}/gen-image/reference-upload`,
+      { method: 'POST', headers: { cookie: cookieHeader }, body: formData },
+    );
+    const { mediaId } = uploadResponseSchema.parse(await uploadResponse.json());
+
+    const response = await app.request(`/workspace/${workspaceId}/gen-image`, {
+      method: 'POST',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        aiModelId,
+        prompt: 'a red bicycle',
+        referenceImages: [{ origin: 'upload', mediaId }],
+      }),
+    });
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+    const expected = [{ origin: 'upload', imgUrl: expect.any(String) }];
+    const body = generateResponseSchema.parse(await response.json());
+    expect(body.genImages[0]?.referenceImages).toEqual(expected);
+    const listResponse = await app.request(`/workspace/${workspaceId}/gen-image`, {
+      headers: { cookie: cookieHeader },
+    });
+    const listBody = listResponseSchema.parse(await listResponse.json());
+    expect(listBody.genImages[0]?.referenceImages).toEqual(expected);
   });
 
   test('404s for an aiModelId that does not exist', async () => {

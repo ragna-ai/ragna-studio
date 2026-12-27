@@ -4,6 +4,8 @@ import { BadRequestException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { singleUploadBodyLimit } from '../middlewares/bodyLimit';
 import { workspaceGuard } from '../middlewares/workspaceGuard';
+import { toGenVideoListResponse, toGenVideoResponse } from '../responses/gen-video.response';
+import { toUploadedImageInputResponse } from '../responses/media.response';
 import {
   deleteGenVideo,
   enhanceGenVideoForWorkspace,
@@ -29,14 +31,14 @@ export const genVideoController = new Hono()
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
 
-    const { genVideos, meta } = await listGenVideos({
+    const genVideoList = await listGenVideos({
       workspaceId: workspace.id,
       page: query.page,
       limit: query.limit,
       sort: query.sort,
     });
 
-    return c.json({ genVideos, meta });
+    return c.json(toGenVideoListResponse(genVideoList));
   })
   /**
    * [POST] /workspace/:workspaceId/gen-video
@@ -49,13 +51,13 @@ export const genVideoController = new Hono()
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
 
-    const { genVideo } = await generateVideoForWorkspace({
+    const genVideo = await generateVideoForWorkspace({
       userId: user.id,
       workspaceId: workspace.id,
       input: body,
     });
 
-    return c.json({ genVideo }, StatusCodes.CREATED);
+    return c.json(toGenVideoResponse(genVideo), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/gen-video/frame-upload
@@ -72,9 +74,9 @@ export const genVideoController = new Hono()
       throw new BadRequestException('A file is required');
     }
 
-    const uploaded = await uploadGenVideoFrame({ workspaceId: workspace.id, file });
+    const frameImage = await uploadGenVideoFrame({ workspaceId: workspace.id, file });
 
-    return c.json(uploaded, StatusCodes.CREATED);
+    return c.json(toUploadedImageInputResponse(frameImage), StatusCodes.CREATED);
   })
   /**
    * [POST] /workspace/:workspaceId/gen-video/:genVideoId/enhance
@@ -87,13 +89,13 @@ export const genVideoController = new Hono()
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
 
-    const { genVideo } = await enhanceGenVideoForWorkspace({
+    const genVideo = await enhanceGenVideoForWorkspace({
       genVideoId: param.genVideoId,
       userId: user.id,
       workspaceId: workspace.id,
     });
 
-    return c.json({ genVideo }, StatusCodes.CREATED);
+    return c.json(toGenVideoResponse(genVideo), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /workspace/:workspaceId/gen-video/:genVideoId

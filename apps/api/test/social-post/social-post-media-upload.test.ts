@@ -13,7 +13,16 @@ import { expectValidationProblem } from '../expect-validation-problem';
 const ALT_TEXT_LIMIT = 4_086;
 
 const createdSchema = z.object({ post: z.object({ id: z.string() }) });
-const uploadedSchema = z.object({ media: z.object({ id: z.string() }) });
+const uploadedSchema = z.strictObject({
+  media: z.strictObject({
+    id: z.string(),
+    storageKey: z.string(),
+    mimeType: z.string(),
+    altText: z.string().nullable(),
+    sortOrder: z.number(),
+    imageUrl: z.string(),
+  }),
+});
 const postSchema = z.object({ post: z.object({ media: z.array(z.object({ id: z.string() })) }) });
 
 async function seedDraft() {
@@ -51,6 +60,7 @@ describe('POST /workspace/:workspaceId/social-post/:socialPostId/media alt text'
     const response = await uploadImage(postPath, cookieHeader, 'a'.repeat(ALT_TEXT_LIMIT));
 
     expect(response.status).toBe(StatusCodes.CREATED);
+    uploadedSchema.parse(await response.json());
   });
 
   test('rejects an alt text over the limit and stores nothing', async () => {
@@ -62,6 +72,36 @@ describe('POST /workspace/:workspaceId/social-post/:socialPostId/media alt text'
     expect(uploadObjectBufferMock).not.toHaveBeenCalled();
     const stored = await app.request(postPath, { headers: { cookie: cookieHeader } });
     expect(postSchema.parse(await stored.json()).post.media).toEqual([]);
+  });
+});
+
+describe('PATCH /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('returns the image with its new alt text', async () => {
+    const { cookieHeader, postPath } = await seedDraft();
+    const uploaded = await uploadImage(postPath, cookieHeader, 'A chart');
+    const { media } = uploadedSchema.parse(await uploaded.json());
+
+    const response = await app.request(`${postPath}/media/${media.id}`, {
+      method: 'PATCH',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ altText: 'A bar chart' }),
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const body = uploadedSchema.parse(await response.json());
+    expect(body.media).toEqual({
+      id: media.id,
+      storageKey: media.storageKey,
+      mimeType: 'image/png',
+      altText: 'A bar chart',
+      sortOrder: 0,
+      imageUrl: media.imageUrl,
+    });
   });
 });
 

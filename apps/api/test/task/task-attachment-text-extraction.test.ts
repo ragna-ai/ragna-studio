@@ -114,6 +114,30 @@ describe('task attachment text extraction on upload', () => {
   });
 });
 
+describe('GET /workspace/:workspaceId/task/:taskId/attachments', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('lists what the upload returned', async () => {
+    const fixture = await seedTask();
+    const attachment = await uploadFile(fixture, csvFile());
+
+    const response = await app.request(
+      `/workspace/${fixture.workspaceId}/task/${fixture.taskId}/attachments`,
+      { headers: { cookie: fixture.cookieHeader } },
+    );
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const body = uploadResponseSchema.parse(await response.json());
+    expect(body.attachments).toEqual([attachment]);
+    expect(attachment.url).toBe(
+      `/workspace/${fixture.workspaceId}/media/${attachment.mediaId}/download`,
+    );
+  });
+});
+
 describe('DELETE /workspace/:workspaceId/task/:taskId/attachments/:attachmentId', () => {
   beforeEach(async () => {
     await truncateAllTables();

@@ -15,53 +15,18 @@ import { ROOT_FOLDER_FILTER } from '../validation/document.schema';
 import { getFolder } from './folder.service';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 
-export interface DocumentResponse {
-  id: string;
-  workspaceId: string;
-  folderId: string | null;
-  folderName: string | null;
-  title: string;
-  content: string;
-  createdByUserId: string | null;
-  createdByUserName: string | null;
-  createdByAgentId: string | null;
-  createdByAgentName: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// Authorship display name is resolved here via the joined relations, not a
-// denormalized column: whichever of
-// createdByUserId/createdByAgentId is non-null identifies the author.
-function toDocumentResponse(documentRecord: DocumentWithRelations): DocumentResponse {
-  return {
-    id: documentRecord.id,
-    workspaceId: documentRecord.workspaceId,
-    folderId: documentRecord.folderId,
-    folderName: documentRecord.folder?.name ?? null,
-    title: documentRecord.title,
-    content: documentRecord.content,
-    createdByUserId: documentRecord.createdByUserId,
-    createdByUserName: documentRecord.createdByUser?.name ?? null,
-    createdByAgentId: documentRecord.createdByAgentId,
-    createdByAgentName: documentRecord.createdByAgent?.name ?? null,
-    createdAt: documentRecord.createdAt,
-    updatedAt: documentRecord.updatedAt,
-  };
-}
-
 /**
- * Loads one document and converts it, throwing 404 if it isn't found.
+ * Loads one document, throwing 404 if it isn't found.
  * Callers rely on the workspace guard having already verified `workspaceId`
  * belongs to the authenticated user.
  */
-async function loadDocumentResponse({
+async function loadDocument({
   workspaceId,
   documentId,
 }: {
   workspaceId: string;
   documentId: string;
-}): Promise<DocumentResponse> {
+}): Promise<DocumentWithRelations> {
   const { error, data: documentRecord } = await tryCatch(() =>
     getDocumentById({ documentId, workspaceId }),
   );
@@ -75,7 +40,7 @@ async function loadDocumentResponse({
     throw new NotFoundException('Document not found');
   }
 
-  return toDocumentResponse(documentRecord);
+  return documentRecord;
 }
 
 /**
@@ -110,7 +75,7 @@ export async function listDocuments({
 }: {
   workspaceId: string;
   folderId?: string;
-}): Promise<DocumentResponse[]> {
+}): Promise<DocumentWithRelations[]> {
   const folderFilter = await resolveFolderFilter({ workspaceId, folderId });
   const { error, data: documents } = await tryCatch(() =>
     getDocumentsByWorkspaceId({ workspaceId, folderFilter }),
@@ -121,7 +86,7 @@ export async function listDocuments({
     throw new InternalServerErrorException('Failed to list documents');
   }
 
-  return documents.map(toDocumentResponse);
+  return documents;
 }
 
 /**
@@ -133,8 +98,8 @@ export async function getDocument({
 }: {
   workspaceId: string;
   documentId: string;
-}): Promise<DocumentResponse> {
-  return loadDocumentResponse({ workspaceId, documentId });
+}): Promise<DocumentWithRelations> {
+  return loadDocument({ workspaceId, documentId });
 }
 
 // EXPORT
@@ -200,7 +165,7 @@ export async function exportDocument({
   documentId: string;
   format: DocumentExportFormat;
 }): Promise<DocumentExportFile> {
-  const documentRecord = await loadDocumentResponse({ workspaceId, documentId });
+  const documentRecord = await loadDocument({ workspaceId, documentId });
 
   const { bytes, contentType } = await DOCUMENT_EXPORT_WRITERS[format]({
     title: documentRecord.title,
@@ -230,7 +195,7 @@ export async function createDocumentForUser({
   title: string;
   content?: string;
   folderId?: string | null;
-}): Promise<DocumentResponse> {
+}): Promise<DocumentWithRelations> {
   const { error, data: createdDocument } = await tryCatch(() =>
     createDocument({ workspaceId, folderId, title, content, createdByUserId: userId }),
   );
@@ -244,7 +209,7 @@ export async function createDocumentForUser({
     throw new InternalServerErrorException('Failed to create document');
   }
 
-  return loadDocumentResponse({ workspaceId, documentId: createdDocument.id });
+  return loadDocument({ workspaceId, documentId: createdDocument.id });
 }
 
 /**
@@ -264,7 +229,7 @@ export async function updateDocumentForUser({
   title?: string;
   content?: string;
   folderId?: string | null;
-}): Promise<DocumentResponse> {
+}): Promise<DocumentWithRelations> {
   const { error, data: updated } = await tryCatch(() =>
     updateDocument({ documentId, workspaceId, title, content, folderId }),
   );
@@ -279,7 +244,7 @@ export async function updateDocumentForUser({
     throw new NotFoundException('Document not found');
   }
 
-  return loadDocumentResponse({ workspaceId, documentId });
+  return loadDocument({ workspaceId, documentId });
 }
 
 /**

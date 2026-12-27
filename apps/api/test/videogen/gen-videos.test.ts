@@ -46,21 +46,33 @@ function pngFile(name: string): File {
   return new File([Buffer.from(ONE_PX_PNG_BASE64, 'base64')], name, { type: 'image/png' });
 }
 
-const uploadResponseSchema = z.object({ mediaId: z.string().min(1), imgUrl: z.string().min(1) });
+const uploadResponseSchema = z.strictObject({
+  mediaId: z.string().min(1),
+  imgUrl: z.string().min(1),
+});
 
-const genVideoSchema = z.object({
+const genVideoSchema = z.strictObject({
   id: z.string(),
   prompt: z.string(),
   status: z.enum(['pending', 'processing', 'completed', 'failed']),
-  aspectRatio: z.string(),
-  resolution: z.string(),
+  error: z.string().nullable(),
+  aspectRatio: z.string().nullable(),
+  resolution: z.string().nullable(),
+  duration: z.number().nullable(),
+  generateAudio: z.boolean(),
   model: z.string(),
+  isDraft: z.boolean(),
+  parentGenVideoId: z.string().nullable(),
+  visibleWatermark: z.boolean(),
+  createdAt: z.string(),
+  // Undefined until the row completes.
+  videoUrl: z.string().optional(),
 });
 
-const genVideoResponseSchema = z.object({ genVideo: genVideoSchema });
-const listResponseSchema = z.object({
+const genVideoResponseSchema = z.strictObject({ genVideo: genVideoSchema });
+const listResponseSchema = z.strictObject({
   genVideos: z.array(genVideoSchema),
-  meta: z.object({ totalCount: z.number() }),
+  meta: z.strictObject({ totalCount: z.number() }),
 });
 
 // The render is done by apps/worker's gen-video processor (out of scope
@@ -143,6 +155,68 @@ describe('GET /workspace/:workspaceId/gen-video', () => {
     expect(response.status).toBe(StatusCodes.OK);
     const body = listResponseSchema.parse(await response.json());
     expect(body.genVideos).toEqual([]);
+  });
+});
+
+describe('GET /workspace/:workspaceId/gen-video video URL', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('is only returned for a completed video', async () => {
+    const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const completed = await seedCompletedVideo({
+      userId,
+      workspaceId,
+      storageKey: `${userId}/videos/generated/done.mp4`,
+    });
+    const pending = await seedCompletedVideo({
+      userId,
+      workspaceId,
+      status: 'pending',
+      storageKey: `${userId}/videos/generated/early.mp4`,
+    });
+
+    const response = await app.request(`/workspace/${workspaceId}/gen-video`, {
+      headers: { cookie: cookieHeader },
+    });
+
+    const body = listResponseSchema.parse(await response.json());
+    const byId = new Map(body.genVideos.map((video) => [video.id, video]));
+    expect(byId.get(completed.id)?.videoUrl).toBeDefined();
+    expect(byId.get(pending.id)?.videoUrl).toBeUndefined();
+  });
+});
+
+describe('POST /workspace/:workspaceId/gen-video/:genVideoId/enhance', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+    resetProviderMocks();
+  });
+
+  test('returns a new pending video that points at its draft', async () => {
+    const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const draft = await createGenVideoRecord({
+      prompt: 'a drone shot over a city',
+      provider: 'bfl',
+      model: 'flux-3-video',
+      status: 'completed',
+      isDraft: true,
+      draftCacheKey: `${userId}/videos/drafts/draft.bin`,
+      userId,
+      workspaceId,
+    });
+
+    const response = await app.request(`/workspace/${workspaceId}/gen-video/${draft.id}/enhance`, {
+      method: 'POST',
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+    const body = genVideoResponseSchema.parse(await response.json());
+    expect(body.genVideo.status).toBe('pending');
+    expect(body.genVideo.parentGenVideoId).toBe(draft.id);
   });
 });
 

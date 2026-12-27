@@ -1,6 +1,6 @@
 import type { GenerateVideoInput } from '@repo/ai';
 import { requestEnhanceGenVideo, requestGenVideo } from '@repo/ai';
-import type { GenVideo, GenVideoWithMedia } from '@repo/database';
+import type { GenVideoWithMedia } from '@repo/database';
 import {
   deleteGenVideoByIdAndWorkspaceId,
   getGenImageByIdAndWorkspaceId,
@@ -11,7 +11,6 @@ import {
 import type { GenVideoFrameOrigin } from '@repo/database/schema';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
-import { toPublicMediaUrl } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 import {
   BadRequestException,
@@ -19,7 +18,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '../exceptions';
-import type { UploadedImageInputResponse } from './media.service';
+import type { UploadedImageInput } from './media.service';
 import { getOwnedImageMedia, storeWorkspaceImageInput } from './media.service';
 
 const DEFAULT_PAGE = 1;
@@ -29,43 +28,9 @@ export type GenVideoFrameInput =
   | { origin: 'genImage'; genImageId: string }
   | { origin: 'upload'; mediaId: string };
 
-export interface GenVideoResponse {
-  id: string;
-  prompt: string;
-  status: GenVideo['status'];
-  error: string | null;
-  aspectRatio: GenVideo['aspectRatio'];
-  resolution: GenVideo['resolution'];
-  duration: number | null;
-  generateAudio: boolean;
-  model: string;
-  isDraft: boolean;
-  parentGenVideoId: string | null;
-  visibleWatermark: boolean;
-  createdAt: Date;
-  videoUrl?: string;
-}
-
-function toGenVideoResponse(record: GenVideoWithMedia): GenVideoResponse {
-  return {
-    id: record.id,
-    prompt: record.prompt,
-    status: record.status,
-    error: record.error,
-    aspectRatio: record.aspectRatio,
-    resolution: record.resolution,
-    duration: record.duration,
-    generateAudio: record.generateAudio,
-    model: record.model,
-    isDraft: record.isDraft,
-    parentGenVideoId: record.parentGenVideoId,
-    visibleWatermark: record.visibleWatermark,
-    createdAt: record.createdAt,
-    videoUrl:
-      record.status === 'completed' && record.media
-        ? toPublicMediaUrl(record.media.storageKey)
-        : undefined,
-  };
+export interface ListGenVideosResult {
+  genVideos: GenVideoWithMedia[];
+  meta: { totalCount: number };
 }
 
 /**
@@ -82,7 +47,7 @@ export async function listGenVideos({
   page?: number | null;
   limit?: number | null;
   sort?: 'asc' | 'desc';
-}): Promise<{ genVideos: GenVideoResponse[]; meta: { totalCount: number } }> {
+}): Promise<ListGenVideosResult> {
   const resolvedPage = page && page > 0 ? page : DEFAULT_PAGE;
   const resolvedLimit = limit && limit > 0 ? limit : DEFAULT_LIMIT;
   const offset = (resolvedPage - 1) * resolvedLimit;
@@ -106,7 +71,7 @@ export async function listGenVideos({
     throw new InternalServerErrorException('Failed to count generated videos');
   }
 
-  return { genVideos: records.map(toGenVideoResponse), meta: { totalCount } };
+  return { genVideos: records, meta: { totalCount } };
 }
 
 /**
@@ -184,7 +149,7 @@ export async function generateVideoForWorkspace({
   userId: string;
   workspaceId: string;
   input: GenerateVideoInput & { frame?: GenVideoFrameInput };
-}): Promise<{ genVideo: GenVideoResponse }> {
+}): Promise<GenVideoWithMedia> {
   const {
     frame,
     prompt,
@@ -240,7 +205,7 @@ export async function generateVideoForWorkspace({
     throw new InternalServerErrorException('Failed to request video generation');
   }
 
-  return { genVideo: toGenVideoResponse(record) };
+  return record;
 }
 
 // requestEnhanceGenVideo (@repo/ai) throws a plain Error for each of its
@@ -285,7 +250,7 @@ export async function enhanceGenVideoForWorkspace({
   genVideoId: string;
   userId: string;
   workspaceId: string;
-}): Promise<{ genVideo: GenVideoResponse }> {
+}): Promise<GenVideoWithMedia> {
   const { error, data: enhanced } = await tryCatch(() =>
     requestEnhanceGenVideo({ genVideoId, userId, workspaceId }),
   );
@@ -316,7 +281,7 @@ export async function enhanceGenVideoForWorkspace({
     throw new InternalServerErrorException('Failed to request video enhance');
   }
 
-  return { genVideo: toGenVideoResponse(record) };
+  return record;
 }
 
 /**
@@ -366,6 +331,6 @@ export async function uploadGenVideoFrame({
 }: {
   workspaceId: string;
   file: File;
-}): Promise<UploadedImageInputResponse> {
+}): Promise<UploadedImageInput> {
   return storeWorkspaceImageInput({ workspaceId, file });
 }

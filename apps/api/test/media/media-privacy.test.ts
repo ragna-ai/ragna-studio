@@ -15,7 +15,7 @@ import { app } from '../../src/app';
 
 // Media that only a chat attachment references is as private as the chat.
 
-const mediaListSchema = z.object({
+const mediaListSchema = z.strictObject({
   media: z.array(
     z.strictObject({
       id: z.string(),
