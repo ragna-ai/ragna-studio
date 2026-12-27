@@ -8,7 +8,7 @@ import {
 import { agentSettingsSchema } from '@repo/database';
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
-import { AGENT_DESCRIPTION_MAX_LENGTH, AGENT_MEMORY_MAX_LENGTH } from '@repo/utils/field-schemas';
+import { AGENT_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { paginationSchema } from './pagination.schema';
 import { myzValidator } from '../utils/validator-wrapper';
 
@@ -48,7 +48,7 @@ export const validAgentFromTemplateBody = myzValidator(
 export const validAgentMemoryBody = myzValidator(
   'json',
   z.object({
-    content: z.string().max(AGENT_MEMORY_MAX_LENGTH),
+    content: z.string(),
   }),
 );
 

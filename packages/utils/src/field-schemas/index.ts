@@ -2,7 +2,6 @@ import * as z from 'zod';
 
 export const USER_NAME_MAX_LENGTH = 100;
 export const ORGANIZATION_NAME_MAX_LENGTH = 100;
-export const AGENT_MEMORY_MAX_LENGTH = 30_000;
 export const TASK_DESCRIPTION_MAX_LENGTH = 1_000_000;
 export const DOCUMENT_CONTENT_MAX_LENGTH = 1_000_000;
 export const AGENT_DESCRIPTION_MAX_LENGTH = 1_000;

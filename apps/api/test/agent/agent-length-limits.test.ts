@@ -142,7 +142,7 @@ describe('agent instruction and context length limits', () => {
   });
 });
 
-describe('agent description and memory length limits', () => {
+describe('agent description and memory length', () => {
   beforeEach(async () => {
     await truncateAllTables();
   });
@@ -200,15 +200,9 @@ describe('agent description and memory length limits', () => {
     await expectValidationProblem(response, { pointer: '#/description', rule: 'too_big' });
   });
 
-  test('saves a memory at the limit', async () => {
-    const response = await saveMemory(LIMIT);
-
-    expect(response.status).toBe(StatusCodes.OK);
-  });
-
-  test('rejects a memory over the limit', async () => {
+  test('saves a memory longer than the instructions limit', async () => {
     const response = await saveMemory(LIMIT + 1);
 
-    await expectValidationProblem(response, { pointer: '#/content', rule: 'too_big' });
+    expect(response.status).toBe(StatusCodes.OK);
   });
 });
