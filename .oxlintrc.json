@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./scripts/oxlint/api-responses.mjs"],
   "rules": {
     "prefer-object-spread": "error",
     "no-restricted-properties": [
@@ -38,6 +39,7 @@
     {
       "files": ["apps/api/src/controllers/**"],
       "rules": {
+        "api-responses/mapped-json-response": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -53,6 +55,12 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["apps/api/src/responses/**"],
+      "rules": {
+        "api-responses/no-record-spread": "error"
       }
     },
     {
