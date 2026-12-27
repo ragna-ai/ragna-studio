@@ -1,10 +1,15 @@
 import { resetProviderMocks, seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import {
+  categoryListResponseSchema,
+  categoryResponseSchema,
+  senderListResponseSchema,
+  senderResponseSchema,
+} from './email-schemas';
 
 // Email categories + auto-draft senders.
 // Both are per-account CRUD with a
@@ -24,14 +29,6 @@ async function connectAccount() {
   return { userId, cookieHeader };
 }
 
-const categorySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string(),
-  color: z.string(),
-  autoDraft: z.boolean(),
-});
-
 describe('POST /email/category', () => {
   test('creates a category with defaults', async () => {
     const { cookieHeader } = await connectAccount();
@@ -43,7 +40,7 @@ describe('POST /email/category', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z.object({ category: categorySchema }).parse(await response.json());
+    const body = categoryResponseSchema.parse(await response.json());
     expect(body.category.name).toBe('Invoices');
     expect(body.category.description).toBe('');
     expect(body.category.autoDraft).toBe(false);
@@ -84,7 +81,7 @@ describe('PATCH /email/category/:categoryId', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z.object({ category: categorySchema }).parse(await created.json());
+    const { category } = categoryResponseSchema.parse(await created.json());
 
     const response = await app.request(`/email/category/${category.id}`, {
       method: 'PATCH',
@@ -93,7 +90,7 @@ describe('PATCH /email/category/:categoryId', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ category: categorySchema }).parse(await response.json());
+    const body = categoryResponseSchema.parse(await response.json());
     expect(body.category.autoDraft).toBe(true);
     expect(body.category.description).toBe('Billing stuff');
   });
@@ -119,7 +116,7 @@ describe('DELETE /email/category/:categoryId', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Invoices', color: '#00ff00' }),
     });
-    const { category } = z.object({ category: categorySchema }).parse(await created.json());
+    const { category } = categoryResponseSchema.parse(await created.json());
 
     const response = await app.request(`/email/category/${category.id}`, {
       method: 'DELETE',
@@ -131,14 +128,10 @@ describe('DELETE /email/category/:categoryId', () => {
     const listResponse = await app.request('/email/category', {
       headers: { cookie: cookieHeader },
     });
-    const listBody = z
-      .object({ categories: z.array(categorySchema) })
-      .parse(await listResponse.json());
+    const listBody = categoryListResponseSchema.parse(await listResponse.json());
     expect(listBody.categories.find((c) => c.id === category.id)).toBeUndefined();
   });
 });
-
-const senderSchema = z.object({ id: z.string(), senderEmail: z.string() });
 
 describe('POST /email/auto-draft-sender', () => {
   test('adds a sender', async () => {
@@ -151,7 +144,7 @@ describe('POST /email/auto-draft-sender', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z.object({ sender: senderSchema }).parse(await response.json());
+    const body = senderResponseSchema.parse(await response.json());
     expect(body.sender.senderEmail).toBe('vip@example.test');
   });
 
@@ -189,7 +182,7 @@ describe('DELETE /email/auto-draft-sender/:senderId', () => {
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },
       body: JSON.stringify({ senderEmail: 'vip@example.test' }),
     });
-    const { sender } = z.object({ sender: senderSchema }).parse(await created.json());
+    const { sender } = senderResponseSchema.parse(await created.json());
 
     const response = await app.request(`/email/auto-draft-sender/${sender.id}`, {
       method: 'DELETE',
@@ -201,7 +194,7 @@ describe('DELETE /email/auto-draft-sender/:senderId', () => {
     const listResponse = await app.request('/email/auto-draft-sender', {
       headers: { cookie: cookieHeader },
     });
-    const listBody = z.object({ senders: z.array(senderSchema) }).parse(await listResponse.json());
+    const listBody = senderListResponseSchema.parse(await listResponse.json());
     expect(listBody.senders).toHaveLength(0);
   });
 

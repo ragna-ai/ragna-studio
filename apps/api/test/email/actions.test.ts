@@ -14,6 +14,7 @@ import { StatusCodes } from 'http-status-codes';
 import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
+import { bulkTrashResponseSchema, messageResponseSchema } from './email-schemas';
 
 // Mailbox actions: archive, trash, star, read/unread (Gmail write + local
 // update). Every assertion below checks
@@ -209,7 +210,7 @@ describe('POST /email/message/:messageId/read', () => {
       body: JSON.stringify({ read: true }),
     });
 
-    const body = (await response.json()) as { message: { isUnread: boolean } };
+    const body = messageResponseSchema.parse(await response.json());
     expect(body.message.isUnread).toBe(false);
   });
 
@@ -365,7 +366,7 @@ describe('POST /email/thread/bulk/trash', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = (await response.json()) as { results: { threadId: string; ok: boolean }[] };
+    const body = bulkTrashResponseSchema.parse(await response.json());
     expect(body.results).toEqual([
       { threadId: first.thread.id, ok: true },
       { threadId: second.thread.id, ok: true },
@@ -398,7 +399,7 @@ describe('POST /email/thread/bulk/trash', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = (await response.json()) as { results: { threadId: string; ok: boolean }[] };
+    const body = bulkTrashResponseSchema.parse(await response.json());
     expect(body.results).toEqual([
       { threadId: owned.thread.id, ok: true },
       { threadId: foreign.thread.id, ok: false },

@@ -14,7 +14,6 @@ import { createEmailAccount, db, getConnectionById, getEmailThreadById } from '@
 import { account } from '@repo/database/schema';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
-import * as z from 'zod';
 import { app } from '../../src/app';
 import {
   createAgentForWorkspace,
@@ -22,39 +21,13 @@ import {
   seedConnectedMicrosoftAccount,
 } from './support/email-fixtures';
 import { emailSyncAddMock, resetEmailQueueMock } from './support/email-queue.mock';
+import {
+  accountResponseSchema,
+  accountStatusResponseSchema,
+  categoryListResponseSchema,
+} from './email-schemas';
 
 // Auth/authorization for /email/* in general is covered by test/auth/route-sweep.test.ts, not here.
-
-const accountStatusSchema = z.strictObject({
-  id: z.string(),
-  integrationId: z.enum(['gmail', 'outlook-mail']),
-  email: z.string(),
-  defaultAgentId: z.string().nullable(),
-  syncState: z.enum(['idle', 'syncing', 'error', 'reauth_required']),
-  lastSyncedAt: z.string().nullable(),
-});
-
-const statusResponseSchema = z.strictObject({
-  connected: z.boolean(),
-  account: accountStatusSchema.nullable(),
-});
-
-const fullAccountResponseSchema = z.strictObject({
-  account: z.strictObject({
-    id: z.string(),
-    syncCursor: z.string().nullable(),
-    lastSyncedAt: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-    deletedAt: z.string().nullable(),
-    userId: z.string(),
-    connectionId: z.string(),
-    integrationId: z.enum(['gmail', 'outlook-mail']),
-    email: z.string(),
-    defaultAgentId: z.string().nullable(),
-    syncState: z.enum(['idle', 'syncing', 'error', 'reauth_required']),
-  }),
-});
 
 function connectRequest(
   cookieHeader: string,
@@ -81,7 +54,7 @@ describe('GET /email/account', () => {
     const response = await app.request('/email/account', { headers: { cookie: cookieHeader } });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = statusResponseSchema.parse(await response.json());
+    const body = accountStatusResponseSchema.parse(await response.json());
     expect(body.connected).toBe(false);
     expect(body.account).toBeNull();
   });
@@ -97,7 +70,7 @@ describe('GET /email/account', () => {
     const response = await app.request('/email/account', { headers: { cookie: cookieHeader } });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = statusResponseSchema.parse(await response.json());
+    const body = accountStatusResponseSchema.parse(await response.json());
     expect(body.connected).toBe(true);
     expect(body.account?.id).toBe(connected.accountId);
     expect(body.account?.integrationId).toBe('gmail');
@@ -112,7 +85,7 @@ describe('GET /email/account', () => {
 
     const response = await app.request('/email/account', { headers: { cookie: cookieHeader } });
 
-    const body = statusResponseSchema.parse(await response.json());
+    const body = accountStatusResponseSchema.parse(await response.json());
     expect(body.account?.integrationId).toBe('outlook-mail');
     expect(body.account?.email).toBe('me@outlook.test');
   });
@@ -129,7 +102,7 @@ describe('POST /email/account/connect - gmail', () => {
     const response = await connectRequest(cookieHeader, 'gmail', connection.id);
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = fullAccountResponseSchema.parse(await response.json());
+    const body = accountResponseSchema.parse(await response.json());
     expect(body.account.integrationId).toBe('gmail');
     expect(body.account.email).toBe('newly-connected@gmail.test');
     expect(body.account.userId).toBe(userId);
@@ -139,9 +112,7 @@ describe('POST /email/account/connect - gmail', () => {
     const categoriesResponse = await app.request('/email/category', {
       headers: { cookie: cookieHeader },
     });
-    const categoriesBody = z
-      .object({ categories: z.array(z.object({ name: z.string(), autoDraft: z.boolean() })) })
-      .parse(await categoriesResponse.json());
+    const categoriesBody = categoryListResponseSchema.parse(await categoriesResponse.json());
     expect(categoriesBody.categories).toHaveLength(5);
     expect(categoriesBody.categories.every((category) => category.autoDraft === false)).toBe(true);
     expect(categoriesBody.categories.map((category) => category.name).sort()).toEqual(
@@ -265,7 +236,7 @@ describe('POST /email/account/connect - outlook-mail', () => {
     const response = await connectRequest(cookieHeader, 'outlook-mail', connection.id);
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = fullAccountResponseSchema.parse(await response.json());
+    const body = accountResponseSchema.parse(await response.json());
     expect(body.account.integrationId).toBe('outlook-mail');
     expect(body.account.email).toBe('newly-connected@outlook.test');
     expect(emailSyncAddMock).toHaveBeenCalledTimes(1);
@@ -300,7 +271,7 @@ describe('mailbox after an upgrade from sign-in tokens', () => {
 
     const response = await app.request('/email/account', { headers: { cookie: cookieHeader } });
 
-    const body = statusResponseSchema.parse(await response.json());
+    const body = accountStatusResponseSchema.parse(await response.json());
     expect(body.connected).toBe(false);
   });
 
@@ -344,7 +315,7 @@ describe('POST /email/account/disconnect', () => {
     const statusResponse = await app.request('/email/account', {
       headers: { cookie: cookieHeader },
     });
-    const statusBody = statusResponseSchema.parse(await statusResponse.json());
+    const statusBody = accountStatusResponseSchema.parse(await statusResponse.json());
     expect(statusBody.connected).toBe(false);
 
     expect(await getEmailThreadById({ id: thread.id, accountId })).toBeNull();
@@ -414,7 +385,7 @@ describe('PATCH /email/account/settings', () => {
       body: JSON.stringify({ defaultAgentId: agentId }),
     });
     expect(setResponse.status).toBe(StatusCodes.OK);
-    const setBody = fullAccountResponseSchema.parse(await setResponse.json());
+    const setBody = accountResponseSchema.parse(await setResponse.json());
     expect(setBody.account.defaultAgentId).toBe(agentId);
 
     const clearResponse = await app.request('/email/account/settings', {
@@ -423,7 +394,7 @@ describe('PATCH /email/account/settings', () => {
       body: JSON.stringify({ defaultAgentId: null }),
     });
     expect(clearResponse.status).toBe(StatusCodes.OK);
-    const clearBody = fullAccountResponseSchema.parse(await clearResponse.json());
+    const clearBody = accountResponseSchema.parse(await clearResponse.json());
     expect(clearBody.account.defaultAgentId).toBeNull();
   });
 

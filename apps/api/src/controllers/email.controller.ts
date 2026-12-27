@@ -4,6 +4,32 @@ import { EmailDraftExistsException } from '../exceptions';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { emailSendBodyLimit } from '../middlewares/bodyLimit';
 import {
+  toEmailAccountResponse,
+  toEmailAccountStatusResponse,
+  toEmailAccountSyncResponse,
+} from '../responses/email-account.response';
+import {
+  toEmailAutoDraftSenderListResponse,
+  toEmailAutoDraftSenderResponse,
+} from '../responses/email-auto-draft-sender.response';
+import {
+  toEmailCategoryListResponse,
+  toEmailCategoryResponse,
+} from '../responses/email-category.response';
+import { toEmailDraftListResponse, toEmailDraftResponse } from '../responses/email-draft.response';
+import {
+  toEmailAttachmentListResponse,
+  toEmailMessageResponse,
+  toEmailThreadMessagesResponse,
+  toSentEmailResponse,
+} from '../responses/email-message.response';
+import {
+  toBulkTrashThreadsResponse,
+  toEmailSearchResponse,
+  toEmailThreadDetailResponse,
+  toEmailThreadListResponse,
+} from '../responses/email-thread.response';
+import {
   ActiveDraftConflictError,
   addAutoDraftSenderForUser,
   bulkSetThreadsTrashedForUser,
@@ -78,8 +104,8 @@ export const emailController = new Hono()
    */
   .get('/account', async (c) => {
     const user = c.get('user');
-    const status = await getEmailAccountStatus({ userId: user.id });
-    return c.json(status);
+    const accountStatus = await getEmailAccountStatus({ userId: user.id });
+    return c.json(toEmailAccountStatusResponse(accountStatus));
   })
   /**
    * [POST] /email/account/connect
@@ -88,7 +114,7 @@ export const emailController = new Hono()
     const user = c.get('user');
     const { integrationId, connectionId } = c.req.valid('json');
     const account = await connectEmailAccount({ userId: user.id, integrationId, connectionId });
-    return c.json({ account }, StatusCodes.CREATED);
+    return c.json(toEmailAccountResponse(account), StatusCodes.CREATED);
   })
   /**
    * [POST] /email/account/disconnect
@@ -107,7 +133,7 @@ export const emailController = new Hono()
   .post('/account/sync', async (c) => {
     const user = c.get('user');
     const account = await syncEmailAccountNowForUser({ userId: user.id });
-    return c.json({ account }, StatusCodes.ACCEPTED);
+    return c.json(toEmailAccountSyncResponse(account), StatusCodes.ACCEPTED);
   })
   /**
    * [PATCH] /email/account/settings
@@ -121,7 +147,7 @@ export const emailController = new Hono()
       defaultAgentId: body.defaultAgentId,
     });
 
-    return c.json({ account });
+    return c.json(toEmailAccountResponse(account));
   })
   // --- Categories -----------------------------------------------------
   /**
@@ -130,7 +156,7 @@ export const emailController = new Hono()
   .get('/category', async (c) => {
     const user = c.get('user');
     const categories = await listEmailCategoriesForUser({ userId: user.id });
-    return c.json({ categories });
+    return c.json(toEmailCategoryListResponse(categories));
   })
   /**
    * [POST] /email/category
@@ -140,7 +166,7 @@ export const emailController = new Hono()
     const body = c.req.valid('json');
 
     const category = await createEmailCategoryForUser({ userId: user.id, ...body });
-    return c.json({ category }, StatusCodes.CREATED);
+    return c.json(toEmailCategoryResponse(category), StatusCodes.CREATED);
   })
   /**
    * [PATCH] /email/category/:categoryId
@@ -155,7 +181,7 @@ export const emailController = new Hono()
       const body = c.req.valid('json');
 
       const category = await updateEmailCategoryForUser({ userId: user.id, categoryId, ...body });
-      return c.json({ category });
+      return c.json(toEmailCategoryResponse(category));
     },
   )
   /**
@@ -175,7 +201,7 @@ export const emailController = new Hono()
   .get('/auto-draft-sender', async (c) => {
     const user = c.get('user');
     const senders = await listAutoDraftSendersForUser({ userId: user.id });
-    return c.json({ senders });
+    return c.json(toEmailAutoDraftSenderListResponse(senders));
   })
   /**
    * [POST] /email/auto-draft-sender
@@ -185,7 +211,7 @@ export const emailController = new Hono()
     const { senderEmail } = c.req.valid('json');
 
     const sender = await addAutoDraftSenderForUser({ userId: user.id, senderEmail });
-    return c.json({ sender }, StatusCodes.CREATED);
+    return c.json(toEmailAutoDraftSenderResponse(sender), StatusCodes.CREATED);
   })
   /**
    * [DELETE] /email/auto-draft-sender/:senderId
@@ -205,8 +231,8 @@ export const emailController = new Hono()
     const user = c.get('user');
     const { q, pageToken } = c.req.valid('query');
 
-    const result = await searchEmailForUser({ userId: user.id, query: q, pageToken });
-    return c.json(result);
+    const searchPage = await searchEmailForUser({ userId: user.id, query: q, pageToken });
+    return c.json(toEmailSearchResponse(searchPage));
   })
   // --- Drafts (static prefixes before /thread/:threadId's dynamic sibling) --
   /**
@@ -219,7 +245,7 @@ export const emailController = new Hono()
     const { threadId } = c.req.valid('query');
 
     const drafts = await listEmailDraftsForUser({ userId: user.id, threadId });
-    return c.json({ drafts });
+    return c.json(toEmailDraftListResponse(drafts));
   })
   /**
    * [GET] /email/draft/pending
@@ -227,7 +253,7 @@ export const emailController = new Hono()
   .get('/draft/pending', async (c) => {
     const user = c.get('user');
     const drafts = await listPendingEmailDraftsForUser({ userId: user.id });
-    return c.json({ drafts });
+    return c.json(toEmailDraftListResponse(drafts));
   })
   /**
    * [POST] /email/draft
@@ -244,7 +270,7 @@ export const emailController = new Hono()
 
     try {
       const draft = await createEmailDraftForUser({ userId: user.id, ...body });
-      return c.json({ draft }, StatusCodes.CREATED);
+      return c.json(toEmailDraftResponse(draft), StatusCodes.CREATED);
     } catch (error) {
       if (error instanceof ActiveDraftConflictError) {
         throw new EmailDraftExistsException(error.draft);
@@ -260,7 +286,7 @@ export const emailController = new Hono()
     const { draftId } = c.req.valid('param');
 
     const draft = await getEmailDraftForUser({ userId: user.id, draftId });
-    return c.json({ draft });
+    return c.json(toEmailDraftResponse(draft));
   })
   /**
    * [POST] /email/draft/trigger
@@ -281,7 +307,7 @@ export const emailController = new Hono()
     const body = c.req.valid('json');
 
     const draft = await updateEmailDraftForUser({ userId: user.id, draftId, ...body });
-    return c.json({ draft });
+    return c.json(toEmailDraftResponse(draft));
   })
   /**
    * [POST] /email/draft/:draftId/discard
@@ -291,7 +317,7 @@ export const emailController = new Hono()
     const { draftId } = c.req.valid('param');
 
     const draft = await discardEmailDraftForUser({ userId: user.id, draftId });
-    return c.json({ draft });
+    return c.json(toEmailDraftResponse(draft));
   })
   /**
    * [POST] /email/draft/:draftId/send
@@ -311,7 +337,7 @@ export const emailController = new Hono()
       const { draftId } = c.req.valid('param');
       const body = c.req.valid('form');
 
-      const result = await sendEmailDraftForUser({
+      const sentEmail = await sendEmailDraftForUser({
         userId: user.id,
         draftId,
         to: body.to,
@@ -325,7 +351,7 @@ export const emailController = new Hono()
         files: body.files,
       });
 
-      return c.json(result, StatusCodes.CREATED);
+      return c.json(toSentEmailResponse(sentEmail), StatusCodes.CREATED);
     },
   )
   // --- Compose / send -----------------------------------------------------
@@ -340,7 +366,7 @@ export const emailController = new Hono()
     const user = c.get('user');
     const body = c.req.valid('form');
 
-    const result = await sendEmailForUser({
+    const sentEmail = await sendEmailForUser({
       userId: user.id,
       to: body.to,
       cc: body.cc,
@@ -355,7 +381,7 @@ export const emailController = new Hono()
       draftId: body.draftId,
     });
 
-    return c.json(result, StatusCodes.CREATED);
+    return c.json(toSentEmailResponse(sentEmail), StatusCodes.CREATED);
   })
   // --- Message actions ------------------------------------------------
   /**
@@ -371,7 +397,7 @@ export const emailController = new Hono()
       const { archived } = c.req.valid('json');
 
       const message = await setMessageArchivedForUser({ userId: user.id, messageId, archived });
-      return c.json({ message });
+      return c.json(toEmailMessageResponse(message));
     },
   )
   /**
@@ -383,7 +409,7 @@ export const emailController = new Hono()
     const { trashed } = c.req.valid('json');
 
     const message = await setMessageTrashedForUser({ userId: user.id, messageId, trashed });
-    return c.json({ message });
+    return c.json(toEmailMessageResponse(message));
   })
   /**
    * [POST] /email/message/:messageId/star
@@ -394,7 +420,7 @@ export const emailController = new Hono()
     const { starred } = c.req.valid('json');
 
     const message = await setMessageStarredForUser({ userId: user.id, messageId, starred });
-    return c.json({ message });
+    return c.json(toEmailMessageResponse(message));
   })
   /**
    * [POST] /email/message/:messageId/read
@@ -405,7 +431,7 @@ export const emailController = new Hono()
     const { read } = c.req.valid('json');
 
     const message = await setMessageReadForUser({ userId: user.id, messageId, read });
-    return c.json({ message });
+    return c.json(toEmailMessageResponse(message));
   })
   // --- Attachments ------------------------------------------------------
   /**
@@ -417,7 +443,7 @@ export const emailController = new Hono()
     const { messageId } = c.req.valid('param');
 
     const attachments = await listEmailMessageAttachmentsForUser({ userId: user.id, messageId });
-    return c.json({ attachments });
+    return c.json(toEmailAttachmentListResponse(attachments));
   })
   // [GET] /email/message/:messageId/attachment/:partId
   .get('/message/:messageId/attachment/:partId', validEmailAttachmentParams, async (c) => {
@@ -439,8 +465,8 @@ export const emailController = new Hono()
     const user = c.get('user');
     const query = c.req.valid('query');
 
-    const result = await listEmailThreadsForUser({ userId: user.id, ...query });
-    return c.json(result);
+    const threadPage = await listEmailThreadsForUser({ userId: user.id, ...query });
+    return c.json(toEmailThreadListResponse(threadPage));
   })
   /**
    * [GET] /email/thread/:threadId
@@ -449,8 +475,8 @@ export const emailController = new Hono()
     const user = c.get('user');
     const { threadId } = c.req.valid('param');
 
-    const detail = await getEmailThreadDetailForUser({ userId: user.id, threadId });
-    return c.json(detail);
+    const threadDetail = await getEmailThreadDetailForUser({ userId: user.id, threadId });
+    return c.json(toEmailThreadDetailResponse(threadDetail));
   })
   /**
    * [POST] /email/thread/bulk/trash
@@ -464,8 +490,8 @@ export const emailController = new Hono()
     const user = c.get('user');
     const { threadIds } = c.req.valid('json');
 
-    const results = await bulkSetThreadsTrashedForUser({ userId: user.id, threadIds });
-    return c.json({ results });
+    const trashResults = await bulkSetThreadsTrashedForUser({ userId: user.id, threadIds });
+    return c.json(toBulkTrashThreadsResponse(trashResults));
   })
   /**
    * [POST] /email/thread/:threadId/archive - loops the thread's message ids.
@@ -476,7 +502,7 @@ export const emailController = new Hono()
     const { archived } = c.req.valid('json');
 
     const messages = await setThreadArchivedForUser({ userId: user.id, threadId, archived });
-    return c.json({ messages });
+    return c.json(toEmailThreadMessagesResponse(messages));
   })
   /**
    * [POST] /email/thread/:threadId/trash - loops the thread's message ids.
@@ -487,7 +513,7 @@ export const emailController = new Hono()
     const { trashed } = c.req.valid('json');
 
     const messages = await setThreadTrashedForUser({ userId: user.id, threadId, trashed });
-    return c.json({ messages });
+    return c.json(toEmailThreadMessagesResponse(messages));
   })
   /**
    * [POST] /email/thread/:threadId/star - loops the thread's message ids.
@@ -498,7 +524,7 @@ export const emailController = new Hono()
     const { starred } = c.req.valid('json');
 
     const messages = await setThreadStarredForUser({ userId: user.id, threadId, starred });
-    return c.json({ messages });
+    return c.json(toEmailThreadMessagesResponse(messages));
   })
   /**
    * [POST] /email/thread/:threadId/read - loops the thread's message ids.
@@ -509,5 +535,5 @@ export const emailController = new Hono()
     const { read } = c.req.valid('json');
 
     const messages = await setThreadReadForUser({ userId: user.id, threadId, read });
-    return c.json({ messages });
+    return c.json(toEmailThreadMessagesResponse(messages));
   });

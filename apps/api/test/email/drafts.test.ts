@@ -23,6 +23,11 @@ import { app } from '../../src/app';
 import { expectValidationProblem } from '../expect-validation-problem';
 import { createAgentForWorkspace, seedConnectedGmailAccount } from './support/email-fixtures';
 import { emailDraftAddMock, resetEmailQueueMock } from './support/email-queue.mock';
+import {
+  draftListResponseSchema,
+  draftResponseSchema,
+  threadListResponseSchema,
+} from './email-schemas';
 
 type FormValue = string | File | Array<string | File> | undefined;
 
@@ -167,8 +172,6 @@ describe('POST /email/draft/trigger', () => {
   });
 });
 
-const draftSchema = z.object({ id: z.string(), status: z.string(), content: z.string() });
-
 describe('GET /email/draft/pending', () => {
   test('returns generating and ready drafts, not discarded/sent ones', async () => {
     const { cookieHeader, accountId, agentId } = await connectAccountWithAgent();
@@ -194,7 +197,7 @@ describe('GET /email/draft/pending', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ drafts: z.array(draftSchema) }).parse(await response.json());
+    const body = draftListResponseSchema.parse(await response.json());
     expect(body.drafts.map((draft) => draft.id).sort()).toEqual([generating.id, ready.id].sort());
   });
 });
@@ -212,7 +215,7 @@ describe('PATCH /email/draft/:draftId', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ draft: draftSchema }).parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.content).toBe('Edited reply body.');
   });
 
@@ -253,7 +256,7 @@ describe('POST /email/draft/:draftId/discard', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ draft: draftSchema }).parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.status).toBe('discarded');
   });
 
@@ -276,7 +279,7 @@ describe('POST /email/draft/:draftId/discard', () => {
     expect(response.status).toBe(StatusCodes.OK);
     expect(deleteDraftMock).toHaveBeenCalledTimes(1);
     expect(deleteDraftMock.mock.calls[0]?.[0]).toBe('gmail-draft-discard-1');
-    const body = z.object({ draft: draftSchema }).parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.status).toBe('discarded');
   });
 
@@ -300,7 +303,7 @@ describe('POST /email/draft/:draftId/discard', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ draft: draftSchema }).parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.status).toBe('discarded');
   });
 
@@ -325,34 +328,6 @@ describe('POST /email/draft/:draftId/discard', () => {
 
     expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
   });
-});
-
-const participantSchema = z.strictObject({ name: z.string().nullable(), email: z.string() });
-
-const createdDraftSchema = z.strictObject({
-  draft: z.strictObject({
-    id: z.string(),
-    accountId: z.string(),
-    origin: z.string(),
-    kind: z.string(),
-    threadId: z.string().nullable(),
-    replyToMessageId: z.string().nullable(),
-    agentId: z.string().nullable(),
-    to: z.array(participantSchema),
-    cc: z.array(participantSchema),
-    bcc: z.array(participantSchema),
-    subject: z.string().nullable(),
-    content: z.string(),
-    text: z.string(),
-    quotedHtml: z.string().nullable(),
-    quotedText: z.string().nullable(),
-    attachments: z.array(z.unknown()),
-    status: z.string(),
-    providerDraftId: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-    deletedAt: z.string().nullable(),
-  }),
 });
 
 interface Participant {
@@ -416,7 +391,7 @@ async function createReplyDraft({
   });
 
   expect(response.status).toBe(StatusCodes.CREATED);
-  const body = createdDraftSchema.parse(await response.json());
+  const body = draftResponseSchema.parse(await response.json());
   return { to: body.draft.to, cc: body.draft.cc };
 }
 
@@ -431,18 +406,7 @@ describe('POST /email/draft - creation per kind', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z
-      .object({
-        draft: z.object({
-          origin: z.string(),
-          kind: z.string(),
-          threadId: z.string().nullable(),
-          replyToMessageId: z.string().nullable(),
-          to: z.array(z.unknown()),
-          status: z.string(),
-        }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.origin).toBe('user');
     expect(body.draft.kind).toBe('new');
     expect(body.draft.threadId).toBeNull();
@@ -482,17 +446,7 @@ describe('POST /email/draft - creation per kind', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z
-      .object({
-        draft: z.object({
-          kind: z.string(),
-          threadId: z.string().nullable(),
-          replyToMessageId: z.string().nullable(),
-          to: z.array(z.object({ name: z.string().nullable(), email: z.string() })),
-          cc: z.array(z.unknown()),
-        }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.kind).toBe('reply');
     expect(body.draft.threadId).toBe(seeded.thread.id);
     expect(body.draft.replyToMessageId).toBe(seeded.messageId);
@@ -599,16 +553,7 @@ describe('POST /email/draft - creation per kind', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z
-      .object({
-        draft: z.object({
-          content: z.string(),
-          text: z.string(),
-          quotedHtml: z.string().nullable(),
-          quotedText: z.string().nullable(),
-        }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     // `content`/`text` are the user's own reply text, which starts empty -
     // the quote no longer lives here.
     expect(body.draft.content).toBe('');
@@ -648,11 +593,7 @@ describe('POST /email/draft - creation per kind', () => {
 
     expect(response.status).toBe(StatusCodes.CREATED);
     expect(fetchMessageMock).toHaveBeenCalledTimes(1);
-    const body = z
-      .object({
-        draft: z.object({ quotedHtml: z.string().nullable(), quotedText: z.string().nullable() }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.quotedHtml).toContain('<blockquote>');
     expect(body.draft.quotedHtml).toContain('Live-fetched body.');
     expect(body.draft.quotedText).toContain('Live-fetched body.');
@@ -707,25 +648,7 @@ describe('POST /email/draft - creation per kind', () => {
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    const body = z
-      .object({
-        draft: z.object({
-          kind: z.string(),
-          to: z.array(z.unknown()),
-          content: z.string(),
-          quotedHtml: z.string().nullable(),
-          attachments: z.array(
-            z.object({
-              providerMessageId: z.string().nullable(),
-              providerAttachmentId: z.string(),
-              filename: z.string(),
-              mimeType: z.string(),
-              size: z.number(),
-            }),
-          ),
-        }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.kind).toBe('forward');
     expect(body.draft.to).toEqual([]);
     // `content` is the user's own text, empty until they type; the
@@ -760,9 +683,7 @@ describe('POST /email/draft - creation per kind', () => {
       }),
     });
     expect(first.status).toBe(StatusCodes.CREATED);
-    const firstBody = z
-      .object({ draft: z.object({ id: z.string(), kind: z.string() }) })
-      .parse(await first.json());
+    const firstBody = draftResponseSchema.parse(await first.json());
 
     const second = await app.request('/email/draft', {
       method: 'POST',
@@ -794,7 +715,7 @@ describe('GET /email/draft/:draftId', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z.object({ draft: draftSchema }).parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.id).toBe(draft.id);
   });
 
@@ -833,15 +754,7 @@ describe('PATCH /email/draft/:draftId - widened editable set', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z
-      .object({
-        draft: z.object({
-          to: z.array(z.object({ name: z.string().nullable(), email: z.string() })),
-          cc: z.array(z.object({ name: z.string().nullable(), email: z.string() })),
-          subject: z.string().nullable(),
-        }),
-      })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.to).toEqual([{ name: 'A', email: 'a@example.test' }]);
     expect(body.draft.cc).toEqual([{ name: null, email: 'b@example.test' }]);
     expect(body.draft.subject).toBe('New subject');
@@ -859,9 +772,7 @@ describe('PATCH /email/draft/:draftId - widened editable set', () => {
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    const body = z
-      .object({ draft: z.object({ content: z.string(), text: z.string() }) })
-      .parse(await response.json());
+    const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.content).toBe('<p>Edited reply body.</p>');
     expect(body.draft.text).toBe('Edited reply body.');
   });
@@ -1036,13 +947,7 @@ describe('POST /email/draft/:draftId/send - providerDraftId set', () => {
     const draftsResponse = await app.request(`/email/draft?threadId=${seeded.thread.id}`, {
       headers: { cookie: cookieHeader },
     });
-    const draftsBody = z
-      .object({
-        drafts: z.array(
-          z.object({ id: z.string(), status: z.string(), providerDraftId: z.string().nullable() }),
-        ),
-      })
-      .parse(await draftsResponse.json());
+    const draftsBody = draftListResponseSchema.parse(await draftsResponse.json());
     const updated = draftsBody.drafts.find((d) => d.id === draft.id);
     expect(updated?.status).toBe('sent');
     expect(updated?.providerDraftId).toBeNull();
@@ -1087,17 +992,13 @@ describe('GET /email/thread - draft folder exclusion', () => {
     const inboxResponse = await app.request('/email/thread?folder=inbox', {
       headers: { cookie: cookieHeader },
     });
-    const inboxBody = z
-      .object({ threads: z.array(z.object({ id: z.string() })) })
-      .parse(await inboxResponse.json());
+    const inboxBody = threadListResponseSchema.parse(await inboxResponse.json());
     expect(inboxBody.threads.map((t) => t.id)).toEqual([ordinary.thread.id]);
 
     const defaultResponse = await app.request('/email/thread', {
       headers: { cookie: cookieHeader },
     });
-    const defaultBody = z
-      .object({ threads: z.array(z.object({ id: z.string() })) })
-      .parse(await defaultResponse.json());
+    const defaultBody = threadListResponseSchema.parse(await defaultResponse.json());
     expect(defaultBody.threads.map((t) => t.id)).toEqual([ordinary.thread.id]);
   });
 });
