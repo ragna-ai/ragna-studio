@@ -1,4 +1,11 @@
-import { approveAgent, createTaskLabel, createTaskRun, db } from '@repo/database';
+import {
+  approveAgent,
+  createTaskLabel,
+  createTaskRun,
+  db,
+  getTaskById,
+  markTaskReminderSent,
+} from '@repo/database';
 import { agent } from '@repo/database/schema';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -289,6 +296,48 @@ describe('PATCH /workspace/:workspaceId/task/:taskId', () => {
     const body = taskResponseSchema.parse(await response.json());
     expect(body.task.priority).toBe('high');
     expect(body.task.title).toBe('Original');
+  });
+});
+
+describe('reminder re-arm on PATCH', () => {
+  beforeEach(async () => {
+    await truncateAllTables();
+  });
+
+  async function patchRemindedTask(body: Record<string, unknown>) {
+    const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
+    const { task } = await createTask(cookieHeader, workspaceId, {
+      title: 'Report',
+      dueDate: '2030-01-10T00:00:00.000Z',
+      remindDaysBeforeDue: 2,
+    });
+    await markTaskReminderSent({ id: task.id });
+
+    const response = await app.request(`/workspace/${workspaceId}/task/${task.id}`, {
+      method: 'PATCH',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    expect(response.status).toBe(StatusCodes.OK);
+    return getTaskById({ id: task.id, workspaceId });
+  }
+
+  test('a new due date clears the sent reminder', async () => {
+    const stored = await patchRemindedTask({ dueDate: '2030-02-10T00:00:00.000Z' });
+
+    expect(stored?.reminderSentAt).toBeNull();
+  });
+
+  test('a new reminder offset clears the sent reminder', async () => {
+    const stored = await patchRemindedTask({ remindDaysBeforeDue: 5 });
+
+    expect(stored?.reminderSentAt).toBeNull();
+  });
+
+  test('a new title keeps the sent reminder', async () => {
+    const stored = await patchRemindedTask({ title: 'Final report' });
+
+    expect(stored?.reminderSentAt).toBeInstanceOf(Date);
   });
 });
 
