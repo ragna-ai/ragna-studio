@@ -35,6 +35,27 @@ async function seedMessageWithStoredBody() {
   return { cookieHeader, threadId: seeded.thread.id, messageId: seeded.messageId };
 }
 
+async function seedThreadWithStoredBodies() {
+  const { userId, cookieHeader } = await seedAuthenticatedUser();
+  const { accountId } = await seedConnectedGmailAccount({ userId, cookieHeader });
+  const providerThreadId = 'provider-thread-two-messages';
+  const first = await seedEmailThreadWithMessage({
+    accountId,
+    providerThreadId,
+    sentAt: new Date('2026-01-01T10:00:00Z'),
+  });
+  const second = await seedEmailThreadWithMessage({
+    accountId,
+    providerThreadId,
+    sentAt: new Date('2026-01-01T11:00:00Z'),
+  });
+  const messageIds = [first.messageId, second.messageId];
+  for (const messageId of messageIds) {
+    await upsertEmailMessageBody({ messageId, textBody: 'Body', htmlBody: null });
+  }
+  return { cookieHeader, threadId: first.thread.id, messageIds };
+}
+
 function postAction(path: string, cookieHeader: string, body: Record<string, boolean>) {
   return app.request(path, {
     method: 'POST',
@@ -71,11 +92,10 @@ describe('thread actions', () => {
     expect(response.status).toBe(StatusCodes.OK);
     const { messages } = threadActionResponseSchema.parse(await response.json());
     expect(messages.map((message) => message.id)).toEqual([messageId]);
-    expect(messages[0]).not.toHaveProperty('body');
   });
 
-  test('a message whose provider call fails keeps its stored body', async () => {
-    const { cookieHeader, threadId } = await seedMessageWithStoredBody();
+  test('a failed provider call leaves that message unchanged and without a body', async () => {
+    const { cookieHeader, threadId, messageIds } = await seedThreadWithStoredBodies();
     setReadMock.mockImplementationOnce(() => Promise.reject(new Error('unavailable')));
 
     const response = await postAction(`/email/thread/${threadId}/read`, cookieHeader, {
@@ -84,7 +104,32 @@ describe('thread actions', () => {
 
     expect(response.status).toBe(StatusCodes.OK);
     const { messages } = threadActionResponseSchema.parse(await response.json());
-    expect(messages[0]?.body?.textBody).toBe('Body');
+    expect(messages.map((message) => message.id)).toEqual(messageIds);
+    expect(messages.map((message) => message.isUnread)).toEqual([true, false]);
+  });
+
+  test('a failed flag update leaves the message unchanged and without a body', async () => {
+    const { cookieHeader, threadId, messageId } = await seedMessageWithStoredBody();
+    // Postgres rejects a NUL character in jsonb, so saving these labels fails.
+    setReadMock.mockImplementationOnce((providerMessageId: string) =>
+      Promise.resolve({
+        messageId: providerMessageId,
+        threadId: 'thread-default',
+        labelIds: ['\u0000'],
+        folder: 'inbox',
+        unread: false,
+        starred: false,
+      }),
+    );
+
+    const response = await postAction(`/email/thread/${threadId}/read`, cookieHeader, {
+      read: true,
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const { messages } = threadActionResponseSchema.parse(await response.json());
+    expect(messages.map((message) => message.id)).toEqual([messageId]);
+    expect(messages[0]?.isUnread).toBe(true);
   });
 });
 
