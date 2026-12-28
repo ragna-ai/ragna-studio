@@ -6,7 +6,9 @@ import {
   imageProviderIdSchema,
   languageProviderIdSchema,
   videoProviderIdSchema,
+  type ProviderId,
 } from './provider-ids';
+import { listMissingProviderEnvVars } from './provider-env-vars';
 import { getProviderRegistry } from './registry';
 
 export interface ModelRequest {
@@ -14,18 +16,23 @@ export interface ModelRequest {
   model: string;
 }
 
-interface ParsedModelRequest<Id extends string> {
+interface ParsedModelRequest<Id extends ProviderId> {
   providerId: Id;
   model: string;
 }
 
-function parseModelRequest<Id extends string>(
+/** Throws for an unknown provider, and for one that would get a request it isn't set up for. */
+function parseModelRequest<Id extends ProviderId>(
   providerIdSchema: z.ZodType<Id>,
   { provider, model }: ModelRequest,
 ): ParsedModelRequest<Id> {
   const parsed = providerIdSchema.safeParse(provider);
   if (!parsed.success) {
     throw new Error(`Unsupported provider: ${provider}`);
+  }
+  const missing = listMissingProviderEnvVars(parsed.data);
+  if (missing.length > 0) {
+    throw new Error(`Provider "${parsed.data}" is not configured. Set ${missing.join(', ')}`);
   }
   return { providerId: parsed.data, model };
 }

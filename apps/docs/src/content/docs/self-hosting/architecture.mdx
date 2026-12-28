@@ -33,18 +33,25 @@ See [Reverse proxy](/self-hosting/reverse-proxy) for the proxy config and [Domai
 
 `backend` and `worker` call external services. Each one is used only when its env vars are set. See [Providers](/self-hosting/optional-providers).
 
-| Destination                                                          | Used for                                                                     |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| AI providers (Anthropic, OpenAI, Mistral, Google, Black Forest Labs) | Chat, embeddings, image and video generation                                 |
-| Local model server (`LOCAL_LLM_API_BASE_URL`)                        | [Chat with local models](/self-hosting/optional-providers#use-a-local-model) |
-| Google, Microsoft                                                    | Sign-in, mailboxes and Google Drive                                          |
-| LinkedIn                                                             | Publishing social posts                                                      |
-| SerpAPI                                                              | Web search                                                                   |
-| The S3 endpoint (`S3_ENDPOINT`)                                      | Uploads and generated media                                                  |
-| The SMTP host or Brevo                                               | Verify, welcome and invitation emails                                        |
-| Any web page                                                         | The `webbrowser` service, when an agent reads a web page                     |
+| Destination                                                              | Used for                                                                |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| AI providers (Anthropic, OpenAI, Mistral, Google, Black Forest Labs)     | Chat, embeddings, image and video generation                            |
+| Local model servers (`LOCAL_LLM_API_BASE_URL`, `EMBEDDING_API_BASE_URL`) | [Local models](/self-hosting/optional-providers#run-everything-locally) |
+| Google, Microsoft                                                        | Sign-in, mailboxes and Google Drive                                     |
+| LinkedIn                                                                 | Publishing social posts                                                 |
+| SerpAPI                                                                  | Web search                                                              |
+| The S3 endpoint (`S3_ENDPOINT`)                                          | Uploads and generated media                                             |
+| The SMTP host or Brevo                                                   | Verify, welcome and invitation emails                                   |
+| Any web page                                                             | The `webbrowser` service, when an agent reads a web page                |
 
 Each `*_API_BASE_URL` changes a provider's host, for example to a proxy or a self-hosted model. Egress rules then need that host instead.
+
+Data and requests also leave in other ways:
+
+- **Connected AI apps:** an [AI app (MCP client)](/integrations/mcp) receives the data it is allowed to read. When `MCP_ENABLED` is on, the API also loads the app's details from its client ID URL in `MCP_ALLOWED_CLIENT_IDS`.
+- **Ad-block lists:** the `webbrowser` service downloads its filter lists from GitHub (raw.githubusercontent.com) when it opens the first page in a new container.
+- **Images and fonts in email:** when the user opens a received HTML email, the user's browser loads its images and web fonts from the hosts the sender chose.
+- **Installing and upgrading:** the server contacts get.ragna.io, GitHub and the image registries (ghcr.io and Docker Hub).
 
 ## Data to back up
 

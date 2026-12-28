@@ -19,7 +19,7 @@ Each provider is enabled by its own env vars. The [environment variables](/refer
 
 ## Use a local model
 
-Chat and agents can run on a model server that speaks the OpenAI API, such as Ollama, LM Studio or vLLM. One server can be connected. A gateway such as LiteLLM can combine several.
+Chat and agents can run on a model server that speaks the OpenAI API, such as Ollama, LM Studio or vLLM. One server can be connected. A gateway such as LiteLLM can combine several. Chat titles, email sorting and document search have their own settings, see [Run everything locally](#run-everything-locally).
 
 Two steps are needed: connect the server, then add each model to the catalog.
 
@@ -73,21 +73,6 @@ Leave `pricing` empty. With `CREDITS_ENABLED` on, runs on a model without pricin
   Deleting a row from `ai_models` also deletes every agent that uses the model.
 </Aside>
 
-### Chat titles and email sorting
-
-Both use their own model settings, which default to Anthropic. To run them on the local server:
-
-```bash title=".env"
-CHAT_TITLE_MODEL_PROVIDER="local-llm"
-CHAT_TITLE_MODEL="qwen3:8b"
-EMAIL_CLASSIFY_MODEL_PROVIDER="local-llm"
-EMAIL_CLASSIFY_MODEL="qwen3:8b"
-```
-
-Email sorting needs a model and a server that support structured output.
-
-Embeddings are configured separately, see [Knowledge search](/self-hosting/configuration#knowledge-search).
-
 ### Provider values
 
 The `provider` field of a model takes one of these values. Each provider uses its own settings.
@@ -101,6 +86,54 @@ The `provider` field of a model takes one of these values. Each provider uses it
 | `google-vertex` | Text, image, video | `GOOGLE_VERTEX_PROJECT_ID`, `GOOGLE_VERTEX_LOCATION`, `GOOGLE_VERTEX_CLIENT_EMAIL`, `GOOGLE_VERTEX_PRIVATE_KEY` |
 | `bfl`           | Image, video       | `BFL_API_KEY`                                                                                                   |
 | `local-llm`     | Text               | `LOCAL_LLM_API_BASE_URL`, optionally `LOCAL_LLM_API_KEY`                                                        |
+
+## Run everything locally
+
+Chat, chat titles, email sorting and document search can all run without a cloud AI provider. Connecting the server covers chat only. The other features have their own settings.
+
+```bash title=".env"
+# Chat and agents
+LOCAL_LLM_API_BASE_URL="http://host.docker.internal:11434/v1"
+# Only for a server that asks for a key
+LOCAL_LLM_API_KEY=""
+
+# Chat titles
+CHAT_TITLE_MODEL_PROVIDER="local-llm"
+CHAT_TITLE_MODEL="qwen3:8b"
+
+# Email sorting
+EMAIL_CLASSIFY_MODEL_PROVIDER="local-llm"
+EMAIL_CLASSIFY_MODEL="qwen3:8b"
+
+# Embeddings for document search
+EMBEDDING_PROFILE="openai-compatible"
+EMBEDDING_MODEL="nomic-embed-text"
+EMBEDDING_DIMENSIONS="768"
+EMBEDDING_API_BASE_URL="http://host.docker.internal:11434/v1"
+# Only for a server that asks for a key
+EMBEDDING_API_KEY=""
+```
+
+- The model names and dimensions are examples. `EMBEDDING_DIMENSIONS` must match the embedding model.
+- The chat model also has to be [added to the catalog](#add-a-model-to-the-catalog).
+- Email sorting needs a model and a server that support structured output.
+- The base URLs follow the rules under [Connect the server](#connect-the-server).
+- Restart the API and the worker after a change.
+
+The [installer](/self-hosting/install-options/one-line-setup) asks for these models when a local server is entered without a cloud API key.
+
+### What still needs an outside service
+
+| Feature                    | Outside service                                                                    |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| Sign-in                    | Google or Microsoft                                                                |
+| Web search                 | SerpAPI                                                                            |
+| Image and video generation | A cloud provider of image or video models, see [Provider values](#provider-values) |
+| Connected mailboxes        | Google or Microsoft                                                                |
+| Google Drive               | Google                                                                             |
+| Publishing to LinkedIn     | LinkedIn                                                                           |
+
+File storage needs an S3-compatible service, which can run on the operator's own server.
 
 ## Connections
 

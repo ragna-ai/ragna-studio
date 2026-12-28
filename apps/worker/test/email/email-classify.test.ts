@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { processEmailClassifyJob } from '../../src/processors/email-classify.processor';
 import { seedMailUser } from '../support/email-fixtures';
 import { buildJob } from '../support/job';
+import { removeProviderKey } from '../support/provider-key';
 import { overrideConfig, restoreConfig } from './config-override';
 
 function classifyJob({ accountId, messageId }: { accountId: string; messageId: string }) {
@@ -74,6 +75,22 @@ describe('processEmailClassifyJob', () => {
     );
 
     expect(result).toEqual({ success: true });
+    expect(languageModelGenerateMock).not.toHaveBeenCalled();
+  });
+
+  test('leaves the message without a category when the sorting provider is not set up', async () => {
+    const { account } = await seedMailUser();
+    await seedCategory({ accountId: account.id, name: 'Invoices' });
+    const { messageId } = await seedEmailThreadWithMessage({ accountId: account.id });
+    scriptCategory('Invoices');
+    const secretSpy = removeProviderKey('ANTHROPIC_API_KEY');
+
+    await processEmailClassifyJob(classifyJob({ accountId: account.id, messageId })).finally(() =>
+      secretSpy.mockRestore(),
+    );
+
+    const message = await getEmailMessageById({ id: messageId });
+    expect(message?.categoryId).toBeNull();
     expect(languageModelGenerateMock).not.toHaveBeenCalled();
   });
 

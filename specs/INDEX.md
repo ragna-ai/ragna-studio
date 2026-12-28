@@ -52,6 +52,7 @@ work first, shipped reference and dead/historical docs last.
 | [Knowledge bases phase 1: core, ragna engine, migration (PRD)](./agent/517-knowledge-bases/prd.md) | implemented (2026-12-04, PR #521) |
 | [AI building blocks: split `@repo/ai-core` out of `@repo/ai` (PRD)](./agent/532-ai-core/prd.md) | implemented (2026-12-05, PR #534) |
 | [Local LLM: chat with models on your own server (PRD)](./agent/700-local-llm-provider/prd.md) | implemented (2026-12-28, PR #702) |
+| [Unconfigured providers: send nothing to a provider that isn't set up (PRD)](./agent/706-unconfigured-providers/prd.md) | implemented (2026-12-28, PR #707) |
 | [Agent Context — Phase 2: Documents](./agent/agent-context-documents.md) | implemented (2026-07-17) |
 | [Agent Context — Phase 1: Free-text context](./agent/agent-context.md) | implemented, verified |
 | [Agent Defaults & Settings](./agent/agent-default-and-settings.md) | implemented, verified |

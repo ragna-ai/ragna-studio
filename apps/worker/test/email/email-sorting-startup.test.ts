@@ -1,12 +1,12 @@
+import { checkEnvConfiguredAiFeatures } from '@repo/ai-core';
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
 import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
-import { checkEmailClassifyModelAtStartup } from '../../src/mail/email-classify-model-check';
 import { overrideConfig, restoreConfig } from './config-override';
 
 const PROVIDER_KEY = 'test-provider-key';
 
-describe('checking the email classification model at startup', () => {
+describe('checking the email sorting model at startup', () => {
   const warnLog = spyOn(logger, 'warn');
   let secretSpy: Mock<typeof config.getSecret> | undefined;
 
@@ -28,7 +28,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('emailClassifyModelProvider', 'anthropic');
     useSecrets({});
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     expect(warnings()).toEqual([
       'Email sorting is off: provider "anthropic" is not configured. Set ANTHROPIC_API_KEY, or choose another provider with EMAIL_CLASSIFY_MODEL_PROVIDER and EMAIL_CLASSIFY_MODEL.',
@@ -41,7 +41,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('googleVertexLocation', '');
     useSecrets({ GOOGLE_VERTEX_PRIVATE_KEY: PROVIDER_KEY });
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     const [warning] = warnings();
     expect(warning).toContain(
@@ -55,7 +55,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('localLlmApiBaseUrl', '');
     useSecrets({});
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     const [warning] = warnings();
     expect(warning).toContain('Set LOCAL_LLM_API_BASE_URL, or');
@@ -65,7 +65,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('emailClassifyModelProvider', 'bfl');
     useSecrets({});
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     expect(warnings()).toEqual([
       'Email sorting is off: provider "bfl" is not supported. Set EMAIL_CLASSIFY_MODEL_PROVIDER to one of anthropic, google-genai, google-vertex, openai, mistral, local-llm.',
@@ -76,7 +76,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('emailClassifyModelProvider', 'openai');
     useSecrets({ OPENAI_API_KEY: PROVIDER_KEY });
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     expect(warnings()).toEqual([]);
   });
@@ -86,7 +86,7 @@ describe('checking the email classification model at startup', () => {
     overrideConfig('localLlmApiBaseUrl', 'http://localhost:1234/v1');
     useSecrets({});
 
-    checkEmailClassifyModelAtStartup();
+    checkEnvConfiguredAiFeatures(['email-sorting']);
 
     expect(warnings()).toEqual([]);
   });

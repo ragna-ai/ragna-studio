@@ -27,6 +27,7 @@ import { enqueueKnowledgeIndexSwitchIfNeeded } from '../../src/services/knowledg
 import { processKnowledgeIndexSwitchJob } from '../../src/processors/knowledge-index-switch.processor';
 import { seedAgentWithPendingDocument } from '../support/generation-fixtures';
 import { buildJob } from '../support/job';
+import { removeProviderKey } from '../support/provider-key';
 import { FAKE_EMBEDDING_PROFILE, fakeEmbedder } from './contract/fake-embedder';
 
 const NEXT_PROFILE: EmbeddingProfile = { ...FAKE_EMBEDDING_PROFILE, model: 'fake-embedder-2' };
@@ -147,6 +148,21 @@ describe('knowledge index switch', () => {
     const rows = await db.select({ status: knowledgeFile.status }).from(knowledgeFile);
     expect(rows.map((row) => row.status)).toEqual(['ready', 'ready', 'ready']);
     expect(await searchHitCount(files[0]!, NEXT_PROFILE)).toBe(3);
+  });
+
+  test('the job fails for a retry when the embedding provider is not set up', async () => {
+    await seedIndexedFiles(1);
+    const secretSpy = removeProviderKey('OPENAI_API_KEY');
+    const profile: EmbeddingProfile = { ...NEXT_PROFILE, id: 'openai' };
+    const data = { indexVersionId: buildIndexVersionId(profile) };
+    const job = buildJob({ name: SWITCH_KNOWLEDGE_INDEX_JOB, data });
+
+    const run = processKnowledgeIndexSwitchJob(job, { profile }).finally(() =>
+      secretSpy.mockRestore(),
+    );
+
+    await expect(run).rejects.toThrow('1 ready file(s) missing');
+    expect(await getActiveKnowledgeIndexVersion()).toMatchObject({ id: OLD_VERSION });
   });
 
   test('files stay searchable in the old version while the switch is partly done', async () => {

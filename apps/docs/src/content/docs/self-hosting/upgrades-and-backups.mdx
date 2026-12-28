@@ -33,6 +33,19 @@ The images run on Bun and no longer contain `node`. The `seed` service in `docke
 
 The installer's `--upgrade` downloads the new compose files. For a manual setup, download them as in step 2 above. With the old compose file, `seed` fails with `exec: "node": executable file not found` and the other services don't start.
 
+### Providers without a key
+
+Earlier releases sent requests to a provider even without its API key, and the provider rejected them. RAGNA Studio now sends nothing to a provider that isn't set up.
+
+A gateway set with a `*_API_BASE_URL` that needs no key now needs one anyway. Any placeholder works:
+
+```bash title=".env"
+ANTHROPIC_API_BASE_URL="https://gateway.example.com"
+ANTHROPIC_API_KEY="placeholder"
+```
+
+The API and the worker log a warning at startup when chat titles, email sorting or embeddings have no provider that is set up. The warning names the missing settings. See [Run everything locally](/self-hosting/optional-providers#run-everything-locally) for using local models instead.
+
 ### Knowledge re-index
 
 Agent documents live in [knowledge bases](/agents/knowledge). On its first start, the worker re-indexes every indexed document once when the index doesn't match the configured embedding model. That happens on the upgrade to the version with knowledge bases, and after any change of the embedding profile, model or dimensions.

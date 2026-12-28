@@ -187,6 +187,10 @@ Ollama, LM Studio or vLLM. The operator sets the server's URL and adds each
 model as a row in `ai_models` with the model provider `local-llm`.
 → [specs/agent/700-local-llm-provider/prd.md](./agent/700-local-llm-provider/prd.md)
 
+A model provider without its required settings never receives a request.
+Startup logs which of chat titles, email sorting and document search are off.
+→ [specs/agent/706-unconfigured-providers/prd.md](./agent/706-unconfigured-providers/prd.md)
+
 ### Agent tools
 
 An agent's editor switches agent tools on per agent: built-in tools and
