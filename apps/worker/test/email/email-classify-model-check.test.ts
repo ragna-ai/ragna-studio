@@ -50,15 +50,15 @@ describe('checking the email classification model at startup', () => {
     expect(warning).not.toContain(PROVIDER_KEY);
   });
 
-  test('names the base URL when lm-studio has none', () => {
-    overrideConfig('emailClassifyModelProvider', 'lm-studio');
-    overrideConfig('lmStudioApiBaseUrl', '');
+  test('names the base URL when local-llm has none', () => {
+    overrideConfig('emailClassifyModelProvider', 'local-llm');
+    overrideConfig('localLlmApiBaseUrl', '');
     useSecrets({});
 
     checkEmailClassifyModelAtStartup();
 
     const [warning] = warnings();
-    expect(warning).toContain('Set LMSTUDIO_API_BASE_URL, or');
+    expect(warning).toContain('Set LOCAL_LLM_API_BASE_URL, or');
   });
 
   test('warns for an unsupported provider id and does not throw', () => {
@@ -68,7 +68,7 @@ describe('checking the email classification model at startup', () => {
     checkEmailClassifyModelAtStartup();
 
     expect(warnings()).toEqual([
-      'Email sorting is off: provider "bfl" is not supported. Set EMAIL_CLASSIFY_MODEL_PROVIDER to one of anthropic, google-genai, google-vertex, openai, mistral, lm-studio.',
+      'Email sorting is off: provider "bfl" is not supported. Set EMAIL_CLASSIFY_MODEL_PROVIDER to one of anthropic, google-genai, google-vertex, openai, mistral, local-llm.',
     ]);
   });
 
@@ -81,9 +81,9 @@ describe('checking the email classification model at startup', () => {
     expect(warnings()).toEqual([]);
   });
 
-  test('stays silent for lm-studio with a base URL and no key', () => {
-    overrideConfig('emailClassifyModelProvider', 'lm-studio');
-    overrideConfig('lmStudioApiBaseUrl', 'http://localhost:1234/v1');
+  test('stays silent for local-llm with a base URL and no key', () => {
+    overrideConfig('emailClassifyModelProvider', 'local-llm');
+    overrideConfig('localLlmApiBaseUrl', 'http://localhost:1234/v1');
     useSecrets({});
 
     checkEmailClassifyModelAtStartup();

@@ -4,7 +4,7 @@ Reference doc, not a PRD: no `Status:` line. The full list of what ships in the 
 
 ## Agents and chat
 
-- Models from Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, and local models through LM Studio
+- Models from Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, and local models on an OpenAI-compatible server such as Ollama, LM Studio or vLLM
 - Per-agent instructions, model, reasoning effort, knowledge, memory, and toolset
 - Knowledge from PDFs, Word files, text, or markdown. Small sets go into the prompt. Large sets switch to vector based retrieval (RAG) automatically.
 - Streaming chat over WebSockets, with stop, branching at any message, and full-text chat search

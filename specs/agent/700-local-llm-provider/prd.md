@@ -1,6 +1,6 @@
 # Local LLM: chat with models on your own server (PRD)
 
-> **Status: decided** (2026-12-28). Issue #700. Builds on #620.
+> **Status: implemented** (2026-12-28, PR #702). Issue #700. Builds on #620.
 
 An operator can't tell today how to use their own model server in chat. This PRD adds one
 provider, `local-llm`, for any server that speaks the OpenAI API, and documents how to add a model to
@@ -69,13 +69,13 @@ As a user, I want to see that a model is local, so that I know where my chat is 
 
 ## Testing
 
-| Criterion     | Level         | Folder                 |
-| ------------- | ------------- | ---------------------- |
-| US-1.1 to 1.5 | API           | `apps/api/test/agent/` |
-| US-2.1        | API           | `apps/api/test/agent/` |
-| US-2.2        | docs review   | n/a                    |
-| US-2.3        | API           | `apps/api/test/agent/` |
-| US-3.1        | web unit test | `apps/web/test/`       |
+| Criterion     | Level         | Folder                   |
+| ------------- | ------------- | ------------------------ |
+| US-1.1 to 1.5 | API           | `apps/api/test/agent/`   |
+| US-2.1        | API           | `apps/api/test/aimodel/` |
+| US-2.2        | docs review   | n/a                      |
+| US-2.3        | API           | `apps/api/test/agent/`   |
+| US-3.1        | web unit test | `apps/web/test/`         |
 
 US-1 runs the real provider adapter with the HTTP call faked, because a mocked adapter would not show
 what is sent.
@@ -123,6 +123,8 @@ The other fields have defaults or stay empty.
 
 Pricing stays empty, so with `CREDITS_ENABLED` on, runs on the model are refused, as for any model without
 pricing. The docs say so.
+
+**Installer:** `scripts/install.sh` asks for a local model server and accepts it instead of a cloud key.
 
 **Web:** the picker already turns `local-llm` into "Local". The test keeps it that way.
 

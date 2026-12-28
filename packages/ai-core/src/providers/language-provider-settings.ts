@@ -13,7 +13,7 @@ const REQUIRED_SETTINGS: Record<LanguageProviderId, () => Record<string, string>
   }),
   openai: () => ({ OPENAI_API_KEY: config.getSecret('OPENAI_API_KEY') }),
   mistral: () => ({ MISTRAL_API_KEY: config.getSecret('MISTRAL_API_KEY') }),
-  'lm-studio': () => ({ LMSTUDIO_API_BASE_URL: config.lmStudioApiBaseUrl }),
+  'local-llm': () => ({ LOCAL_LLM_API_BASE_URL: config.localLlmApiBaseUrl }),
 };
 
 /** Env var names still to set before the provider can be called. */

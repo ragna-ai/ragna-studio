@@ -109,17 +109,17 @@ See [all features](specs/features.md).
 
 ## Supported providers
 
-| Area            | Providers                                                                |
-| --------------- | ------------------------------------------------------------------------ |
-| Chat and agents | Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, LM Studio (local) |
-| Embeddings      | OpenAI                                                                   |
-| Images          | FLUX (Black Forest Labs), OpenAI, Imagen                                 |
-| Video           | FLUX 3 video, Veo                                                        |
-| Web search      | SerpAPI                                                                  |
-| Email           | Gmail, Outlook                                                           |
-| Sign-in         | Google, Microsoft                                                        |
-| Database        | PostgreSQL 18 with pgvector                                              |
-| File storage    | Any S3-compatible storage (Cloudflare R2, AWS S3, ...)                   |
+| Area            | Providers                                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat and agents | Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, [local models](https://docs.ragna.io/self-hosting/optional-providers/#use-a-local-model) (Ollama, LM Studio, vLLM) |
+| Embeddings      | OpenAI                                                                                                                                                                    |
+| Images          | FLUX (Black Forest Labs), OpenAI, Imagen                                                                                                                                  |
+| Video           | FLUX 3 video, Veo                                                                                                                                                         |
+| Web search      | SerpAPI                                                                                                                                                                   |
+| Email           | Gmail, Outlook                                                                                                                                                            |
+| Sign-in         | Google, Microsoft                                                                                                                                                         |
+| Database        | PostgreSQL 18 with pgvector                                                                                                                                               |
+| File storage    | Any S3-compatible storage (Cloudflare R2, AWS S3, ...)                                                                                                                    |
 
 ## Privacy
 

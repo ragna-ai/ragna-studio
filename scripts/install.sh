@@ -255,11 +255,18 @@ ask_storage() {
 
 ask_ai_keys() {
   info "AI providers"
-  echo "Enter at least one key. Press Enter to skip a provider."
+  echo "Set up at least one provider. Press Enter to skip one."
   set_env_if_given ANTHROPIC_API_KEY "$(prompt_secret "Anthropic API key")"
   set_env_if_given OPENAI_API_KEY "$(prompt_secret "OpenAI API key")"
   set_env_if_given GOOGLE_GENAI_API_KEY "$(prompt_secret "Google Gemini API key")"
   set_env_if_given MISTRAL_API_KEY "$(prompt_secret "Mistral API key")"
+  echo "A local model server (Ollama, LM Studio, vLLM) needs a URL that Docker containers can reach, not localhost."
+  echo "See https://docs.ragna.io/self-hosting/optional-providers#use-a-local-model"
+  local_llm_url=$(prompt "Local model server URL")
+  if [ -n "$local_llm_url" ]; then
+    set_env LOCAL_LLM_API_BASE_URL "$local_llm_url"
+    set_env_if_given LOCAL_LLM_API_KEY "$(prompt_secret "Local model server key (optional)")"
+  fi
   echo
 }
 
@@ -272,8 +279,8 @@ missing_settings() {
       [ -n "$(read_env "$key")" ] || echo "$key"
     done
   fi
-  if [ -z "$(read_env ANTHROPIC_API_KEY)$(read_env OPENAI_API_KEY)$(read_env GOOGLE_GENAI_API_KEY)$(read_env MISTRAL_API_KEY)" ]; then
-    echo "one AI key (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENAI_API_KEY or MISTRAL_API_KEY)"
+  if [ -z "$(read_env ANTHROPIC_API_KEY)$(read_env OPENAI_API_KEY)$(read_env GOOGLE_GENAI_API_KEY)$(read_env MISTRAL_API_KEY)$(read_env LOCAL_LLM_API_BASE_URL)" ]; then
+    echo "one AI provider (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENAI_API_KEY, MISTRAL_API_KEY or LOCAL_LLM_API_BASE_URL)"
   fi
 }
 

@@ -57,12 +57,14 @@ function buildProviderRegistry() {
       baseURL: config.mistralApiBaseUrl,
       apiKey: config.getSecret('MISTRAL_API_KEY'),
     }),
-    'lm-studio': createOpenAICompatible({
-      name: 'lmstudio',
-      baseURL: config.lmStudioApiBaseUrl,
-      apiKey: config.getSecret('LMSTUDIO_API_KEY') || undefined,
+    'local-llm': createOpenAICompatible({
+      name: 'local-llm',
+      baseURL: config.localLlmApiBaseUrl,
+      apiKey: config.getSecret('LOCAL_LLM_API_KEY') || undefined,
       // Without this the adapter leaves the JSON schema out of the request.
       supportsStructuredOutputs: true,
+      // Without this streamed answers report no token counts.
+      includeUsage: true,
     }),
     bfl: createBlackForestLabs({
       baseURL: config.bflApiBaseUrl,

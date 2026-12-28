@@ -19,7 +19,6 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
-| [Local LLM: chat with models on your own server (PRD)](./agent/700-local-llm-provider/prd.md) | decided (2026-12-28) |
 | [Agent media models (PRD)](./agent/agent-media-models-prd.md) | decided (2026-10-23) |
 | [Drizzle 1.0.0-rc.5 → rc.6 upgrade assessment](./database/drizzle-1.0-rc6-upgrade.md) | decided (2026-11-21) |
 | [0001 · UI components: reuse first, own deliberately](./decisions/0001-ui-components-reuse-first.md) | decided (2026-11-10) |
@@ -52,6 +51,7 @@ work first, shipped reference and dead/historical docs last.
 | [Knowledge bases phase 1: design](./agent/517-knowledge-bases/design.md) | implemented (2026-12-04, PR #521) |
 | [Knowledge bases phase 1: core, ragna engine, migration (PRD)](./agent/517-knowledge-bases/prd.md) | implemented (2026-12-04, PR #521) |
 | [AI building blocks: split `@repo/ai-core` out of `@repo/ai` (PRD)](./agent/532-ai-core/prd.md) | implemented (2026-12-05, PR #534) |
+| [Local LLM: chat with models on your own server (PRD)](./agent/700-local-llm-provider/prd.md) | implemented (2026-12-28, PR #702) |
 | [Agent Context — Phase 2: Documents](./agent/agent-context-documents.md) | implemented (2026-07-17) |
 | [Agent Context — Phase 1: Free-text context](./agent/agent-context.md) | implemented, verified |
 | [Agent Defaults & Settings](./agent/agent-default-and-settings.md) | implemented, verified |

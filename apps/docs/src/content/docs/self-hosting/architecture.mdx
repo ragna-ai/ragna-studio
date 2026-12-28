@@ -33,15 +33,16 @@ See [Reverse proxy](/self-hosting/reverse-proxy) for the proxy config and [Domai
 
 `backend` and `worker` call external services. Each one is used only when its env vars are set. See [Providers](/self-hosting/optional-providers).
 
-| Destination                                                                     | Used for                                                 |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| AI providers (Anthropic, OpenAI, Mistral, Google, Black Forest Labs, LM Studio) | Chat, embeddings, image and video generation             |
-| Google, Microsoft                                                               | Sign-in, mailboxes and Google Drive                      |
-| LinkedIn                                                                        | Publishing social posts                                  |
-| SerpAPI                                                                         | Web search                                               |
-| The S3 endpoint (`S3_ENDPOINT`)                                                 | Uploads and generated media                              |
-| The SMTP host or Brevo                                                          | Verify, welcome and invitation emails                    |
-| Any web page                                                                    | The `webbrowser` service, when an agent reads a web page |
+| Destination                                                          | Used for                                                                     |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| AI providers (Anthropic, OpenAI, Mistral, Google, Black Forest Labs) | Chat, embeddings, image and video generation                                 |
+| Local model server (`LOCAL_LLM_API_BASE_URL`)                        | [Chat with local models](/self-hosting/optional-providers#use-a-local-model) |
+| Google, Microsoft                                                    | Sign-in, mailboxes and Google Drive                                          |
+| LinkedIn                                                             | Publishing social posts                                                      |
+| SerpAPI                                                              | Web search                                                                   |
+| The S3 endpoint (`S3_ENDPOINT`)                                      | Uploads and generated media                                                  |
+| The SMTP host or Brevo                                               | Verify, welcome and invitation emails                                        |
+| Any web page                                                         | The `webbrowser` service, when an agent reads a web page                     |
 
 Each `*_API_BASE_URL` changes a provider's host, for example to a proxy or a self-hosted model. Egress rules then need that host instead.
 

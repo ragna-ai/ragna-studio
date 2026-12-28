@@ -180,6 +180,13 @@ settings.
 [agent-memory.md](./agent/agent-memory.md),
 [agent-default-and-settings.md](./agent/agent-default-and-settings.md)
 
+### Local models
+
+Chat and agents can run on a model server that speaks the OpenAI API, such as
+Ollama, LM Studio or vLLM. The operator sets the server's URL and adds each
+model as a row in `ai_models` with the model provider `local-llm`.
+→ [specs/agent/700-local-llm-provider/prd.md](./agent/700-local-llm-provider/prd.md)
+
 ### Agent tools
 
 An agent's editor switches agent tools on per agent: built-in tools and

@@ -110,21 +110,21 @@ See [Sign-in and access](/self-hosting/sign-in-and-access#oauth).
 
 Set at least one chat provider. Each `*_API_BASE_URL` is optional and overrides the provider's default endpoint.
 
-| Variable                                                                                                                                      | Meaning                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_API_BASE_URL`                                                                                                 | Anthropic                                    |
-| `OPENAI_API_KEY`, `OPENAI_API_BASE_URL`                                                                                                       | OpenAI, also used for embeddings             |
-| `MISTRAL_API_KEY`, `MISTRAL_API_BASE_URL`                                                                                                     | Mistral                                      |
-| `GOOGLE_GENAI_API_KEY`, `GOOGLE_GENAI_API_BASE_URL`                                                                                           | Google GenAI                                 |
-| `GOOGLE_VERTEX_PROJECT_ID`, `GOOGLE_VERTEX_LOCATION`, `GOOGLE_VERTEX_CLIENT_EMAIL`, `GOOGLE_VERTEX_PRIVATE_KEY`, `GOOGLE_VERTEX_API_BASE_URL` | Google Vertex, for Imagen and Veo            |
-| `BFL_API_KEY`, `BFL_API_BASE_URL`                                                                                                             | Black Forest Labs, for FLUX images and video |
-| `LMSTUDIO_API_KEY`, `LMSTUDIO_API_BASE_URL`                                                                                                   | LM Studio, for local models                  |
+| Variable                                                                                                                                      | Meaning                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_API_BASE_URL`                                                                                                 | Anthropic                                                                                |
+| `OPENAI_API_KEY`, `OPENAI_API_BASE_URL`                                                                                                       | OpenAI, also used for embeddings                                                         |
+| `MISTRAL_API_KEY`, `MISTRAL_API_BASE_URL`                                                                                                     | Mistral                                                                                  |
+| `GOOGLE_GENAI_API_KEY`, `GOOGLE_GENAI_API_BASE_URL`                                                                                           | Google GenAI                                                                             |
+| `GOOGLE_VERTEX_PROJECT_ID`, `GOOGLE_VERTEX_LOCATION`, `GOOGLE_VERTEX_CLIENT_EMAIL`, `GOOGLE_VERTEX_PRIVATE_KEY`, `GOOGLE_VERTEX_API_BASE_URL` | Google Vertex, for Imagen and Veo                                                        |
+| `BFL_API_KEY`, `BFL_API_BASE_URL`                                                                                                             | Black Forest Labs, for FLUX images and video                                             |
+| `LOCAL_LLM_API_BASE_URL`, `LOCAL_LLM_API_KEY`                                                                                                 | [Local models](/self-hosting/optional-providers#use-a-local-model). The key is optional. |
 
 | Variable                        | Default            | Meaning                                                                                                                        |
 | ------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `CHAT_TITLE_MODEL_PROVIDER`     | `anthropic`        | Provider that names new chats                                                                                                  |
 | `CHAT_TITLE_MODEL`              | `claude-haiku-4-5` | Model that names new chats                                                                                                     |
-| `EMAIL_CLASSIFY_MODEL_PROVIDER` | `anthropic`        | Provider that sorts new mail into categories: `anthropic`, `openai`, `mistral`, `google-genai`, `google-vertex` or `lm-studio` |
+| `EMAIL_CLASSIFY_MODEL_PROVIDER` | `anthropic`        | Provider that sorts new mail into categories: `anthropic`, `openai`, `mistral`, `google-genai`, `google-vertex` or `local-llm` |
 | `EMAIL_CLASSIFY_MODEL`          | `claude-haiku-4-5` | Model that sorts new mail. It must support structured output.                                                                  |
 
 ## Knowledge search
