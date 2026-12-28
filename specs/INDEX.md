@@ -12,6 +12,7 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
+| [Unconfigured providers: send nothing to a provider that isn't set up (PRD)](./agent/706-unconfigured-providers/prd.md) | in-progress (2026-12-28) |
 | [Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)](./self-hosting/679-deploy-tofu-ansible/prd.md) | in-progress (decided 2026-12-25) |
 | [Testing Strategy](./testing/strategy.md) | in-progress |
 
