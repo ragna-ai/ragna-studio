@@ -24,7 +24,9 @@ Existing categories are changed in place. Clicking the name renames the category
 Deleting a category asks for confirmation first. Mail already sorted into it stays, just without a category.
 
 <Aside type="note" title="Self-hosted instances">
-  Sorting uses an Anthropic model. On a self-hosted instance it needs an Anthropic key, see
-  [Providers](/self-hosting/optional-providers). Without it, new mail stays without a category, and
-  only senders on the list under **Always draft for these senders** get drafts.
+  Sorting uses an Anthropic model by default. The operator can choose another provider and model
+  with `EMAIL_CLASSIFY_MODEL_PROVIDER` and `EMAIL_CLASSIFY_MODEL`. The model must support structured
+  output. The chosen provider has to be set up, see [Providers](/self-hosting/optional-providers).
+  Without it, new mail stays without a category, and only senders on the list under **Always draft
+  for these senders** get drafts.
 </Aside>
