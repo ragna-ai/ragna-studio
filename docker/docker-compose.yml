@@ -67,6 +67,8 @@ services:
         condition: service_started
       redis:
         condition: service_started
+      webbrowser:
+        condition: service_started
       seed:
         condition: service_completed_successfully
 
