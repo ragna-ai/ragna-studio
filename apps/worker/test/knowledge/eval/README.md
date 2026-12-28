@@ -144,7 +144,7 @@ in a kind or language pair is explained.
 
 **Add a document.** Put the Markdown file in `corpus/`, add its manifest entry and its row in
 `corpus/README.md`. Only add texts we may redistribute. A document converted from another format
-is committed unedited and listed in `.prettierignore`, so the formatter never changes the text the
+is committed unedited and listed under `ignorePatterns` in the root `.oxfmtrc.json`, so the formatter never changes the text the
 spans point at.
 
 **Then regenerate the reports.** Any change to the corpus, manifest or questions changes

@@ -31,7 +31,7 @@
     "editor.formatOnSave": false
   },
   "[markdown]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": false
   },
   "makefile.configureOnOpen": false

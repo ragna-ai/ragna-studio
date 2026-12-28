@@ -48,7 +48,6 @@
     "nuxt": "^4.7.1",
     "nuxt-security": "^2.7.0",
     "pinia": "^4.1.0",
-    "prettier": "^3.10.2",
     "reka-ui": "^2.12.0",
     "shadcn-nuxt": "2.9.0",
     "shiki": "^4.6.1",
