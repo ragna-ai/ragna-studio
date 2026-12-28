@@ -1,4 +1,4 @@
-import { checkFeatureModelsAtStartup } from '@repo/ai-core';
+import { checkEnvConfiguredAiFeatures } from '@repo/ai-core';
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
 import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
@@ -32,7 +32,7 @@ describe('checking the chat title model at startup', () => {
     useTitleProvider('anthropic');
     useSecrets({});
 
-    checkFeatureModelsAtStartup(['chat-titles']);
+    checkEnvConfiguredAiFeatures(['chat-titles']);
 
     expect(warnings()).toEqual([
       'Chat titles are off: provider "anthropic" is not configured. Set ANTHROPIC_API_KEY, or choose another provider with CHAT_TITLE_MODEL_PROVIDER and CHAT_TITLE_MODEL.',
@@ -43,7 +43,7 @@ describe('checking the chat title model at startup', () => {
     useTitleProvider('local-lm');
     useSecrets({});
 
-    checkFeatureModelsAtStartup(['chat-titles']);
+    checkEnvConfiguredAiFeatures(['chat-titles']);
 
     expect(warnings()).toEqual([
       'Chat titles are off: provider "local-lm" is not supported. Set CHAT_TITLE_MODEL_PROVIDER to one of anthropic, google-genai, google-vertex, openai, mistral, local-llm.',
@@ -54,7 +54,7 @@ describe('checking the chat title model at startup', () => {
     useTitleProvider('openai');
     useSecrets({ OPENAI_API_KEY: 'test-provider-key' });
 
-    checkFeatureModelsAtStartup(['chat-titles']);
+    checkEnvConfiguredAiFeatures(['chat-titles']);
 
     expect(warnings()).toEqual([]);
   });

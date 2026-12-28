@@ -1,4 +1,4 @@
-import { checkFeatureModelsAtStartup } from '@repo/ai-core';
+import { checkEnvConfiguredAiFeatures } from '@repo/ai-core';
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
 import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
@@ -24,7 +24,7 @@ describe('checking the embedding model at startup', () => {
   test('warns once that document search is off when the provider has no key', () => {
     useSecrets({});
 
-    checkFeatureModelsAtStartup(['embeddings']);
+    checkEnvConfiguredAiFeatures(['embeddings']);
 
     expect(warnings()).toEqual([
       'Document search is off: provider "openai" is not configured. Set OPENAI_API_KEY, or choose another provider with EMBEDDING_PROFILE.',
@@ -38,7 +38,7 @@ describe('checking the embedding model at startup', () => {
     });
     useSecrets({ OPENAI_API_KEY: 'test-provider-key' });
 
-    checkFeatureModelsAtStartup(['embeddings']);
+    checkEnvConfiguredAiFeatures(['embeddings']);
 
     const [warning] = warnings();
     expect(warning).toContain('Set MISTRAL_API_KEY, or');
@@ -47,7 +47,7 @@ describe('checking the embedding model at startup', () => {
   test('stays silent when email sorting and embeddings are both set up', () => {
     useSecrets({ ANTHROPIC_API_KEY: 'test-anthropic', OPENAI_API_KEY: 'test-openai' });
 
-    checkFeatureModelsAtStartup(['email-sorting', 'embeddings']);
+    checkEnvConfiguredAiFeatures(['email-sorting', 'embeddings']);
 
     expect(warnings()).toEqual([]);
   });

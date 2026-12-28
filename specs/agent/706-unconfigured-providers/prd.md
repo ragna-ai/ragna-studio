@@ -118,7 +118,7 @@ today, cover every provider id.
 | ------------------- | -------------------------------------------------------------------- |
 | `bfl`               | `BFL_API_KEY`                                                        |
 | `openai-compatible` | `EMBEDDING_API_BASE_URL`                                             |
-| the others          | unchanged, see `packages/ai-core/src/providers/provider-settings.ts` |
+| the others          | unchanged, see `packages/ai-core/src/providers/provider-env-vars.ts` |
 
 **Callers** need no change. Titles, email sorting and document indexing already handle a failed call.
 

@@ -1,4 +1,4 @@
-import { checkFeatureModelsAtStartup } from '@repo/ai-core';
+import { checkEnvConfiguredAiFeatures } from '@repo/ai-core';
 import { checkAppKeysAtStartup } from '@repo/integrations';
 import { logger } from '@repo/logger';
 import { queueHealthCheck, shutdown, startCronJobs } from '@repo/queue';
@@ -10,7 +10,7 @@ import { reconcileSchedules } from './workflow/reconcile-schedules';
 async function main() {
   logger.info('Starting worker process...');
   checkAppKeysAtStartup();
-  checkFeatureModelsAtStartup(['email-sorting', 'embeddings']);
+  checkEnvConfiguredAiFeatures(['email-sorting', 'embeddings']);
 
   // Check Redis connection
   const isHealthy = await queueHealthCheck();

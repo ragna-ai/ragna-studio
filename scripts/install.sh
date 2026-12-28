@@ -14,7 +14,7 @@ set -eu
 
 REPO="ragna-ai/ragna-studio"
 LOCAL_APP_URL="http://localhost:3000"
-LOCAL_SETUP_DOCS="https://docs.ragna.io/self-hosting/optional-providers#run-everything-locally"
+LOCAL_AI_DOCS_URL="https://docs.ragna.io/self-hosting/optional-providers#run-everything-locally"
 DOWNLOAD_FILES="docker/docker-compose.yml docker/docker-compose.selfhost.yml docker/postgres-init.sql .env.example"
 
 info() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -258,22 +258,22 @@ cloud_ai_keys() {
   echo "$(read_env ANTHROPIC_API_KEY)$(read_env OPENAI_API_KEY)$(read_env GOOGLE_GENAI_API_KEY)$(read_env MISTRAL_API_KEY)"
 }
 
-ask_local_chat_model() {
-  chat_model=$(prompt "Model for chat titles and email sorting, e.g. qwen3:8b")
-  if [ -z "$chat_model" ]; then
+ask_local_title_and_sorting_model() {
+  title_and_sorting_model=$(prompt "Model for chat titles and email sorting, e.g. qwen3:8b")
+  if [ -z "$title_and_sorting_model" ]; then
     echo "Chat titles and email sorting stay off: chats keep the default name and new mail stays uncategorized."
-    echo "See $LOCAL_SETUP_DOCS"
+    echo "See $LOCAL_AI_DOCS_URL"
     return
   fi
   set_env CHAT_TITLE_MODEL_PROVIDER local-llm
-  set_env CHAT_TITLE_MODEL "$chat_model"
+  set_env CHAT_TITLE_MODEL "$title_and_sorting_model"
   set_env EMAIL_CLASSIFY_MODEL_PROVIDER local-llm
-  set_env EMAIL_CLASSIFY_MODEL "$chat_model"
+  set_env EMAIL_CLASSIFY_MODEL "$title_and_sorting_model"
 }
 
 skip_local_embedding_model() {
   echo "Document search stays off: documents show as failed."
-  echo "See $LOCAL_SETUP_DOCS"
+  echo "See $LOCAL_AI_DOCS_URL"
 }
 
 # The API and worker don't start with a partial set, so all values are written together or not at all.
@@ -285,8 +285,8 @@ ask_local_embedding_model() {
     skip_local_embedding_model
     return
   fi
-  dimensions=$(prompt "Embedding dimensions, e.g. 768")
-  case $dimensions in '' | 0* | *[!0-9]*)
+  embedding_dimensions=$(prompt "Embedding dimensions, e.g. 768")
+  case $embedding_dimensions in '' | 0* | *[!0-9]*)
     warn "Dimensions must be a positive whole number."
     skip_local_embedding_model
     return
@@ -294,7 +294,7 @@ ask_local_embedding_model() {
   esac
   set_env EMBEDDING_PROFILE openai-compatible
   set_env EMBEDDING_MODEL "$embedding_model"
-  set_env EMBEDDING_DIMENSIONS "$dimensions"
+  set_env EMBEDDING_DIMENSIONS "$embedding_dimensions"
   set_env EMBEDDING_API_BASE_URL "$embedding_url"
   set_env_if_given EMBEDDING_API_KEY "$embedding_key"
 }
@@ -314,7 +314,7 @@ ask_ai_keys() {
     local_llm_key=$(prompt_secret "Local model server key (optional)")
     set_env_if_given LOCAL_LLM_API_KEY "$local_llm_key"
     if [ -z "$(cloud_ai_keys)" ]; then
-      ask_local_chat_model
+      ask_local_title_and_sorting_model
       ask_local_embedding_model "$local_llm_url" "$local_llm_key"
     fi
   fi

@@ -8,7 +8,7 @@ import {
   videoProviderIdSchema,
   type ProviderId,
 } from './provider-ids';
-import { listMissingProviderEnvVars } from './provider-settings';
+import { listMissingProviderEnvVars } from './provider-env-vars';
 import { getProviderRegistry } from './registry';
 
 export interface ModelRequest {
