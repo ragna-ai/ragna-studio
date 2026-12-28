@@ -10,16 +10,18 @@ Each provider is enabled by its own env vars. The [environment variables](/refer
 - An OpenAI key for embeddings, which power retrieval over large knowledge bases
 - A Black Forest Labs key for FLUX images and video, or Google Vertex for Imagen and Veo
 - A SerpAPI key for web search
-- A self-hosted model server for chat, see [Use a local model](#use-a-local-model)
+- An OAI-Compatible model server for chat, see [Use an OAI-Compatible server](#use-an-oai-compatible-server)
 - Google or Microsoft OAuth for the email client
 - A language model provider to sort new mail into [categories](/email/categories). The default is Anthropic (`ANTHROPIC_API_KEY`). `EMAIL_CLASSIFY_MODEL_PROVIDER` and `EMAIL_CLASSIFY_MODEL` choose another one. The model must support structured output. Without a configured provider, mail stays without a category.
 - A LinkedIn app for publishing drafts
 - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`). The verify, welcome and invitation emails need it. Without SMTP, invitations still work: the invite link shown in the org settings can be shared by hand.
 - An email allowlist (`ALLOWED_LOGIN_EMAILS`), see [Restricting sign-up](/self-hosting/sign-in-and-access#restricting-sign-up)
 
-## Use a local model
+<span id="use-a-local-model"></span>
 
-Chat and agents can run on a model server that speaks the OpenAI API, such as Ollama, LM Studio or vLLM. One server can be connected. A gateway such as LiteLLM can combine several. Chat titles, email sorting and document search have their own settings, see [Run everything locally](#run-everything-locally).
+## Use an OAI-Compatible server
+
+Chat and agents can run on an OAI-Compatible model server. OAI-Compatible means that the server speaks the OpenAI API. Examples are Ollama, LM Studio, vLLM and llama.cpp. One server can be connected. A gateway such as LiteLLM can combine several. Chat titles, email sorting and document search have their own settings, see [Run everything locally](#run-everything-locally).
 
 Two steps are needed: connect the server, then add each model to the catalog.
 
@@ -38,6 +40,7 @@ The API and the worker both read these settings. Restart them after a change.
 | Ollama    | `http://localhost:11434/v1` |
 | LM Studio | `http://localhost:1234/v1`  |
 | vLLM      | `http://localhost:8000/v1`  |
+| llama.cpp | `http://localhost:9931/v1`  |
 
 In Docker, `localhost` points at the container itself, not at the server running Docker. The base URL needs an address that the `backend` and `worker` containers can reach:
 
@@ -47,11 +50,26 @@ In Docker, `localhost` points at the container itself, not at the server running
 
 The model server must also accept connections from the containers. Some servers only listen on `127.0.0.1` by default.
 
+#### llama.cpp
+
+The server of llama.cpp is `llama-server`. It only accepts connections from its own machine by default, so `--host` is needed for RAGNA Studio in Docker:
+
+```bash
+llama-server -m /path/to/model.gguf --host 0.0.0.0 --port 9931 --alias my-model --api-key "<key>"
+```
+
+- `--port` sets the port in the base URL. Older versions use `8080` by default.
+- `--alias` sets the model name. The same name goes into the `model` field of the [catalog](#add-a-model-to-the-catalog). Without it, the name is the path of the model file.
+- `--api-key` is optional. The same key goes into `LOCAL_LLM_API_KEY`. Without a key, every device that can reach the port can use the server.
+- Tool calling depends on the chat template of the model. Some models need another one, set with `--chat-template-file`.
+
+The [llama.cpp server documentation](https://github.com/ggml-org/llama.cpp/tree/master/tools/server#api-endpoints) lists all endpoints and options.
+
 ### Add a model to the catalog
 
 The model catalog is the `ai_models` table in the database. The operator adds one row per model with a database tool.
 
-| Field          | Value for a local model                                            |
+| Field          | Value for an OAI-Compatible model                                  |
 | -------------- | ------------------------------------------------------------------ |
 | `id`           | A new UUIDv7                                                       |
 | `provider`     | `local-llm`                                                        |
@@ -65,9 +83,9 @@ The model catalog is the `ai_models` table in the database. The operator adds on
 
 The other fields have defaults or stay empty.
 
-After a page reload, the model picker of an agent shows the model as **Local**, followed by its display name. Agents with tools need a model that supports tool calling.
+After a page reload, the model picker of an agent shows the model as **OAI-Compatible**, followed by its display name. Agents with tools need a model that supports tool calling.
 
-Leave `pricing` empty. With `CREDITS_ENABLED` on, runs on a model without pricing are refused, so local models can't be used then.
+Leave `pricing` empty. With `CREDITS_ENABLED` on, runs on a model without pricing are refused, so models on an OAI-Compatible server can't be used then.
 
 <Aside type="caution">
   Deleting a row from `ai_models` also deletes every agent that uses the model.
@@ -115,6 +133,7 @@ EMBEDDING_API_KEY=""
 ```
 
 - The model names and dimensions are examples. `EMBEDDING_DIMENSIONS` must match the embedding model.
+- With llama.cpp, the embedding model can run on a second `llama-server`, started with `--embeddings` on another port. `EMBEDDING_API_BASE_URL` then points to that port.
 - The chat model also has to be [added to the catalog](#add-a-model-to-the-catalog).
 - Email sorting needs a model and a server that support structured output.
 - The base URLs follow the rules under [Connect the server](#connect-the-server).

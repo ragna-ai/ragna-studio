@@ -5,11 +5,16 @@ interface LabelledAiModel {
   displayName: string;
 }
 
-/** The provider is shortened to its first word: `local-llm` reads as "Local". */
+function formatProviderName(provider: string): string {
+  if (provider === 'local-llm') return 'OAI-Compatible';
+  const [firstWord] = provider.split('-');
+  return firstToUpperCase(firstWord || provider);
+}
+
+/** Most providers are shortened to their first word: `google-genai` reads as "Google". */
 export function formatAiModelLabel({
   provider,
   displayName,
 }: LabelledAiModel): string {
-  const [shortProvider] = provider.split('-');
-  return `${firstToUpperCase(shortProvider || provider)} - ${displayName}`;
+  return `${formatProviderName(provider)} - ${displayName}`;
 }

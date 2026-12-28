@@ -65,7 +65,7 @@ As an operator, I want to know which row a model needs, so that users can pick i
 As a user, I want to see that a model is local, so that I know where my chat is processed.
 
 - **US-3.1** Given a `local-llm` model, when a user opens the model picker, then it is shown as
-  "Local", followed by its display name.
+  "OAI-Compatible", followed by its display name.
 
 ## Testing
 
@@ -124,9 +124,9 @@ The other fields have defaults or stay empty.
 Pricing stays empty, so with `CREDITS_ENABLED` on, runs on the model are refused, as for any model without
 pricing. The docs say so.
 
-**Installer:** `scripts/install.sh` asks for a local model server and accepts it instead of a cloud key.
+**Installer:** `scripts/install.sh` asks for an OAI-Compatible server and accepts it instead of a cloud key.
 
-**Web:** the picker already turns `local-llm` into "Local". The test keeps it that way.
+**Web:** the picker shows `local-llm` as "OAI-Compatible", the name used in the docs and the installer.
 
 **Glossary:** add "model provider", the service behind an AI model. "Provider" alone means the vendor
 of an integration.
