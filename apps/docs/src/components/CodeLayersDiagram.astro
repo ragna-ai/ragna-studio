@@ -1,0 +1,139 @@
+---
+/**
+ * The layers of the monorepo and their apps and packages.
+ * Coordinates are SVG user units on a 720 x 648 canvas. The slot takes the
+ * text version: screen readers and the Markdown export of the page read it.
+ */
+import { arrowHead, centerX, outlined, type Box } from '../lib/diagram';
+import '../styles/diagram.css';
+
+interface Layer {
+  name: string;
+  purpose: string;
+  packages: [name: string, width: number][];
+  /** The layer has more than the picture shows. */
+  hasMore?: boolean;
+}
+
+interface PackageChip extends Box {
+  name: string;
+}
+
+const layers: Layer[] = [
+  {
+    name: 'Apps',
+    purpose: 'What runs. No package depends on an app.',
+    packages: [['web', 52], ['api', 52], ['worker', 77], ['webbrowser', 110]],
+    hasMore: true,
+  },
+  {
+    name: 'Features',
+    purpose: 'What users notice directly: agents, sign-in, mail.',
+    packages: [['ai', 43], ['auth', 60], ['mail', 60]],
+    hasMore: true,
+  },
+  {
+    name: 'Capabilities',
+    purpose: 'What features share: connections to other services, knowledge search, media.',
+    packages: [['integrations', 127], ['knowledge', 102], ['media', 68]],
+    hasMore: true,
+  },
+  {
+    name: 'Infrastructure',
+    purpose: 'Access to data, queues, files and AI models.',
+    packages: [['database', 94], ['queue', 68], ['storage', 85], ['ai-core', 85]],
+  },
+  {
+    name: 'Foundation',
+    purpose: 'Config, logging and shared helpers.',
+    packages: [['config', 77], ['logger', 77], ['crypto', 77], ['utils', 68], ['workflow', 94]],
+    hasMore: true,
+  },
+];
+
+const ARROW_LABEL = 'dependencies point down';
+/** Has to fit the label text. */
+const ARROW_LABEL_LENGTH = 180;
+
+const BAND_HEIGHT = 116;
+const BAND_GAP = 8;
+const CHIP_GAP = 8;
+const CHIP_HEIGHT = 32;
+/** Width of the empty dashed box that stands for more in a layer. */
+const MORE_WIDTH = 48;
+
+function toChips(packages: Layer['packages'], bandTop: number): PackageChip[] {
+  let x = 17.5;
+  return packages.map(([name, width]) => {
+    const chip = { name, x, y: bandTop + 68, width, height: CHIP_HEIGHT };
+    x += width + CHIP_GAP;
+    return chip;
+  });
+}
+
+const bands = layers.map((layer, index) => {
+  const top = index * (BAND_HEIGHT + BAND_GAP);
+  const chips = toChips(layer.packages, top);
+  const last = chips.at(-1);
+  const more: Box | undefined =
+    layer.hasMore && last
+      ? { x: last.x + last.width + CHIP_GAP, y: last.y, width: MORE_WIDTH, height: CHIP_HEIGHT }
+      : undefined;
+  return { ...layer, top, chips, more };
+});
+---
+
+<figure class="diagram not-prose">
+  <div class="scroll" role="region" aria-label="Code layers diagram" tabindex="0">
+    <svg viewBox="0 0 720 648" role="img" aria-labelledby="cld-title cld-desc">
+      <title id="cld-title">Code layers</title>
+      <desc id="cld-desc">
+        Five layers from top to bottom: apps, features, capabilities, infrastructure and foundation.
+        Dependencies point down.
+      </desc>
+
+      {
+        bands.map((band) => (
+          <g>
+            <rect class="zone band" {...outlined({ x: 0.5, y: band.top + 0.5, width: 647, height: BAND_HEIGHT - 1 }, 12)} />
+            <text class="title" x="17.5" y={band.top + 31.3}>{band.name}</text>
+            <text class="detail" x="17.5" y={band.top + 51.6}>{band.purpose}</text>
+            {band.chips.map((chip) => (
+              <g class="centered">
+                <rect class="card" {...outlined(chip, 8)} />
+                <text class="mono-name" x={centerX(chip)} y={chip.y + 21}>{chip.name}</text>
+              </g>
+            ))}
+            {band.more && <rect class="more" {...outlined(band.more, 8)} />}
+          </g>
+        ))
+      }
+
+      <g class="internal">
+        <path class="line" d="M688 0V605" />
+        <path class="head" d={arrowHead([688, 612])} />
+      </g>
+
+      <g class="centered" transform="translate(688 306) rotate(90)">
+        <rect class="card" {...outlined({ x: -ARROW_LABEL_LENGTH / 2, y: -12, width: ARROW_LABEL_LENGTH, height: 24 }, 6)} />
+        <text class="edge-name" y="4.6">{ARROW_LABEL}</text>
+      </g>
+
+      <rect class="more" {...outlined({ x: 17.5, y: 625, width: 24, height: 16 }, 4)} />
+      <text class="detail" x="49.5" y="637.6">More in this layer, not shown here</text>
+    </svg>
+  </div>
+  <figcaption class="sr-only"><slot /></figcaption>
+</figure>
+
+<style>
+  .zone.band {
+    fill: var(--nb-muted);
+  }
+
+  .more {
+    fill: none;
+    stroke: var(--nb-muted-foreground);
+    stroke-dasharray: 3 3;
+  }
+</style>

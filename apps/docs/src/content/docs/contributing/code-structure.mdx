@@ -1,0 +1,76 @@
+---
+title: Code structure
+description: Where the code of RAGNA Studio lives, how a request passes through it, and which way dependencies point.
+sidebar:
+  order: 1
+---
+
+RAGNA Studio is one repository with apps in `apps` and shared packages in `packages`. This page shows where the code lives, from the path of a request to the layers of the packages.
+
+## What happens in a request
+
+<RequestFlowDiagram>
+
+- **Request:** The web app (`apps/web`, runs in the browser) sends a request to the API (`apps/api`). It passes the middleware (`src/middlewares`: sign-in, workspace access), then the controller (`src/controllers`: route, input validation, shape of the response), then the service (`src/services`: business logic).
+- **Packages:** The service uses the repositories in `@repo/database` (database queries), which read and write Postgres (app data). It also uses other packages, such as `@repo/ai`, for AI, mail, knowledge and more.
+- **Response:** The controller sends the JSON response back to the web app.
+- **Job:** For work in the background, the service adds a job to the job queue (`@repo/queue`, jobs wait in Redis). A processor in `apps/worker` (`src/processors`) picks it up, does the work with the shared packages and saves to Postgres.
+- **Simplified:** chat, MCP, crons and more are not shown.
+
+</RequestFlowDiagram>
+
+The picture shows the typical path of a request and a job. It doesn't show:
+
+- Chat, which also uses a WebSocket (`apps/api/src/ws`).
+- AI apps that connect through [MCP](/integrations/mcp).
+- Crons (`apps/worker/src/crons`), which start work in the worker without a request.
+
+| Folder                       | Holds                                                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/api/src/middlewares`   | Checks that run before a controller, such as sign-in and workspace access.                          |
+| `apps/api/src/controllers`   | Routes. A controller validates the input, calls a service and maps the result to the JSON response. |
+| `apps/api/src/validation`    | Input schemas, part of the controller step.                                                         |
+| `apps/api/src/responses`     | Response mappers, part of the controller step.                                                      |
+| `apps/api/src/services`      | Business logic. A service returns its result to the controller.                                     |
+| `packages/database`          | The database schema and the repositories.                                                           |
+| `packages/queue`             | The queue names and the data of each job.                                                           |
+| `apps/worker/src/processors` | The processors that do the jobs.                                                                    |
+| `apps/worker/src/crons`      | Scheduled work that starts in the worker without a request.                                         |
+
+The worker never calls the API and doesn't push to the web app. The web app reads results through the API.
+
+## Code layers
+
+<CodeLayersDiagram>
+
+Dependencies point down. From top to bottom:
+
+- **Apps** (what runs, no package depends on an app): `web`, `api`, `worker`, `webbrowser`.
+- **Features** (what users notice directly: agents, sign-in, mail): `ai`, `auth`, `mail`.
+- **Capabilities** (what features share: connections to other services, knowledge search, media): `integrations`, `knowledge`, `media`.
+- **Infrastructure** (access to data, queues, files and AI models): `database`, `queue`, `storage`, `ai-core`.
+- **Foundation** (config, logging and shared helpers): `config`, `logger`, `crypto`, `utils`, `workflow`.
+- **Dashed box:** more in that layer, not shown here. Apps, features, capabilities and foundation each have one.
+
+</CodeLayersDiagram>
+
+Today no package uses a package from a layer above its own, and no package depends on an app. The arrow doesn't show the four dependencies inside a layer:
+
+- `queue` uses `database`.
+- `knowledge` uses `media`.
+- `crypto` uses `config`.
+- `logger` uses `config`.
+
+`web` uses only the client-safe entries of packages that also contain server code. `webbrowser` uses only `config` and `logger`.
+
+The picture leaves out:
+
+- **Apps:** the docs app (`apps/docs`).
+- **Features:** `editor`, `export`.
+- **Capabilities:** `media-transform`.
+- **Foundation:** `api-errors`.
+- **Outside the layers, for development only:** `testing`, `ts-config`.
+
+`editor`, `export`, `media-transform` and `api-errors` depend on no other RAGNA package.
+
+For what runs on a server, see the self-hosting [Architecture](/self-hosting/architecture) page.

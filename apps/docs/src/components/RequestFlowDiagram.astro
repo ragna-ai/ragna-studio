@@ -1,0 +1,195 @@
+---
+/**
+ * The path of a request through the API and of a background job through the worker.
+ * Coordinates are SVG user units on a 720 x 860 canvas. The slot takes the
+ * text version: screen readers and the Markdown export of the page read it.
+ */
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { arrowHead, centerX, outlined, type ArrowDirection, type Box, type Label } from '../lib/diagram';
+import '../styles/diagram.css';
+
+type Tone = 'inbound' | 'internal';
+
+interface StepCard extends Box {
+  icon: string;
+  title: string;
+  detail: string;
+  folder?: string;
+}
+
+interface Edge {
+  tone: Tone;
+  line: string;
+  tip: [x: number, y: number];
+  points?: ArrowDirection;
+}
+
+const areas: Box[] = [
+  { x: 0.5, y: 121.5, width: 719, height: 296 },
+  { x: 0.5, y: 473.5, width: 719, height: 124 },
+  { x: 344.5, y: 653.5, width: 375, height: 124 },
+];
+
+const areaLabels: Label[] = [
+  { text: 'apps/api', x: 16, y: 109.5, width: 72, height: 24 },
+  { text: 'packages', x: 16, y: 461.5, width: 80, height: 24 },
+  { text: 'apps/worker', x: 360, y: 641.5, width: 94, height: 24 },
+];
+
+// `inbound` is the request, `internal` is the job.
+const edges: Edge[] = [
+  { tone: 'inbound', line: 'M360 65V138', tip: [360, 145] },
+  { tone: 'inbound', line: 'M595 241V72', tip: [595, 65], points: 'up' },
+  { tone: 'inbound', line: 'M360 209V234', tip: [360, 241] },
+  { tone: 'inbound', line: 'M360 305V330', tip: [360, 337] },
+  { tone: 'inbound', line: 'M125 401V490', tip: [125, 497] },
+  { tone: 'inbound', line: 'M360 401V490', tip: [360, 497] },
+  { tone: 'inbound', line: 'M125 581V670', tip: [125, 677] },
+  { tone: 'internal', line: 'M595 401V490', tip: [595, 497] },
+  { tone: 'internal', line: 'M595 581V670', tip: [595, 677] },
+  { tone: 'internal', line: 'M360 719H241', tip: [234, 719], points: 'left' },
+];
+
+const edgeLabels: Label[] = [
+  { text: 'request', x: 324, y: 81, width: 72, height: 24 },
+  { text: 'JSON response', x: 537, y: 81, width: 116, height: 24 },
+  { text: 'adds a job', x: 551, y: 433, width: 88, height: 24 },
+  { text: 'picks it up', x: 550, y: 613, width: 90, height: 24 },
+  { text: 'saves', x: 260, y: 707, width: 58, height: 24 },
+];
+
+/** Folder on the right. */
+const rowCards: StepCard[] = [
+  { icon: 'ph:app-window', title: 'Web app', detail: 'runs in the browser', folder: 'apps/web', x: 16, y: 1, width: 688, height: 64 },
+  { icon: 'ph:shield-check', title: 'Middleware', detail: 'sign-in, workspace access', folder: 'src/middlewares', x: 16, y: 145, width: 484, height: 64 },
+  { icon: 'ph:signpost', title: 'Controller', detail: 'route, input validation, shape of the response', folder: 'src/controllers', x: 16, y: 241, width: 688, height: 64 },
+  { icon: 'ph:brackets-curly', title: 'Service', detail: 'business logic', folder: 'src/services', x: 16, y: 337, width: 688, height: 64 },
+];
+
+/** Folder, if any, on a third line. */
+const stackedCards: StepCard[] = [
+  { icon: 'ph:table', title: 'Repositories', detail: 'database queries', folder: '@repo/database', x: 16, y: 497, width: 218, height: 84 },
+  { icon: 'ph:package', title: 'Other packages', detail: 'AI, mail, knowledge, …', folder: '@repo/ai, …', x: 251, y: 497, width: 218, height: 84 },
+  { icon: 'ph:queue', title: 'Job queue', detail: 'jobs wait in Redis', folder: '@repo/queue', x: 486, y: 497, width: 218, height: 84 },
+  { icon: 'postgresql', title: 'Postgres', detail: 'app data', x: 16, y: 677, width: 218, height: 84 },
+  { icon: 'ph:gear-six', title: 'Processor', detail: 'does the work with the shared packages', folder: 'src/processors', x: 360, y: 677, width: 344, height: 84 },
+];
+
+const legend: { tone: Tone; text: string; x: number }[] = [
+  { tone: 'inbound', text: 'Request', x: 212 },
+  { tone: 'internal', text: 'Job, runs in the background', x: 314 },
+];
+
+const ICON_SIZE = 24;
+const TEXT_X = 53;
+---
+
+<figure class="diagram not-prose">
+  <div class="scroll" role="region" aria-label="Request and job flow diagram" tabindex="0">
+    <svg viewBox="0 0 720 860" role="img" aria-labelledby="rfd-title rfd-desc">
+      <title id="rfd-title">Request and job flow</title>
+      <desc id="rfd-desc">
+        A request goes from the web app through middleware, controller and service in the API to
+        packages and Postgres. The controller returns the JSON response. A job goes from the service
+        through the queue to a processor in the worker, which saves to Postgres.
+      </desc>
+      <defs>
+        <filter id="rfd-shadow">
+          <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#081523" flood-opacity="0.06" />
+        </filter>
+      </defs>
+
+      {areas.map((area) => <rect class="zone area" {...outlined(area, 12)} />)}
+
+      {
+        edges.map((edge) => (
+          <g class={edge.tone}>
+            <path class="line" d={edge.line} />
+            <path class="head" d={arrowHead(edge.tip, edge.points)} />
+          </g>
+        ))
+      }
+
+      {
+        rowCards.map((card) => (
+          <g>
+            <rect class="card" filter="url(#rfd-shadow)" {...outlined(card, 10)} />
+            <Icon name={card.icon} class="icon" x={card.x + 17} y={card.y + 20} size={ICON_SIZE} />
+            <text class="title" x={card.x + TEXT_X} y={card.y + 27.3}>{card.title}</text>
+            <text class="detail" x={card.x + TEXT_X} y={card.y + 47.6}>{card.detail}</text>
+            <text class="folder end" x={card.x + card.width - 17} y={card.y + 36.3}>{card.folder}</text>
+          </g>
+        ))
+      }
+
+      {
+        stackedCards.map((card) => {
+          // Three lines start at the top, two lines are centered.
+          const textTop = card.y + (card.folder ? 17 : 22);
+          return (
+            <g>
+              <rect class="card" filter="url(#rfd-shadow)" {...outlined(card, 10)} />
+              <Icon name={card.icon} class="icon" x={card.x + 17} y={card.y + (card.folder ? 17 : 30)} size={ICON_SIZE} />
+              <text class="title" x={card.x + TEXT_X} y={textTop + 15.3}>{card.title}</text>
+              <text class="detail" x={card.x + TEXT_X} y={textTop + 35.6}>{card.detail}</text>
+              {card.folder && (
+                <text class="folder" x={card.x + TEXT_X} y={textTop + 54.3}>{card.folder}</text>
+              )}
+            </g>
+          );
+        })
+      }
+
+      {
+        areaLabels.map((label) => (
+          <g class="centered">
+            <rect class="card" {...outlined(label, 6)} />
+            <text class="zone-name" x={centerX(label)} y={label.y + 16.3}>{label.text}</text>
+          </g>
+        ))
+      }
+
+      {
+        edgeLabels.map((label) => (
+          <g class="centered">
+            <rect class="card" {...outlined(label, 6)} />
+            <text class="edge-name" x={centerX(label)} y={label.y + 16.6}>{label.text}</text>
+          </g>
+        ))
+      }
+
+      {
+        legend.map((entry) => (
+          <g class={entry.tone}>
+            <path class="line" d={`M${entry.x} 811h20`} />
+            <text class="detail" x={entry.x + 28} y="815.6">{entry.text}</text>
+          </g>
+        ))
+      }
+
+      <text class="detail centered" x="360" y="841.6">Simplified: chat, MCP, crons and more are not shown.</text>
+    </svg>
+  </div>
+  <figcaption class="sr-only"><slot /></figcaption>
+</figure>
+
+<style>
+  .zone.area {
+    fill: var(--nb-muted);
+  }
+
+  .internal .line {
+    stroke-dasharray: 5 4;
+    stroke-dashoffset: 2.5;
+  }
+
+  .folder {
+    fill: var(--nb-muted-foreground);
+    font-family: var(--nb-font-mono);
+    font-size: 12px;
+  }
+
+  .end {
+    text-anchor: end;
+  }
+</style>

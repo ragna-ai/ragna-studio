@@ -69,6 +69,10 @@ const nimbusConfig = defineNimbusConfig({
           { label: 'API errors', autogenerate: { directory: 'errors' } },
         ],
       },
+      {
+        label: tabLabel.contributing,
+        items: [{ label: 'Overview', link: '/contributing' }, 'contributing/code-structure'],
+      },
     ],
   },
 });
