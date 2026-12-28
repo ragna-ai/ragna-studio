@@ -122,6 +122,9 @@ importers:
       '@repo/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@repo/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@repo/database':
         specifier: workspace:*
         version: link:../../packages/database
@@ -165,9 +168,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@repo/crypto':
-        specifier: workspace:*
-        version: link:../../packages/crypto
       '@repo/testing':
         specifier: workspace:*
         version: link:../../packages/testing
