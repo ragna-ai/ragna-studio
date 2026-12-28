@@ -13,7 +13,7 @@
 
 Your agents read your documents and keep their state in datasets.<br />
 They delegate to each other and run on a schedule while you sleep.<br />
-You host it. You own the data. You bring your own model keys, or run local models.
+You host it. You own the data. You bring your own model keys, or run your own models on an OAI-Compatible server.
 
 [**Quickstart**](#quickstart) &nbsp;&bull;&nbsp; [Self-hosting](https://docs.ragna.io/self-hosting/) &nbsp;&bull;&nbsp; [Features](specs/features.md) &nbsp;&bull;&nbsp; [Contributing](CONTRIBUTING.md)
 
@@ -109,17 +109,17 @@ See [all features](specs/features.md).
 
 ## Supported providers
 
-| Area            | Providers                                                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chat and agents | Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, [local models](https://docs.ragna.io/self-hosting/optional-providers/#use-a-local-model) (Ollama, LM Studio, vLLM) |
-| Embeddings      | OpenAI                                                                                                                                                                    |
-| Images          | FLUX (Black Forest Labs), OpenAI, Imagen                                                                                                                                  |
-| Video           | FLUX 3 video, Veo                                                                                                                                                         |
-| Web search      | SerpAPI                                                                                                                                                                   |
-| Email           | Gmail, Outlook                                                                                                                                                            |
-| Sign-in         | Google, Microsoft                                                                                                                                                         |
-| Database        | PostgreSQL 18 with pgvector                                                                                                                                               |
-| File storage    | Any S3-compatible storage (Cloudflare R2, AWS S3, ...)                                                                                                                    |
+| Area            | Providers                                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chat and agents | Anthropic, OpenAI, Google (GenAI and Vertex), Mistral, [OAI-Compatible servers](https://docs.ragna.io/self-hosting/optional-providers/#use-an-oai-compatible-server) (Ollama, LM Studio, vLLM, llama.cpp) |
+| Embeddings      | OpenAI                                                                                                                                                                                                    |
+| Images          | FLUX (Black Forest Labs), OpenAI, Imagen                                                                                                                                                                  |
+| Video           | FLUX 3 video, Veo                                                                                                                                                                                         |
+| Web search      | SerpAPI                                                                                                                                                                                                   |
+| Email           | Gmail, Outlook                                                                                                                                                                                            |
+| Sign-in         | Google, Microsoft                                                                                                                                                                                         |
+| Database        | PostgreSQL 18 with pgvector                                                                                                                                                                               |
+| File storage    | Any S3-compatible storage (Cloudflare R2, AWS S3, ...)                                                                                                                                                    |
 
 ## Privacy
 

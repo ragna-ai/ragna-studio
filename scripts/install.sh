@@ -306,12 +306,12 @@ ask_ai_keys() {
   set_env_if_given OPENAI_API_KEY "$(prompt_secret "OpenAI API key")"
   set_env_if_given GOOGLE_GENAI_API_KEY "$(prompt_secret "Google Gemini API key")"
   set_env_if_given MISTRAL_API_KEY "$(prompt_secret "Mistral API key")"
-  echo "A local model server (Ollama, LM Studio, vLLM) needs a URL that Docker containers can reach, not localhost."
-  echo "See https://docs.ragna.io/self-hosting/optional-providers#use-a-local-model"
-  local_llm_url=$(prompt "Local model server URL")
+  echo "An OAI-Compatible model server (Ollama, LM Studio, vLLM, llama.cpp) needs a URL that Docker containers can reach, not localhost."
+  echo "See https://docs.ragna.io/self-hosting/optional-providers#use-an-oai-compatible-server"
+  local_llm_url=$(prompt "OAI-Compatible server URL")
   if [ -n "$local_llm_url" ]; then
     set_env LOCAL_LLM_API_BASE_URL "$local_llm_url"
-    local_llm_key=$(prompt_secret "Local model server key (optional)")
+    local_llm_key=$(prompt_secret "OAI-Compatible server key (optional)")
     set_env_if_given LOCAL_LLM_API_KEY "$local_llm_key"
     if [ -z "$(cloud_ai_keys)" ]; then
       ask_local_title_and_sorting_model

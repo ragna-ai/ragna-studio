@@ -124,7 +124,7 @@ The other fields have defaults or stay empty.
 Pricing stays empty, so with `CREDITS_ENABLED` on, runs on the model are refused, as for any model without
 pricing. The docs say so.
 
-**Installer:** `scripts/install.sh` asks for a local model server and accepts it instead of a cloud key.
+**Installer:** `scripts/install.sh` asks for an OAI-Compatible server and accepts it instead of a cloud key.
 
 **Web:** the picker already turns `local-llm` into "Local". The test keeps it that way.
 
