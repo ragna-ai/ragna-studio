@@ -5,19 +5,10 @@
  * text version: screen readers and the Markdown export of the page read it.
  */
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { arrowHead, centerX, outlined, type ArrowDirection, type Box, type Label } from '../lib/diagram';
+import '../styles/diagram.css';
 
 type Tone = 'inbound' | 'internal' | 'outbound' | 'direct';
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-interface Label extends Box {
-  text: string;
-}
 
 interface ServiceCard extends Box {
   icon: string;
@@ -29,7 +20,7 @@ interface Edge {
   tone: Tone;
   line: string;
   tip: [x: number, y: number];
-  pointsRight?: boolean;
+  points?: ArrowDirection;
 }
 
 const zones: (Box & { filled?: 'server' | 'network' })[] = [
@@ -53,14 +44,14 @@ const edges: Edge[] = [
   { tone: 'inbound', line: 'M546 88V169', tip: [546, 176] },
   { tone: 'inbound', line: 'M130 232V345', tip: [130, 352] },
   { tone: 'inbound', line: 'M282 232V345', tip: [282, 352] },
-  { tone: 'internal', line: 'M340 400H385', tip: [392, 400], pointsRight: true },
-  { tone: 'internal', line: 'M508 400H553', tip: [560, 400], pointsRight: true },
+  { tone: 'internal', line: 'M340 400H385', tip: [392, 400], points: 'right' },
+  { tone: 'internal', line: 'M508 400H553', tip: [560, 400], points: 'right' },
   { tone: 'internal', line: 'M282 464V521', tip: [282, 528] },
   { tone: 'internal', line: 'M618 464V521', tip: [618, 528] },
   { tone: 'outbound', line: 'M236 464v16q0 6-6 6H136q-6 0-6 6V721', tip: [130, 728] },
   { tone: 'outbound', line: 'M450 464V721', tip: [450, 728] },
   { tone: 'outbound', line: 'M618 624V721', tip: [618, 728] },
-  { tone: 'direct', line: 'M56 60H26q-6 0-6 6V770q0 6 6 6H49', tip: [56, 776], pointsRight: true },
+  { tone: 'direct', line: 'M56 60H26q-6 0-6 6V770q0 6 6 6H49', tip: [56, 776], points: 'right' },
 ];
 
 const edgeLabels: Label[] = [
@@ -108,19 +99,6 @@ const legend: { tone: Tone; text: string; x: number }[] = [
 
 const ICON_SIZE = 24;
 const LINE_HEIGHT = 18;
-
-function centerX({ x, width }: Box): number {
-  return x + width / 2;
-}
-
-/** Keeps the 1px outline inside the box, so it lands on whole pixels. */
-function outlined({ x, y, width, height }: Box, radius: number) {
-  return { x: x + 0.5, y: y + 0.5, width: width - 1, height: height - 1, rx: radius - 0.5 };
-}
-
-function arrowHead({ tip: [x, y], pointsRight }: Edge): string {
-  return pointsRight ? `M${x} ${y}l-9-5v10z` : `M${x} ${y}l-5-9h10z`;
-}
 ---
 
 <figure class="diagram not-prose">
@@ -144,7 +122,7 @@ function arrowHead({ tip: [x, y], pointsRight }: Edge): string {
         edges.map((edge) => (
           <g class={edge.tone}>
             <path class="line" d={edge.line} />
-            <path class="head" d={arrowHead(edge)} />
+            <path class="head" d={arrowHead(edge.tip, edge.points)} />
           </g>
         ))
       }
@@ -169,7 +147,7 @@ function arrowHead({ tip: [x, y], pointsRight }: Edge): string {
           <g class="centered">
             <rect class="card" filter="url(#shd-shadow)" {...outlined(card, 10)} />
             <Icon name={card.icon} class="icon" x={centerX(card) - ICON_SIZE / 2} y={card.y + 12} size={ICON_SIZE} />
-            <text class="container-name" x={centerX(card)} y={card.y + 59}>{card.title}</text>
+            <text class="mono-name" x={centerX(card)} y={card.y + 59}>{card.title}</text>
             {card.lines.map((line) => (
               <text class="detail" x={centerX(card)} y={card.y + 79.6}>{line}</text>
             ))}
@@ -242,71 +220,23 @@ function arrowHead({ tip: [x, y], pointsRight }: Edge): string {
 
 <style>
   .diagram {
-    --outline: var(--nb-border);
     --outbound: #b8741a;
-    position: relative;
-    margin: 1.5rem 0;
   }
 
   :global([data-mode='dark']) .diagram {
-    --outline: var(--nb-border-strong);
     --outbound: var(--nb-warning);
   }
 
-  .scroll {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-
-  .scroll:focus-visible {
-    outline: 2px solid var(--nb-ring);
-    outline-offset: 2px;
-  }
-
-  svg[role='img'] {
-    display: block;
-    width: 100%;
-    min-width: 40rem;
-    height: auto;
-    font-family: var(--nb-font-sans);
-  }
-
-  .zone {
-    fill: none;
-    stroke: var(--outline);
-  }
-
-  .server {
+  .zone.server {
     fill: var(--nb-muted);
   }
 
-  .network {
+  .zone.network {
     fill: var(--nb-background);
   }
 
-  .card {
-    fill: var(--nb-card);
-    stroke: var(--outline);
-  }
-
-  .line {
-    fill: none;
-    stroke: var(--tone);
-    stroke-width: 1.75;
-    stroke-linejoin: round;
-  }
-
-  .head {
-    fill: var(--tone);
-  }
-
-  .inbound,
   .direct {
     --tone: var(--nb-info);
-  }
-
-  .internal {
-    --tone: var(--nb-ring);
   }
 
   .outbound {
@@ -318,52 +248,8 @@ function arrowHead({ tip: [x, y], pointsRight }: Edge): string {
     stroke-dashoffset: 2.5;
   }
 
-  .icon {
-    color: var(--nb-muted-foreground);
-  }
-
-  .centered {
-    text-anchor: middle;
-  }
-
-  .title,
-  .container-name,
-  .edge-name,
   .address {
     fill: var(--nb-foreground);
-  }
-
-  .detail,
-  .zone-name {
-    fill: var(--nb-muted-foreground);
-  }
-
-  .title {
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .container-name {
-    font-family: var(--nb-font-mono);
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .detail {
-    font-size: 13px;
-  }
-
-  .zone-name {
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .edge-name {
-    font-size: 13px;
-    font-weight: 500;
-  }
-
-  .address {
     font-family: var(--nb-font-mono);
     font-size: 12px;
   }

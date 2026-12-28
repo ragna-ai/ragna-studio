@@ -1,0 +1,102 @@
+/* Shared look of the SVG diagrams. Global, so every rule stays under `.diagram`. */
+
+.diagram {
+  --outline: var(--nb-border);
+  position: relative;
+  margin: 1.5rem 0;
+}
+
+[data-mode='dark'] .diagram {
+  --outline: var(--nb-border-strong);
+}
+
+.diagram .scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.diagram .scroll:focus-visible {
+  outline: 2px solid var(--nb-ring);
+  outline-offset: 2px;
+}
+
+.diagram svg[role='img'] {
+  display: block;
+  width: 100%;
+  min-width: 40rem;
+  height: auto;
+  font-family: var(--nb-font-sans);
+}
+
+.diagram .zone {
+  fill: none;
+  stroke: var(--outline);
+}
+
+.diagram .card {
+  fill: var(--nb-card);
+  stroke: var(--outline);
+}
+
+.diagram .line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.diagram .head {
+  fill: var(--tone);
+}
+
+.diagram .inbound {
+  --tone: var(--nb-info);
+}
+
+.diagram .internal {
+  --tone: var(--nb-ring);
+}
+
+.diagram .icon {
+  color: var(--nb-muted-foreground);
+}
+
+.diagram .centered {
+  text-anchor: middle;
+}
+
+.diagram .title,
+.diagram .mono-name,
+.diagram .edge-name {
+  fill: var(--nb-foreground);
+}
+
+.diagram .detail,
+.diagram .zone-name {
+  fill: var(--nb-muted-foreground);
+}
+
+.diagram .title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.diagram .mono-name {
+  font-family: var(--nb-font-mono);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.diagram .detail {
+  font-size: 13px;
+}
+
+.diagram .zone-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diagram .edge-name {
+  font-size: 13px;
+  font-weight: 500;
+}

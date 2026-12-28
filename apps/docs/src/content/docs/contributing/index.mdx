@@ -1,0 +1,142 @@
+---
+title: How RAGNA Studio is built
+description: The path of a change, from the first discussion to a merged pull request and a release.
+sidebar:
+  order: 0
+---
+
+Every change to RAGNA Studio follows the same path: discuss it, write it down as an issue, agree on a plan, build it, review it, merge it and release it. Each step has a clear owner and a clear result. This page describes that path for developers and non-developers alike.
+
+RAGNA Studio is built by a maintainer working with AI coding agents. The maintainer decides. The agents investigate, propose, build and check. No step that changes the product's direction happens without the maintainer's approval.
+
+## The path at a glance
+
+<pre class="mermaid">{`
+flowchart TD
+  A[Idea, bug or question] --> B[Discussion]
+  B --> C[GitHub issue]
+  C --> D[Assessment and options]
+  D -->|Maintainer picks an option| E[Plan or PRD in a draft pull request]
+  E -->|Maintainer approves| F[Build and tests]
+  F --> G[Integration check]
+  G --> H[Review by the maintainer]
+  H -->|Changes needed| F
+  H -->|Marked ready| I[Automated checks]
+  I -->|A check fails| F
+  I -->|All checks pass| J[Merge into main]
+  J --> K[Release]
+  J --> L[Follow-up issues]
+  L --> C
+`}</pre>
+
+## Terms
+
+| Term                  | Meaning                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Issue                 | A ticket on GitHub that describes one piece of work: a bug, a task, a feature or an epic (a group of related issues).         |
+| Branch                | A separate copy of the code where a change is built without touching the main version.                                        |
+| Pull request (PR)     | A request to merge a branch into the main version. It shows every changed line and collects review comments.                  |
+| Draft pull request    | A pull request that is still being worked on. It can't be merged yet.                                                         |
+| PRD                   | Product requirements document. It states what a feature must do, as user stories with acceptance criteria.                    |
+| CI                    | Continuous integration. Automated checks (build, type checks, tests) that run on every pull request.                          |
+| Lead and worker agent | AI coding agents. The lead agent talks to the maintainer, plans and checks the work. Worker agents each build one part of it. |
+
+## 1. Discussion
+
+Work starts as an idea, a bug report or a question. It is discussed first, in a GitHub issue or in a session between the maintainer and the lead agent. A question is not yet a decision. "Could we use X?" opens a discussion, it doesn't change any plan.
+
+Security problems are never discussed in public. They are reported privately, as described in the [security policy](https://github.com/ragna-ai/ragna-studio/blob/main/SECURITY.md).
+
+## 2. Issue
+
+Once work is worth doing, it becomes a GitHub issue. Each issue has a type (bug, task, feature or epic) and a label for the area of the product. Large work is split into sub-issues under a parent issue.
+
+All open issues are planned on the public [RAGNA Studio project board](https://github.com/orgs/ragna-ai/projects/1). The board shows the status and priority of each issue.
+
+## 3. Assessment and options
+
+When an issue is picked up, the lead agent reads it, the linked issues and any existing design documents. It then assesses the problem and presents two or three options. Each option comes with its trade-offs and a recommendation.
+
+The agent loads the repository's engineering guidelines before it recommends anything: clean code, test-driven development, system design, dependency choice and others, depending on the work. A guideline read after the recommendation could overturn it.
+
+The maintainer picks an option.
+
+## 4. Plan and draft pull request
+
+The work gets its own branch, created from the latest main version.
+
+- **A feature or a larger change** gets a PRD. It describes the feature as user stories with acceptance criteria in a "Given, When, Then" form, plus how it will be tested. The PRD is the first commit of a draft pull request. That pull request will later also hold the code.
+- **A small fix** gets a short plan in the conversation instead.
+
+The draft pull request links its issue with `Closes #<number>`. GitHub closes the issue automatically when the pull request is merged.
+
+## 5. Approval
+
+Nothing is built until the maintainer approves the PRD or plan. Answers to design questions are input to the plan, not approval to build. The approval also names how the work is built, for example "with two worker agents" or "by the lead agent alone".
+
+## 6. Build
+
+The lead agent splits the work into slices that touch separate files. Each slice goes to a worker agent with a written brief: the goal, the decisions made so far and the pitfalls already found. Independent slices are built in parallel. The lead agent builds a change itself only when it fits in one file.
+
+Changes to the server are test-driven. The test that describes the new behaviour is written first and fails. Then the code is written until it passes.
+
+## 7. Integration check
+
+When all workers are done, the lead agent checks the combined result:
+
+- It reads each worker's notes and open points. Problems tend to hide there, not in passing tests.
+- It runs the tests of every changed area and the type checks once more. Bugs between slices only show up at this point.
+- It formats and lints the code.
+
+The lead agent then reports what changed, what was verified and what was not. Failures are reported with their output.
+
+## 8. Review
+
+The maintainer reviews and tests the change. The agent commits or pushes only when the maintainer asks, and asks again for each commit.
+
+The same pull request also carries the paperwork for the change:
+
+- The PRD is marked as implemented, with the date and the pull request number.
+- The overview of features in the repository is updated.
+- The user documentation on this site is updated for every change users can see. If no page exists yet, the pull request says so.
+
+Documentation about a security fix waits until the advisory for it is public.
+
+## 9. Automated checks
+
+The maintainer marks the pull request as ready for review. That starts CI. Drafts skip it, so unfinished work costs no build time.
+
+CI checks only the parts of the code that the change affects. A change to the documentation alone skips the code checks. Three checks must pass before a merge:
+
+| Check             | What it verifies                                              |
+| ----------------- | ------------------------------------------------------------- |
+| `build-and-check` | Formatting, linting, type checks and a full build.            |
+| `api-tests`       | The server and background job tests, against a real database. |
+| `e2e-tests`       | End-to-end tests that drive RAGNA Studio in a browser.        |
+
+When a change affects how the software is packaged, CI also builds the container images and starts them in a smoke test. The maintainer can force this for every image with the `build-images` label. A documentation change gets a preview build of this site.
+
+## 10. Merge
+
+With the checks green, the pull request is merged into the main branch. The branch is deleted and the linked issue closes.
+
+Ideas that came up along the way are filed as new issues, never as notes in the code or the design documents. They start the path again at step 2.
+
+## 11. Release
+
+The maintainer decides when to release. A release is a version tag such as `v0.14.4` on the main branch. The tag starts an automated pipeline:
+
+1. It builds every container image for both x86 and ARM servers.
+2. It starts each image in a smoke test. If one fails, no image is published.
+3. It publishes the images to the GitHub container registry with signed build provenance.
+4. It creates a GitHub release with notes generated from the merged pull requests.
+
+Operators then update their installation as described in [Upgrades and backups](/self-hosting/upgrades-and-backups).
+
+## Dependency updates
+
+Updates to third-party packages arrive as draft pull requests, once a week. A new package version must be at least three days old before it is proposed. This leaves time for a broken or compromised release to be pulled. Security fixes for dependencies arrive as separate pull requests. These updates go through the same review and checks as any other change.
+
+## Outside contributions
+
+Contributions from outside follow a shorter version of this path. A small fix (a typo, a clear bug) can go straight to a pull request. Anything larger starts as an issue, so the maintainer can say whether it fits the roadmap before work begins. The details are in the [contributing guide](https://github.com/ragna-ai/ragna-studio/blob/main/CONTRIBUTING.md). [Code structure](/contributing/code-structure) shows where the code lives.

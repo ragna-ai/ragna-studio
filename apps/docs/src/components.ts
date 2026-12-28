@@ -4,6 +4,8 @@
  * Add new components here as you build (or install) them.
  */
 
+import CodeLayersDiagram from './components/CodeLayersDiagram.astro';
+import RequestFlowDiagram from './components/RequestFlowDiagram.astro';
 import SelfHostingDiagram from './components/SelfHostingDiagram.astro';
 import { Aside } from './components/ui/aside';
 import { Card } from './components/ui/card';
@@ -16,7 +18,9 @@ export const components = {
   Aside,
   Card,
   CardGrid,
+  CodeLayersDiagram,
   PackageManagers,
+  RequestFlowDiagram,
   SelfHostingDiagram,
   Step,
   Steps,

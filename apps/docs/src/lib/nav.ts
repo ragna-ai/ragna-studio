@@ -10,7 +10,6 @@ export const tabLabel = {
 export interface DocsTab {
   label: string;
   href: string;
-  isExternal: boolean;
   /** Top-level content folders whose pages belong to this tab. */
   directories: readonly string[];
 }
@@ -19,7 +18,6 @@ export const docsTabs: readonly DocsTab[] = [
   {
     label: tabLabel.guides,
     href: '/getting-started/introduction',
-    isExternal: false,
     directories: [
       'getting-started',
       'agents',
@@ -35,16 +33,14 @@ export const docsTabs: readonly DocsTab[] = [
   {
     label: tabLabel.selfHosting,
     href: '/self-hosting',
-    isExternal: false,
     directories: ['self-hosting'],
   },
   {
     label: tabLabel.reference,
     href: '/reference/environment-variables',
-    isExternal: false,
     directories: ['reference', 'errors'],
   },
-  { label: tabLabel.contributing, href: contributingUrl, isExternal: true, directories: [] },
+  { label: tabLabel.contributing, href: '/contributing', directories: ['contributing'] },
 ];
 
 export interface DocsTabLink extends DocsTab {

@@ -9,9 +9,7 @@ const tabs = getDocsTabLinks(currentSlug);
 <nav aria-label="Sections" class="md:hidden flex flex-wrap gap-1 border-b border-border px-4 py-3">
   {tabs.map((tab) => (
     <a
-      href={tab.isExternal ? tab.href : withBase(tab.href, import.meta.env.BASE_URL)}
-      target={tab.isExternal ? "_blank" : undefined}
-      rel={tab.isExternal ? "noopener" : undefined}
+      href={withBase(tab.href, import.meta.env.BASE_URL)}
       aria-current={tab.isActive ? "page" : undefined}
       class:list={[
         "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors whitespace-nowrap",
