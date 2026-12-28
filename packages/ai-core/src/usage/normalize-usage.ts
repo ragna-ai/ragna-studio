@@ -22,7 +22,7 @@ const VERIFIED_PROVIDERS: Record<LanguageProviderId, boolean> = {
   'google-genai': true,
   'google-vertex': true,
   mistral: false,
-  'lm-studio': false,
+  'local-llm': false,
 };
 
 function isVerifiedProvider(provider: string): boolean {

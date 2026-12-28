@@ -6,7 +6,7 @@ export const providerIdSchema = z.enum([
   'google-vertex',
   'openai',
   'mistral',
-  'lm-studio',
+  'local-llm',
   'bfl',
   'openai-compatible',
 ]);
@@ -18,7 +18,7 @@ export const languageProviderIdSchema = providerIdSchema.extract([
   'google-vertex',
   'openai',
   'mistral',
-  'lm-studio',
+  'local-llm',
 ]);
 export type LanguageProviderId = z.infer<typeof languageProviderIdSchema>;
 

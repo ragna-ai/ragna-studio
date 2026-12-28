@@ -10,11 +10,97 @@ Each provider is enabled by its own env vars. The [environment variables](/refer
 - An OpenAI key for embeddings, which power retrieval over large knowledge bases
 - A Black Forest Labs key for FLUX images and video, or Google Vertex for Imagen and Veo
 - A SerpAPI key for web search
+- A self-hosted model server for chat, see [Use a local model](#use-a-local-model)
 - Google or Microsoft OAuth for the email client
 - A language model provider to sort new mail into [categories](/email/categories). The default is Anthropic (`ANTHROPIC_API_KEY`). `EMAIL_CLASSIFY_MODEL_PROVIDER` and `EMAIL_CLASSIFY_MODEL` choose another one. The model must support structured output. Without a configured provider, mail stays without a category.
 - A LinkedIn app for publishing drafts
 - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`). The verify, welcome and invitation emails need it. Without SMTP, invitations still work: the invite link shown in the org settings can be shared by hand.
 - An email allowlist (`ALLOWED_LOGIN_EMAILS`), see [Restricting sign-up](/self-hosting/sign-in-and-access#restricting-sign-up)
+
+## Use a local model
+
+Chat and agents can run on a model server that speaks the OpenAI API, such as Ollama, LM Studio or vLLM. One server can be connected. A gateway such as LiteLLM can combine several.
+
+Two steps are needed: connect the server, then add each model to the catalog.
+
+### Connect the server
+
+```bash title=".env"
+LOCAL_LLM_API_BASE_URL="http://host.docker.internal:11434/v1"
+# Only for a server that asks for a key
+LOCAL_LLM_API_KEY=""
+```
+
+The API and the worker both read these settings. Restart them after a change.
+
+| Server    | Default base URL            |
+| --------- | --------------------------- |
+| Ollama    | `http://localhost:11434/v1` |
+| LM Studio | `http://localhost:1234/v1`  |
+| vLLM      | `http://localhost:8000/v1`  |
+
+In Docker, `localhost` points at the container itself, not at the server running Docker. The base URL needs an address that the `backend` and `worker` containers can reach:
+
+- **Docker Desktop:** `host.docker.internal` instead of `localhost`.
+- **Linux:** the IP address of the host. `host.docker.internal` only works after adding `host.docker.internal:host-gateway` to `extra_hosts` of both services.
+- **Another machine:** its hostname or IP address.
+
+The model server must also accept connections from the containers. Some servers only listen on `127.0.0.1` by default.
+
+### Add a model to the catalog
+
+The model catalog is the `ai_models` table in the database. The operator adds one row per model with a database tool.
+
+| Field          | Value for a local model                                            |
+| -------------- | ------------------------------------------------------------------ |
+| `id`           | A new UUIDv7                                                       |
+| `provider`     | `local-llm`                                                        |
+| `model`        | The name the server uses, such as `qwen3:8b`. Unique per provider. |
+| `modality`     | `text`                                                             |
+| `family`       | `llm`                                                              |
+| `size`         | `small`, `medium`, `large` or `xlarge`                             |
+| `display_name` | The name users see                                                 |
+| `description`  | A short description of the model                                   |
+| `updated_at`   | The current time                                                   |
+
+The other fields have defaults or stay empty.
+
+After a page reload, the model picker of an agent shows the model as **Local**, followed by its display name. Agents with tools need a model that supports tool calling.
+
+Leave `pricing` empty. With `CREDITS_ENABLED` on, runs on a model without pricing are refused, so local models can't be used then.
+
+<Aside type="caution">
+  Deleting a row from `ai_models` also deletes every agent that uses the model.
+</Aside>
+
+### Chat titles and email sorting
+
+Both use their own model settings, which default to Anthropic. To run them on the local server:
+
+```bash title=".env"
+CHAT_TITLE_MODEL_PROVIDER="local-llm"
+CHAT_TITLE_MODEL="qwen3:8b"
+EMAIL_CLASSIFY_MODEL_PROVIDER="local-llm"
+EMAIL_CLASSIFY_MODEL="qwen3:8b"
+```
+
+Email sorting needs a model and a server that support structured output.
+
+Embeddings are configured separately, see [Knowledge search](/self-hosting/configuration#knowledge-search).
+
+### Provider values
+
+The `provider` field of a model takes one of these values. Each provider uses its own settings.
+
+| `provider`      | Models             | Settings                                                                                                        |
+| --------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `anthropic`     | Text               | `ANTHROPIC_API_KEY`                                                                                             |
+| `openai`        | Text, image        | `OPENAI_API_KEY`                                                                                                |
+| `mistral`       | Text               | `MISTRAL_API_KEY`                                                                                               |
+| `google-genai`  | Text               | `GOOGLE_GENAI_API_KEY`                                                                                          |
+| `google-vertex` | Text, image, video | `GOOGLE_VERTEX_PROJECT_ID`, `GOOGLE_VERTEX_LOCATION`, `GOOGLE_VERTEX_CLIENT_EMAIL`, `GOOGLE_VERTEX_PRIVATE_KEY` |
+| `bfl`           | Image, video       | `BFL_API_KEY`                                                                                                   |
+| `local-llm`     | Text               | `LOCAL_LLM_API_BASE_URL`, optionally `LOCAL_LLM_API_KEY`                                                        |
 
 ## Connections
 

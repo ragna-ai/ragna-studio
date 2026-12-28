@@ -289,8 +289,8 @@ const ConfigSchema = z
     OPENAI_API_KEY: z.string().optional().default(''),
     ANTHROPIC_API_BASE_URL: OptionalBaseUrlSchema,
     ANTHROPIC_API_KEY: z.string().optional().default(''),
-    LMSTUDIO_API_BASE_URL: z.string().optional().default(''),
-    LMSTUDIO_API_KEY: z.string().optional().default(''),
+    LOCAL_LLM_API_BASE_URL: z.string().optional().default(''),
+    LOCAL_LLM_API_KEY: z.string().optional().default(''),
     GOOGLE_VERTEX_API_BASE_URL: OptionalBaseUrlSchema,
     GOOGLE_VERTEX_PROJECT_ID: z.string().optional().default(''),
     GOOGLE_VERTEX_LOCATION: z.string().optional().default(''),
@@ -448,7 +448,7 @@ export class ConfigService {
         'APP_KEY',
         'APP_PREVIOUS_KEYS',
         'MISTRAL_API_KEY',
-        'LMSTUDIO_API_KEY',
+        'LOCAL_LLM_API_KEY',
         'EMBEDDING_API_KEY',
       ]);
     } catch (error) {
@@ -669,8 +669,8 @@ export class ConfigService {
     return this._config.BFL_API_BASE_URL;
   }
 
-  get lmStudioApiBaseUrl(): string {
-    return this._config.LMSTUDIO_API_BASE_URL;
+  get localLlmApiBaseUrl(): string {
+    return this._config.LOCAL_LLM_API_BASE_URL;
   }
 
   get googleVertexApiBaseUrl(): string | undefined {
@@ -807,7 +807,7 @@ export class ConfigService {
   getSecret(key: 'GOOGLE_CLIENT_SECRET'): string;
   getSecret(key: 'GOOGLE_VERTEX_CLIENT_EMAIL'): string;
   getSecret(key: 'GOOGLE_VERTEX_PRIVATE_KEY'): string;
-  getSecret(key: 'LMSTUDIO_API_KEY'): string;
+  getSecret(key: 'LOCAL_LLM_API_KEY'): string;
   getSecret(key: 'MISTRAL_API_KEY'): string;
   getSecret(key: 'EMBEDDING_API_KEY'): string;
   getSecret(key: 'LINKEDIN_CLIENT_SECRET'): string;

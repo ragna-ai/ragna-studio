@@ -3,7 +3,7 @@ import { config } from '@repo/config';
 type OverridableConfigKey =
   | 'emailClassifyModelProvider'
   | 'emailClassifyModel'
-  | 'lmStudioApiBaseUrl'
+  | 'localLlmApiBaseUrl'
   | 'googleVertexProjectId'
   | 'googleVertexLocation';
 

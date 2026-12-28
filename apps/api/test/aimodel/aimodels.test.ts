@@ -1,3 +1,5 @@
+import { db } from '@repo/database';
+import { aiModel } from '@repo/database/schema';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -86,6 +88,37 @@ describe('GET /aimodel', () => {
     expect(body.providers.sort((a, b) => a.id.localeCompare(b.id))).toEqual([
       { id: 'anthropic', displayName: 'Anthropic' },
       { id: 'openai', displayName: 'Openai' },
+    ]);
+  });
+
+  test('lists a local model inserted with only the documented fields', async () => {
+    const { cookieHeader } = await seedAuthenticatedUser();
+    const documentedFields = {
+      id: Bun.randomUUIDv7(),
+      provider: 'local-llm',
+      model: 'qwen3:8b',
+      modality: 'text' as const,
+      family: 'llm' as const,
+      size: 'medium' as const,
+      displayName: 'Qwen 3 8B',
+      description: 'Runs on the local model server.',
+      updatedAt: new Date(),
+    };
+    await db.insert(aiModel).values(documentedFields);
+
+    const response = await app.request('/aimodel', {
+      headers: { cookie: cookieHeader },
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const body = aiModelResponseSchema.parse(await response.json());
+    expect(body.models).toEqual([
+      {
+        ...documentedFields,
+        capabilities: {},
+        createdAt: expect.any(String),
+        updatedAt: documentedFields.updatedAt.toISOString(),
+      },
     ]);
   });
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { useGetAllAiModels } from '~/features/aimodel/composables/useAiModelList';
-import { firstToUpperCase } from '~/lib/utils';
+import { formatAiModelLabel } from '~/features/aimodel/lib/ai-model-label';
 
 interface AiModelOption {
   id: string;
@@ -38,11 +38,6 @@ const models = computed<AiModelOption[]>(
       (model: AiModelOption) => model.modality === props.modality,
     ) ?? [],
 );
-
-const normalizeModelProvider = (provider: string) => {
-  const split = provider.split('-')[0];
-  return firstToUpperCase(split ? split : provider);
-};
 </script>
 
 <template>
@@ -60,8 +55,7 @@ const normalizeModelProvider = (provider: string) => {
       </SelectTrigger>
       <SelectContent>
         <SelectItem v-for="model in models" :key="model.id" :value="model.id">
-          {{ normalizeModelProvider(model.provider) }} -
-          {{ model.displayName }}
+          {{ formatAiModelLabel(model) }}
         </SelectItem>
       </SelectContent>
     </Select>
