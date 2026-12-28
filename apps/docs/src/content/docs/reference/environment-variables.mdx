@@ -110,6 +110,8 @@ See [Sign-in and access](/self-hosting/sign-in-and-access#oauth).
 
 Set at least one chat provider. Each `*_API_BASE_URL` is optional and overrides the provider's default endpoint.
 
+Nothing is sent to a provider without its key, also with a custom base URL. Chats then keep the default name, new mail stays uncategorized and documents show as failed. This depends on which provider each feature uses, see [Run everything locally](/self-hosting/optional-providers#run-everything-locally).
+
 | Variable                                                                                                                                      | Meaning                                                                                  |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_API_BASE_URL`                                                                                                 | Anthropic                                                                                |

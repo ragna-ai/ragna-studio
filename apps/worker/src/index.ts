@@ -1,8 +1,8 @@
+import { checkFeatureModelsAtStartup } from '@repo/ai-core';
 import { checkAppKeysAtStartup } from '@repo/integrations';
 import { logger } from '@repo/logger';
 import { queueHealthCheck, shutdown, startCronJobs } from '@repo/queue';
 import { registerCronJobs } from './crons';
-import { checkEmailClassifyModelAtStartup } from './mail/email-classify-model-check';
 import { registerJobProcessors } from './processors';
 import { enqueueKnowledgeIndexSwitchIfNeeded } from './services/knowledge-index-switch.service';
 import { reconcileSchedules } from './workflow/reconcile-schedules';
@@ -10,7 +10,7 @@ import { reconcileSchedules } from './workflow/reconcile-schedules';
 async function main() {
   logger.info('Starting worker process...');
   checkAppKeysAtStartup();
-  checkEmailClassifyModelAtStartup();
+  checkFeatureModelsAtStartup(['email-sorting', 'embeddings']);
 
   // Check Redis connection
   const isHealthy = await queueHealthCheck();

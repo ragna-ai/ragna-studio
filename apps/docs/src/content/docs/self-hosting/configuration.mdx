@@ -71,6 +71,8 @@ The `openai` and `mistral` profiles use the provider settings (`OPENAI_API_KEY`,
 
 Use `openai-compatible` for a server that speaks the OpenAI embeddings API, such as Ollama, LM Studio, vLLM or Azure OpenAI v1. It requires `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` and `EMBEDDING_API_BASE_URL`.
 
+Nothing is sent to a provider without its key. Documents then show as failed. The same applies to the other AI features: chats keep the default name, and new mail stays uncategorized. For a setup without a cloud provider, see [Run everything locally](/self-hosting/optional-providers#run-everything-locally).
+
 An unknown profile, or a missing value for `openai-compatible`, stops the API and the worker from starting.
 
 Changing the embedding profile, model or dimensions re-indexes all documents once. See [Upgrades](/self-hosting/upgrades-and-backups#knowledge-re-index).

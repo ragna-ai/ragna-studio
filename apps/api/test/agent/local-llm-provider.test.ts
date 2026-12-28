@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { join } from 'node:path';
 import * as z from 'zod';
 import {
   REPORTED_USAGE,
   startFakeOpenAiServer,
   type FakeOpenAiServer,
 } from './support/fake-openai-server';
+import { runInOwnProcess } from './support/run-in-own-process';
 
-const SUPPORT_DIR = join(import.meta.dir, 'support');
+const SCRIPT = 'local-llm-run.ts';
 
 const chatResultSchema = z.strictObject({
   text: z.string(),
@@ -27,28 +27,13 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.stop()));
 });
 
-/** The env is complete and in production mode, so no `.env` value of the machine gets in. */
-async function runInOwnProcess(args: string[], env: Record<string, string>): Promise<unknown> {
-  const child = Bun.spawn([process.execPath, '--no-env-file', 'local-llm-run.ts', ...args], {
-    cwd: SUPPORT_DIR,
-    env: { NODE_ENV: 'production', ...env },
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  expect(exitCode, stderr).toBe(0);
-  return JSON.parse(stdout.trim().split('\n').at(-1) ?? '');
-}
-
 describe('chat on a local model server', () => {
   test('sends the request to the configured server with the name of the model', async () => {
     const server = startServer();
 
-    const result = await runInOwnProcess(['chat'], { LOCAL_LLM_API_BASE_URL: server.baseUrl });
+    const result = await runInOwnProcess(SCRIPT, ['chat'], {
+      LOCAL_LLM_API_BASE_URL: server.baseUrl,
+    });
 
     expect(chatResultSchema.parse(result).text).toBe('Hi');
     expect(server.requests.map(({ path, body }) => [path, body.model])).toEqual([
@@ -59,7 +44,7 @@ describe('chat on a local model server', () => {
   test('sends no authorization header without a key', async () => {
     const server = startServer();
 
-    await runInOwnProcess(['chat'], {
+    await runInOwnProcess(SCRIPT, ['chat'], {
       LOCAL_LLM_API_BASE_URL: server.baseUrl,
       LOCAL_LLM_API_KEY: '',
     });
@@ -70,7 +55,7 @@ describe('chat on a local model server', () => {
   test('sends the key as a bearer token when one is set', async () => {
     const server = startServer();
 
-    await runInOwnProcess(['chat'], {
+    await runInOwnProcess(SCRIPT, ['chat'], {
       LOCAL_LLM_API_BASE_URL: server.baseUrl,
       LOCAL_LLM_API_KEY: 'local-key',
     });
@@ -81,7 +66,9 @@ describe('chat on a local model server', () => {
   test('reports the token counts of a streamed answer', async () => {
     const server = startServer();
 
-    const result = await runInOwnProcess(['chat'], { LOCAL_LLM_API_BASE_URL: server.baseUrl });
+    const result = await runInOwnProcess(SCRIPT, ['chat'], {
+      LOCAL_LLM_API_BASE_URL: server.baseUrl,
+    });
 
     expect(server.requests[0]?.body.stream_options?.include_usage).toBe(true);
     expect(chatResultSchema.parse(result)).toEqual({
@@ -95,7 +82,7 @@ describe('chat on a local model server', () => {
     const chatServer = startServer();
     const embeddingServer = startServer();
 
-    await runInOwnProcess(['chat-and-embed'], {
+    await runInOwnProcess(SCRIPT, ['chat-and-embed'], {
       LOCAL_LLM_API_BASE_URL: chatServer.baseUrl,
       EMBEDDING_PROFILE: 'openai-compatible',
       EMBEDDING_MODEL: 'nomic-embed-text',
@@ -111,7 +98,7 @@ describe('chat on a local model server', () => {
     const categoryNames = ['none', 'Invoices', 'Support'];
     const server = startServer({ answer: '{"category":"Invoices"}' });
 
-    const result = await runInOwnProcess(['sort-email', ...categoryNames], {
+    const result = await runInOwnProcess(SCRIPT, ['sort-email', ...categoryNames], {
       LOCAL_LLM_API_BASE_URL: server.baseUrl,
       EMAIL_CLASSIFY_MODEL_PROVIDER: 'local-llm',
       EMAIL_CLASSIFY_MODEL: 'qwen3:8b',

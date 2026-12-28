@@ -21,6 +21,7 @@ import {
 } from '@repo/queue';
 import {
   downloadObjectBufferMock,
+  embeddingModelEmbedMock,
   enqueuedJobs,
   queueAddBulkMock,
   resetProviderMocks,
@@ -30,6 +31,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { processKnowledgeIngestionJob } from '../../src/processors/knowledge-ingestion.processor';
 import { seedAgentWithPendingDocument, seedReadyDocument } from '../support/generation-fixtures';
 import { buildJob } from '../support/job';
+import { removeProviderKey } from '../support/provider-key';
 import { FAKE_EMBEDDING_PROFILE, fakeEmbedder } from './contract/fake-embedder';
 
 const MAX_FILE_CHARS = 500_000;
@@ -127,6 +129,21 @@ describe('ingestion', () => {
     expect(updated?.status).toBe('failed');
     expect(updated?.errorMessage).toContain('No extractable text');
     expect(calls.startIngest).toBe(0);
+  });
+
+  test('marks the file failed when the embedding provider is not set up', async () => {
+    const { document } = await seedAgentWithPendingDocument();
+    scriptDownload('Alpha paragraph.');
+    const secretSpy = removeProviderKey('OPENAI_API_KEY');
+
+    await runIngest(document.id, createRagnaKnowledgeEngine()).finally(() =>
+      secretSpy.mockRestore(),
+    );
+
+    const updated = await loadFile(document.id);
+    expect(updated?.status).toBe('failed');
+    expect(updated?.errorMessage).toContain('OPENAI_API_KEY');
+    expect(embeddingModelEmbedMock).not.toHaveBeenCalled();
   });
 
   test('a download failure fails with the extraction error', async () => {

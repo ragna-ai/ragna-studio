@@ -1,3 +1,4 @@
+import { checkFeatureModelsAtStartup } from '@repo/ai-core';
 import { config } from '@repo/config';
 import { checkAppKeysAtStartup, getOAuthCallbackUrl } from '@repo/integrations';
 import { logger } from '@repo/logger';
@@ -9,6 +10,7 @@ import { websocket } from './ws/socket';
 function main() {
   logger.info('Starting API server...');
   checkAppKeysAtStartup();
+  checkFeatureModelsAtStartup(['chat-titles']);
 
   const port = config.apiPort;
   // idleTimeout: 0 disables Bun's default 10s idle timeout, since we have streaming AI/tool responses

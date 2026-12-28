@@ -14,6 +14,7 @@ set -eu
 
 REPO="ragna-ai/ragna-studio"
 LOCAL_APP_URL="http://localhost:3000"
+LOCAL_SETUP_DOCS="https://docs.ragna.io/self-hosting/optional-providers#run-everything-locally"
 DOWNLOAD_FILES="docker/docker-compose.yml docker/docker-compose.selfhost.yml docker/postgres-init.sql .env.example"
 
 info() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -253,6 +254,51 @@ ask_storage() {
   echo
 }
 
+cloud_ai_keys() {
+  echo "$(read_env ANTHROPIC_API_KEY)$(read_env OPENAI_API_KEY)$(read_env GOOGLE_GENAI_API_KEY)$(read_env MISTRAL_API_KEY)"
+}
+
+ask_local_chat_model() {
+  chat_model=$(prompt "Model for chat titles and email sorting, e.g. qwen3:8b")
+  if [ -z "$chat_model" ]; then
+    echo "Chat titles and email sorting stay off: chats keep the default name and new mail stays uncategorized."
+    echo "See $LOCAL_SETUP_DOCS"
+    return
+  fi
+  set_env CHAT_TITLE_MODEL_PROVIDER local-llm
+  set_env CHAT_TITLE_MODEL "$chat_model"
+  set_env EMAIL_CLASSIFY_MODEL_PROVIDER local-llm
+  set_env EMAIL_CLASSIFY_MODEL "$chat_model"
+}
+
+skip_local_embedding_model() {
+  echo "Document search stays off: documents show as failed."
+  echo "See $LOCAL_SETUP_DOCS"
+}
+
+# The API and worker don't start with a partial set, so all values are written together or not at all.
+ask_local_embedding_model() {
+  embedding_url=$1
+  embedding_key=$2
+  embedding_model=$(prompt "Embedding model for document search, e.g. nomic-embed-text")
+  if [ -z "$embedding_model" ]; then
+    skip_local_embedding_model
+    return
+  fi
+  dimensions=$(prompt "Embedding dimensions, e.g. 768")
+  case $dimensions in '' | 0* | *[!0-9]*)
+    warn "Dimensions must be a positive whole number."
+    skip_local_embedding_model
+    return
+    ;;
+  esac
+  set_env EMBEDDING_PROFILE openai-compatible
+  set_env EMBEDDING_MODEL "$embedding_model"
+  set_env EMBEDDING_DIMENSIONS "$dimensions"
+  set_env EMBEDDING_API_BASE_URL "$embedding_url"
+  set_env_if_given EMBEDDING_API_KEY "$embedding_key"
+}
+
 ask_ai_keys() {
   info "AI providers"
   echo "Set up at least one provider. Press Enter to skip one."
@@ -265,7 +311,12 @@ ask_ai_keys() {
   local_llm_url=$(prompt "Local model server URL")
   if [ -n "$local_llm_url" ]; then
     set_env LOCAL_LLM_API_BASE_URL "$local_llm_url"
-    set_env_if_given LOCAL_LLM_API_KEY "$(prompt_secret "Local model server key (optional)")"
+    local_llm_key=$(prompt_secret "Local model server key (optional)")
+    set_env_if_given LOCAL_LLM_API_KEY "$local_llm_key"
+    if [ -z "$(cloud_ai_keys)" ]; then
+      ask_local_chat_model
+      ask_local_embedding_model "$local_llm_url" "$local_llm_key"
+    fi
   fi
   echo
 }
@@ -279,7 +330,7 @@ missing_settings() {
       [ -n "$(read_env "$key")" ] || echo "$key"
     done
   fi
-  if [ -z "$(read_env ANTHROPIC_API_KEY)$(read_env OPENAI_API_KEY)$(read_env GOOGLE_GENAI_API_KEY)$(read_env MISTRAL_API_KEY)$(read_env LOCAL_LLM_API_BASE_URL)" ]; then
+  if [ -z "$(cloud_ai_keys)$(read_env LOCAL_LLM_API_BASE_URL)" ]; then
     echo "one AI provider (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENAI_API_KEY, MISTRAL_API_KEY or LOCAL_LLM_API_BASE_URL)"
   fi
 }

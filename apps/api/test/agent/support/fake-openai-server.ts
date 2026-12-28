@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
 const requestBodySchema = z.looseObject({
-  model: z.string(),
+  model: z.string().optional(),
   stream: z.boolean().optional(),
   stream_options: z.looseObject({ include_usage: z.boolean().optional() }).optional(),
   response_format: z.unknown().optional(),

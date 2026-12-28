@@ -1,3 +1,4 @@
+import { config } from '@repo/config';
 import {
   languageModelGenerateMock,
   resetProviderMocks,
@@ -6,7 +7,7 @@ import {
   seedTokenPricedAiModel,
   truncateAllTables,
 } from '@repo/testing';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
@@ -125,10 +126,39 @@ async function runFirstTurn(
   return chunks;
 }
 
+/** Points titles at Mistral and takes its key away. The agent's model keeps its provider. */
+function removeTitleProviderKey(): Mock<typeof config.getSecret> {
+  Object.defineProperty(config, 'chatTitleModelProvider', {
+    get: () => 'mistral',
+    configurable: true,
+  });
+  return spyOn(config, 'getSecret').mockImplementation((key) =>
+    key === 'MISTRAL_API_KEY' ? '' : (process.env[key] ?? ''),
+  );
+}
+
 describe('generated chat title', () => {
+  let secretSpy: Mock<typeof config.getSecret> | undefined;
+
   beforeEach(async () => {
     await truncateAllTables();
     resetProviderMocks();
+  });
+
+  afterEach(() => {
+    secretSpy?.mockRestore();
+    Reflect.deleteProperty(config, 'chatTitleModelProvider');
+  });
+
+  test('answers and keeps the default title when the title provider is not set up', async () => {
+    const fixture = await seedNewChat();
+    secretSpy = removeTitleProviderKey();
+
+    const chunks = await runFirstTurn(fixture);
+
+    expect(chunks.some((chunk) => chunk.type === 'text-delta')).toBe(true);
+    expect(chunks.some((chunk) => chunk.type === 'data-chatTitle')).toBe(false);
+    expect(await readTitle(fixture)).toBe(DEFAULT_TITLE);
   });
 
   test('streams the title and saves it even when the reply finishes first', async () => {
