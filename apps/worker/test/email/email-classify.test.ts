@@ -18,10 +18,11 @@ import {
   seedEmailThreadWithMessage,
   truncateAllTables,
 } from '@repo/testing';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { processEmailClassifyJob } from '../../src/processors/email-classify.processor';
 import { seedMailUser } from '../support/email-fixtures';
 import { buildJob } from '../support/job';
+import { overrideConfig, restoreConfig } from './config-override';
 
 function classifyJob({ accountId, messageId }: { accountId: string; messageId: string }) {
   return buildJob({ name: EMAIL_CLASSIFY_JOB, data: { accountId, messageId } });
@@ -54,6 +55,8 @@ describe('processEmailClassifyJob', () => {
     await truncateAllTables();
     resetProviderMocks();
   });
+
+  afterEach(restoreConfig);
 
   test('unknown job name throws', async () => {
     const job = buildJob({ name: 'not-a-real-job', data: {} });
@@ -88,6 +91,24 @@ describe('processEmailClassifyJob', () => {
     expect(message?.needsReply).toBe(false);
     expect(enqueuedJobs(EMAIL_DRAFT_JOB)).toHaveLength(0);
     expect(lastCreatedModel('language')?.modelId).toBe('claude-haiku-4-5');
+  });
+
+  test('the configured provider and model classify the message', async () => {
+    overrideConfig('emailClassifyModelProvider', 'openai');
+    overrideConfig('emailClassifyModel', 'gpt-5-mini');
+    const { account } = await seedMailUser();
+    const invoices = await seedCategory({ accountId: account.id, name: 'Invoices' });
+    const { messageId } = await seedEmailThreadWithMessage({ accountId: account.id });
+    scriptCategory('Invoices');
+
+    await processEmailClassifyJob(classifyJob({ accountId: account.id, messageId }));
+
+    const message = await getEmailMessageById({ id: messageId });
+    expect(message?.categoryId).toBe(invoices.id);
+    expect(lastCreatedModel('language')).toMatchObject({
+      provider: 'openai',
+      modelId: 'gpt-5-mini',
+    });
   });
 
   test('the prompt lists the categories and the email', async () => {

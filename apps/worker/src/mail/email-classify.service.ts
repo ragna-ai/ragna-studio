@@ -8,6 +8,7 @@
 
 import { generateText, Output, z } from '@repo/ai';
 import { getLanguageModel } from '@repo/ai-core';
+import { config } from '@repo/config';
 import type { EmailCategory, EmailMessageWithBody } from '@repo/database';
 import {
   existsEmailAutoDraftSenderByEmail,
@@ -25,7 +26,6 @@ import { EMAIL_DRAFT_JOB, emailDraftJobSchema, queue } from '@repo/queue';
 import { getMailProviderForAccount } from './mail-provider';
 import { ensureMessageBody, type PersistedMessageBody } from './message-body';
 
-const CLASSIFY_MODEL = 'claude-haiku-4-5';
 const NO_MATCH = 'NONE';
 const MAX_CLASSIFY_CHARS = 2000;
 
@@ -185,7 +185,10 @@ async function classifyWithModel({
   logger.debug(`Classifying email message ${message.id} with prompt ${JSON.stringify(prompt)}`);
 
   const { output } = await generateText({
-    model: getLanguageModel({ provider: 'anthropic', model: CLASSIFY_MODEL }),
+    model: getLanguageModel({
+      provider: config.emailClassifyModelProvider,
+      model: config.emailClassifyModel,
+    }),
     instructions: CLASSIFY_SYSTEM_PROMPT,
     output: Output.object({
       schema: z.object({ category: z.enum(categoryNames) }),

@@ -1,0 +1,93 @@
+import { config } from '@repo/config';
+import { logger } from '@repo/logger';
+import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { checkEmailClassifyModelAtStartup } from '../../src/mail/email-classify-model-check';
+import { overrideConfig, restoreConfig } from './config-override';
+
+const PROVIDER_KEY = 'test-provider-key';
+
+describe('checking the email classification model at startup', () => {
+  const warnLog = spyOn(logger, 'warn');
+  let secretSpy: Mock<typeof config.getSecret> | undefined;
+
+  function useSecrets(secrets: Record<string, string>): void {
+    secretSpy = spyOn(config, 'getSecret').mockImplementation((key) => secrets[key] ?? '');
+  }
+
+  function warnings(): string[] {
+    return warnLog.mock.calls.map((call) => call.map(String).join(' '));
+  }
+
+  afterEach(() => {
+    secretSpy?.mockRestore();
+    restoreConfig();
+    warnLog.mockClear();
+  });
+
+  test('warns once, naming the provider and the env vars, when the provider has no key', () => {
+    overrideConfig('emailClassifyModelProvider', 'anthropic');
+    useSecrets({});
+
+    checkEmailClassifyModelAtStartup();
+
+    expect(warnings()).toEqual([
+      'Email sorting is off: provider "anthropic" is not configured. Set ANTHROPIC_API_KEY, or choose another provider with EMAIL_CLASSIFY_MODEL_PROVIDER and EMAIL_CLASSIFY_MODEL.',
+    ]);
+  });
+
+  test('names only the settings that are missing', () => {
+    overrideConfig('emailClassifyModelProvider', 'google-vertex');
+    overrideConfig('googleVertexProjectId', '');
+    overrideConfig('googleVertexLocation', '');
+    useSecrets({ GOOGLE_VERTEX_PRIVATE_KEY: PROVIDER_KEY });
+
+    checkEmailClassifyModelAtStartup();
+
+    const [warning] = warnings();
+    expect(warning).toContain(
+      'Set GOOGLE_VERTEX_PROJECT_ID, GOOGLE_VERTEX_LOCATION, GOOGLE_VERTEX_CLIENT_EMAIL, or',
+    );
+    expect(warning).not.toContain(PROVIDER_KEY);
+  });
+
+  test('names the base URL when lm-studio has none', () => {
+    overrideConfig('emailClassifyModelProvider', 'lm-studio');
+    overrideConfig('lmStudioApiBaseUrl', '');
+    useSecrets({});
+
+    checkEmailClassifyModelAtStartup();
+
+    const [warning] = warnings();
+    expect(warning).toContain('Set LMSTUDIO_API_BASE_URL, or');
+  });
+
+  test('warns for an unsupported provider id and does not throw', () => {
+    overrideConfig('emailClassifyModelProvider', 'bfl');
+    useSecrets({});
+
+    checkEmailClassifyModelAtStartup();
+
+    expect(warnings()).toEqual([
+      'Email sorting is off: provider "bfl" is not supported. Set EMAIL_CLASSIFY_MODEL_PROVIDER to one of anthropic, google-genai, google-vertex, openai, mistral, lm-studio.',
+    ]);
+  });
+
+  test('stays silent when the provider has a key', () => {
+    overrideConfig('emailClassifyModelProvider', 'openai');
+    useSecrets({ OPENAI_API_KEY: PROVIDER_KEY });
+
+    checkEmailClassifyModelAtStartup();
+
+    expect(warnings()).toEqual([]);
+  });
+
+  test('stays silent for lm-studio with a base URL and no key', () => {
+    overrideConfig('emailClassifyModelProvider', 'lm-studio');
+    overrideConfig('lmStudioApiBaseUrl', 'http://localhost:1234/v1');
+    useSecrets({});
+
+    checkEmailClassifyModelAtStartup();
+
+    expect(warnings()).toEqual([]);
+  });
+});

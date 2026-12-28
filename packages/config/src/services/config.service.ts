@@ -324,6 +324,10 @@ const ConfigSchema = z
     CHAT_TITLE_MODEL_PROVIDER: z.string().default('anthropic'),
     CHAT_TITLE_MODEL: z.string().default('claude-haiku-4-5'),
 
+    // Sorts new mail into categories (email-classify.service.ts in apps/worker)
+    EMAIL_CLASSIFY_MODEL_PROVIDER: z.string().default('anthropic'),
+    EMAIL_CLASSIFY_MODEL: z.string().default('claude-haiku-4-5'),
+
     LINKEDIN_CLIENT_ID: z.string().optional().default(''),
     LINKEDIN_CLIENT_SECRET: z.string().optional().default(''),
 
@@ -724,6 +728,14 @@ export class ConfigService {
 
   get chatTitleModel(): string {
     return this._config.CHAT_TITLE_MODEL;
+  }
+
+  get emailClassifyModelProvider(): string {
+    return this._config.EMAIL_CLASSIFY_MODEL_PROVIDER;
+  }
+
+  get emailClassifyModel(): string {
+    return this._config.EMAIL_CLASSIFY_MODEL;
   }
 
   get googleClientId(): string {

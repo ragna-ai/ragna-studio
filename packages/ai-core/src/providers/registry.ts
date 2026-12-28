@@ -61,6 +61,8 @@ function buildProviderRegistry() {
       name: 'lmstudio',
       baseURL: config.lmStudioApiBaseUrl,
       apiKey: config.getSecret('LMSTUDIO_API_KEY') || undefined,
+      // Without this the adapter leaves the JSON schema out of the request.
+      supportsStructuredOutputs: true,
     }),
     bfl: createBlackForestLabs({
       baseURL: config.bflApiBaseUrl,
