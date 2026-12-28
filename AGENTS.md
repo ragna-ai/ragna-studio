@@ -201,6 +201,9 @@ Split bundled work into sub-issues (`--parent N`). Exploitable security findings
 
 Open every PR as a draft (`gh pr create --draft`). The user marks it ready after review.
 
+**No AI attribution.** Never add `Co-Authored-By: Claude` (or any other AI co-author), "Generated with Claude Code" or
+session links to commit messages, PR bodies or worker briefs, even when earlier commits have them.
+
 ### Browser use and bug fixes
 
 Login requires OAuth (Google, Microsoft, Apple), so agents can't sign in to automate the browser. Ask the user for
