@@ -42,11 +42,12 @@ Leave out a section that has nothing to say. Short sentences, no em-dashes.
 ## The assessment
 
 - **Third line:** `Harm` when something goes wrong today, `Benefit` for something new, `Cost of waiting` for internal work.
-  Choose by what the issue describes. If the type doesn't fit that, correct the type.
+  Choose by what the issue describes. If the type doesn't fit that, correct the type: something that fails today
+  is a Bug, even when it still has to be verified.
 - **One word for the harm.** Never "mild to moderate".
 - **Risk or legal changed the priority?** Say so in the last line: "Medium, raised from Low by the risk."
-- The example in `issue-priorities.mdx` also has the lines Description, Cause and Starting level. Here the first two are sections of the
-  issue, and the last line covers the third.
+- The example in `issue-priorities.mdx` also has the lines Description, Cause and Starting level. Here the
+  first two are sections of the issue, and the last line covers the third.
 
 ## Examples (invented)
 

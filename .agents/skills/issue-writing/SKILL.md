@@ -38,26 +38,29 @@ gh issue view <N> --json title,body,comments,labels,issueType,parent,subIssues  
 
 `gh issue edit <N> --body-file <file>` replaces the whole text. Read the current text first and send all of it.
 
+## Security first
+
+This applies to everything below, also to a problem you find while you assess another issue. Could it let somebody reach
+data or actions they shouldn't? Then write nothing public: no issue, comment, PR or commit message. Check the claim in the
+code, tell the developer what you found and propose a private advisory (`SECURITY.md`). Create the advisory only when the
+developer asks, and never an issue for it.
+
 ## Create an issue
 
-1. **Security first.** Could it let somebody reach data or actions they shouldn't? Then write nothing public: no issue,
-   comment, PR or commit message. Check the claim in the code, tell the developer what you found and propose a private
-   advisory (`SECURITY.md`). Create the advisory only when the developer asks, and never an issue for it. Steps 2 to 6
-   don't apply.
-2. **Look for duplicates**, closed ones too: `gh issue list --state all --search "<words>"`. The search needs every word to
+1. **Look for duplicates**, closed ones too: `gh issue list --state all --search "<words>"`. The search needs every word to
    match, so use two words, the thing and the action ("workspace rename"), and try several pairs.
    - An issue for the same problem exists: add the new facts to its text, no new issue.
    - An open issue collects several small points of this kind: add yours to its list. File a sub-issue only when it should
      be fixed on its own.
-3. **Check the claim in the code.** Name the function and file in the issue. Write "Read in the code, not reproduced"
+2. **Check the claim in the code.** Name the function and file in the issue. Write "Read in the code, not reproduced"
    unless a test or a run proved it. If the code contradicts the claim, don't file it: show the developer what you found
    and ask how they saw it.
-4. **Write and assess it** with [issue-template.md](./issue-template.md), in the words of `specs/glossary.md`. The title says
+3. **Write and assess it** with [issue-template.md](./issue-template.md), in the words of `specs/glossary.md`. The title says
    what is wrong or wanted, not how to fix it.
-5. **Create it:** `gh issue create --type <Bug|Task|Feature|Epic> --label <area> --title "..." --body-file <file>`, with
+4. **Create it:** `gh issue create --type <Bug|Task|Feature|Epic> --label <area> --title "..." --body-file <file>`, with
    `--parent <N>` for a sub-issue. Areas are the labels described as "Area: ..." in `gh label list`. Add `needs-decision`
    when the developer has to decide before work can start.
-6. **Set the priority** with `priority.mjs set <N> <priority>`, then run `priority.mjs check <N>`. Fix what it lists and
+5. **Set the priority** with `priority.mjs set <N> <priority>`, then run `priority.mjs check <N>`. Fix what it lists and
    run it again until it prints `OK`.
 
 ## Assess an issue
@@ -72,9 +75,12 @@ gh issue view <N> --json title,body,comments,labels,issueType,parent,subIssues  
 5. Compare the result with two or three issues of the same priority, from `priority.mjs list <priority>`. If this issue
    clearly matters more or less than those, check your assessment again. If one of the others looks wrong, tell the
    developer.
-6. Write the assessment into the issue text, in the format of [issue-template.md](./issue-template.md). If the priority
-   changed, run `priority.mjs set <N> <priority>`. Then run `priority.mjs check <N>` until it prints `OK`.
-7. Found another problem on the way? Propose it to the developer as its own issue. Don't widen this one.
+6. Add the assessment to the issue text, in the format of [issue-template.md](./issue-template.md). If other parts of the
+   text are wrong too, correct them as described in "Clean up". Add the label `needs-decision` when the developer has to
+   decide before work can start. If the priority changed, run `priority.mjs set <N> <priority>`. Then run
+   `priority.mjs check <N>` until it prints `OK`.
+7. Found another problem on the way? If it is a security problem, follow "Security first". Otherwise propose it to the
+   developer as its own issue. Don't widen this one.
 
 Every new issue gets a written assessment, and so does every issue above Low. An older Low issue gets one when it is
 assessed again or picked up.
@@ -93,9 +99,12 @@ assessed again or picked up.
 1. Run `priority.mjs review`. It prints open issues in five lists: "Without a priority", "Urgent and High", "Open risks",
    "Legal duty to be confirmed" and "Above Low without an assessment".
 2. Assess every issue in the first and the last list, as described in "Assess an issue".
-3. Under "Urgent and High", check whether each issue is still true. Under "Open risks", read the risk printed below each
-   title, and assess only the issues whose risk has grown.
-4. Tell the developer which priorities you set or changed, which issues are outdated, and which legal questions they have to answer.
+3. Under "Urgent and High", open the code that each issue names and check that the problem still exists.
+4. Under "Open risks", read the risk printed below each title. Assess an issue again only when an issue it links to was
+   closed, or the code it names changed, in the last week.
+5. Correct outdated texts as described in "Clean up".
+6. Tell the developer which priorities you set or changed, which texts you corrected, and which legal questions they have
+   to answer.
 
 ## Report
 
