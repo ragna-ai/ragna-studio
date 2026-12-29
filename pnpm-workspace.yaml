@@ -33,6 +33,11 @@ packageExtensions:
   '@astrojs/astro2tsx':
     dependencies:
       '@emnapi/runtime': 1.11.3
+  # oxlint runs this plugin, so ESLint itself isn't needed.
+  eslint-plugin-slop:
+    peerDependenciesMeta:
+      eslint:
+        optional: true
 
 overrides:
   # nimbus-docs pins 7.0.6 exactly (GHSA-ghv9-86vm-4v8m); drop once it allows >=7.1.0

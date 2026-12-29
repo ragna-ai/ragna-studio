@@ -51,10 +51,8 @@ const componentStyle = computed((): CSSProperties => ({
     'var(--bg), linear-gradient(var(--color-muted-foreground), var(--color-muted-foreground))',
 }));
 
-// motion[tag] indexes into ~170 per-tag DefineComponent generics; letting TS
-// infer that union blows past its complexity limit (TS2590). Asserting the
-// object shape once here keeps every lookup a plain `Component`.
 type MotionTag = Extract<keyof HTMLElementTagNameMap, keyof typeof motion>;
+// oxlint-disable-next-line slop/no-chained-type-assertions -- inferring the union of ~170 tag components exceeds TypeScript's complexity limit (TS2590)
 const motionComponents = motion as unknown as Record<MotionTag, Component>;
 
 const MotionComponent = computed<Component>(() => {

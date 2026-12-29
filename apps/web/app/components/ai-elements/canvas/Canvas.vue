@@ -30,8 +30,7 @@ const emits = defineEmits<VueFlowEmits>();
 const slots = defineSlots<VueFlowSlots>();
 
 type EmitByName = (name: string, ...args: unknown[]) => void;
-// Through unknown on purpose: letting TS relate VueFlowEmits' dozens of overloads to reka-ui's
-// emit parameter took ~265 s of type-check time. Runtime forwarding is unchanged.
+// oxlint-disable-next-line slop/no-chained-type-assertions -- relating VueFlowEmits' overloads to reka-ui's emit parameter took ~265 s of type-check time
 const forwarded = useForwardPropsEmits(props, emits as unknown as EmitByName);
 
 // VueFlow's dynamic slots each carry a different, mutually incompatible props

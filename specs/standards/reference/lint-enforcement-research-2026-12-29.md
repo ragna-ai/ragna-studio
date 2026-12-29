@@ -59,15 +59,15 @@ Oxlint loads it as a JS plugin.
 | `no-trivial-functions`       | 12       | clean-code 5                                     | skip: it misses calls from Vue templates   |
 | `no-trivial-type-aliases`    | 2        | none                                             | skip: it flags aliases that name a concept |
 
-The plugin is young, has one maintainer and lists ESLint 10 as a peer dependency. It goes through the dependency-choice
-checks before we add it. Its mode that only checks recent changes needs git history, so it would check whole files in a
+The plugin is young, has one maintainer and lists ESLint 10 as a peer dependency. It passed the dependency-choice
+checks on 2026-12-29: it only needs `diff` (BSD-3-Clause) and never imports ESLint, so `pnpm-workspace.yaml` marks that peer as optional. Its mode that only checks recent changes needs git history, so it would check whole files in a
 shallow CI checkout.
 
 ## Still open
 
 Counts are from 2026-12-29, without tests.
 
-- #740: `eslint-plugin-slop`, with the rules marked "use" above.
+- #740: `prefer-jsdoc`, then `max-comment-length` with 50 words. `no-chained-type-assertions` is on.
 - #166 and #736: custom rules for nested `await` (about 34) and inline object return types (about 20).
 - #737: ESLint with `eslint-plugin-vue`, for templates only.
 - #738: `PreToolUse` hooks for the agent behaviour above.
