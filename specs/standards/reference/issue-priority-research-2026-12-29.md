@@ -51,6 +51,17 @@ Added by the maintainer after the research: impact analysis, risk and legal.
 Each issue records its impact analysis in two or three lines. Exploitable security problems are the exception: their
 reasoning stays in the private advisory process.
 
+## Trial on nine bugs
+
+Before the rules were final, they were applied to #408, #417, #482, #514, #529, #530, #588, #650 and #689. Changes that
+came out of it:
+
+- Few or many counts among the users of the feature. Otherwise every email bug is "few", because a mailbox is optional.
+- The minimum of High lists the kinds of harm. "Privacy" and "loses data" were read differently from bug to bug.
+- That minimum drops to Medium when the harm needs a rare failure (#530).
+- Mild also covers harm that users don't notice (#588, #689). Moderate covers a feature that fails but isn't core (#529).
+- Risk raises the level by one. An unconfirmed legal duty doesn't raise it yet.
+
 ## Compared with Automotive SPICE 4.0
 
 Read in the official [process assessment model][7]. It says what to do, not which level an issue gets.
