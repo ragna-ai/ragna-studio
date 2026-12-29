@@ -3,7 +3,7 @@ import { layoutFlow, type FlowLayout } from '../src/graph/layout';
 import type { WorkflowNode } from '../src/definition.schema';
 import { condition, edge, sizeOfStep, step } from './flow-helpers';
 
-const centreX = (layout: FlowLayout, id: string) => (layout.positions[id]?.x ?? NaN) + 170;
+const centreX = (layout: FlowLayout, id: string) => (layout.positions[id]?.x ?? Number.NaN) + 170;
 
 function expectNoOverlap(layout: FlowLayout) {
   const boxes = Object.values(layout.positions);
@@ -49,7 +49,7 @@ describe('layoutFlow', () => {
     expect(yes?.position.x).toBeLessThan(170);
     expect(no?.position.x).toBeGreaterThan(170);
     expect(yes?.position.y).toBe(64 + 46 + 22 - 12);
-    expect(yes?.position.y).toBe(no?.position.y ?? NaN);
+    expect(yes?.position.y).toBe(no?.position.y ?? Number.NaN);
   });
 
   test('a condition with an empty No branch ends its No slot to the right of the Yes branch', () => {
@@ -57,7 +57,7 @@ describe('layoutFlow', () => {
       { nodes: [condition('c'), step('y')], edges: [edge('c', 'y', 'true')] },
       sizeOfStep,
     );
-    expect(layout.positions['y']?.x).toBeLessThan(layout.positions['c']?.x ?? NaN);
+    expect(layout.positions['y']?.x).toBeLessThan(layout.positions['c']?.x ?? Number.NaN);
     expect(layout.positions['y']?.y).toBe(64 + 46 + 44);
     const noSlot = layout.endSlots.find((slot) => slot.sourceHandle === 'false');
     expect(noSlot?.position.x).toBeGreaterThan(centreX(layout, 'y') + 170);

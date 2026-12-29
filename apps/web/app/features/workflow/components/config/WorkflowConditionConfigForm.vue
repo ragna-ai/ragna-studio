@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { inputSourceLabel } from '~/features/workflow/lib/input-source-label';
-import type { InputSource } from '~/features/workflow/lib/step-neighbours';
+import type {
+  BranchTargets,
+  InputSource,
+} from '~/features/workflow/lib/step-neighbours';
 import type { WorkflowNode } from '@repo/workflow';
 import {
   CONDITION_OPERATOR_ORDER,
   CONDITION_OPERATOR_WORD_KEYS,
   operatorNeedsValue,
 } from '~/features/workflow/lib/condition-words';
-import type { BranchTargets } from '~/features/workflow/lib/step-neighbours';
 
 // Imports
 

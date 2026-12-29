@@ -4,7 +4,7 @@ import {
   PROBLEM_CONTENT_TYPE,
   PROBLEM_TITLES,
   problemTypeUri,
-  workflowRuleSchema,
+  type workflowRuleSchema,
   type ProblemDetails,
   type ProblemError,
   type ProblemType,

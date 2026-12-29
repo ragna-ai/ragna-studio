@@ -37,7 +37,8 @@ Read in the source of [`@antfu/eslint-config`](https://github.com/antfu/eslint-c
 docs) and `packages` with oxlint. Counts are findings outside tests.
 
 - **The config itself doesn't fit.** It needs ESLint and brings its own formatting rules, while we use oxlint and oxfmt.
-- **Its core rules do.** Oxlint has most of them built in, and our code nearly follows them already. No findings:
+- **Its core rules do, so we adopted them.** Oxlint has most of them built in, and our code nearly followed them
+  already. The counts are from before the fixes. No findings:
   `eqeqeq`, `array-callback-return`, `no-self-compare`, `no-template-curly-in-string`, `object-shorthand`,
   `import/no-mutable-exports`, `unicorn/prefer-node-protocol`, `no-focused-tests`. Few: `import/no-duplicates` (5),
   `no-useless-return` (2), `prefer-template` (2), `prefer-const` (1), `typescript/consistent-type-imports` (1),
@@ -66,11 +67,12 @@ shallow CI checkout.
 
 Counts are from 2026-12-29, without tests.
 
-- `no-explicit-any`: 82 findings, mostly `UseQueryOptions<any>` and `Worker<any, any>`.
-- Custom rules for nested `await` (about 34) and inline object return types (about 20).
-- ESLint with `eslint-plugin-vue`, for templates only.
-- `PreToolUse` hooks for the agent behaviour above.
-- Type-aware rules such as `no-floating-promises`, tried on `apps/api` and `apps/worker` first. They need an extra
+- #740: `eslint-plugin-slop`, with the rules marked "use" above.
+- #735: `no-explicit-any`, 82 findings, mostly `UseQueryOptions<any>` and `Worker<any, any>`.
+- #166 and #736: custom rules for nested `await` (about 34) and inline object return types (about 20).
+- #737: ESLint with `eslint-plugin-vue`, for templates only.
+- #738: `PreToolUse` hooks for the agent behaviour above.
+- #739: type-aware rules such as `no-floating-promises`, tried on `apps/api` and `apps/worker` first. They need an extra
   package and TypeScript 7 config rules; the repo is on 6.0.3.
 
 ## Sources and what they say

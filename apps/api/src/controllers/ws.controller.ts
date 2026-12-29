@@ -254,7 +254,7 @@ export const wsController = new Hono()
               if (chatId) {
                 abortChatRun(chatId, payload);
               }
-              return;
+              break;
             }
           }
         } catch (error) {
