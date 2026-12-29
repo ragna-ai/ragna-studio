@@ -12,6 +12,7 @@ import type {
   MailActionResult,
   MailAttachmentContent,
   MailAttachmentInput,
+  MailAttachmentMeta,
   MailDraft,
   MailDraftSummary,
   MailLabel,
@@ -26,7 +27,10 @@ import type {
   MailThread,
   SendMailInput,
   SendMailResult,
+  UpdateMailDraftInput,
 } from '../mail-provider';
+import { logger } from '@repo/logger';
+import { excludeDraftAttachments } from '../draft-attachments';
 import type { VendorClient, VendorRequestOptions } from '@repo/integrations/http';
 import { isMailNotFoundError } from '../errors';
 import {
@@ -39,6 +43,7 @@ import {
   buildGraphSearchQuery,
   escapeODataStringLiteral,
   requireField,
+  toAttachmentMeta,
   toGraphMessagePatch,
   toMailDraft,
   toMailDraftSummary,
@@ -97,7 +102,7 @@ const DRAFT_SUMMARY_SELECT_FIELDS = [
   'createdDateTime',
 ];
 
-const DRAFT_FULL_SELECT_FIELDS = [...DRAFT_SUMMARY_SELECT_FIELDS, 'body', 'hasAttachments'];
+const DRAFT_FULL_SELECT_FIELDS = [...DRAFT_SUMMARY_SELECT_FIELDS, 'body'];
 
 const WELL_KNOWN_FOLDER_NAMES: GraphWellKnownFolderName[] = [
   'inbox',
@@ -263,26 +268,26 @@ export class GraphProvider implements MailProvider {
 
     const messageId = requireField(created.id, 'id');
     await this.patchMessage(messageId, toGraphMessagePatch(input));
-    await this.reconcileAttachments(messageId, input.attachments ?? [], []);
+    await this.addAttachments(messageId, input.attachments ?? []);
     return this.getDraft(messageId);
   }
 
-  async updateDraft(draftId: MailProviderId, input: SendMailInput): Promise<MailDraft> {
+  // Kept attachments get no request. Removals come last, so a failed upload loses nothing.
+  async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
     await this.patchMessage(draftId, toGraphMessagePatch(input));
-    const existing = await this.fetchAttachmentsMeta(draftId);
-    await this.reconcileAttachments(
-      draftId,
-      input.attachments ?? [],
-      existing.map((attachment) => requireField(attachment.id, 'id')),
+    const removedIds = await this.resolveAttachmentIds(draftId, input.removeAttachments ?? []);
+    await this.addAttachments(draftId, input.attachments ?? [], () =>
+      this.deleteAttachments(draftId, removedIds),
     );
     return this.getDraft(draftId);
   }
 
+  // Attachments are read even if `hasAttachments` is false: Graph doesn't count inline ones.
   async getDraft(draftId: MailProviderId): Promise<MailDraft> {
     const raw = await this.request<Message>(
       `me/messages/${draftId}?$select=${DRAFT_FULL_SELECT_FIELDS.join(',')}`,
     );
-    const attachments = raw.hasAttachments ? await this.fetchAttachmentsMeta(draftId) : [];
+    const attachments = await this.fetchAttachmentsMeta(draftId);
     return toMailDraft(raw, attachments);
   }
 
@@ -403,14 +408,6 @@ export class GraphProvider implements MailProvider {
     return { size: raw.size ?? 0, data: Buffer.from(contentBytes, 'base64') };
   }
 
-  // Graph drafts are ordinary messages, so `draftId` already addresses the same resource `getAttachment` does.
-  async getDraftAttachment(
-    draftId: MailProviderId,
-    attachmentId: string,
-  ): Promise<MailAttachmentContent> {
-    return this.getAttachment(draftId, attachmentId);
-  }
-
   // --- internals ---------------------------------------------------------
 
   private request<T>(path: string, options?: VendorRequestOptions): Promise<T> {
@@ -451,36 +448,70 @@ export class GraphProvider implements MailProvider {
     return response.value;
   }
 
-  private async reconcileAttachments(
+  /**
+   * Adds all of them, then runs `afterwards`. If either fails, what was added is deleted again,
+   * so a retry doesn't leave duplicates.
+   */
+  private async addAttachments(
     messageId: MailProviderId,
     attachments: MailAttachmentInput[],
-    existingAttachmentIds: string[],
+    afterwards?: () => Promise<void>,
   ): Promise<void> {
-    await Promise.all(
-      existingAttachmentIds.map((id) =>
-        this.requestVoid(`me/messages/${messageId}/attachments/${id}`, { method: 'DELETE' }),
-      ),
-    );
-    for (const attachment of attachments) {
-      await this.addAttachment(messageId, attachment);
+    const addedIds: string[] = [];
+    try {
+      for (const attachment of attachments) {
+        const addedId = await this.addAttachment(messageId, attachment);
+        addedIds.push(addedId);
+      }
+      await afterwards?.();
+    } catch (error) {
+      try {
+        await this.deleteAttachments(messageId, addedIds);
+      } catch (cleanupError) {
+        logger.warn('Could not delete attachments added by a failed draft write', {
+          error: cleanupError,
+        });
+      }
+      throw error;
     }
   }
 
+  private async resolveAttachmentIds(
+    messageId: MailProviderId,
+    wanted: readonly MailAttachmentMeta[],
+  ): Promise<string[]> {
+    if (wanted.length === 0) return [];
+    const onDraft = await this.fetchAttachmentsMeta(messageId);
+    const existing = onDraft.map(toAttachmentMeta);
+    const kept = new Set(excludeDraftAttachments(existing, wanted));
+    return existing.filter((entry) => !kept.has(entry)).map((entry) => entry.attachmentId);
+  }
+
+  private async deleteAttachments(messageId: MailProviderId, ids: string[]): Promise<void> {
+    for (const id of ids) {
+      try {
+        await this.requestVoid(`me/messages/${messageId}/attachments/${id}`, { method: 'DELETE' });
+      } catch (error) {
+        if (!isMailNotFoundError(error)) throw error;
+      }
+    }
+  }
+
+  /** Returns the id of the new attachment. */
   private async addAttachment(
     messageId: MailProviderId,
     attachment: MailAttachmentInput,
-  ): Promise<void> {
+  ): Promise<string> {
     if (attachment.content.byteLength <= INLINE_ATTACHMENT_MAX_BYTES) {
-      await this.addInlineAttachment(messageId, attachment);
-      return;
+      return this.addInlineAttachment(messageId, attachment);
     }
-    await this.addAttachmentViaUploadSession(messageId, attachment);
+    return this.addAttachmentViaUploadSession(messageId, attachment);
   }
 
   private async addInlineAttachment(
     messageId: MailProviderId,
     attachment: MailAttachmentInput,
-  ): Promise<void> {
+  ): Promise<string> {
     const body: GraphFileAttachmentCreate = {
       '@odata.type': '#microsoft.graph.fileAttachment',
       name: attachment.filename,
@@ -488,18 +519,18 @@ export class GraphProvider implements MailProvider {
       contentBytes: attachment.content.toString('base64'),
       ...(attachment.contentId ? { contentId: attachment.contentId, isInline: true } : {}),
     };
-    // Repeatable: reconcileAttachments replaces all attachments, so a duplicate is removed on the next save.
-    await this.request<FileAttachment>(`me/messages/${messageId}/attachments`, {
+    // Not repeated on a server error: the file may already be there, and would be twice.
+    const added = await this.request<FileAttachment>(`me/messages/${messageId}/attachments`, {
       method: 'POST',
-      idempotent: true,
       body: JSON.stringify(body),
     });
+    return requireField(added.id, 'id');
   }
 
   private async addAttachmentViaUploadSession(
     messageId: MailProviderId,
     attachment: MailAttachmentInput,
-  ): Promise<void> {
+  ): Promise<string> {
     const attachmentItem: AttachmentItem = {
       attachmentType: 'file',
       name: attachment.filename,
@@ -513,7 +544,6 @@ export class GraphProvider implements MailProvider {
       `me/messages/${messageId}/attachments/createUploadSession`,
       {
         method: 'POST',
-        idempotent: true,
         body: JSON.stringify(requestBody),
       },
     );
@@ -529,7 +559,7 @@ export class GraphProvider implements MailProvider {
         end,
         total,
       });
-      if (outcome.status === 'completed') return;
+      if (outcome.status === 'completed') return outcome.attachmentId;
     }
 
     throw graphResponseError('upload session finished without a completed chunk response');

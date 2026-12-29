@@ -18,6 +18,12 @@ import {
   type MailboxMessage,
   type MailboxPerson,
 } from './mailbox.fixture';
+import { parseMimeDraft } from './mime.fixture';
+import {
+  createVendorDraftStore,
+  type SavedVendorDraftAttachment,
+  type VendorDraft,
+} from './vendor-drafts.fixture';
 
 const HOST = 'gmail.googleapis.com';
 const BASE = '/gmail/v1/users/me';
@@ -50,6 +56,9 @@ export const GMAIL_ENDPOINTS = {
   modify: { method: 'POST', host: HOST, path: new RegExp(`^${BASE}/messages/([^/]+)/modify$`) },
   history: { method: 'GET', host: HOST, path: new RegExp(`^${BASE}/history$`) },
   draftList: { method: 'GET', host: HOST, path: new RegExp(`^${BASE}/drafts$`) },
+  draft: { method: 'GET', host: HOST, path: new RegExp(`^${BASE}/drafts/([^/]+)$`) },
+  createDraft: { method: 'POST', host: HOST, path: new RegExp(`^${BASE}/drafts$`) },
+  updateDraft: { method: 'PUT', host: HOST, path: new RegExp(`^${BASE}/drafts/([^/]+)$`) },
   deleteDraft: { method: 'DELETE', host: HOST, path: new RegExp(`^${BASE}/drafts/([^/]+)$`) },
   labels: { method: 'GET', host: HOST, path: new RegExp(`^${BASE}/labels$`) },
 } satisfies Record<string, VendorEndpoint>;
@@ -303,6 +312,138 @@ function answerHistory(request: VendorRequest): Response {
   });
 }
 
+export const gmailDrafts = createVendorDraftStore();
+
+interface GmailDraftRevision {
+  messageId: string;
+  /** Gmail can hand out new attachment ids on every read, so each read issues its own. */
+  attachmentIds: Map<string, SavedVendorDraftAttachment>;
+}
+
+const draftRevisions = new WeakMap<VendorDraft, GmailDraftRevision>();
+let draftCounter = 0;
+let attachmentTokenCounter = 0;
+
+function revisionOf(draft: VendorDraft): GmailDraftRevision {
+  const existing = draftRevisions.get(draft);
+  if (existing) return existing;
+
+  draftCounter += 1;
+  const revision = { messageId: `gmail-draft-message-${draftCounter}`, attachmentIds: new Map() };
+  draftRevisions.set(draft, revision);
+  return revision;
+}
+
+function draftAttachmentPart(
+  attachment: SavedVendorDraftAttachment,
+  partId: string,
+  revision: GmailDraftRevision,
+) {
+  const headers = [
+    { name: 'Content-Type', value: attachment.mimeType },
+    ...(attachment.filename || attachment.inline
+      ? [{ name: 'Content-Disposition', value: attachment.inline ? 'inline' : 'attachment' }]
+      : []),
+    ...(attachment.contentId ? [{ name: 'Content-ID', value: `<${attachment.contentId}>` }] : []),
+  ];
+  const part = {
+    partId,
+    mimeType: attachment.mimeType,
+    filename: attachment.filename,
+    headers,
+    // An attached email also lists its own parts, which are not attachments of the draft.
+    ...(attachment.mimeType === 'message/rfc822'
+      ? { parts: alternativeParts('Text of the attached email.', `${partId}.`) }
+      : {}),
+  };
+  const size = attachment.content.byteLength;
+  if (attachment.contentInPart) {
+    return { ...part, body: { size, data: base64Url(attachment.content) } };
+  }
+
+  attachmentTokenCounter += 1;
+  const attachmentId = `gmail-attachment-${attachmentTokenCounter}`;
+  revision.attachmentIds.set(attachmentId, attachment);
+  return { ...part, body: { size, attachmentId } };
+}
+
+function draftPayload(draft: VendorDraft) {
+  const revision = revisionOf(draft);
+  const headers = [
+    { name: 'Subject', value: draft.subject },
+    { name: 'From', value: GMAIL_MAILBOX.emailAddress },
+  ];
+  const htmlPart = {
+    mimeType: 'text/html',
+    filename: '',
+    headers: [{ name: 'Content-Type', value: 'text/html; charset="UTF-8"' }],
+    body: { size: Buffer.byteLength(draft.html), data: base64Url(draft.html) },
+  };
+  if (draft.attachments.length === 0) {
+    return { ...htmlPart, partId: '', headers: headers.concat(htmlPart.headers) };
+  }
+
+  return {
+    partId: '',
+    mimeType: 'multipart/mixed',
+    filename: '',
+    headers,
+    body: { size: 0 },
+    parts: [
+      { ...htmlPart, partId: '0' },
+      ...draft.attachments.map((attachment, index) =>
+        draftAttachmentPart(attachment, String(index + 1), revision),
+      ),
+    ],
+  };
+}
+
+function draftResponse(draftId: string, draft: VendorDraft): Response {
+  return vendorJson({
+    id: draftId,
+    message: {
+      id: revisionOf(draft).messageId,
+      threadId: GMAIL_MAILBOX.threadId,
+      labelIds: ['DRAFT'],
+      snippet: draft.subject,
+      internalDate: String(MAILBOX_FIRST_MESSAGE.sentAt.getTime()),
+      payload: draftPayload(draft),
+    },
+  });
+}
+
+function writeDraft(request: VendorRequest, draftId: string): Response {
+  const body: { message: { raw: string } } = JSON.parse(request.body ?? '{}');
+  const parsed = parseMimeDraft(Buffer.from(body.message.raw, 'base64url'));
+  const draft = gmailDrafts.seed(draftId, parsed);
+  return vendorJson({
+    id: draftId,
+    message: { id: revisionOf(draft).messageId, threadId: GMAIL_MAILBOX.threadId },
+  });
+}
+
+function findDraftAttachmentContent(
+  messageId: string | undefined,
+  attachmentId: string | undefined,
+): Buffer | undefined {
+  for (const draftId of gmailDrafts.ids()) {
+    const draft = gmailDrafts.find(draftId);
+    const revision = draft && draftRevisions.get(draft);
+    if (revision?.messageId !== messageId) continue;
+    return revision?.attachmentIds.get(attachmentId ?? '')?.content;
+  }
+  return undefined;
+}
+
+function answerAttachment(_request: VendorRequest, match: RegExpMatchArray): Response {
+  const isMailboxAttachment =
+    match[1] === GMAIL_MAILBOX.firstMessageId && match[2] === GMAIL_MAILBOX.attachmentId;
+  const content = isMailboxAttachment
+    ? MAILBOX_ATTACHMENT.bytes
+    : findDraftAttachmentContent(match[1], match[2]);
+  return content ? vendorJson({ size: content.byteLength, data: base64Url(content) }) : notFound();
+}
+
 export const GMAIL_MAILBOX_ROUTES: readonly VendorRoute[] = [
   vendorRoute(GMAIL_ENDPOINTS.profile, () =>
     vendorJson({
@@ -330,15 +471,7 @@ export const GMAIL_MAILBOX_ROUTES: readonly VendorRoute[] = [
     if (!fixture) return notFound();
     return vendorJson(messageResource(fixture, request.url.searchParams.get('format')));
   }),
-  vendorRoute(GMAIL_ENDPOINTS.attachment, (_request, match) => {
-    if (match[1] !== GMAIL_MAILBOX.firstMessageId || match[2] !== GMAIL_MAILBOX.attachmentId) {
-      return notFound();
-    }
-    return vendorJson({
-      size: MAILBOX_ATTACHMENT.bytes.byteLength,
-      data: base64Url(MAILBOX_ATTACHMENT.bytes),
-    });
-  }),
+  vendorRoute(GMAIL_ENDPOINTS.attachment, answerAttachment),
   vendorRoute(GMAIL_ENDPOINTS.send, () =>
     vendorJson({
       id: GMAIL_MAILBOX.sentMessageId,
@@ -348,8 +481,24 @@ export const GMAIL_MAILBOX_ROUTES: readonly VendorRoute[] = [
   ),
   vendorRoute(GMAIL_ENDPOINTS.modify, answerModify),
   vendorRoute(GMAIL_ENDPOINTS.history, answerHistory),
-  vendorRoute(GMAIL_ENDPOINTS.draftList, () => vendorJson({ resultSizeEstimate: 0 })),
-  vendorRoute(GMAIL_ENDPOINTS.deleteDraft, () => vendorEmpty(204)),
+  vendorRoute(GMAIL_ENDPOINTS.draftList, () => {
+    const drafts = gmailDrafts.ids().map((id) => ({ id }));
+    return vendorJson({ drafts, resultSizeEstimate: drafts.length });
+  }),
+  vendorRoute(GMAIL_ENDPOINTS.draft, (_request, match) => {
+    const draft = gmailDrafts.find(match[1] ?? '');
+    return draft ? draftResponse(match[1] ?? '', draft) : notFound();
+  }),
+  vendorRoute(GMAIL_ENDPOINTS.createDraft, (request) =>
+    writeDraft(request, gmailDrafts.freeId(GMAIL_MAILBOX.draftId)),
+  ),
+  vendorRoute(GMAIL_ENDPOINTS.updateDraft, (request, match) =>
+    gmailDrafts.find(match[1] ?? '') ? writeDraft(request, match[1] ?? '') : notFound(),
+  ),
+  vendorRoute(GMAIL_ENDPOINTS.deleteDraft, (_request, match) => {
+    gmailDrafts.delete(match[1] ?? '');
+    return vendorEmpty(204);
+  }),
   vendorRoute(GMAIL_ENDPOINTS.labels, () =>
     vendorJson({
       labels: [

@@ -31,10 +31,14 @@ export type EmailDraftOrigin = 'ai' | 'user';
 export type EmailDraftKind = 'new' | 'reply' | 'forward';
 
 // Metadata only; attachment bytes are re-fetched from the provider on demand.
+// Mirrors StoredDraftAttachment in @repo/mail, which this package can't import.
 export interface EmailDraftAttachment {
-  // Null when copied from the draft's own contained message instead of a forwarded one; see getDraftAttachment.
+  // Ours, stable across writes.
+  id: string;
+  // Set: not on the mailbox draft yet, copy it from this message. Null: on the mailbox draft.
   providerMessageId: string | null;
   providerAttachmentId: string;
+  partId: string;
   filename: string;
   mimeType: string;
   size: number;
@@ -270,9 +274,15 @@ export const emailDraft = pgTable(
     quotedHtml: text('quoted_html'),
     // Plain-text sibling of `quotedHtml`, same null semantics.
     quotedText: text('quoted_text'),
-    // The forwarded message's carried-over attachment set; see
-    // EmailDraftAttachment above.
+    // The mailbox draft's attachments plus those not written to it yet.
     attachments: jsonb('attachments').notNull().$type<EmailDraftAttachment[]>().default([]),
+    // Removed by the user, not yet written to the mailbox draft.
+    removedAttachments: jsonb('removed_attachments')
+      .notNull()
+      .$type<EmailDraftAttachment[]>()
+      .default([]),
+    // Null: the list was never read from the mailbox draft.
+    attachmentsSyncedAt: timestamp('attachments_synced_at'),
     status: text('status').notNull().$type<EmailDraftStatus>().default('generating'),
     // Null until pushed to the provider; stable across provider-side updates, unlike the message id it wraps.
     providerDraftId: text('provider_draft_id'),

@@ -65,8 +65,7 @@ export const senderResponseSchema = z.strictObject({ sender: senderSchema });
 export const senderListResponseSchema = z.strictObject({ senders: z.array(senderSchema) });
 
 const draftAttachmentSchema = z.strictObject({
-  providerMessageId: z.string().nullable(),
-  providerAttachmentId: z.string(),
+  id: z.string(),
   filename: z.string(),
   mimeType: z.string(),
   size: z.number(),

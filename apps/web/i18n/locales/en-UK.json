@@ -2050,6 +2050,7 @@
       "draftDiscardFailed": "Failed to discard draft",
       "sent": "Email sent",
       "sendFailed": "Failed to send draft",
+      "attachmentsChanged": "Not sent: the attachments changed in the mailbox. Check them and send again",
       "replyDraftFailed": "Failed to start drafting a reply",
       "messageArchiveFailed": "Failed to archive message",
       "messageTrashFailed": "Failed to move message to trash",

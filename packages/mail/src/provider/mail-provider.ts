@@ -20,12 +20,9 @@ export interface MailAttachmentMeta {
   /** Stable across read/label/star changes (unlike attachmentId). */
   partId: string;
   /**
-   * Opaque, provider-issued token to fetch this attachment's bytes: pass to
-   * `getAttachment` for a `MailMessage`'s attachment, or to
-   * `getDraftAttachment` (with the draft id, not a message id) for a
-   * `MailDraft`'s attachment. Not guaranteed stable once the message is
-   * modified - re-resolve it from a fresh fetch rather than persisting it
-   * or round-tripping it through a client across requests.
+   * Opaque, provider-issued token to fetch a `MailMessage` attachment's bytes with
+   * `getAttachment`. Not guaranteed stable: a draft's can differ on every read, and some
+   * small draft attachments have none (empty string).
    */
   attachmentId: string;
   filename: string;
@@ -177,6 +174,13 @@ export interface MailDraft extends MailDraftSummary {
   body: MailBody;
 }
 
+export interface UpdateMailDraftInput extends SendMailInput {
+  /** Only new ones: added next to what is already on the draft. */
+  attachments?: MailAttachmentInput[];
+  /** Attachments to delete from the draft. One that is already gone is skipped. */
+  removeAttachments?: MailAttachmentMeta[];
+}
+
 // --- Mailbox actions ------------------------------------------------------
 
 export interface MailActionResult {
@@ -241,8 +245,13 @@ export interface MailProvider {
   /** Set `input.thread` for a reply/forward draft. */
   createDraft(input: SendMailInput): Promise<MailDraft>;
 
-  /** No partial update: re-supply `input.thread` on every call. */
-  updateDraft(draftId: MailProviderId, input: SendMailInput): Promise<MailDraft>;
+  /**
+   * Replaces the text and recipients (no partial update: re-supply `input.thread` on every
+   * call) but keeps every attachment on the draft, except `removeAttachments`. It adds all of
+   * `attachments` or throws; when it throws, the attachments that were to be kept are still
+   * there. Returns the draft as it is after the write.
+   */
+  updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft>;
 
   getDraft(draftId: MailProviderId): Promise<MailDraft>;
 
@@ -269,12 +278,4 @@ export interface MailProvider {
   listRecentInboxThreadIds(limit: number): Promise<MailProviderId[]>;
 
   getAttachment(messageId: MailProviderId, attachmentId: string): Promise<MailAttachmentContent>;
-
-  /**
-   * Same as `getAttachment`, addressed by draft id instead of message id.
-   * A draft's contained message id changes on every `updateDraft`, so a
-   * caller can never hold one to pass to `getAttachment`; an attachment on a
-   * draft is therefore only ever reachable through the draft it belongs to.
-   */
-  getDraftAttachment(draftId: MailProviderId, attachmentId: string): Promise<MailAttachmentContent>;
 }

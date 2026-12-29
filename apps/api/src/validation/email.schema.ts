@@ -198,20 +198,6 @@ const emailParticipantSchema = z.object({
   email: z.email(),
 });
 
-// A forward draft's carried-over attachment set, mirrors
-// EmailDraftAttachment (packages/database/src/schema/email.schema.ts).
-// `providerMessageId` is null when the attachment lives on the Gmail draft
-// itself rather than on a forwarded message.
-const emailDraftAttachmentSchema = z.object({
-  providerMessageId: z.string().min(1).nullable(),
-  providerAttachmentId: z.string().min(1),
-  filename: z.string().min(1),
-  mimeType: z.string().min(1),
-  size: z.number().int().nonnegative(),
-  contentId: z.string().nullable(),
-  inline: z.boolean(),
-});
-
 // [POST] /email/draft. `reply`/`forward` need a thread the caller owns;
 // `new` seeds nothing (email.service.ts's createEmailDraftForUser validates
 // the kind-specific combination beyond what the shape alone can express).
@@ -243,7 +229,10 @@ export const validUpdateEmailDraftBody = myzValidator(
     // sends both together on every autosave, but either can be omitted to
     // leave the stored value untouched.
     text: z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
-    attachments: z.array(emailDraftAttachmentSchema).optional(),
+    // Our attachment ids. The client repeats all it removed with every save.
+    removedAttachmentIds: z.array(z.string()).optional(),
+    // Ignored for one release, so tabs open during an upgrade can still save their text.
+    attachments: z.unknown().optional(),
     // Explicit "push to Gmail now regardless of the attachment debounce
     // rule" signal.
     // The client sets this on panel close and before send; control-only,

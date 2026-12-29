@@ -281,6 +281,7 @@ async function writeDraftToCache(
   variables: AutosaveEmailDraftVariables,
 ): Promise<void> {
   const { draftId, threadId } = variables;
+  const removedIds = new Set(variables.removedAttachmentIds);
   const withEdits = (draft: EmailDraft): EmailDraft =>
     draft.id === draftId
       ? {
@@ -291,7 +292,9 @@ async function writeDraftToCache(
           subject: variables.subject,
           content: variables.content,
           text: variables.text,
-          attachments: variables.attachments,
+          attachments: draft.attachments.filter(
+            ({ id }) => !removedIds.has(id),
+          ),
         }
       : draft;
   const listKeys = draftListKeys(threadId);

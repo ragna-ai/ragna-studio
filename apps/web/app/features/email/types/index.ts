@@ -243,9 +243,7 @@ export interface MediaListResponse {
 // Wire contract: the draft DTO is the `email_drafts` row as-is, dates as ISO strings.
 
 export interface EmailDraftAttachment {
-  /** Null when the attachment lives on the draft itself rather than a forwarded message. */
-  providerMessageId: string | null;
-  providerAttachmentId: string;
+  id: string;
   filename: string;
   mimeType: string;
   size: number;
@@ -290,7 +288,7 @@ export interface EmailDraftResponse {
 
 /**
  * The full set of fields EmailComposer.vue reports back on every change
- * (recipients, subject, body HTML/text, forwarded-attachment set), so
+ * (recipients, subject, body HTML/text, removed attachments), so
  * EmailDraftPanel.vue can debounce them into one `PATCH /email/draft/:id`
  * call without reaching into the composer's internal editor/refs. `content`
  * and `text` are always sent together:
@@ -303,7 +301,8 @@ export interface EmailDraftEditableFields {
   subject: string;
   content: string;
   text: string;
-  attachments: EmailDraftAttachment[];
+  /** All draft attachments removed since the composer opened. */
+  removedAttachmentIds: string[];
 }
 
 export interface CreateEmailDraftRequest {

@@ -18,6 +18,7 @@ import type {
   MailThread,
   SendMailInput,
   SendMailResult,
+  UpdateMailDraftInput,
 } from '@repo/mail/provider';
 
 // --- Fixture builders ---------------------------------------------------
@@ -191,20 +192,13 @@ function defaultGetAttachmentImpl(
   return Promise.resolve({ size: 3, data: Buffer.from('abc') });
 }
 
-function defaultGetDraftAttachmentImpl(
-  _draftId: MailProviderId,
-  _attachmentId: string,
-): Promise<MailAttachmentContent> {
-  return Promise.resolve({ size: 3, data: Buffer.from('abc') });
-}
-
 function defaultCreateDraftImpl(_input: SendMailInput): Promise<MailDraft> {
   return Promise.resolve(buildFakeMailDraft());
 }
 
 function defaultUpdateDraftImpl(
   draftId: MailProviderId,
-  _input: SendMailInput,
+  _input: UpdateMailDraftInput,
 ): Promise<MailDraft> {
   return Promise.resolve(buildFakeMailDraft({ id: draftId }));
 }
@@ -240,7 +234,6 @@ export const setReadMock = mock(defaultSetReadImpl);
 export const listLabelsMock = mock(defaultListLabelsImpl);
 export const searchMock = mock(defaultSearchImpl);
 export const getAttachmentMock = mock(defaultGetAttachmentImpl);
-export const getDraftAttachmentMock = mock(defaultGetDraftAttachmentImpl);
 export const createDraftMock = mock(defaultCreateDraftImpl);
 export const updateDraftMock = mock(defaultUpdateDraftImpl);
 export const getDraftMock = mock(defaultGetDraftImpl);
@@ -269,7 +262,6 @@ const fakeMailProvider: MailProvider = {
   search: searchMock,
   listRecentInboxThreadIds: listRecentInboxThreadIdsMock,
   getAttachment: getAttachmentMock,
-  getDraftAttachment: getDraftAttachmentMock,
 };
 
 // Captured before mock.module below replaces the package, so the real adapters stay reachable.
@@ -321,8 +313,6 @@ export function resetMailProviderMock(): void {
   searchMock.mockImplementation(defaultSearchImpl);
   getAttachmentMock.mockReset();
   getAttachmentMock.mockImplementation(defaultGetAttachmentImpl);
-  getDraftAttachmentMock.mockReset();
-  getDraftAttachmentMock.mockImplementation(defaultGetDraftAttachmentImpl);
   createDraftMock.mockReset();
   createDraftMock.mockImplementation(defaultCreateDraftImpl);
   updateDraftMock.mockReset();

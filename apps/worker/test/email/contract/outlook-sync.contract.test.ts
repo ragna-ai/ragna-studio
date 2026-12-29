@@ -1,9 +1,12 @@
 import {
   failVendorEndpoint,
+  GRAPH_ATTACHMENT_SIZE_OVERHEAD,
   GRAPH_ENDPOINTS,
   GRAPH_MAILBOX,
   GRAPH_SYNC_STATE_NOT_FOUND_BODY,
   graphDeltaLink,
+  graphDrafts,
+  vendorRequestsTo,
 } from '@repo/testing';
 import { runMailSyncContract } from '../../support/mail-sync-contract';
 
@@ -37,4 +40,12 @@ runMailSyncContract({
       times: 1,
     }),
   rejectToken: () => failVendorEndpoint(GRAPH_ENDPOINTS.folder, { status: 401 }),
+  draftId: GRAPH_MAILBOX.draftId,
+  drafts: graphDrafts,
+  attachmentSize: (content) => content.byteLength + GRAPH_ATTACHMENT_SIZE_OVERHEAD,
+  // Only a full read lists a draft's attachments.
+  countDraftReads: () =>
+    vendorRequestsTo(GRAPH_ENDPOINTS.attachments).filter((request) =>
+      request.url.pathname.includes(GRAPH_MAILBOX.draftId),
+    ).length,
 });

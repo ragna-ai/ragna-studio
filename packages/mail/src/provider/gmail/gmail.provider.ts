@@ -12,6 +12,8 @@ import type {
   MailActionResult,
   MailAddress,
   MailAttachmentContent,
+  MailAttachmentInput,
+  MailAttachmentMeta,
   MailDraft,
   MailDraftSummary,
   MailLabel,
@@ -26,12 +28,16 @@ import type {
   MailThread,
   SendMailInput,
   SendMailResult,
+  UpdateMailDraftInput,
 } from '../mail-provider';
+import { excludeDraftAttachments } from '../draft-attachments';
 import type { VendorClient, VendorRequestOptions } from '@repo/integrations/http';
 import { isMailNotFoundError } from '../errors';
-import { createGmailClient } from './gmail.client';
+import { createGmailClient, gmailResponseError } from './gmail.client';
 import {
   hasChatLabel,
+  listDraftAttachmentParts,
+  toAttachmentMeta,
   toMailDraft,
   toMailDraftSummary,
   toMailFolder,
@@ -45,6 +51,7 @@ import type {
   GmailDraftsListResponse,
   GmailHistoryListResponse,
   GmailLabelsListResponse,
+  GmailMessagePart,
   GmailMessageResource,
   GmailMessageSendResponse,
   GmailProfileResource,
@@ -62,6 +69,16 @@ const HISTORY_TYPES = ['messageAdded', 'labelAdded', 'labelRemoved', 'messageDel
 
 const SEARCH_PAGE_SIZE = '50';
 const DRAFTS_PAGE_SIZE = '50';
+
+/** An attachment of the message to build: a new one, or one kept from the draft. */
+interface OutgoingGmailAttachment extends MailAttachmentInput {
+  /** Set to keep a kept attachment's disposition; new ones leave it to their contentId. */
+  disposition?: 'inline' | 'attachment';
+}
+
+interface DraftAttachmentPart extends MailAttachmentMeta {
+  part: GmailMessagePart;
+}
 
 /** Body shape Gmail expects for both `messages.send` and `drafts.{create,update}`. */
 interface GmailRawMessageBody {
@@ -148,8 +165,13 @@ export class GmailProvider implements MailProvider {
     return this.getDraft(created.id);
   }
 
-  async updateDraft(draftId: MailProviderId, input: SendMailInput): Promise<MailDraft> {
-    const raw = await this.buildOutgoingRaw(input);
+  // Gmail can only replace a draft as a whole, so every kept attachment is read before the write.
+  async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
+    const kept = await this.loadKeptAttachments(draftId, input.removeAttachments ?? []);
+    const raw = await this.buildOutgoingRaw({
+      ...input,
+      attachments: kept.concat(input.attachments ?? []),
+    });
 
     await this.request<GmailDraftResource>(`users/me/drafts/${draftId}`, {
       method: 'PUT',
@@ -288,15 +310,6 @@ export class GmailProvider implements MailProvider {
     return { size: response.size, data: Buffer.from(response.data, 'base64url') };
   }
 
-  // Throws a not-found vendor error if the draft no longer exists, same as `getDraft`.
-  async getDraftAttachment(
-    draftId: MailProviderId,
-    attachmentId: string,
-  ): Promise<MailAttachmentContent> {
-    const messageId = await this.getDraftMessageId(draftId);
-    return this.getAttachment(messageId, attachmentId);
-  }
-
   // --- internals ---------------------------------------------------------
 
   private request<T>(path: string, options?: VendorRequestOptions): Promise<T> {
@@ -315,12 +328,42 @@ export class GmailProvider implements MailProvider {
     return toMailDraftSummary(raw);
   }
 
-  // Resolves the draft's *current* contained message id, purely to hand off
-  // to `getAttachment`; never returned to a caller of this class. `minimal`
-  // is the cheapest format that still reports `message.id`.
-  private async getDraftMessageId(draftId: MailProviderId): Promise<MailProviderId> {
-    const raw = await this.request<GmailDraftResource>(`users/me/drafts/${draftId}?format=minimal`);
-    return raw.message.id;
+  private async loadKeptAttachments(
+    draftId: MailProviderId,
+    removed: readonly MailAttachmentMeta[],
+  ): Promise<OutgoingGmailAttachment[]> {
+    const draft = await this.request<GmailDraftResource>(`users/me/drafts/${draftId}?format=full`);
+    const { id: messageId, payload } = draft.message;
+    const parts: DraftAttachmentPart[] = payload
+      ? listDraftAttachmentParts(payload).map((part) => ({ ...toAttachmentMeta(part), part }))
+      : [];
+
+    const kept: OutgoingGmailAttachment[] = [];
+    for (const attachment of excludeDraftAttachments(parts, removed)) {
+      const content = await this.loadPartContent(messageId, attachment.part);
+      kept.push({
+        filename: attachment.filename,
+        mimeType: attachment.mimeType,
+        content,
+        contentId: attachment.contentId,
+        disposition: attachment.inline ? 'inline' : 'attachment',
+      });
+    }
+    return kept;
+  }
+
+  private async loadPartContent(
+    messageId: MailProviderId,
+    part: GmailMessagePart,
+  ): Promise<Buffer> {
+    const { data, attachmentId, size } = part.body ?? {};
+    if (data !== undefined) return Buffer.from(data, 'base64url');
+    if (attachmentId) {
+      const content = await this.getAttachment(messageId, attachmentId);
+      return content.data;
+    }
+    if (size === 0 && !part.parts) return Buffer.alloc(0);
+    throw gmailResponseError(`draft part ${part.partId} has no content to read`);
   }
 
   private async fetchHistoryPage(
@@ -417,7 +460,9 @@ export class GmailProvider implements MailProvider {
     return this.cachedEmailAddress;
   }
 
-  private async buildOutgoingRaw(input: SendMailInput): Promise<string> {
+  private async buildOutgoingRaw(
+    input: Omit<SendMailInput, 'attachments'> & { attachments?: OutgoingGmailAttachment[] },
+  ): Promise<string> {
     const from = await this.getOwnEmailAddress();
 
     const mailOptions: ConstructorParameters<typeof MailComposer>[0] = {
@@ -433,6 +478,7 @@ export class GmailProvider implements MailProvider {
         content: attachment.content,
         contentType: attachment.mimeType,
         cid: attachment.contentId,
+        contentDisposition: attachment.disposition,
       })),
     };
 

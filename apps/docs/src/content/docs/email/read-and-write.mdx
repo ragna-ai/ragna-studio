@@ -43,4 +43,8 @@ Choose **Compose** for a new message. To answer a thread, use **Forward**, **Rep
 
 A thread holds one unsent draft at a time. If a user starts a different kind of draft (for example a forward while a reply is open), RAGNA asks whether to discard the current one.
 
-Drafts appear in the **Drafts** folder. The badge shows how many need attention. RAGNA saves them while the user types. Drafts live in RAGNA only. They do not appear in the Drafts folder of Gmail or Outlook.
+Drafts appear in the **Drafts** folder. The badge shows how many need attention. RAGNA Studio saves them while the user types.
+
+Drafts are also saved to the Drafts folder of the Gmail or Outlook mailbox, and drafts started there appear in RAGNA Studio. While a draft has attachments, typing does not update the mailbox copy. Sending the draft updates it, and so does leaving the draft with changes that are not saved yet. Uploaded and library files are added only on send.
+
+A draft started in Gmail or Outlook lists its attachments in RAGNA Studio. They stay on the draft unless the user removes them. If they changed in the mailbox before sending, nothing is sent. The current attachments appear with a message to check them. Choosing **Send** again then sends the draft.
