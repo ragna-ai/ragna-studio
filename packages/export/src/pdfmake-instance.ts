@@ -26,8 +26,18 @@ interface PdfMakeVirtualFileSystem {
   writeFileSync(fileName: string, content: string, encoding: 'base64'): void;
 }
 
-const virtualFileSystem = (pdfMake as unknown as { sharedVirtualfs: PdfMakeVirtualFileSystem })
-  .sharedVirtualfs;
+interface PdfMakeWithFileSystem {
+  sharedVirtualfs: PdfMakeVirtualFileSystem;
+}
+
+function hasVirtualFileSystem(instance: object): instance is PdfMakeWithFileSystem {
+  return 'sharedVirtualfs' in instance;
+}
+
+if (!hasVirtualFileSystem(pdfMake)) {
+  throw new Error('pdfmake no longer exposes sharedVirtualfs');
+}
+const virtualFileSystem = pdfMake.sharedVirtualfs;
 
 const ROBOTO_FONT_FILES = {
   normal: 'Roboto-Regular.ttf',

@@ -34,7 +34,7 @@ Applies to every name another file or person sees: exported functions, types and
 
 ## TypeScript
 
-1. **No `any`** (oxlint enforces this). Use a real type, a generic, or `unknown` + a narrowing check. Avoid `as` casts; if you must, comment why.
+1. **No `any`** (oxlint enforces this). Use a real type, a generic, or `unknown` + a narrowing check. Avoid `as` casts; if you must, comment why. oxlint rejects `as unknown as X` outside tests.
 2. **Name your types.** Define named `type`/`interface` for object shapes and reuse them. No inline object types in function signatures, return types or props: a function that returns an object returns an exported, named interface.
 3. **Infer return types for simple functions; annotate public/exported ones.** A reader should see the contract without running the code.
 4. **Parse, don't assume.** Validate external data with Zod (already used here) and derive the type with `z.infer`. Don't hand-write a type that can drift from the schema.

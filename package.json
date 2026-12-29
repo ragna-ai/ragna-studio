@@ -30,6 +30,7 @@
   },
   "devDependencies": {
     "@turbo/gen": "^2.11.14",
+    "eslint-plugin-slop": "0.1.3",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "turbo": "^2.11.14",

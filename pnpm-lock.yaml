@@ -74,7 +74,7 @@ overrides:
   css-what: ^8.1.0
   '@mapbox/node-pre-gyp>tar': ^8.1.7
 
-packageExtensionsChecksum: sha256-gyhCCEB/XsWNFizchmxy4+po06vX1bEKTS1zsCDMPlU=
+packageExtensionsChecksum: sha256-9ulO0k6vGG+pKB8bPu2jdr5glk4DjxsKdQ6pV/DtP6s=
 
 importers:
 
@@ -83,6 +83,9 @@ importers:
       '@turbo/gen':
         specifier: ^2.11.14
         version: 2.11.16(@types/node@26.6.6)
+      eslint-plugin-slop:
+        specifier: 0.1.3
+        version: 0.1.3
       oxfmt:
         specifier: 'catalog:'
         version: 0.82.0
@@ -6895,6 +6898,14 @@ packages:
   escape-string-regexp@5.0.0:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
+
+  eslint-plugin-slop@0.1.3:
+    resolution: {integrity: sha512-BktDwEdrqqy+THOMvSBXsrzcb6hZp2pPfLeEYXU66cP809UroTpzeQK0lFLa1u9XlC12GCSq95NB9xEZxyr89w==}
+    peerDependencies:
+      eslint: ^10.0.0
+    peerDependenciesMeta:
+      eslint:
+        optional: true
 
   eslint-visitor-keys@3.4.3:
     resolution: {integrity: sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag==}
@@ -15968,6 +15979,10 @@ snapshots:
   escape-html@1.0.3: {}
 
   escape-string-regexp@5.0.0: {}
+
+  eslint-plugin-slop@0.1.3:
+    dependencies:
+      diff: 9.0.0
 
   eslint-visitor-keys@3.4.3: {}
 
