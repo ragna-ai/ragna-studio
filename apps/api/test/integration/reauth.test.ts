@@ -1,4 +1,4 @@
-import { db } from '@repo/database';
+import { createEmailAccount, db } from '@repo/database';
 import { NOTIFY_USER_JOB, parseNotifyUserJob } from '@repo/queue';
 import {
   createMailProviderMock,
@@ -14,7 +14,6 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
-import { createEmailAccount } from '@repo/database';
 import { resetEmailQueueMock } from '../email/support/email-queue.mock';
 import { listConnections } from './support/connect-flow';
 

@@ -121,6 +121,7 @@ jobs:
       - run: pnpm --filter @repo/workflow test
       - run: pnpm --filter @repo/web test
       - run: pnpm lint
+      - run: pnpm test:lint-rules
       - run: pnpm format:check
       # Comments state the reason themselves instead of pointing into specs/, which
       # drift. Allowlisted: pointers to long write-ups a comment can't summarize.

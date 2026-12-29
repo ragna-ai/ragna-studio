@@ -22,7 +22,13 @@ import {
   normalizeUsage,
   type NormalizedUsage,
 } from '@repo/ai-core';
-import type { Chat, ChatSearchMatchedChat, ChatSearchMessageSnippet, Media } from '@repo/database';
+import type {
+  Chat,
+  ChatSearchMatchedChat,
+  ChatSearchMessageSnippet,
+  CreditUsageSource,
+  Media,
+} from '@repo/database';
 import {
   ChatMessageConflictError,
   DEFAULT_CHAT_TITLE,
@@ -38,7 +44,6 @@ import {
   getChatSearchMatchedChats,
   getChatSearchMessageSnippetsForChats,
   settleCreditUsage,
-  type CreditUsageSource,
   setGeneratedChatTitle,
   updateChatTitle,
   upsertChatMessages,

@@ -112,7 +112,7 @@ export async function toDocumentText({ title, markdown }: DocumentExport): Promi
   const tokens = parseMarkdownTokens(markdown);
   const lines = [title, '', ...tokens.flatMap((token) => blockLines(token))];
 
-  const bytes = new TextEncoder().encode(lines.join('\n').trimEnd() + '\n');
+  const bytes = new TextEncoder().encode(`${lines.join('\n').trimEnd()}\n`);
 
   return { bytes, contentType: TEXT_CONTENT_TYPE };
 }

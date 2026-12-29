@@ -1,7 +1,39 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "node", "vue", "import"],
   "jsPlugins": ["./scripts/oxlint/api-responses.mjs"],
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": ["packages/mail/.maizzle/**"],
   "rules": {
+    "array-callback-return": "error",
+    "eqeqeq": ["error", "smart"],
+    "no-alert": "error",
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "no-self-compare": "error",
+    "no-template-curly-in-string": "error",
+    "no-unneeded-ternary": "error",
+    "no-unreachable-loop": "error",
+    "no-useless-return": "error",
+    "no-var": "error",
+    "object-shorthand": "error",
+    "prefer-const": ["error", { "destructuring": "all", "ignoreReadBeforeAssign": true }],
+    "prefer-template": "error",
+    "import/no-duplicates": "error",
+    "import/no-mutable-exports": "error",
+    "node/no-process-env": "error",
+    "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
+    "typescript/no-non-null-assertion": "error",
+    "unicorn/no-instanceof-builtins": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-number-properties": "error",
+    "unicorn/throw-new-error": "error",
+    "vue/define-props-destructuring": ["error", { "destructure": "never" }],
     "prefer-object-spread": "error",
     "no-restricted-properties": [
       "error",
@@ -24,6 +56,36 @@
     ]
   },
   "overrides": [
+    {
+      "files": [
+        "packages/config/**",
+        "scripts/**",
+        "**/*.config.ts",
+        "**/test/**",
+        "apps/web/e2e/**"
+      ],
+      "rules": {
+        "node/no-process-env": "off"
+      }
+    },
+    {
+      "files": ["**/scripts/**", "**/test/**", "packages/testing/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["**/components/ui/**"],
+      "rules": {
+        "prefer-template": "off"
+      }
+    },
+    {
+      "files": ["**/test/**", "apps/web/e2e/**", "**/components/ui/**"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
     {
       "files": ["packages/testing/**"],
       "rules": {

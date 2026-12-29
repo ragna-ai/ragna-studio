@@ -288,11 +288,12 @@ function collectDeliveredOutputs({
 }
 
 function buildRunOutput(terminalNodes: WorkflowNode[], outputs: Map<string, string>): string {
-  if (terminalNodes.length === 0) {
+  const [firstNode, ...otherNodes] = terminalNodes;
+  if (!firstNode) {
     return '';
   }
-  if (terminalNodes.length === 1) {
-    return outputs.get(terminalNodes[0]!.id) ?? '';
+  if (otherNodes.length === 0) {
+    return outputs.get(firstNode.id) ?? '';
   }
   return JSON.stringify(
     Object.fromEntries(terminalNodes.map((node) => [node.id, outputs.get(node.id) ?? ''])),

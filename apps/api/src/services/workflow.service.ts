@@ -345,13 +345,13 @@ export async function startWorkflowRun({
   workflowId: string;
   input?: string;
 }): Promise<StartWorkflowRunResult> {
-  const workflowRecord = await loadOwnedWorkflow({ workspaceId, workflowId });
+  const { publishedDefinition } = await loadOwnedWorkflow({ workspaceId, workflowId });
 
-  if (!workflowRecord.publishedDefinition) {
+  if (!publishedDefinition) {
     throw new BadRequestException('Workflow is not published');
   }
 
-  const validation = validateWorkflowDefinition(workflowRecord.publishedDefinition);
+  const validation = validateWorkflowDefinition(publishedDefinition);
 
   if (!validation.valid) {
     return { started: false, issues: validation.issues };
@@ -360,7 +360,7 @@ export async function startWorkflowRun({
   const { error, data: run } = await tryCatch(() =>
     createWorkflowRun({
       workflowId,
-      definition: workflowRecord.publishedDefinition!,
+      definition: publishedDefinition,
       input,
       triggeredByUserId: userId,
     }),

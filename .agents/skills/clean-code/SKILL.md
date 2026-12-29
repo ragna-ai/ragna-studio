@@ -41,7 +41,7 @@ Applies to every name another file or person sees: exported functions, types and
 5. **Prefer `type` unions and discriminated unions** over enums or loose strings for fixed sets of values.
 6. **Make illegal states unrepresentable.** Use unions/optional fields so bad combinations don't typecheck, instead of guarding at runtime.
 7. **`readonly` and `const` by default.** Mutate only when needed.
-8. **No non-null `!`.** Narrow with a check or early return instead.
+8. **No non-null `!`.** Narrow with a check or early return instead. oxlint enforces this outside tests.
 9. **Name fields at trust boundaries; never merge with `Object.assign`.**
    - Boundaries (DB writes, API responses, external API calls, tool results): build the object from named fields or from a Zod-parsed value. Never `{ ...body }`, `{ ...row }` or `{ ...user }` into a narrower shape. TS doesn't check fields that come from a spread source, so extra fields get through.
    - Same-type copies and state transitions: use spread with overrides, `{ ...part, state: 'approval-responded' }`. Written keys are still type-checked, and fields you didn't mention are kept.

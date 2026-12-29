@@ -182,7 +182,7 @@ const {
         break;
       default:
         // TODO: check if we should clear lastGenerationEvent.value here when a non-gen data part arrives.
-        return;
+        break;
     }
   },
   // A turn that wasn't aborted just settled a charge server-side,

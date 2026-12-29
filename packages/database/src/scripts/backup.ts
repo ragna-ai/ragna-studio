@@ -7,9 +7,8 @@
 // Restore: psql "$DATABASE_URL" < backups/<file>.sql
 
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { config } from '@repo/config';
 

@@ -1,4 +1,4 @@
-import type { Workspace, WorkspaceVisibility } from '@repo/database';
+import type { Workspace, WorkspaceAccess, WorkspaceVisibility } from '@repo/database';
 import {
   createWorkspaceWithMembers,
   deleteWorkspaceById,
@@ -9,7 +9,6 @@ import {
   WORKSPACE_MANAGER_ROLE,
   WORKSPACE_VISIBILITY_PERSONAL,
   WORKSPACE_VISIBILITY_RESTRICTED,
-  type WorkspaceAccess,
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { deleteWorkspaceMediaObjects } from '@repo/media';

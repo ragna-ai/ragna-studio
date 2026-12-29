@@ -2,11 +2,11 @@
 import { agentLockStateIconName } from '~/features/agent/composables/useAgentLockSummary';
 import type { AgentLock } from '~/features/agent/types';
 import {
+  useGetAgentUsage,
   useUnlockAgent,
   useUnlockAgentStoppingRuns,
 } from '~/features/agent/composables/useAgentLockApi';
 import { getProblemType } from '~/lib/api-error';
-import { useGetAgentUsage } from '~/features/agent/composables/useAgentLockApi';
 
 interface Props {
   agentId: string;

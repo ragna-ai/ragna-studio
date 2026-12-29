@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const { textVisible = true } = defineProps<{ textVisible?: boolean }>();
+interface BrandLogoProps {
+  textVisible?: boolean;
+}
+
+withDefaults(defineProps<BrandLogoProps>(), { textVisible: true });
 </script>
 
 <template>

@@ -535,13 +535,11 @@ function buildHighlightedSnippet(text: string, query: string, caseSensitive: boo
   const leadingEllipsis = windowStart > 0 ? '…' : '';
   const trailingEllipsis = windowEnd < text.length ? '…' : '';
 
-  return (
-    leadingEllipsis +
-    text.slice(windowStart, matchIndex) +
-    `<mark>${text.slice(matchIndex, matchEnd)}</mark>` +
-    text.slice(matchEnd, windowEnd) +
-    trailingEllipsis
-  );
+  const textBefore = text.slice(windowStart, matchIndex);
+  const match = text.slice(matchIndex, matchEnd);
+  const textAfter = text.slice(matchEnd, windowEnd);
+
+  return `${leadingEllipsis}${textBefore}<mark>${match}</mark>${textAfter}${trailingEllipsis}`;
 }
 
 export interface ChatSearchMessageSnippet {

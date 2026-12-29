@@ -8,7 +8,10 @@ interface BannerProps {
   dismissible?: boolean;
 }
 
-const { variant = 'default', dismissible = false } = defineProps<BannerProps>();
+withDefaults(defineProps<BannerProps>(), {
+  variant: 'default',
+  dismissible: false,
+});
 
 defineEmits<{ dismiss: [] }>();
 

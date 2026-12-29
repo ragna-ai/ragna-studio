@@ -1,5 +1,4 @@
-import { db } from '@repo/database';
-import { markTaskReminderSent } from '@repo/database';
+import { db, markTaskReminderSent } from '@repo/database';
 import {
   enqueuedJobs,
   queueAddMock,
