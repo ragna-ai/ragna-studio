@@ -78,22 +78,13 @@ Each entry in `errors` has these members:
 
 New types can be added in any release.
 
+## WebSocket errors
+
+WebSocket error frames carry `type`, `status`, `title` and, when there is one, `detail`. They mean the same as in the HTTP body.
+
 ## How clients react
 
 1. Identify the error by `type`, and by `rule` inside `errors`. Never match on `title` or `detail`. Their text can change.
 2. Treat the HTTP `status` as the fallback. A client that does not know a `type` handles it like any other error with that status.
 3. Ignore unknown types and unknown members. New ones can appear without a version change.
 4. Show the user text that the client owns. RAGNA Studio does not localize `title` or `detail`, and ignores `Accept-Language`.
-
-## Migration from `code` and `error`
-
-The old fields `code` and `error` were removed in v0.18.0:
-
-| Old field | Value                                                         | Replace with                   |
-| --------- | ------------------------------------------------------------- | ------------------------------ |
-| `code`    | The HTTP status, or `ORGANIZATION_DELETED` for that one case. | `status` and `type`            |
-| `error`   | A message.                                                    | `type` (and `detail` for logs) |
-
-WebSocket error frames carry `type`, `status`, `title` and, when there is one, `detail`. They no longer carry `code` and `message`.
-
-Self-hosting operators find the same note on [Upgrades and backups](/self-hosting/upgrades-and-backups#api-error-format).
