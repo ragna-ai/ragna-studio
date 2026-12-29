@@ -123,6 +123,8 @@ code before the old fields go.
 - **US-6.2** Rule: `code` and `error` are removed in the next minor release. The release notes of
   both releases say so.
 
+The window closed with #297: v0.18.0 removed the old fields.
+
 ## Testing
 
 | Criterion                        | Level                         | Folder                     |

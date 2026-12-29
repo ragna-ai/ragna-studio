@@ -87,15 +87,13 @@ New types can be added in any release.
 
 ## Migration from `code` and `error`
 
-This release still sends the old fields next to the new ones:
+The old fields `code` and `error` were removed in v0.18.0:
 
 | Old field | Value                                                         | Replace with                   |
 | --------- | ------------------------------------------------------------- | ------------------------------ |
 | `code`    | The HTTP status, or `ORGANIZATION_DELETED` for that one case. | `status` and `type`            |
 | `error`   | A message.                                                    | `type` (and `detail` for logs) |
 
-Both fields are removed in the next minor release. Clients should switch to `type` and `status` now.
-
-WebSocket error frames follow the same rule. They carry `type`, `status` and `title`, plus the deprecated `code` and `message`.
+WebSocket error frames carry `type`, `status`, `title` and, when there is one, `detail`. They no longer carry `code` and `message`.
 
 Self-hosting operators find the same note on [Upgrades and backups](/self-hosting/upgrades-and-backups#api-error-format).

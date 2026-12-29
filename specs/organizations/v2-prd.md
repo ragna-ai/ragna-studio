@@ -258,7 +258,7 @@ New column: `organizations.deleted_at` (timestamp, nullable).
 
 - `workspaceGuard`'s join adds `organizations.deleted_at IS NULL` (same single query). This blocks
   all workspace routes, MCP tool calls through the guard, and credit spend.
-- `/workspace` and `/credit` routes return 403 `ORGANIZATION_DELETED`.
+- `/workspace` and `/credit` routes return 403 with the `organization-deleted` problem type.
 - `GET /organization` still answers, with `deletedAt`, so the web shows the restore page.
 - Crons skip deleted orgs: task reminders, workflow schedule ticks, email sync (banned members
   and the owner).
@@ -470,7 +470,7 @@ S1 and S2 run in parallel. S3 needs S1 (authorship) and S2 (`disabledPaths`, hoo
 
 ### S4 Org lifecycle and purge
 
-- `organizations.deleted_at`, soft delete, restore, guard filter, `ORGANIZATION_DELETED` on
+- `organizations.deleted_at`, soft delete, restore, guard filter, `organization-deleted` on
   `/workspace` and `/credit`, cron filters.
 - Move `deleteWorkspaceMediaObjects` to `@repo/media`.
 - `purge` cron for users and orgs.

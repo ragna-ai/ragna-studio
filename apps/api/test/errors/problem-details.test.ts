@@ -1,4 +1,4 @@
-import { PROBLEM_CONTENT_TYPE, problemDetailsSchema } from '@repo/api-errors';
+import { PROBLEM_CONTENT_TYPE } from '@repo/api-errors';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -10,9 +10,11 @@ import { getRequest } from '../document/document-fixtures';
 
 const MISSING_FOLDER_ID = '01900000-0000-7000-8000-000000000000';
 
-const deprecatedFieldsSchema = z.object({
-  code: z.union([z.number(), z.string()]),
-  error: z.string(),
+const problemBodySchema = z.strictObject({
+  type: z.string(),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
 });
 
 beforeEach(async () => {
@@ -20,7 +22,7 @@ beforeEach(async () => {
 });
 
 describe('error responses', () => {
-  test('a missing resource answers with a problem document and the deprecated fields', async () => {
+  test('a missing resource answers with a problem document and nothing else', async () => {
     const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
 
     const response = await app.request(
@@ -32,14 +34,10 @@ describe('error responses', () => {
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(response.headers.get('content-type')).toContain(PROBLEM_CONTENT_TYPE);
     expect(response.headers.get('content-language')).toBe('en');
-    const problem = problemDetailsSchema.parse(body);
+    const problem = problemBodySchema.parse(body);
     expect(problem.type).toBe('about:blank');
     expect(problem.title).toBe('Not Found');
     expect(problem.status).toBe(response.status);
-    expect(problem.detail).toBeString();
-    const deprecated = deprecatedFieldsSchema.parse(body);
-    expect(deprecated.code).toBe(StatusCodes.NOT_FOUND);
-    expect(deprecated.error).toBe(problem.detail ?? '');
   });
 
   test('an unauthenticated request answers with a problem document', async () => {
@@ -48,10 +46,9 @@ describe('error responses', () => {
 
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
     expect(response.headers.get('content-type')).toContain(PROBLEM_CONTENT_TYPE);
-    const problem = problemDetailsSchema.parse(body);
+    const problem = problemBodySchema.parse(body);
     expect(problem.type).toBe('about:blank');
     expect(problem.status).toBe(StatusCodes.UNAUTHORIZED);
-    expect(deprecatedFieldsSchema.parse(body).code).toBe(StatusCodes.UNAUTHORIZED);
   });
 });
 

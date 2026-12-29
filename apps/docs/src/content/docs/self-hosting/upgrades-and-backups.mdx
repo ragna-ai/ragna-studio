@@ -58,9 +58,9 @@ Agent documents live in [knowledge bases](/agents/knowledge). On its first start
 
 ### API error format
 
-API error responses now follow RFC 9457 (`application/problem+json`) with a `type` and a `status`. This release still sends the old `code` and `error` fields next to the new ones. Both are removed in the next minor release.
+API error responses follow RFC 9457 (`application/problem+json`) with a `type` and a `status`. From v0.18.0, the old `code` and `error` fields are gone. WebSocket error frames no longer carry `code` and `message`.
 
-Operators with their own API clients should switch to `type` and `status` before then. See [API errors](/errors#migration-from-code-and-error).
+Operators with their own API clients must switch to `type` and `status` before upgrading. See [API errors](/errors#migration-from-code-and-error).
 
 ## Backups
 

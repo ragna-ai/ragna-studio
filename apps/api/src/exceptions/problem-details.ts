@@ -66,30 +66,10 @@ export function toProblemDetails(err: unknown): ProblemDetails {
   };
 }
 
-export const ORGANIZATION_DELETED_CODE = 'ORGANIZATION_DELETED';
-
-export interface DeprecatedErrorFields {
-  code: number | typeof ORGANIZATION_DELETED_CODE;
-  error: string;
-}
-
-/** Legacy `code`/`error` members, kept for one release next to the problem fields. */
-export function withDeprecatedFields(
-  problem: ProblemDetails,
-): ProblemDetails & DeprecatedErrorFields {
-  const isOrganizationDeleted = problem.type === problemTypeUri('organization-deleted');
-  return {
-    ...problem,
-    code: isOrganizationDeleted ? ORGANIZATION_DELETED_CODE : problem.status,
-    error: problem.detail ?? problem.title,
-  };
-}
-
 export function toProblemResponse(err: unknown): Response {
   const problem = toProblemDetails(err);
-  const body = withDeprecatedFields(problem);
 
-  return new Response(JSON.stringify(body), {
+  return new Response(JSON.stringify(problem), {
     status: problem.status,
     headers: { 'Content-Type': PROBLEM_CONTENT_TYPE, 'Content-Language': 'en' },
   });

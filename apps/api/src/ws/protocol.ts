@@ -46,15 +46,12 @@ export interface WsErrorPayload {
   type: string;
   status: number;
   title: string;
-  /** Deprecated: same value as `status`. */
-  code: number;
-  /** Deprecated: read `title` or map `type` instead. */
-  message: string;
+  detail?: string;
 }
 
 /** Error payload for a protocol-level failure with no specific problem type. */
-export function aboutBlankErrorPayload(status: number, message: string): WsErrorPayload {
-  return { type: ABOUT_BLANK, status, title: getReasonPhrase(status), code: status, message };
+export function aboutBlankErrorPayload(status: number, detail: string): WsErrorPayload {
+  return { type: ABOUT_BLANK, status, title: getReasonPhrase(status), detail };
 }
 
 export interface SubscribedChatRun {

@@ -1,4 +1,3 @@
-import { problemDetailsSchema } from '@repo/api-errors';
 import { createEmailAccount, db, listEmailAccountsDueForSync } from '@repo/database';
 import { oauthConsent, oauthRefreshToken, organizationMember } from '@repo/database/schema';
 import {
@@ -47,9 +46,12 @@ const restoredMemberSchema = z.strictObject({
   }),
 });
 const errorBodySchema = z.object({ message: z.string() });
-const apiErrorBodySchema = problemDetailsSchema
-  .extend({ code: z.number(), error: z.string() })
-  .strict();
+const apiErrorBodySchema = z.strictObject({
+  type: z.string(),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
+});
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -313,7 +315,7 @@ describe('leaving the organization', () => {
     const response = await organizationRequest(owner.cookieHeader, 'POST', '/leave');
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(apiErrorBodySchema.parse(await response.json()).error).toContain(
+    expect(apiErrorBodySchema.parse(await response.json()).detail).toContain(
       'Transfer ownership or delete the organization',
     );
     const user = await db.query.user.findFirst({ where: { id: owner.userId } });

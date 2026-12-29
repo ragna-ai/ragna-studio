@@ -1,4 +1,3 @@
-import { problemDetailsSchema } from '@repo/api-errors';
 import {
   createEmailAccount,
   db,
@@ -30,9 +29,12 @@ const organizationResponseSchema = z.strictObject({
     deletedAt: z.string().nullable(),
   }),
 });
-const organizationDeletedBodySchema = problemDetailsSchema
-  .extend({ code: z.literal('ORGANIZATION_DELETED'), error: z.string() })
-  .strict();
+const organizationDeletedBodySchema = z.strictObject({
+  type: z.literal('https://docs.ragna.io/errors/organization-deleted'),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
+});
 const signInErrorSchema = z.object({ message: z.string() });
 
 beforeEach(async () => {
@@ -179,7 +181,7 @@ describe('while the organization is deleted', () => {
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
   });
 
-  test('the /workspace and /credit routes answer ORGANIZATION_DELETED', async () => {
+  test('the /workspace and /credit routes answer organization-deleted', async () => {
     const { owner } = await seedOrganizationWith([]);
     await deleteOrganization(owner.cookieHeader);
 
@@ -188,7 +190,7 @@ describe('while the organization is deleted', () => {
     await expectOrganizationDeleted(await getRoute(owner.cookieHeader, '/credit/usage'));
   });
 
-  test('every /organization route except GET and restore answers ORGANIZATION_DELETED', async () => {
+  test('every /organization route except GET and restore answers organization-deleted', async () => {
     const { owner, colleagues } = await seedOrganizationWith(['member']);
     const memberId = await memberIdOf(colleagues[0]?.userId ?? '');
     await deleteOrganization(owner.cookieHeader);
