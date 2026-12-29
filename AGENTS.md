@@ -5,7 +5,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 ## Commands
 
 ```bash
-pnpm dev                       # all apps and packages via Turborepo
+pnpm dev                       # web, API and worker; builds the packages first but doesn't watch them
 pnpm build
 pnpm lint                      # oxlint
 pnpm format                    # oxfmt (single quotes); CI runs pnpm format:check
@@ -161,12 +161,13 @@ copy `.env` and the turbo cache, install and build the packages. If `wt` asks to
 user; never pass `-y`. Only one worktree can run `pnpm dev` at a time (fixed ports 3000/3010), and all share the
 local Postgres and Redis, so never `db:push` from two worktrees with different schemas.
 
-**Delegation (lead only)**: by the developer's standing request, building goes to `repo-worker` agents. The lead
-builds itself only for a change in one file with no dependency change, or when the developer says so. The approval
-question names the path, e.g. "Build with 2 repo-workers?" (details in the issue-workflow skill).
+**Delegation (lead only)**: by the developer's standing request, a build goes to `repo-worker` agents when it spans
+several areas (API, web, worker, a shared package) or splits into sizeable slices that touch separate files. The lead
+builds small, connected changes itself, because each worker has to re-read the context. The approval question names the
+path, e.g. "Build with 2 repo-workers?" (details in the issue-workflow skill).
 
 **Skip self-verification of changes** unless explicitly asked: no visual or browser confirmation, no git status/diff
-check, no git commit. The user handles verification and commits. Two exceptions: agents run the tests for what they
+check. The user handles verification. Two exceptions: agents run the tests for what they
 change (see TDD below), and run `pnpm check-types` before reporting done (it also covers `apps/api`'s test files,
 which `bun test` doesn't type-check).
 
