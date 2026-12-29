@@ -22,8 +22,10 @@ export type {
   DatasetRowWriter,
 } from '../schema';
 
-// Size guardrails: keep tool responses inside
-// sane token budgets and the grid snappy.
+/**
+ * Size guardrails: keep tool responses inside
+ * sane token budgets and the grid snappy.
+ */
 export const MAX_COLUMNS_PER_DATASET = 20;
 export const MAX_ROWS_PER_DATASET = 1000;
 export const MAX_LIST_ROWS_LIMIT = 100;
@@ -239,8 +241,10 @@ export async function updateDataset({
   workspaceId: string;
   name?: string;
   description?: string | null;
-  // Retyping a column (e.g. select -> text) leaves existing row values
-  // untouched: they stay in jsonb as-is.
+  /**
+   * Retyping a column (e.g. select -> text) leaves existing row values
+   * untouched: they stay in jsonb as-is.
+   */
   columns?: DatasetColumn[];
 }): Promise<Dataset> {
   if (columns) {
@@ -590,7 +594,7 @@ export async function updateDatasetRow({
   datasetId: string;
   rowId: string;
   workspaceId: string;
-  // Partial: only the given columns are merged into the row's existing data.
+  /** Partial: only the given columns are merged into the row's existing data. */
   data: DatasetRowData;
   writtenBy?: DatasetRowWriter;
 }): Promise<DatasetRow> {

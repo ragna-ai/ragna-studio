@@ -165,7 +165,7 @@ export class GmailProvider implements MailProvider {
     return this.getDraft(created.id);
   }
 
-  // Gmail can only replace a draft as a whole, so every kept attachment is read before the write.
+  /** Gmail can only replace a draft as a whole, so every kept attachment is read before the write. */
   async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
     const kept = await this.loadKeptAttachments(draftId, input.removeAttachments ?? []);
     const raw = await this.buildOutgoingRaw({
@@ -181,8 +181,10 @@ export class GmailProvider implements MailProvider {
     return this.getDraft(draftId);
   }
 
-  // Throws a not-found vendor error if the draft no longer exists (already
-  // sent or discarded elsewhere); callers tell it apart with `isMailNotFoundError`.
+  /**
+   * Throws a not-found vendor error if the draft no longer exists (already
+   * sent or discarded elsewhere); callers tell it apart with `isMailNotFoundError`.
+   */
   async getDraft(draftId: MailProviderId): Promise<MailDraft> {
     const raw = await this.request<GmailDraftResource>(`users/me/drafts/${draftId}?format=full`);
     return toMailDraft(raw);
@@ -219,9 +221,11 @@ export class GmailProvider implements MailProvider {
     return { messageId: sent.id, threadId: sent.threadId };
   }
 
-  // Same 404-on-already-gone semantics as `getDraft`; deleting a draft that
-  // was already discarded (or just sent, which deletes it server-side) is
-  // surfaced as a not-found vendor error, not a generic failure.
+  /**
+   * Same 404-on-already-gone semantics as `getDraft`; deleting a draft that
+   * was already discarded (or just sent, which deletes it server-side) is
+   * surfaced as a not-found vendor error, not a generic failure.
+   */
   async deleteDraft(draftId: MailProviderId): Promise<void> {
     await this.requestVoid(`users/me/drafts/${draftId}`, { method: 'DELETE' });
   }

@@ -94,9 +94,11 @@ export const validEmailMessageIdParam = myzValidator(
   }),
 );
 
-// Attachment ids are opaque provider strings, scoped to the message they
-// were found on (mail-provider.ts's MailAttachmentMeta), not our own primary
-// ids, so no uuidv7 shape check here.
+/**
+ * Attachment ids are opaque provider strings, scoped to the message they
+ * were found on (mail-provider.ts's MailAttachmentMeta), not our own primary
+ * ids, so no uuidv7 shape check here.
+ */
 export const validEmailAttachmentParams = myzValidator(
   'param',
   z.object({
@@ -151,9 +153,11 @@ export const validTrashActionBody = myzValidator(
   }),
 );
 
-// Batch size cap of 50:
-// keeps worst-case Gmail call volume within a single synchronous
-// request, since there's no background job for this.
+/**
+ * Batch size cap of 50:
+ * keeps worst-case Gmail call volume within a single synchronous
+ * request, since there's no background job for this.
+ */
 export const validBulkTrashThreadsBody = myzValidator(
   'json',
   z.object({
@@ -184,8 +188,10 @@ export const validEmailDraftIdParam = myzValidator(
   }),
 );
 
-// threadId absent means "every non-terminal draft on the account", the
-// Drafts folder.
+/**
+ * threadId absent means "every non-terminal draft on the account", the
+ * Drafts folder.
+ */
 export const validEmailDraftListQuery = myzValidator(
   'query',
   z.object({
@@ -198,9 +204,11 @@ const emailParticipantSchema = z.object({
   email: z.email(),
 });
 
-// [POST] /email/draft. `reply`/`forward` need a thread the caller owns;
-// `new` seeds nothing (email.service.ts's createEmailDraftForUser validates
-// the kind-specific combination beyond what the shape alone can express).
+/**
+ * [POST] /email/draft. `reply`/`forward` need a thread the caller owns;
+ * `new` seeds nothing (email.service.ts's createEmailDraftForUser validates
+ * the kind-specific combination beyond what the shape alone can express).
+ */
 export const validCreateEmailDraftBody = myzValidator(
   'json',
   z.object({
@@ -211,11 +219,13 @@ export const validCreateEmailDraftBody = myzValidator(
   }),
 );
 
-// [PATCH] /email/draft/:draftId - the full editable set. `origin`, `kind`,
-// `threadId`, `replyToMessageId` and `agentId` are creation-only:
-// `strictObject`
-// rejects them (and any other unknown key) with a 422 instead of silently
-// ignoring them.
+/**
+ * [PATCH] /email/draft/:draftId - the full editable set. `origin`, `kind`,
+ * `threadId`, `replyToMessageId` and `agentId` are creation-only:
+ * `strictObject`
+ * rejects them (and any other unknown key) with a 422 instead of silently
+ * ignoring them.
+ */
 export const validUpdateEmailDraftBody = myzValidator(
   'json',
   z.strictObject({
@@ -241,8 +251,10 @@ export const validUpdateEmailDraftBody = myzValidator(
   }),
 );
 
-// Manual "Draft with AI" trigger. agentId overrides the account default for
-// this run only.
+/**
+ * Manual "Draft with AI" trigger. agentId overrides the account default for
+ * this run only.
+ */
 export const validTriggerEmailDraftBody = myzValidator(
   'json',
   z.object({

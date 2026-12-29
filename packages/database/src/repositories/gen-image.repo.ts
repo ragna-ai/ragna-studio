@@ -26,11 +26,13 @@ export async function createGenImageRecords(records: NewGenImage[]): Promise<Gen
   return db.insert(genImage).values(records).returning();
 }
 
-// One row per reference image consumed by a batch of createGenImageRecords
-// calls: the caller passes
-// one entry per (genImageId, reference) pair, since a batch generation
-// request creates several gen_images rows that each repeat the same
-// reference set.
+/**
+ * One row per reference image consumed by a batch of createGenImageRecords
+ * calls: the caller passes
+ * one entry per (genImageId, reference) pair, since a batch generation
+ * request creates several gen_images rows that each repeat the same
+ * reference set.
+ */
 export async function createGenImageReferences(
   records: NewGenImageReference[],
 ): Promise<GenImageReference[]> {
@@ -41,10 +43,12 @@ export async function createGenImageReferences(
   return db.insert(genImageReference).values(records).returning();
 }
 
-// Workspace-scoped list, newest first by default. Access is gated by the
-// workspace guard upstream, so this no longer
-// filters by userId. Joins the output media row and every reference's media
-// row, so callers never need a second round trip to resolve a storage key.
+/**
+ * Workspace-scoped list, newest first by default. Access is gated by the
+ * workspace guard upstream, so this no longer
+ * filters by userId. Joins the output media row and every reference's media
+ * row, so callers never need a second round trip to resolve a storage key.
+ */
 export async function getGenImagesByWorkspaceId({
   workspaceId,
   limit,
@@ -68,7 +72,7 @@ export async function getGenImagesByWorkspaceId({
   });
 }
 
-// Matches the filters of getGenImagesByWorkspaceId exactly, for pagination meta.
+/** Matches the filters of getGenImagesByWorkspaceId exactly, for pagination meta. */
 export async function getGenImageCountByWorkspaceId({
   workspaceId,
 }: {
@@ -77,15 +81,17 @@ export async function getGenImageCountByWorkspaceId({
   return db.$count(genImage, eq(genImage.workspaceId, workspaceId));
 }
 
-// Ownership check for attaching gen images to another record (e.g. a
-// LinkedIn draft): only returns rows that belong to userId, so a caller can
-// tell an attempt to reuse someone else's image apart from a typo'd id by
-// comparing the result length against the requested ids. Joins the output
-// media row so callers can read its mime type without a second query.
 export interface GenImageWithOutputMedia extends GenImage {
   media: Media | null;
 }
 
+/**
+ * Ownership check for attaching gen images to another record (e.g. a
+ * LinkedIn draft): only returns rows that belong to userId, so a caller can
+ * tell an attempt to reuse someone else's image apart from a typo'd id by
+ * comparing the result length against the requested ids. Joins the output
+ * media row so callers can read its mime type without a second query.
+ */
 export async function getGenImagesByIds({
   ids,
   userId,
@@ -103,10 +109,12 @@ export async function getGenImagesByIds({
   });
 }
 
-// Workspace-scoped lookup, for the video-gen tool's "animate this image"
-// input (genImageId) and the image-gen "reference this image" input:
-// resolves the output media row (storage key, bucket) while rejecting an id
-// that belongs to another workspace.
+/**
+ * Workspace-scoped lookup, for the video-gen tool's "animate this image"
+ * input (genImageId) and the image-gen "reference this image" input:
+ * resolves the output media row (storage key, bucket) while rejecting an id
+ * that belongs to another workspace.
+ */
 export async function getGenImageByIdAndWorkspaceId({
   id,
   workspaceId,
@@ -125,13 +133,15 @@ export async function getGenImageByIdAndWorkspaceId({
   return found ?? null;
 }
 
-// Plain lookup by id, no ownership scoping:
-// the gen-images worker and the chat tool's inline
-// workflow path both only ever receive ids they created or read off a
-// trusted job payload, never a caller-supplied id, the same trust model as
-// gen-video.repo.ts's getGenVideoById. Joined the same way as
-// getGenImageByIdAndWorkspaceId, so the run side never needs a second round
-// trip to resolve a reference's storage key.
+/**
+ * Plain lookup by id, no ownership scoping:
+ * the gen-images worker and the chat tool's inline
+ * workflow path both only ever receive ids they created or read off a
+ * trusted job payload, never a caller-supplied id, the same trust model as
+ * gen-video.repo.ts's getGenVideoById. Joined the same way as
+ * getGenImageByIdAndWorkspaceId, so the run side never needs a second round
+ * trip to resolve a reference's storage key.
+ */
 export async function getGenImageRowsByIds({
   ids,
 }: {
@@ -175,13 +185,15 @@ export async function updateGenImageStatus({
   return updated;
 }
 
-// Bulk variant of updateGenImageStatus, for the batch-wide transitions a
-// gen-images job goes through as a whole:
-// every row moves to 'processing' together before the
-// provider call, and the provider call is all-or-nothing, so a failure marks
-// every row in the batch 'failed' with the same message in one statement.
-// Per-row completion (different mediaId/visibleWatermark per image) still
-// goes through updateGenImageStatus above, one call per row.
+/**
+ * Bulk variant of updateGenImageStatus, for the batch-wide transitions a
+ * gen-images job goes through as a whole:
+ * every row moves to 'processing' together before the
+ * provider call, and the provider call is all-or-nothing, so a failure marks
+ * every row in the batch 'failed' with the same message in one statement.
+ * Per-row completion (different mediaId/visibleWatermark per image) still
+ * goes through updateGenImageStatus above, one call per row.
+ */
 export async function updateGenImageStatusByIds({
   ids,
   status,
@@ -198,9 +210,11 @@ export async function updateGenImageStatusByIds({
   return db.update(genImage).set({ status, error }).where(inArray(genImage.id, ids)).returning();
 }
 
-// Reference media ids for a gen image, read BEFORE deleteGenImageByIdAndWorkspaceId
-// below: the delete cascades gen_image_reference rows away, so a caller that
-// needs to refcount those media ids afterward must collect them first.
+/**
+ * Reference media ids for a gen image, read BEFORE deleteGenImageByIdAndWorkspaceId
+ * below: the delete cascades gen_image_reference rows away, so a caller that
+ * needs to refcount those media ids afterward must collect them first.
+ */
 export async function getGenImageReferenceMediaIds({
   genImageId,
 }: {
@@ -214,11 +228,13 @@ export async function getGenImageReferenceMediaIds({
   return rows.map((row) => row.mediaId);
 }
 
-// Workspace-scoped delete-and-return: the service needs the deleted row's
-// mediaId afterward to refcount-delete its output media.
-// Its gen_image_reference
-// rows cascade away with it; call getGenImageReferenceMediaIds first if
-// those need refcounting too.
+/**
+ * Workspace-scoped delete-and-return: the service needs the deleted row's
+ * mediaId afterward to refcount-delete its output media.
+ * Its gen_image_reference
+ * rows cascade away with it; call getGenImageReferenceMediaIds first if
+ * those need refcounting too.
+ */
 export async function deleteGenImageByIdAndWorkspaceId({
   id,
   workspaceId,

@@ -31,8 +31,10 @@ export async function createSocialPost(values: NewSocialPost): Promise<SocialPos
   return created;
 }
 
-// Scoped by workspaceId, the access boundary.
-// UserId is kept on the row as authorship metadata only.
+/**
+ * Scoped by workspaceId, the access boundary.
+ * UserId is kept on the row as authorship metadata only.
+ */
 export async function getSocialPostById({
   id,
   workspaceId,
@@ -311,8 +313,10 @@ export async function deleteSocialPostMediaById({
     .where(and(eq(socialPostMedia.id, id), eq(socialPostMedia.socialPostId, socialPostId)));
 }
 
-// Used to replace a draft's whole media set in one go, e.g. when the agent
-// tool revises a draft with a new imageIds list.
+/**
+ * Used to replace a draft's whole media set in one go, e.g. when the agent
+ * tool revises a draft with a new imageIds list.
+ */
 export async function deleteSocialPostMediaByPostId({
   socialPostId,
 }: {

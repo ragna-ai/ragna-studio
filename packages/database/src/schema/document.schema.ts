@@ -6,13 +6,16 @@ import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
 // DOCUMENT
-// Markdown is the canonical format: agent tools and
-// the Tiptap editor both read/write `content` directly, the editor only
-// parses/serializes markdown at its own edges.
-// Authorship: exactly one of createdByUserId / createdByAgentId is set. No
-// separate `role` column, whichever column is non-null identifies the author.
-// Both are set null on delete (not cascade): the document is workspace-owned,
-// so removing its creator must not take the document with it.
+
+/**
+ * Markdown is the canonical format: agent tools and
+ * the Tiptap editor both read/write `content` directly, the editor only
+ * parses/serializes markdown at its own edges.
+ * Authorship: exactly one of createdByUserId / createdByAgentId is set. No
+ * separate `role` column, whichever column is non-null identifies the author.
+ * Both are set null on delete (not cascade): the document is workspace-owned,
+ * so removing its creator must not take the document with it.
+ */
 export const document = pgTable(
   'documents',
   {

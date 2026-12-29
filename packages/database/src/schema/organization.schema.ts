@@ -2,7 +2,7 @@ import { index, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-or
 import { primaryIdColumn } from './common.schema';
 import { user } from './user.schema';
 
-// Table shapes follow the better-auth organization plugin; export names must match its model names.
+/** Table shapes follow the better-auth organization plugin; export names must match its model names. */
 export const organization = pgTable('organizations', {
   id: primaryIdColumn,
   name: text('name').notNull(),

@@ -63,8 +63,10 @@ export interface WorkspaceOverview {
   workflows: OverviewSection<RecentWorkflow>;
   agents: OverviewSection<RecentAgent>;
   documents: OverviewSection<RecentDocument>;
-  // Not a section: the calendar card pages through this bounded window
-  // client-side instead of paginating against a workspace total.
+  /**
+   * Not a section: the calendar card pages through this bounded window
+   * client-side instead of paginating against a workspace total.
+   */
   calendarTasks: CalendarTask[];
 }
 

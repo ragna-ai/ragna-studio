@@ -38,9 +38,11 @@ export async function getEmailDraftById({
   return found ?? null;
 }
 
-// Keyed lookup for the worker's Gmail reconciliation pass: it learns a
-// draft's providerDraftId from drafts.list and needs the local row back to
-// decide whether to upsert content or just confirm it's still there.
+/**
+ * Keyed lookup for the worker's Gmail reconciliation pass: it learns a
+ * draft's providerDraftId from drafts.list and needs the local row back to
+ * decide whether to upsert content or just confirm it's still there.
+ */
 export async function getEmailDraftByProviderDraftId({
   providerDraftId,
   accountId,
@@ -72,9 +74,11 @@ type UpdateEmailDraftFields = Partial<
   >
 >;
 
-// Shared by the worker (writes generated content, flips 'generating' ->
-// 'ready', stores providerDraftId once pushed to Gmail) and the review UI
-// (recipients/subject/body edits, discard, send).
+/**
+ * Shared by the worker (writes generated content, flips 'generating' ->
+ * 'ready', stores providerDraftId once pushed to Gmail) and the review UI
+ * (recipients/subject/body edits, discard, send).
+ */
 export async function updateEmailDraft({
   id,
   accountId,
@@ -89,9 +93,11 @@ export async function updateEmailDraft({
   return updated ?? null;
 }
 
-// Every draft on a thread (newest first), for the inline draft panel next to
-// the thread view. `kind: 'new'` drafts never match this (their threadId is
-// null), so they never show up here, only in listEmailDraftsByAccountId.
+/**
+ * Every draft on a thread (newest first), for the inline draft panel next to
+ * the thread view. `kind: 'new'` drafts never match this (their threadId is
+ * null), so they never show up here, only in listEmailDraftsByAccountId.
+ */
 export async function listEmailDraftsByThreadId({
   threadId,
   accountId,
@@ -105,9 +111,11 @@ export async function listEmailDraftsByThreadId({
   });
 }
 
-// The Drafts folder:
-// every non-terminal draft for the account, newest first, whoever wrote it
-// and whether or not it has a thread yet.
+/**
+ * The Drafts folder:
+ * every non-terminal draft for the account, newest first, whoever wrote it
+ * and whether or not it has a thread yet.
+ */
 export async function listEmailDraftsByAccountId({
   accountId,
   statuses = NON_TERMINAL_STATUSES,
@@ -121,10 +129,12 @@ export async function listEmailDraftsByAccountId({
   });
 }
 
-// Drafts awaiting attention across the account: 'generating' by default (a
-// status poll from the review UI while a draft job is still running), or
-// whatever `statuses` the caller passes — e.g. the review inbox also wants
-// 'ready' drafts, not just in-flight ones.
+/**
+ * Drafts awaiting attention across the account: 'generating' by default (a
+ * status poll from the review UI while a draft job is still running), or
+ * whatever `statuses` the caller passes — e.g. the review inbox also wants
+ * 'ready' drafts, not just in-flight ones.
+ */
 export async function listPendingEmailDraftsByAccountId({
   accountId,
   statuses = ['generating'],
@@ -138,11 +148,13 @@ export async function listPendingEmailDraftsByAccountId({
   });
 }
 
-// The sync cron's abandoned-draft sweep:
-// rows that never reached Gmail (no providerDraftId to delete
-// there) with no body and no recipients, left untouched past `olderThan`.
-// Callers pass the result straight to deleteEmailDraft, row by row, since a
-// never-pushed draft is a plain local delete.
+/**
+ * The sync cron's abandoned-draft sweep:
+ * rows that never reached Gmail (no providerDraftId to delete
+ * there) with no body and no recipients, left untouched past `olderThan`.
+ * Callers pass the result straight to deleteEmailDraft, row by row, since a
+ * never-pushed draft is a plain local delete.
+ */
 export async function listEmptyStaleEmailDrafts({
   accountId,
   olderThan,

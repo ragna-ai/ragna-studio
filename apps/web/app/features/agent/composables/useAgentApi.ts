@@ -155,8 +155,10 @@ export function useUpdateAgent() {
   });
 }
 
-// Client-side mirror of the API's agent image limits
-// (apps/api/src/services/agent-image.service.ts).
+/**
+ * Client-side mirror of the API's agent image limits
+ * (apps/api/src/services/agent-image.service.ts).
+ */
 export const AGENT_IMAGE_MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 export const AGENT_IMAGE_ACCEPT = 'image/png,image/jpeg';
 
@@ -254,9 +256,11 @@ export function useDeleteAgent() {
   });
 }
 
-// Client-side mirror of the API's limits
-// (apps/api/src/services/agent-context-document.service.ts), so invalid attachments
-// are rejected before a request is even sent.
+/**
+ * Client-side mirror of the API's limits
+ * (apps/api/src/services/agent-context-document.service.ts), so invalid attachments
+ * are rejected before a request is even sent.
+ */
 export const AGENT_CONTEXT_DOCUMENT_MAX_FILES = 25;
 export const AGENT_CONTEXT_DOCUMENT_MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const AGENT_CONTEXT_DOCUMENT_ACCEPT =

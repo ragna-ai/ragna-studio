@@ -56,7 +56,7 @@ const workflowNodeSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-// Branching uses sourceHandle 'true'/'false' on edges leaving a condition node.
+/** Branching uses sourceHandle 'true'/'false' on edges leaving a condition node. */
 export const workflowEdgeSchema = z.object({
   id: z.string(),
   source: z.string(),

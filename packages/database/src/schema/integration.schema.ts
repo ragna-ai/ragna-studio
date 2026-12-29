@@ -10,7 +10,8 @@ export type IntegrationId = 'gmail' | 'outlook-mail' | 'linkedin-posting' | 'goo
 export type IntegrationConnectionStatus = 'active' | 'needs_reauth';
 
 // INTEGRATION CONNECTION
-// An external account a feature acts with. Tokens are encrypted envelopes.
+
+/** An external account a feature acts with. Tokens are encrypted envelopes. */
 export const integrationConnection = pgTable(
   'integration_connections',
   {
@@ -68,7 +69,8 @@ export type IntegrationConnection = typeof integrationConnection.$inferSelect;
 export type NewIntegrationConnection = typeof integrationConnection.$inferInsert;
 
 // INTEGRATION OAUTH STATE
-// One row per started authorization, consumed once by the callback.
+
+/** One row per started authorization, consumed once by the callback. */
 export const integrationOauthState = pgTable(
   'integration_oauth_states',
   {

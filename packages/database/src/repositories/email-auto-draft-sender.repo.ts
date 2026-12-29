@@ -47,11 +47,13 @@ export async function removeEmailAutoDraftSender({
     .where(and(eq(emailAutoDraftSender.id, id), eq(emailAutoDraftSender.accountId, accountId)));
 }
 
-// Checked by the classifier job for every new message:
-// a sender on this list always triggers auto-draft,
-// independent of category. Case-insensitive: Gmail addresses are not
-// case-sensitive, and the stored casing may not match what a header parser
-// hands back.
+/**
+ * Checked by the classifier job for every new message:
+ * a sender on this list always triggers auto-draft,
+ * independent of category. Case-insensitive: Gmail addresses are not
+ * case-sensitive, and the stored casing may not match what a header parser
+ * hands back.
+ */
 export async function existsEmailAutoDraftSenderByEmail({
   accountId,
   senderEmail,

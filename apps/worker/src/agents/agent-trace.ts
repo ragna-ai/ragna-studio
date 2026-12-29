@@ -25,20 +25,24 @@ export function toWorkflowUsage(usage: GenerateTextUsage): WorkflowTokenUsage {
   };
 }
 
-// Metadata a delegate call attaches to its own tool-call entry once the
-// member run it triggered has finished: the member's own tool calls (kept
-// flat, not a nested trace), how
-// long the member run took, and its total token usage.
+/**
+ * Metadata a delegate call attaches to its own tool-call entry once the
+ * member run it triggered has finished: the member's own tool calls (kept
+ * flat, not a nested trace), how
+ * long the member run took, and its total token usage.
+ */
 export type DelegateCallMeta = {
   calls?: WorkflowToolCall[];
   durationMs?: number;
   usage?: WorkflowTokenUsage;
 };
 
-// A step reports its tool calls and their results/errors separately, joined
-// only by `toolCallId`. `toolResults` omits calls that errored, so those are
-// recovered from the step's `content` array instead (the only place a
-// 'tool-error' part appears).
+/**
+ * A step reports its tool calls and their results/errors separately, joined
+ * only by `toolCallId`. `toolResults` omits calls that errored, so those are
+ * recovered from the step's `content` array instead (the only place a
+ * 'tool-error' part appears).
+ */
 export function collectStepToolCalls(
   step: GenerateTextStep,
   delegateCallMetaByToolCallId: Map<string, DelegateCallMeta> | undefined,
@@ -66,14 +70,16 @@ export function collectStepToolCalls(
   });
 }
 
-// Maps a generateText run's steps to the node's trace: one entry per AI SDK
-// step, carrying the step's commentary text, token usage, and tool calls.
-// Steps with neither text nor tool calls (can happen on the final step) are
-// dropped, they add nothing to the run view.
-//
-// `delegateCallMetaByToolCallId` lets the team executor attach a delegate
-// call's member tool calls, duration, and usage; callers that don't pass it
-// (the agent executor) get plain tool calls with none of that.
+/**
+ * Maps a generateText run's steps to the node's trace: one entry per AI SDK
+ * step, carrying the step's commentary text, token usage, and tool calls.
+ * Steps with neither text nor tool calls (can happen on the final step) are
+ * dropped, they add nothing to the run view.
+ *
+ * `delegateCallMetaByToolCallId` lets the team executor attach a delegate
+ * call's member tool calls, duration, and usage; callers that don't pass it
+ * (the agent executor) get plain tool calls with none of that.
+ */
 export function collectTrace(
   steps: GenerateTextSteps,
   delegateCallMetaByToolCallId?: Map<string, DelegateCallMeta>,
@@ -92,9 +98,11 @@ export function collectTrace(
   return trace;
 }
 
-// Streams each finished loop step to the debug log so a long run can be
-// followed live; the persisted trace only lands once the whole node
-// completes. Same shape as the stored trace entries.
+/**
+ * Streams each finished loop step to the debug log so a long run can be
+ * followed live; the persisted trace only lands once the whole node
+ * completes. Same shape as the stored trace entries.
+ */
 export function logTraceStepDebug(
   scope: string,
   delegateCallMetaByToolCallId?: Map<string, DelegateCallMeta>,

@@ -77,6 +77,6 @@ const delegateTeamConfigSchema = z.object({
   members: z.array(teamMemberSchema).min(1).max(5),
 });
 
-// Single-variant union today; a `roundRobin` mode joins it later.
+/** Single-variant union today; a `roundRobin` mode joins it later. */
 export const teamConfigSchema = z.discriminatedUnion('mode', [delegateTeamConfigSchema]);
 export type TeamConfig = z.infer<typeof teamConfigSchema>;

@@ -23,11 +23,13 @@ export async function createGenVideoRecord(record: NewGenVideo): Promise<GenVide
   return created;
 }
 
-// Workspace-scoped list, newest first by default. Access is gated by the
-// workspace guard upstream, so this doesn't
-// filter by userId. Joins the output and first-frame media rows (both
-// nullable: the pending/processing lifecycle means no object exists yet),
-// so callers never need a second round trip to resolve a storage key.
+/**
+ * Workspace-scoped list, newest first by default. Access is gated by the
+ * workspace guard upstream, so this doesn't
+ * filter by userId. Joins the output and first-frame media rows (both
+ * nullable: the pending/processing lifecycle means no object exists yet),
+ * so callers never need a second round trip to resolve a storage key.
+ */
 export async function getGenVideosByWorkspaceId({
   workspaceId,
   limit,
@@ -48,7 +50,7 @@ export async function getGenVideosByWorkspaceId({
   });
 }
 
-// Matches the filters of getGenVideosByWorkspaceId exactly, for pagination meta.
+/** Matches the filters of getGenVideosByWorkspaceId exactly, for pagination meta. */
 export async function getGenVideoCountByWorkspaceId({
   workspaceId,
 }: {
@@ -57,10 +59,12 @@ export async function getGenVideoCountByWorkspaceId({
   return db.$count(genVideo, eq(genVideo.workspaceId, workspaceId));
 }
 
-// Plain lookup by id, no ownership scoping. Used by the gen-video worker and
-// the awaited inline workflow path, both of which only ever receive a
-// trusted genVideoId (their own job data or a row they just created). Joined
-// the same way as getGenVideosByWorkspaceId, for the same reason.
+/**
+ * Plain lookup by id, no ownership scoping. Used by the gen-video worker and
+ * the awaited inline workflow path, both of which only ever receive a
+ * trusted genVideoId (their own job data or a row they just created). Joined
+ * the same way as getGenVideosByWorkspaceId, for the same reason.
+ */
 export async function getGenVideoById({ id }: { id: string }): Promise<GenVideoWithMedia | null> {
   const found = await db.query.genVideo.findFirst({
     where: { id },
@@ -70,10 +74,12 @@ export async function getGenVideoById({ id }: { id: string }): Promise<GenVideoW
   return found ?? null;
 }
 
-// One-enhance-per-draft check: a
-// pending/processing/completed enhance already covers the draft, only a
-// failed one may be retried, so failed rows are excluded here rather than
-// left for the caller to filter.
+/**
+ * One-enhance-per-draft check: a
+ * pending/processing/completed enhance already covers the draft, only a
+ * failed one may be retried, so failed rows are excluded here rather than
+ * left for the caller to filter.
+ */
 export async function getEnhanceForGenVideo({
   parentGenVideoId,
 }: {
@@ -86,9 +92,11 @@ export async function getEnhanceForGenVideo({
   return found ?? null;
 }
 
-// Workspace-scoped delete-and-return: the service needs the deleted row's
-// mediaId/frameMediaId afterward to refcount-delete their media,
-// so this stays unjoined.
+/**
+ * Workspace-scoped delete-and-return: the service needs the deleted row's
+ * mediaId/frameMediaId afterward to refcount-delete their media,
+ * so this stays unjoined.
+ */
 export async function deleteGenVideoByIdAndWorkspaceId({
   id,
   workspaceId,

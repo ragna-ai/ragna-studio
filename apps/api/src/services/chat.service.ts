@@ -377,8 +377,10 @@ export type ChatStreamChunkSink = (chunk: ChatStreamChunk) => void;
 export type RunChatStreamParams = {
   chatId: string;
   userId: string;
-  // Only the newest UIMessage; the rest of the conversation is rebuilt from
-  // `userChat.messages` (the persisted history) below.
+  /**
+   * Only the newest UIMessage; the rest of the conversation is rebuilt from
+   * `userChat.messages` (the persisted history) below.
+   */
   message: unknown;
 };
 

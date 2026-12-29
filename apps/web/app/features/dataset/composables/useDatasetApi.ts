@@ -278,8 +278,10 @@ export function useDeleteDatasetRow(datasetId: MaybeRefOrGetter<string>) {
   });
 }
 
-// No optimistic reordering (PRD decision 7): a move just invalidates the
-// rows query, same as every other row mutation above.
+/**
+ * No optimistic reordering (PRD decision 7): a move just invalidates the
+ * rows query, same as every other row mutation above.
+ */
 export function useMoveDatasetRow(datasetId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

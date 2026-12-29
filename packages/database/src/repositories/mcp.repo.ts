@@ -31,8 +31,10 @@ export interface McpConnectionSummary {
   lastUsedAt: Date | null;
 }
 
-// Settings are read on every tools/list and tools/call (P1), so a user who
-// never opted in gets the off-by-default shape instead of a missing row.
+/**
+ * Settings are read on every tools/list and tools/call (P1), so a user who
+ * never opted in gets the off-by-default shape instead of a missing row.
+ */
 export async function getMcpSettings({ userId }: { userId: string }): Promise<McpSettingsRecord> {
   const record = await db.query.mcpSettings.findFirst({ where: { userId } });
   if (!record) {

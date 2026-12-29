@@ -21,8 +21,10 @@ export interface AgentToolContext {
   userId: string;
   agentId: string;
   workspaceId: string;
-  // True when the caller already runs in the worker process (workflow
-  // executors). Video and image tools then run inline instead of queueing.
+  /**
+   * True when the caller already runs in the worker process (workflow
+   * executors). Video and image tools then run inline instead of queueing.
+   */
   runsInWorker?: boolean;
   /**
    * Set when buildAgentInstructions decides the knowledge needs search. Gives the search tools

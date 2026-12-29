@@ -18,9 +18,11 @@ import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import type { ModelMessage, SystemModelMessage } from 'ai';
 
-// Above this total of ready document chars, buildAgentInstructions stops
-// injecting full document text and switches to retrieval mode: a document
-// index in the prompt plus the searchKnowledge tool.
+/**
+ * Above this total of ready document chars, buildAgentInstructions stops
+ * injecting full document text and switches to retrieval mode: a document
+ * index in the prompt plus the searchKnowledge tool.
+ */
 export const AGENT_CONTEXT_INJECTION_THRESHOLD = 30_000;
 
 type BuildInstructionsInput = {

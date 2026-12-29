@@ -29,8 +29,10 @@ export const validDatasetRowIdParam = myzValidator(
   }),
 );
 
-// workspaceId is not part of the body: it comes from the route path and is
-// resolved by the workspace guard.
+/**
+ * workspaceId is not part of the body: it comes from the route path and is
+ * resolved by the workspace guard.
+ */
 export const validCreateDatasetBody = myzValidator(
   'json',
   z.object({
@@ -63,7 +65,7 @@ export const validUpdateDatasetRowBody = myzValidator(
   }),
 );
 
-// Omitted = top of the dataset (mirrors validMoveTaskBody).
+/** Omitted = top of the dataset (mirrors validMoveTaskBody). */
 export const validMoveDatasetRowBody = myzValidator(
   'json',
   z.object({

@@ -7,14 +7,16 @@ import { user } from './user.schema';
 /** Mirrors the mail integration ids of the integrations catalog, which this package can't import. */
 export type EmailIntegrationId = 'gmail' | 'outlook-mail';
 
-// Duplicated from @repo/mail's MailFolder to avoid a dependency on it.
+/** Duplicated from @repo/mail's MailFolder to avoid a dependency on it. */
 export type EmailMessageFolder = 'inbox' | 'sent' | 'archive' | 'trash' | 'spam' | 'draft';
 
-// Distinct from 'error': credentials were rejected outright, not a transient failure.
+/** Distinct from 'error': credentials were rejected outright, not a transient failure. */
 export type EmailAccountSyncState = 'idle' | 'syncing' | 'error' | 'reauth_required';
 
-// Shared shape for from/to/cc columns: Gmail (and any future provider)
-// always carries a display name alongside the address.
+/**
+ * Shared shape for from/to/cc columns: Gmail (and any future provider)
+ * always carries a display name alongside the address.
+ */
 export interface EmailParticipant {
   name: string | null;
   email: string;
@@ -22,20 +24,26 @@ export interface EmailParticipant {
 
 export type EmailDraftStatus = 'generating' | 'ready' | 'discarded' | 'sent';
 
-// Who authored the draft: drives the sparkle badge and the review-queue
-// count only, nothing else.
+/**
+ * Who authored the draft: drives the sparkle badge and the review-queue
+ * count only, nothing else.
+ */
 export type EmailDraftOrigin = 'ai' | 'user';
 
-// What the draft is composing. `new` rows have no thread yet, hence
-// `email_drafts.threadId` being nullable.
+/**
+ * What the draft is composing. `new` rows have no thread yet, hence
+ * `email_drafts.threadId` being nullable.
+ */
 export type EmailDraftKind = 'new' | 'reply' | 'forward';
 
-// Metadata only; attachment bytes are re-fetched from the provider on demand.
-// Mirrors StoredDraftAttachment in @repo/mail, which this package can't import.
+/**
+ * Metadata only; attachment bytes are re-fetched from the provider on demand.
+ * Mirrors StoredDraftAttachment in @repo/mail, which this package can't import.
+ */
 export interface EmailDraftAttachment {
-  // Ours, stable across writes.
+  /** Ours, stable across writes. */
   id: string;
-  // Set: not on the mailbox draft yet, copy it from this message. Null: on the mailbox draft.
+  /** Set: not on the mailbox draft yet, copy it from this message. Null: on the mailbox draft. */
   providerMessageId: string | null;
   providerAttachmentId: string;
   partId: string;
@@ -47,8 +55,11 @@ export interface EmailDraftAttachment {
 }
 
 // EMAIL ACCOUNT
-// One row per user. The OAuth tokens live on the bound integration connection;
-// this row only tracks the mailbox and its sync state.
+
+/**
+ * One row per user. The OAuth tokens live on the bound integration connection;
+ * this row only tracks the mailbox and its sync state.
+ */
 export const emailAccount = pgTable(
   'email_accounts',
   {
@@ -85,9 +96,12 @@ export type EmailAccount = typeof emailAccount.$inferSelect;
 export type NewEmailAccount = typeof emailAccount.$inferInsert;
 
 // EMAIL CATEGORY
-// Per-account, user-configurable classification bucket.
-// `description` is fed to the classifier prompt as-is,
-// so it stays natural language rather than a machine-readable rule.
+
+/**
+ * Per-account, user-configurable classification bucket.
+ * `description` is fed to the classifier prompt as-is,
+ * so it stays natural language rather than a machine-readable rule.
+ */
 export const emailCategory = pgTable(
   'email_categories',
   {
@@ -111,8 +125,11 @@ export type EmailCategory = typeof emailCategory.$inferSelect;
 export type NewEmailCategory = typeof emailCategory.$inferInsert;
 
 // EMAIL AUTO DRAFT SENDER
-// Per-account sender allowlist that always triggers auto-draft, independent
-// of category.
+
+/**
+ * Per-account sender allowlist that always triggers auto-draft, independent
+ * of category.
+ */
 export const emailAutoDraftSender = pgTable(
   'email_auto_draft_senders',
   {
@@ -136,8 +153,11 @@ export type EmailAutoDraftSender = typeof emailAutoDraftSender.$inferSelect;
 export type NewEmailAutoDraftSender = typeof emailAutoDraftSender.$inferInsert;
 
 // EMAIL THREAD
-// Denormalized subject/snippet/participants for the thread-list view so it
-// renders without joining every message.
+
+/**
+ * Denormalized subject/snippet/participants for the thread-list view so it
+ * renders without joining every message.
+ */
 export const emailThread = pgTable(
   'email_threads',
   {
@@ -165,7 +185,8 @@ export type EmailThread = typeof emailThread.$inferSelect;
 export type NewEmailThread = typeof emailThread.$inferInsert;
 
 // EMAIL MESSAGE
-// Body is fetched and persisted lazily; see email_message_bodies.
+
+/** Body is fetched and persisted lazily; see email_message_bodies. */
 export const emailMessage = pgTable(
   'email_messages',
   {
@@ -214,9 +235,12 @@ export type EmailMessage = typeof emailMessage.$inferSelect;
 export type NewEmailMessage = typeof emailMessage.$inferInsert;
 
 // EMAIL MESSAGE BODY
-// Lazily persisted 1:1 body for a message.
-// Keyed by messageId itself (no separate id) so the row purges automatically
-// alongside its message via the cascade FK.
+
+/**
+ * Lazily persisted 1:1 body for a message.
+ * Keyed by messageId itself (no separate id) so the row purges automatically
+ * alongside its message via the cascade FK.
+ */
 export const emailMessageBody = pgTable('email_message_bodies', {
   messageId: text('message_id')
     .primaryKey()
@@ -232,7 +256,8 @@ export type EmailMessageBody = typeof emailMessageBody.$inferSelect;
 export type NewEmailMessageBody = typeof emailMessageBody.$inferInsert;
 
 // EMAIL DRAFT
-// Single home for every unsent message, regardless of origin.
+
+/** Single home for every unsent message, regardless of origin. */
 export const emailDraft = pgTable(
   'email_drafts',
   {

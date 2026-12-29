@@ -23,11 +23,13 @@ const genImageReferenceSchema = z.discriminatedUnion('origin', [
   z.object({ origin: z.literal('upload'), mediaId: primaryIdSchema }),
 ]);
 
-// generateImagesSchema (@repo/ai) is the service-level shape: it takes a
-// resolved provider + model pair and already-resolved reference storage
-// keys. The HTTP body instead carries a single aiModelId (one lookup yields
-// provider, model and capabilities together) and a reference list that still needs resolving, so both are swapped
-// out here and resolved in imagegen.service.ts.
+/**
+ * generateImagesSchema (@repo/ai) is the service-level shape: it takes a
+ * resolved provider + model pair and already-resolved reference storage
+ * keys. The HTTP body instead carries a single aiModelId (one lookup yields
+ * provider, model and capabilities together) and a reference list that still needs resolving, so both are swapped
+ * out here and resolved in imagegen.service.ts.
+ */
 export const validGenerateImagesBody = myzValidator(
   'json',
   generateImagesSchema.omit({ provider: true, model: true, referenceImages: true }).extend({

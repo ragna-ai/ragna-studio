@@ -1,4 +1,4 @@
-// Global auth middleware
+/** Global auth middleware */
 export default defineNuxtRouteMiddleware(async (to) => {
   const toPath = to.path.toLowerCase();
   // if is auth route, don't check auth session

@@ -57,8 +57,10 @@ export async function updateTaskLabel({
   return updatedTaskLabel ?? null;
 }
 
-// Cascades the join rows in tasks_to_task_labels only (FK onDelete:
-// 'cascade'), never touches the tasks themselves.
+/**
+ * Cascades the join rows in tasks_to_task_labels only (FK onDelete:
+ * 'cascade'), never touches the tasks themselves.
+ */
 export async function deleteTaskLabel({
   id,
   workspaceId,

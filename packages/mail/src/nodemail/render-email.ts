@@ -12,9 +12,11 @@ export interface RenderedEmail {
   plaintext: string | undefined;
 }
 
-// Maizzle's auto-import plugin skips files under node_modules, so a template
-// path inside an installed package fails with "defineConfig is not defined".
-// Render the SFC source instead.
+/**
+ * Maizzle's auto-import plugin skips files under node_modules, so a template
+ * path inside an installed package fails with "defineConfig is not defined".
+ * Render the SFC source instead.
+ */
 export async function renderTransactionalEmail(
   { to, locale, email }: SendEmailInput,
   dir: string = templatesDir,

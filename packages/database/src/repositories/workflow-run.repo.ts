@@ -53,8 +53,10 @@ export async function createWorkflowRun({
   return createdRun;
 }
 
-// Overlap guard for the schedule tick processor: a workflow with an
-// unfinished run (pending or running) skips this tick rather than stacking.
+/**
+ * Overlap guard for the schedule tick processor: a workflow with an
+ * unfinished run (pending or running) skips this tick rather than stacking.
+ */
 export async function hasActiveRun({ workflowId }: { workflowId: string }): Promise<boolean> {
   const activeRun = await db.query.workflowRun.findFirst({
     where: { workflowId, status: { in: ['pending', 'running'] } },
@@ -98,8 +100,10 @@ export async function getRunsByWorkflowId({
   return runs;
 }
 
-// No ownership check: called by the worker, which only has the run id from
-// the queue job. The run row carries the user it executes as.
+/**
+ * No ownership check: called by the worker, which only has the run id from
+ * the queue job. The run row carries the user it executes as.
+ */
 export async function getRunForExecution({
   runId,
 }: {
@@ -115,8 +119,10 @@ export async function getRunForExecution({
   return runRecord || null;
 }
 
-// Cheap status-only read, used by the engine to detect a mid-flight cancel
-// between node executions without paying for the full run + workflow join.
+/**
+ * Cheap status-only read, used by the engine to detect a mid-flight cancel
+ * between node executions without paying for the full run + workflow join.
+ */
 export async function getRunStatus({
   runId,
 }: {
@@ -213,11 +219,13 @@ export async function upsertRunStep({
   return upsertedStep;
 }
 
-// Sweeper for runs a crashed/dropped job left stuck: 'pending' past
-// `pendingBefore` or 'running' past `runningBefore` are marked 'failed'. The
-// status check lives in the where-clause (not read-then-write), so a run
-// that reached a terminal status between the sweep query and this update is
-// never overwritten. Returns the number of runs marked, for logging.
+/**
+ * Sweeper for runs a crashed/dropped job left stuck: 'pending' past
+ * `pendingBefore` or 'running' past `runningBefore` are marked 'failed'. The
+ * status check lives in the where-clause (not read-then-write), so a run
+ * that reached a terminal status between the sweep query and this update is
+ * never overwritten. Returns the number of runs marked, for logging.
+ */
 export async function failStaleRuns({
   pendingBefore,
   runningBefore,

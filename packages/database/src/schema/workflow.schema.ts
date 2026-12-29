@@ -14,6 +14,7 @@ import { workspace } from './workspace.schema';
 const emptyWorkflowDefinition = { nodes: [], edges: [] };
 
 // WORKFLOW
+
 export const workflow = pgTable(
   'workflows',
   {
@@ -55,6 +56,7 @@ export type Workflow = typeof workflow.$inferSelect;
 export type NewWorkflow = typeof workflow.$inferInsert;
 
 // WORKFLOW RUN
+
 export const workflowRun = pgTable(
   'workflow_runs',
   {
@@ -86,6 +88,7 @@ export type WorkflowRun = typeof workflowRun.$inferSelect;
 export type NewWorkflowRun = typeof workflowRun.$inferInsert;
 
 // WORKFLOW RUN STEP
+
 export const workflowRunStep = pgTable(
   'workflow_run_steps',
   {

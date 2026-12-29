@@ -223,12 +223,14 @@ interface ReplyDraftContext {
   replyToProviderMessageId: string;
   replyToFrom: MailAddress;
   replyToDate: Date;
-  // Present whenever ensureMessageBody already persisted it while building
-  // the agent's thread context (buildThreadContext, above) — i.e. in every
-  // real case; null only for a message whose body somehow never got stored,
-  // in which case pushDraftToProvider falls back to the live fetch it
-  // already makes for the threading headers rather than adding a second
-  // fetch path.
+  /**
+   * Present whenever ensureMessageBody already persisted it while building
+   * the agent's thread context (buildThreadContext, above) — i.e. in every
+   * real case; null only for a message whose body somehow never got stored,
+   * in which case pushDraftToProvider falls back to the live fetch it
+   * already makes for the threading headers rather than adding a second
+   * fetch path.
+   */
   replyToHtmlBody: string | null;
 }
 
@@ -311,9 +313,11 @@ async function pushDraftToProvider({
   threadId: string;
   replyToMessageId: string;
   draftId: string;
-  // Already converted from the agent's markdown output by the caller
-  // (generateEmailDraft), so this function works in HTML throughout: stored
-  // content, the quote, and the outgoing MIME parts.
+  /**
+   * Already converted from the agent's markdown output by the caller
+   * (generateEmailDraft), so this function works in HTML throughout: stored
+   * content, the quote, and the outgoing MIME parts.
+   */
   htmlBody: string;
 }): Promise<void> {
   try {

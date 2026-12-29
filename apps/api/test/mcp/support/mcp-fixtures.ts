@@ -11,9 +11,11 @@ interface JwtSigningApi {
   signJWT(options: { body: { payload: Record<string, unknown> } }): Promise<{ token: string }>;
 }
 
-// oauthClient rows are normally written by @better-auth/cimd during
-// discovery (packages/database/src/schema/oauth-provider.schema.ts); tests
-// seed one directly so mcp_connections has a client to join against.
+/**
+ * oauthClient rows are normally written by @better-auth/cimd during
+ * discovery (packages/database/src/schema/oauth-provider.schema.ts); tests
+ * seed one directly so mcp_connections has a client to join against.
+ */
 export async function seedOAuthClient({
   clientId = TEST_MCP_CLIENT_ID,
   name = 'Claude Desktop',

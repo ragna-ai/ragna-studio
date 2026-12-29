@@ -8,9 +8,11 @@ import vfsFonts from 'pdfmake/build/vfs_fonts.js';
 // process-wide state, so they're registered once, here, rather than once per
 // writer module.
 
-// `pdfMake.createPdf`'s parameter type isn't re-exported by name from
-// 'pdfmake' (only via the internal 'pdfmake/interfaces' path), so it's
-// derived here instead of importing an undocumented subpath.
+/**
+ * `pdfMake.createPdf`'s parameter type isn't re-exported by name from
+ * 'pdfmake' (only via the internal 'pdfmake/interfaces' path), so it's
+ * derived here instead of importing an undocumented subpath.
+ */
 export type PdfDocumentDefinition = Parameters<typeof pdfMake.createPdf>[0];
 export type PdfContent = PdfDocumentDefinition['content'];
 

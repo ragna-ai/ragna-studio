@@ -16,7 +16,8 @@ export const creditUsageSources = ['measured', 'estimated'] as const;
 export type CreditUsageSource = (typeof creditUsageSources)[number];
 
 // CREDIT ACCOUNT
-// The balance holder. One per organization (`organizationId` is unique).
+
+/** The balance holder. One per organization (`organizationId` is unique). */
 export const creditAccount = pgTable('credit_accounts', {
   id: primaryIdColumn,
   organizationId: text('organization_id')
@@ -35,11 +36,14 @@ export type CreditAccount = typeof creditAccount.$inferSelect;
 export type NewCreditAccount = typeof creditAccount.$inferInsert;
 
 // CREDIT USAGE EVENT
-// The audit trail: one row per charged LLM run.
-// `provider` / `model` / `modelDisplayName` are denormalised so a
-// historical charge renders the same after the model row is renamed or
-// deleted. This is a correctness rule, not an optimisation:
-// `listCreditUsageEvents` deliberately never joins `ai_models` for display.
+
+/**
+ * The audit trail: one row per charged LLM run.
+ * `provider` / `model` / `modelDisplayName` are denormalised so a
+ * historical charge renders the same after the model row is renamed or
+ * deleted. This is a correctness rule, not an optimisation:
+ * `listCreditUsageEvents` deliberately never joins `ai_models` for display.
+ */
 export const creditUsageEvent = pgTable(
   'credit_usage_events',
   {
@@ -93,10 +97,13 @@ export type CreditUsageEvent = typeof creditUsageEvent.$inferSelect;
 export type NewCreditUsageEvent = typeof creditUsageEvent.$inferInsert;
 
 // CREDIT LEDGER
-// Append-only: rows are never updated or deleted.
-// `balanceAfterMicroCredits` is stored rather than derived so the
-// history reads without a window function and a corrupted balance is easy
-// to spot.
+
+/**
+ * Append-only: rows are never updated or deleted.
+ * `balanceAfterMicroCredits` is stored rather than derived so the
+ * history reads without a window function and a corrupted balance is easy
+ * to spot.
+ */
 export const creditLedger = pgTable(
   'credit_ledger',
   {

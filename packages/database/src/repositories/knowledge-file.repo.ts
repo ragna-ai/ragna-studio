@@ -36,8 +36,10 @@ async function withUnlockedAgent<Result>(
   });
 }
 
-// Every record of one batch belongs to the same agent: they come from one upload.
-// Each file gets its `ingest` outbox entry in the same transaction.
+/**
+ * Every record of one batch belongs to the same agent: they come from one upload.
+ * Each file gets its `ingest` outbox entry in the same transaction.
+ */
 export async function createKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
   toIngestJob: (file: KnowledgeFile) => OutboxJob,
@@ -87,7 +89,7 @@ export async function getKnowledgeFilesByAgentId({
     .orderBy(asc(knowledgeFile.createdAt));
 }
 
-// Callers already resolved the agent via `getAgentByIdAndWorkspaceId`; this confirms the file belongs to it.
+/** Callers already resolved the agent via `getAgentByIdAndWorkspaceId`; this confirms the file belongs to it. */
 export async function getKnowledgeFileByIdAndAgentId({
   id,
   agentId,
@@ -108,8 +110,10 @@ export async function getKnowledgeFileByIdAndAgentId({
   return found ?? null;
 }
 
-// Plain lookup by id, no ownership scoping. Used by the extraction worker,
-// which only ever receives a trusted `documentId` from its own job data.
+/**
+ * Plain lookup by id, no ownership scoping. Used by the extraction worker,
+ * which only ever receives a trusted `documentId` from its own job data.
+ */
 export async function getKnowledgeFileById({
   id,
 }: {
@@ -377,11 +381,13 @@ export async function queueKnowledgeFilesForReingestion({
 
 export type KnowledgeFileForPrompt = { name: string; extractedText: string };
 
-// Lean query for prompt assembly: only `ready` files, oldest first, only
-// the two fields `buildAgentInstructions()` renders. The extraction worker
-// reuses this same query to compute the agent's other ready files' total
-// text length for the per-agent budget check, since it's the same set of
-// rows either way.
+/**
+ * Lean query for prompt assembly: only `ready` files, oldest first, only
+ * the two fields `buildAgentInstructions()` renders. The extraction worker
+ * reuses this same query to compute the agent's other ready files' total
+ * text length for the per-agent budget check, since it's the same set of
+ * rows either way.
+ */
 export async function getReadyKnowledgeFilesForPrompt({
   agentId,
 }: {

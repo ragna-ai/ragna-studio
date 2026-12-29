@@ -22,7 +22,7 @@ import {
 } from '../services/organization.service';
 import { validMemberIdParam, validTransferOwnershipBody } from '../validation';
 
-// The caller's organization is their single membership, so no workspaceGuard.
+/** The caller's organization is their single membership, so no workspaceGuard. */
 export const organizationController = new Hono()
   .basePath('/organization')
   .use(authMiddleware)

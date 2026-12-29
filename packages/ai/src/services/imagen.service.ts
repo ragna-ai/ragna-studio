@@ -41,15 +41,17 @@ export const imageGenProviders = imageProviderIdSchema.options;
 export const imageGenAspectRatios = imageAspectRatios;
 export const imageGenResolutions = imageResolutions;
 
-// workspaceId is not part of the request body schema: the HTTP endpoint
-// takes it from the route (`/workspace/:workspaceId/gen-image`), and the
-// chat agent's image tool takes it from the chat. Both pass it separately
-// into requestGenImages/createGenImagesWithDefaultModel below.
-//
-// This is the service-level schema: it takes already-resolved storage keys.
-// The HTTP-level schema (apps/api) additionally accepts a genImageId and
-// resolves it to a storage key before calling in here, same split as
-// generateVideoSchema vs validGenerateVideoBody.
+/**
+ * workspaceId is not part of the request body schema: the HTTP endpoint
+ * takes it from the route (`/workspace/:workspaceId/gen-image`), and the
+ * chat agent's image tool takes it from the chat. Both pass it separately
+ * into requestGenImages/createGenImagesWithDefaultModel below.
+ *
+ * This is the service-level schema: it takes already-resolved storage keys.
+ * The HTTP-level schema (apps/api) additionally accepts a genImageId and
+ * resolves it to a storage key before calling in here, same split as
+ * generateVideoSchema vs validGenerateVideoBody.
+ */
 export const generateImagesSchema = z.object({
   prompt: z.string().min(1).max(5000),
   provider: z.enum(imageGenProviders),
@@ -94,11 +96,13 @@ type GenerateImageParams = Parameters<typeof generateImage>[0];
 
 type GenImageReferenceDto = { origin: GenImageReferenceOrigin; imgUrl: string };
 
-// Widened for the preview dialog: it shows the
-// settings behind a generation and can load them back into the form, so the
-// dto needs to carry those settings, not just the prompt and image URLs.
-// status/error and the optional urls mirror videogen.service.ts's
-// GenVideoDto: imgUrl is undefined until the row completes.
+/**
+ * Widened for the preview dialog: it shows the
+ * settings behind a generation and can load them back into the form, so the
+ * dto needs to carry those settings, not just the prompt and image URLs.
+ * status/error and the optional urls mirror videogen.service.ts's
+ * GenVideoDto: imgUrl is undefined until the row completes.
+ */
 export type GenImageDto = {
   id: string;
   status: GenImage['status'];

@@ -28,10 +28,12 @@ export interface CreditBalance {
   balanceMicroCredits: string;
 }
 
-// Deliberately omits costNanoUsd, actualCostNanoUsd, markupBps, and
-// unitPrices: those are platform margin, not the user's business.
-// Mapping through this interface explicitly,
-// rather than returning the row, is what keeps them from leaking.
+/**
+ * Deliberately omits costNanoUsd, actualCostNanoUsd, markupBps, and
+ * unitPrices: those are platform margin, not the user's business.
+ * Mapping through this interface explicitly,
+ * rather than returning the row, is what keeps them from leaking.
+ */
 export interface CreditUsageEntry {
   id: string;
   feature: CreditUsageFeature;

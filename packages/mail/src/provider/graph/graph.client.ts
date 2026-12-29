@@ -37,7 +37,7 @@ export interface GraphChunkUploadRange {
   total: number;
 }
 
-// The upload URL is pre-authenticated; Graph rejects the chunk PUT if it carries an Authorization header.
+/** The upload URL is pre-authenticated; Graph rejects the chunk PUT if it carries an Authorization header. */
 export async function putUploadSessionChunk(
   client: VendorClient,
   uploadUrl: string,

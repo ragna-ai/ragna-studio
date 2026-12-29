@@ -50,7 +50,7 @@ export type TaskWithBoardInfo = Task & {
   labels: TaskLabel[];
   activeRun: ActiveTaskRunSummary | null;
   assignedAgent: { id: string; name: string } | null;
-  // Board progress badge ("2/5"): subtaskDoneCount / subtaskCount.
+  /** Board progress badge ("2/5"): subtaskDoneCount / subtaskCount. */
   subtaskCount: number;
   subtaskDoneCount: number;
 };

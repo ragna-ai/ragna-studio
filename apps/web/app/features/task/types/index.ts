@@ -1,9 +1,11 @@
-// Single source of truth for both the TS union type and runtime validation:
-// `as const` tuples so `z.enum(...)` (see TaskCreateDialog.vue and friends)
-// can derive a schema whose parsed output IS `TaskStatus`/`TaskPriority`,
-// instead of widening to `string` and forcing a cast at every call site.
-// Fixed Linear-style columns: no columns
-// table, this order drives both the board and the list view's grouping.
+/**
+ * Single source of truth for both the TS union type and runtime validation:
+ * `as const` tuples so `z.enum(...)` (see TaskCreateDialog.vue and friends)
+ * can derive a schema whose parsed output IS `TaskStatus`/`TaskPriority`,
+ * instead of widening to `string` and forcing a cast at every call site.
+ * Fixed Linear-style columns: no columns
+ * table, this order drives both the board and the list view's grouping.
+ */
 export const TASK_STATUSES = [
   'backlog',
   'todo',
@@ -37,7 +39,7 @@ export interface TaskAssignedAgent {
   name: string;
 }
 
-// Plain task row, as returned by create/update/move (no joined data).
+/** Plain task row, as returned by create/update/move (no joined data). */
 export interface Task {
   id: string;
   workspaceId: string;
@@ -81,7 +83,7 @@ export interface TaskWithBoardInfo extends Task {
   assignedAgent: TaskAssignedAgent | null;
   activeRun: TaskActiveRun | null;
   subtaskCount: number;
-  // Subtasks with status 'done', for the board card's "2/5" progress.
+  /** Subtasks with status 'done', for the board card's "2/5" progress. */
   subtaskDoneCount: number;
 }
 
@@ -101,8 +103,10 @@ export interface TaskDetailResponse {
   task: TaskWithDetails;
 }
 
-// Create/update/move all return a bare Task (no joined data), matching
-// apps/api/src/controllers/task.controller.ts.
+/**
+ * Create/update/move all return a bare Task (no joined data), matching
+ * apps/api/src/controllers/task.controller.ts.
+ */
 export interface TaskResponse {
   task: Task;
 }
@@ -125,7 +129,7 @@ export type CreateTaskRequest = {
   labelIds?: string[];
 };
 
-// PATCH never accepts status/sortOrder: moving is the dedicated /move action.
+/** PATCH never accepts status/sortOrder: moving is the dedicated /move action. */
 export type UpdateTaskRequest = {
   title?: string;
   description?: string;
@@ -139,7 +143,7 @@ export type UpdateTaskRequest = {
 
 export type MoveTaskRequest = {
   status: TaskStatus;
-  // Omitted = top of the column.
+  /** Omitted = top of the column. */
   afterTaskId?: string | null;
 };
 

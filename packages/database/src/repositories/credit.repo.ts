@@ -73,17 +73,19 @@ export interface GrantCreditsParams {
   idempotencyKey: string;
 }
 
-// Pre-flight gate.
-//
-// `workspaceId` is a LOCATOR for the billing entity, not a billing scope.
-// Credit accounts are never per-workspace: one user's workspaces all draw
-// from one balance. This answers "who pays for work done here", by
-// resolving workspace -> owner -> account and reading the balance in one
-// join.
-//
-// Returns a result, never throws for business reasons. `null` means the
-// billing entity has no credit account, which the caller treats as
-// "no credits".
+/**
+ * Pre-flight gate.
+ *
+ * `workspaceId` is a LOCATOR for the billing entity, not a billing scope.
+ * Credit accounts are never per-workspace: one user's workspaces all draw
+ * from one balance. This answers "who pays for work done here", by
+ * resolving workspace -> owner -> account and reading the balance in one
+ * join.
+ *
+ * Returns a result, never throws for business reasons. `null` means the
+ * billing entity has no credit account, which the caller treats as
+ * "no credits".
+ */
 export async function resolveCreditSpendState({
   workspaceId,
 }: {
@@ -109,9 +111,11 @@ export async function resolveCreditSpendState({
   };
 }
 
-// The same state as `resolveCreditSpendState`, for the user-global
-// `/credit/balance` and `/credit/usage` routes, which have no workspace in
-// scope. A direct single-table read on the organization's account.
+/**
+ * The same state as `resolveCreditSpendState`, for the user-global
+ * `/credit/balance` and `/credit/usage` routes, which have no workspace in
+ * scope. A direct single-table read on the organization's account.
+ */
 export async function getCreditSpendStateForOrganization({
   organizationId,
 }: {
@@ -136,8 +140,10 @@ export async function getCreditSpendStateForOrganization({
   };
 }
 
-// Post-flight settlement. One transaction. Idempotent on `idempotencyKey`;
-// `null` means this run was already settled.
+/**
+ * Post-flight settlement. One transaction. Idempotent on `idempotencyKey`;
+ * `null` means this run was already settled.
+ */
 export async function settleCreditUsage(
   params: SettleCreditUsageParams,
 ): Promise<CreditSettlement | null> {
@@ -255,9 +261,11 @@ export async function settleCreditUsage(
   }
 }
 
-// Resolves an organization's credit account, creating one (zero balance) if
-// this is its first grant. The only account-creation path in the system:
-// resolveCreditSpendState (the gate) must never create one lazily on a read.
+/**
+ * Resolves an organization's credit account, creating one (zero balance) if
+ * this is its first grant. The only account-creation path in the system:
+ * resolveCreditSpendState (the gate) must never create one lazily on a read.
+ */
 export async function getOrCreateCreditAccountByOrganizationId({
   organizationId,
 }: {
@@ -281,7 +289,7 @@ export async function getOrCreateCreditAccountByOrganizationId({
   return account;
 }
 
-// Manual grant / adjustment.
+/** Manual grant / adjustment. */
 export async function grantCredits({
   creditAccountId,
   amountMicroCredits,
@@ -323,8 +331,10 @@ export async function grantCredits({
   }
 }
 
-// History endpoint. No join: `modelDisplayName` etc. are denormalised onto
-// the row precisely so this never has to reach into `ai_models`.
+/**
+ * History endpoint. No join: `modelDisplayName` etc. are denormalised onto
+ * the row precisely so this never has to reach into `ai_models`.
+ */
 export async function listCreditUsageEvents({
   creditAccountId,
   limit,
@@ -391,23 +401,25 @@ interface ChargeBreakdown {
   markupBps: number;
 }
 
-// Pure domain math next to the write that needs it, the established pattern
-// here (fractional-indexing ranks live in task.repo.ts, not a separate
-// package). Module-private; exported only so a unit test can exercise the
-// rounding directly.
-//
-// The charge formula:
-//   costNanoUsd = billableInput * nanoUsdPerInputToken
-//               + billableOutput * nanoUsdPerOutputToken
-//   chargedMicroCredits = ceilDiv(costNanoUsd * markupBps, 10_000n)
-// `actualCostNanoUsd` is the real, cache-discounted platform cost: recorded
-// for margin analytics, never charged. `uncachedInput` is derived as
-// billableInputTokens - cacheReadTokens - cacheWriteTokens rather than taken
-// as a separate field from NormalizedUsage: that guarantees
-// uncachedInput + cacheRead + cacheWrite === billableInput by construction,
-// so the margin breakdown can never disagree with what the user was
-// charged, whereas an unpopulated provider-supplied field would silently
-// read as zero.
+/**
+ * Pure domain math next to the write that needs it, the established pattern
+ * here (fractional-indexing ranks live in task.repo.ts, not a separate
+ * package). Module-private; exported only so a unit test can exercise the
+ * rounding directly.
+ *
+ * The charge formula:
+ *   costNanoUsd = billableInput * nanoUsdPerInputToken
+ *               + billableOutput * nanoUsdPerOutputToken
+ *   chargedMicroCredits = ceilDiv(costNanoUsd * markupBps, 10_000n)
+ * `actualCostNanoUsd` is the real, cache-discounted platform cost: recorded
+ * for margin analytics, never charged. `uncachedInput` is derived as
+ * billableInputTokens - cacheReadTokens - cacheWriteTokens rather than taken
+ * as a separate field from NormalizedUsage: that guarantees
+ * uncachedInput + cacheRead + cacheWrite === billableInput by construction,
+ * so the margin breakdown can never disagree with what the user was
+ * charged, whereas an unpopulated provider-supplied field would silently
+ * read as zero.
+ */
 export function computeCharge({
   pricing,
   billableInputTokens,
@@ -451,8 +463,10 @@ export function computeCharge({
   return { costNanoUsd, actualCostNanoUsd, chargedMicroCredits, markupBps };
 }
 
-// Rounds up, always in the platform's favour. Module-private; exported only
-// for tests.
+/**
+ * Rounds up, always in the platform's favour. Module-private; exported only
+ * for tests.
+ */
 export function ceilDiv(a: bigint, b: bigint): bigint {
   return (a + b - 1n) / b;
 }

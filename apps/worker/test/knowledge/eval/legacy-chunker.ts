@@ -3,6 +3,7 @@
 // packed into target-sized chunks, oversized paragraphs are split at sentence
 // boundaries (hard-split as a last resort), and each chunk after the first
 // carries a fixed-length overlap from the previous one for retrieval context.
+
 export const CHUNK_TARGET_CHARS = 1_500;
 export const CHUNK_MAX_PARAGRAPH_CHARS = 2_000;
 export const CHUNK_OVERLAP_CHARS = 200;

@@ -8,8 +8,11 @@ import { knowledgeFile } from './knowledge-file.schema';
 export type KnowledgeIndexVersionState = 'active' | 'target' | 'retired';
 
 // KNOWLEDGE INDEX VERSION
-// Embedding profile plus chunker version, e.g. `openai-small@2`. Search reads the `active`
-// version. A switch builds the `target` version beside it.
+
+/**
+ * Embedding profile plus chunker version, e.g. `openai-small@2`. Search reads the `active`
+ * version. A switch builds the `target` version beside it.
+ */
 export const knowledgeIndexVersion = pgTable(
   'knowledge_index_versions',
   {
@@ -31,8 +34,11 @@ export const knowledgeIndexVersion = pgTable(
 export type KnowledgeIndexVersion = typeof knowledgeIndexVersion.$inferSelect;
 
 // KNOWLEDGE CHUNK
-// Retrieval unit of the ragna engine: one embedded passage of a file. `embedding` has no fixed
-// dimensions so index versions with different embedding sizes can coexist.
+
+/**
+ * Retrieval unit of the ragna engine: one embedded passage of a file. `embedding` has no fixed
+ * dimensions so index versions with different embedding sizes can coexist.
+ */
 export const knowledgeChunk = pgTable(
   'knowledge_chunks',
   {

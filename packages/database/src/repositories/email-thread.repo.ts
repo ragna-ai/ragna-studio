@@ -7,9 +7,11 @@ export type { EmailParticipant, EmailThread, NewEmailThread } from '../schema';
 
 export type EmailThreadWithMessages = EmailThread & { messages: EmailMessage[] };
 
-// Upserts on (accountId, providerThreadId): the sync poller writes the same
-// thread on every history.list page that touches it,
-// so this is called far more often than a thread is created.
+/**
+ * Upserts on (accountId, providerThreadId): the sync poller writes the same
+ * thread on every history.list page that touches it,
+ * so this is called far more often than a thread is created.
+ */
 export async function upsertEmailThreadByProviderThreadId(
   values: NewEmailThread,
 ): Promise<EmailThread> {
@@ -54,14 +56,16 @@ function labelContainsCondition(labelId: string) {
   return sql`${emailMessage.labelIds} @> ${JSON.stringify([labelId])}::jsonb`;
 }
 
-// Thread-list query for the three-pane client.
-// category/label/starred/unread all live on email_messages, not the thread
-// row, so a filtered list means "threads with at least one matching
-// message" — expressed as EXISTS/NOT EXISTS subqueries rather than a join,
-// which would need a DISTINCT/GROUP BY to avoid one row per matching
-// message. Include and exclude are two independent subqueries (not one
-// per-message AND) so "has INBOX" and "has no TRASH/SPAM" don't have to be
-// true of the same message row.
+/**
+ * Thread-list query for the three-pane client.
+ * category/label/starred/unread all live on email_messages, not the thread
+ * row, so a filtered list means "threads with at least one matching
+ * message" — expressed as EXISTS/NOT EXISTS subqueries rather than a join,
+ * which would need a DISTINCT/GROUP BY to avoid one row per matching
+ * message. Include and exclude are two independent subqueries (not one
+ * per-message AND) so "has INBOX" and "has no TRASH/SPAM" don't have to be
+ * true of the same message row.
+ */
 export async function listEmailThreads({
   accountId,
   categoryId,
@@ -160,7 +164,7 @@ export async function getEmailThreadById({
   return found ?? null;
 }
 
-// Plain lookup by the provider's own thread id.
+/** Plain lookup by the provider's own thread id. */
 export async function getEmailThreadByProviderThreadId({
   accountId,
   providerThreadId,
@@ -175,8 +179,10 @@ export async function getEmailThreadByProviderThreadId({
   return found ?? null;
 }
 
-// Batch lookup by the provider's own thread ids, e.g. to hydrate a page of
-// search results back to our local thread rows in one query.
+/**
+ * Batch lookup by the provider's own thread ids, e.g. to hydrate a page of
+ * search results back to our local thread rows in one query.
+ */
 export async function getEmailThreadsByProviderThreadIds({
   accountId,
   providerThreadIds,
@@ -193,9 +199,11 @@ export async function getEmailThreadsByProviderThreadIds({
   });
 }
 
-// Sync's deletion path (history.list applies deletions and purges the local
-// rows) removes messages first, then calls this to drop threads left with
-// none, since a thread with no messages is meaningless.
+/**
+ * Sync's deletion path (history.list applies deletions and purges the local
+ * rows) removes messages first, then calls this to drop threads left with
+ * none, since a thread with no messages is meaningless.
+ */
 export async function deleteEmailThreadsIfEmpty({ ids }: { ids: string[] }): Promise<void> {
   if (ids.length === 0) {
     return;

@@ -11,9 +11,11 @@ import { cleanupJobOutbox } from '@repo/queue';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
-// better-auth only removes expired sessions lazily on lookup and never
-// sweeps verification rows at all, so both tables grow unbounded. Each step
-// runs independently: a failure in one sweep must not skip the other.
+/**
+ * better-auth only removes expired sessions lazily on lookup and never
+ * sweeps verification rows at all, so both tables grow unbounded. Each step
+ * runs independently: a failure in one sweep must not skip the other.
+ */
 export async function cleanupProcessor() {
   logger.info('Running cleanup cron job');
 

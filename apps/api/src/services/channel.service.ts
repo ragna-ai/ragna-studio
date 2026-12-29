@@ -49,16 +49,20 @@ function parseChannel(channel: string): ParsedChannel | null {
   return { type, resourceId };
 }
 
-// Extracts the chatId from a channel string, but only if it's actually a
-// chat channel. Used by the `message`/`abort` frame handlers, which are
-// chat-specific in phase 1.
+/**
+ * Extracts the chatId from a channel string, but only if it's actually a
+ * chat channel. Used by the `message`/`abort` frame handlers, which are
+ * chat-specific in phase 1.
+ */
 export function chatIdFromChannel(channel: string): string | null {
   const parsed = parseChannel(channel);
   return parsed?.type === 'chat' ? parsed.resourceId : null;
 }
 
-// The server authorizes every subscribe against the database; a channel
-// string from the client is a request, never a grant.
+/**
+ * The server authorizes every subscribe against the database; a channel
+ * string from the client is a request, never a grant.
+ */
 export async function authorizeChannel(channel: string, userId: string): Promise<boolean> {
   const parsed = parseChannel(channel);
   if (!parsed) {
@@ -68,16 +72,18 @@ export async function authorizeChannel(channel: string, userId: string): Promise
   return channelAuthorizers[parsed.type](parsed.resourceId, userId);
 }
 
-// Point-to-point: only the requesting socket needs this frame (acks, errors).
+/** Point-to-point: only the requesting socket needs this frame (acks, errors). */
 export function sendFrame(ws: ChatServerWebSocket, frame: OutgoingWsFrame): void {
   ws.send(JSON.stringify(frame));
 }
 
-// Fan-out to every subscriber of the channel's topic, including the sending
-// socket itself (the server enables `publishToSelf`, see index.ts) so every
-// tab watching a chat, including the one that sent the `message` frame,
-// gets the chunks. Single seam all frame broadcasting goes through, so a
-// later Redis bridge for multi-instance scale-out only touches this function.
+/**
+ * Fan-out to every subscriber of the channel's topic, including the sending
+ * socket itself (the server enables `publishToSelf`, see index.ts) so every
+ * tab watching a chat, including the one that sent the `message` frame,
+ * gets the chunks. Single seam all frame broadcasting goes through, so a
+ * later Redis bridge for multi-instance scale-out only touches this function.
+ */
 export function publishFrame(ws: ChatServerWebSocket, frame: OutgoingWsFrame): void {
   ws.publish(frame.channel, JSON.stringify(frame));
 }

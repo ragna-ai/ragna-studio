@@ -77,7 +77,7 @@ export interface AgentUsage {
 export interface Agent extends AgentMarkFields {
   id: string;
   userId: string | null;
-  // Every agent lives in exactly one workspace.
+  /** Every agent lives in exactly one workspace. */
   workspaceId: string;
   aiModelId: string;
   name: string;
@@ -87,13 +87,15 @@ export interface Agent extends AgentMarkFields {
   toolGrants?: AgentToolGrant[];
   settings?: AgentSettings | null;
   aiModel?: AgentAiModelRef;
-  // Soft pin: the dataset injected into this
-  // agent's system prompt when the `datasets` tool is enabled.
+  /**
+   * Soft pin: the dataset injected into this
+   * agent's system prompt when the `datasets` tool is enabled.
+   */
   defaultDatasetId?: string | null;
-  // The uploaded image behind `imageUrl`; saved with the agent.
+  /** The uploaded image behind `imageUrl`; saved with the agent. */
   imageMediaId?: string | null;
   lock?: AgentLock | null;
-  // Only on the agent detail.
+  /** Only on the agent detail. */
   lockActions?: AgentLockActions;
 }
 
@@ -119,10 +121,12 @@ export interface AgentManyResponse {
   };
 }
 
-// workspaceId is never part of the body: it comes from the path
-// (`/workspace/:workspaceId/agent`). The client knows whether it is
-// creating or editing, so create and update are separate requests instead
-// of one upsert.
+/**
+ * workspaceId is never part of the body: it comes from the path
+ * (`/workspace/:workspaceId/agent`). The client knows whether it is
+ * creating or editing, so create and update are separate requests instead
+ * of one upsert.
+ */
 export type CreateAgentRequest = Omit<
   Agent,
   | 'id'
@@ -178,8 +182,10 @@ export interface AgentContextDocument {
   updatedAt: string;
 }
 
-// The mode the agent's prompt pipeline picks based on total ready extracted
-// text vs. injectionThreshold.
+/**
+ * The mode the agent's prompt pipeline picks based on total ready extracted
+ * text vs. injectionThreshold.
+ */
 export type AgentContextDocumentMode = 'inject' | 'retrieval';
 
 export interface AgentContextDocumentSummary {

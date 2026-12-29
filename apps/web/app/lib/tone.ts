@@ -1,6 +1,6 @@
 import type { AgentMarkTone } from '@repo/ai/client';
 
-// Utility classes are written out in full so Tailwind can detect them.
+/** Utility classes are written out in full so Tailwind can detect them. */
 export const TONE_CLASS: Record<AgentMarkTone, string> = {
   sea: 'bg-id-sea-bg text-id-sea-fg',
   sage: 'bg-id-sage-bg text-id-sage-fg',

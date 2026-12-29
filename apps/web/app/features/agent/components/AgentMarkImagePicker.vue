@@ -12,7 +12,7 @@ import { toast } from '~/lib/toast';
 interface AgentMarkImagePickerProps {
   agentId?: string;
   imageUrl: string | null;
-  // Known only for a file picked in this session.
+  /** Known only for a file picked in this session. */
   imageName?: string | null;
 }
 

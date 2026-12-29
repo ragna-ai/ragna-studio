@@ -152,11 +152,13 @@ type QueueMockOverrides = {
   relayOutbox: typeof queuePackage.relayOutbox;
 };
 
-// Exported so apps/api's test preload can re-register it from the app's own
-// resolution context, the same way linkedin-provider.mock.ts's
-// `linkedinModuleMock` does: under injectWorkspacePackages, this file runs
-// from a frozen copy in node_modules/.pnpm/, where '@repo/queue' resolves
-// to a different path than the one apps/api (and @repo/ai) import.
+/**
+ * Exported so apps/api's test preload can re-register it from the app's own
+ * resolution context, the same way linkedin-provider.mock.ts's
+ * `linkedinModuleMock` does: under injectWorkspacePackages, this file runs
+ * from a frozen copy in node_modules/.pnpm/, where '@repo/queue' resolves
+ * to a different path than the one apps/api (and @repo/ai) import.
+ */
 export const queueModuleMock: Omit<typeof queuePackage, keyof QueueMockOverrides> &
   QueueMockOverrides = {
   ...queuePackage,

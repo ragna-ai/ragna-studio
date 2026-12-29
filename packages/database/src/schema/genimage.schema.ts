@@ -6,16 +6,19 @@ import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
 export type GenImageStatus = 'pending' | 'processing' | 'completed' | 'failed';
-// Kept as local literal unions rather than imported from @repo/ai (which
-// depends on @repo/database, so the reverse import would cycle), same
-// reasoning as genvideo.schema.ts's GenVideoAspectRatio/GenVideoResolution.
-// Structurally identical to imagen.service.ts's own AspectRatio/
-// ImageResolution aliases, so a row read off this column needs no cast to
-// satisfy that package's function signatures.
+/**
+ * Kept as local literal unions rather than imported from @repo/ai (which
+ * depends on @repo/database, so the reverse import would cycle), same
+ * reasoning as genvideo.schema.ts's GenVideoAspectRatio/GenVideoResolution.
+ * Structurally identical to imagen.service.ts's own AspectRatio/
+ * ImageResolution aliases, so a row read off this column needs no cast to
+ * satisfy that package's function signatures.
+ */
 export type GenImageAspectRatio = '1:1' | '4:3' | '16:9';
 export type GenImageResolution = '1K' | '2K';
 
 // GENERATED IMAGE
+
 export const genImage = pgTable(
   'gen_images',
   {
@@ -56,12 +59,15 @@ export type GenImage = typeof genImage.$inferSelect;
 export type NewGenImage = typeof genImage.$inferInsert;
 
 // GEN IMAGE REFERENCE
-// One row per input reference image used to generate a gen_images row.
-// Replaces the old
-// reference_images jsonb column: jsonb can't hold a real FK, and refcount
-// (countMediaReferences in media.repo.ts) must be able to see these links.
+
 export type GenImageReferenceOrigin = 'upload' | 'genImage';
 
+/**
+ * One row per input reference image used to generate a gen_images row.
+ * Replaces the old
+ * reference_images jsonb column: jsonb can't hold a real FK, and refcount
+ * (countMediaReferences in media.repo.ts) must be able to see these links.
+ */
 export const genImageReference = pgTable(
   'gen_image_reference',
   {
@@ -90,8 +96,10 @@ export type NewGenImageReference = typeof genImageReference.$inferInsert;
 
 export type GenImageReferenceWithMedia = GenImageReference & { media: Media };
 export type GenImageWithMedia = GenImage & {
-  // Nullable like gen_videos' media relation: no object exists yet for a
-  // pending/processing/failed row.
+  /**
+   * Nullable like gen_videos' media relation: no object exists yet for a
+   * pending/processing/failed row.
+   */
   media: Media | null;
   references: GenImageReferenceWithMedia[];
 };

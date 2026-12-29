@@ -5,9 +5,11 @@ export class QueueFullError extends Error {
   }
 }
 
-// Limits how many callers run concurrently. Callers beyond the limit queue
-// up and are released in order as slots free up. A full queue rejects new
-// callers right away, so they fail fast instead of waiting indefinitely.
+/**
+ * Limits how many callers run concurrently. Callers beyond the limit queue
+ * up and are released in order as slots free up. A full queue rejects new
+ * callers right away, so they fail fast instead of waiting indefinitely.
+ */
 export class Semaphore {
   private slotsFree: number;
   private readonly maxQueued: number;

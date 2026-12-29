@@ -41,10 +41,12 @@ export const QUEUE_NAMES = [
 ] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
-// The set of notification kinds and the data payload each one carries. This is
-// the single source of truth: adding a new notification scenario is one entry
-// here plus a matching builder in the worker's notification registry. Nothing
-// else in the stack (schema, API, web) needs to change.
+/**
+ * The set of notification kinds and the data payload each one carries. This is
+ * the single source of truth: adding a new notification scenario is one entry
+ * here plus a matching builder in the worker's notification registry. Nothing
+ * else in the stack (schema, API, web) needs to change.
+ */
 export const notificationDataSchemas = {
   // `workflowName` is snapshotted at emit time so the presenter can interpolate
   // it without a lookup, and it reflects the name as it was when the run ran.
@@ -103,6 +105,6 @@ export type NotificationDataMap = {
 
 export type NotificationType = keyof NotificationDataMap;
 
-// The payload for a given type, or the union across all types when unspecified.
+/** The payload for a given type, or the union across all types when unspecified. */
 export type NotificationData<T extends NotificationType = NotificationType> =
   NotificationDataMap[T];

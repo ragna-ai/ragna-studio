@@ -19,7 +19,7 @@ import type {
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
 
-// Round-trips through the query string so the mail page knows which flow to finish on return from the provider.
+/** Round-trips through the query string so the mail page knows which flow to finish on return from the provider. */
 export const MAIL_CONNECT_CALLBACK_PARAM = 'mailConnect';
 export const MAIL_RECONNECT_CALLBACK_PARAM = 'mailReconnect';
 
@@ -50,7 +50,7 @@ function withCallbackParam(returnPath: string, param: string, value: string) {
   return `${path}?${params.toString()}`;
 }
 
-// Provider-aware two-step connect flow: POST /integration/connect redirects to the provider and back, then POST /email/account/connect binds the mailbox to the connection.
+/** Provider-aware two-step connect flow: POST /integration/connect redirects to the provider and back, then POST /email/account/connect binds the mailbox to the connection. */
 export function useEmailConnectFlow() {
   const { t } = useI18n();
   const queryClient = useQueryClient();

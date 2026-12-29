@@ -2,8 +2,10 @@ import type { McpAccess, McpIntegrationId } from '@repo/database';
 import type { AnyToolDefinition } from '@repo/ai';
 import { datasetToolDefinitions, filterByAccess } from '@repo/ai';
 
-// The integration registry: datasets
-// today, more resource types register here as they become MCP integrations.
+/**
+ * The integration registry: datasets
+ * today, more resource types register here as they become MCP integrations.
+ */
 export const mcpIntegrationDefinitions: Record<McpIntegrationId, AnyToolDefinition[]> = {
   datasets: datasetToolDefinitions,
 };
