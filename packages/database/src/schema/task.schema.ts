@@ -45,7 +45,9 @@ export const task = pgTable(
     // repo as max(number) + 1 for the workspace, inside a transaction.
     number: integer('number').notNull(),
     title: text('title').notNull(),
+    titleVersion: integer('title_version').notNull().default(1),
     description: text('description').notNull().default(''),
+    descriptionVersion: integer('description_version').notNull().default(1),
     status: text('status').notNull().$type<TaskStatus>().default('todo'),
     priority: text('priority').notNull().$type<TaskPriority>().default('none'),
     // Fractional-index rank within the status column.

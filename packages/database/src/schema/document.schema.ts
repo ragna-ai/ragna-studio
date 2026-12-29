@@ -1,4 +1,4 @@
-import { foreignKey, index, pgTable, text } from 'drizzle-orm/pg-core';
+import { foreignKey, index, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { agent } from './agent.schema';
 import { primaryIdColumn, timestamps } from './common.schema';
 import { folder } from './folder.schema';
@@ -25,6 +25,7 @@ export const document = pgTable(
     folderId: text('folder_id'),
     title: text('title').notNull(),
     content: text('content').notNull().default(''),
+    contentVersion: integer('content_version').notNull().default(1),
     createdByUserId: text('created_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),

@@ -220,13 +220,61 @@ const CONTENT_TOO_LONG: EditDocumentFailure = {
   message: `The document would exceed ${DOCUMENT_CONTENT_MAX_LENGTH} characters. Shorten existing text first. Nothing was changed.`,
 };
 
-// Read-modify-write, same shape as the memory tool (memory.tool.ts): safe
-// because tool calls within a turn run sequentially, so the workspace-scoped
-// update below is the only last-writer-wins boundary.
+type EditDocumentOutput = z.infer<typeof editDocumentOutputSchema>;
+type EditDocumentStatus = 'not_found' | 'invalid_input' | 'ambiguous_match' | 'conflict';
+
+const MAX_EDIT_ATTEMPTS = 3;
+
+const EDIT_CONFLICT: ToolFailure<'conflict'> = {
+  status: 'conflict',
+  message:
+    'The document kept changing while it was edited. Nothing was changed. Read the document again, then retry the edit.',
+};
+
+/**
+ * One read-modify-write of the stored text. `outdated` means someone else saved between the read
+ * and the write, so nothing was written.
+ */
+async function tryEditDocument(
+  input: z.infer<typeof editDocumentInputSchema>,
+  workspaceId: string,
+): Promise<EditDocumentOutput | EditDocumentFailure | 'outdated'> {
+  const { documentId } = input;
+  const documentRecord = await getDocumentById({ documentId, workspaceId });
+  if (!documentRecord) {
+    return DOCUMENT_NOT_FOUND;
+  }
+
+  const edit = applyEdit(documentRecord.content, input);
+  if ('status' in edit) {
+    return edit;
+  }
+
+  const isWithinLimit = isEditWithinMaxLength({
+    currentLength: documentRecord.content.length,
+    resultLength: edit.content.length,
+    maxLength: DOCUMENT_CONTENT_MAX_LENGTH,
+  });
+  if (!isWithinLimit) {
+    return CONTENT_TOO_LONG;
+  }
+
+  const result = await updateDocument({
+    documentId,
+    workspaceId,
+    content: edit.content,
+    expectedContentVersion: documentRecord.contentVersion,
+  });
+  if (result.status === 'not-found') {
+    return DOCUMENT_NOT_FOUND;
+  }
+  return result.status === 'conflict' ? 'outdated' : { ok: true };
+}
+
 const editDocumentDefinition: ToolDefinition<
   typeof editDocumentInputSchema,
   typeof editDocumentOutputSchema,
-  'not_found' | 'invalid_input' | 'ambiguous_match'
+  EditDocumentStatus
 > = {
   name: 'editDocument',
   description:
@@ -235,35 +283,13 @@ const editDocumentDefinition: ToolDefinition<
   outputSchema: editDocumentOutputSchema,
   access: 'write',
   execute: async (input, { workspaceId }) => {
-    const { documentId } = input;
-    const documentRecord = await getDocumentById({ documentId, workspaceId });
-    if (!documentRecord) {
-      return DOCUMENT_NOT_FOUND;
+    for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt++) {
+      const outcome = await tryEditDocument(input, workspaceId);
+      if (outcome !== 'outdated') {
+        return outcome;
+      }
     }
-
-    const edit = applyEdit(documentRecord.content, input);
-    if ('status' in edit) {
-      return edit;
-    }
-
-    const isWithinLimit = isEditWithinMaxLength({
-      currentLength: documentRecord.content.length,
-      resultLength: edit.content.length,
-      maxLength: DOCUMENT_CONTENT_MAX_LENGTH,
-    });
-    if (!isWithinLimit) {
-      return CONTENT_TOO_LONG;
-    }
-
-    const updatedDocument = await updateDocument({
-      documentId,
-      workspaceId,
-      content: edit.content,
-    });
-    if (!updatedDocument) {
-      return DOCUMENT_NOT_FOUND;
-    }
-    return { ok: true };
+    return EDIT_CONFLICT;
   },
 };
 

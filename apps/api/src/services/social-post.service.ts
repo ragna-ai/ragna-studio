@@ -37,6 +37,7 @@ import { tryCatch } from '@repo/utils';
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  EditConflictException,
   InternalServerErrorException,
   NotFoundException,
   SocialPostPublishingException,
@@ -201,13 +202,20 @@ export async function updateSocialPostForUser({
   workspaceId,
   socialPostId,
   content,
+  expectedContentVersion,
 }: {
   workspaceId: string;
   socialPostId: string;
   content: string;
+  expectedContentVersion?: number;
 }): Promise<SocialPostDetails> {
-  const { error, data: updated } = await tryCatch(() =>
-    updateSocialPostContent({ id: socialPostId, workspaceId, content }),
+  const { error, data: result } = await tryCatch(() =>
+    updateSocialPostContent({
+      id: socialPostId,
+      workspaceId,
+      content,
+      expectedContentVersion,
+    }),
   );
 
   if (error !== null) {
@@ -215,15 +223,19 @@ export async function updateSocialPostForUser({
     throw new InternalServerErrorException('Failed to update social post');
   }
 
-  if (!updated) {
+  if (!result || result.status === 'not-found') {
     throw new NotFoundException('Draft not found');
   }
+  if (result.status === 'conflict') {
+    throw new EditConflictException(result.conflict);
+  }
 
-  // updateSocialPostContent only writes the content column and has no media
-  // join, so the post is read again (matches the
-  // re-read pattern in videogen.service.ts's generateVideoForWorkspace).
-  const post = await loadOwnedPost({ workspaceId, socialPostId });
-  return toSocialPostDetails(post);
+  // The write has no media join, so the post is read again. A later save may land before that
+  // read: the text and its version must stay the written ones, or the client's next save would
+  // replace a text it never saw.
+  const reloaded = await loadOwnedPost({ workspaceId, socialPostId });
+  const { content: savedContent, contentVersion } = result.post;
+  return toSocialPostDetails({ ...reloaded, content: savedContent, contentVersion });
 }
 
 /**

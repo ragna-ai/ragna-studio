@@ -1,13 +1,29 @@
+import type { Ref } from 'vue';
 import {
   createAutosaveQueue,
   type Autosave,
   type AutosaveOptions,
+  type AutosaveQueue,
 } from '~/composables/autosave/autosave-queue';
 
 export interface RetryMessageActions {
   retry: () => void;
   /** The user closed the message. Ignored when the message was removed from code. */
   giveUp: () => void;
+}
+
+/** The stored text that rejected a save. */
+export interface TextConflict {
+  readonly text: string;
+  readonly version: number;
+  /** False when the record takes no edits any more, so the user's text can't replace it. */
+  readonly isReplaceable: boolean;
+}
+
+/** Which stored version the edits are based on. It travels with unsaved text to a new form. */
+export interface TextBase {
+  readonly version: Ref<number | undefined>;
+  readonly conflict: Ref<TextConflict | undefined>;
 }
 
 /** What one autosave saves: a record and field. Its text left behind is typed by it. */
@@ -23,6 +39,8 @@ interface HandedOverText<T> {
   error: unknown;
   /** A send of exactly this value that is still under way. */
   running?: Promise<unknown>;
+  textBase: TextBase | undefined;
+  hasConflict: boolean;
 }
 
 interface OpenAutosave {
@@ -45,11 +63,21 @@ export interface KeyedAutosaveOptions<T> extends AutosaveOptions<T> {
     actions: RetryMessageActions,
     itemName: string | undefined,
   ) => () => void;
+  /** `showRetryMessage` for a conflict, which no retry can solve. */
+  showConflictMessage?: (
+    actions: Pick<RetryMessageActions, 'giveUp'>,
+    itemName: string | undefined,
+  ) => () => void;
+  /** The base of versioned text, handed on together with the unsaved text. */
+  getTextBase?: () => TextBase;
 }
 
-export interface KeyedAutosave<T> extends Autosave {
+export interface KeyedAutosave<T>
+  extends Autosave, Pick<AutosaveQueue<T>, 'sendOverConflict' | 'adoptStored'> {
   /** Text taken over from a form that was left. The new form must start with it. */
   restoredValue: T | undefined;
+  /** The base that text was written on. */
+  restoredTextBase: TextBase | undefined;
   /** The component is gone: unsaved text stays retryable until saved, taken over or given up. */
   leaveBehind: () => void;
 }
@@ -101,6 +129,8 @@ export function createKeyedAutosave<T>({
   getItemName,
   onLeaveWithoutSaving,
   showRetryMessage,
+  showConflictMessage,
+  getTextBase,
   ...options
 }: KeyedAutosaveOptions<T>): KeyedAutosave<T> {
   const { id, recordId, leftBehind } = autosaveKey;
@@ -146,7 +176,10 @@ export function createKeyedAutosave<T>({
   }
 
   function showMessage() {
-    removeMessage = showRetryMessage(lastError, { retry, giveUp }, itemName);
+    removeMessage =
+      queue.hasConflict() && showConflictMessage
+        ? showConflictMessage({ giveUp }, itemName)
+        : showRetryMessage(lastError, { retry, giveUp }, itemName);
   }
 
   function handOver(): HandedOverText<T> | undefined {
@@ -161,23 +194,29 @@ export function createKeyedAutosave<T>({
       value: unsaved.value,
       error: lastError,
       running: isBeingSent ? sending?.send : earlier,
+      textBase: getTextBase?.(),
+      hasConflict: queue.hasConflict(),
     };
   }
 
-  function takeOver({ value, error, running }: HandedOverText<T>) {
+  function takeOver({ value, error, running, hasConflict }: HandedOverText<T>) {
     lastError = error;
     restoredRunning = running;
-    queue.restore(value, running !== undefined);
+    queue.restore(value, { isSending: running !== undefined, hasConflict });
     void running?.then(
       () => {
         restoredRunning = undefined;
-        if (queue.settleRestored(true)) {
+        if (queue.settleRestored()) {
           forgetSelf();
         }
       },
       (sendError: unknown) => {
         restoredRunning = undefined;
-        if (queue.settleRestored(false)) {
+        const outcome = queue.rejectRestored(sendError);
+        if (outcome === 'saved') {
+          forgetSelf();
+        }
+        if (outcome === 'unsaved') {
           report(sendError);
         }
       },
@@ -239,7 +278,9 @@ export function createKeyedAutosave<T>({
     }
     discardLeftBehindAutosave(autosaveKey);
     leftBehind.set(recordId, self);
-    if (isUntouched && !restoredRunning) {
+    // A conflict found before leaving is not sent again, so nothing else would report it.
+    const waitsForUser = queue.hasConflict() && !queue.isSaving();
+    if ((isUntouched || waitsForUser) && !restoredRunning) {
       showMessage();
     }
   }
@@ -254,6 +295,7 @@ export function createKeyedAutosave<T>({
   return {
     ...queue,
     restoredValue: previous?.value,
+    restoredTextBase: previous?.textBase,
     discardAndStop,
     leaveBehind,
   };

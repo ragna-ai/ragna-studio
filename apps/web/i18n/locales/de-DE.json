@@ -9,7 +9,25 @@
       "leaveTitle": "Ohne Speichern verlassen?",
       "leaveMessage": "Deine letzten Änderungen sind noch nicht gespeichert. Wenn du jetzt gehst, gehen sie verloren.",
       "leaveConfirm": "Verlassen",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "conflict": "Nicht gespeichert. Es gibt eine neuere Version. Klicke, um eine zu wählen.",
+      "conflictToast": "Nicht gespeichert. Es gibt eine neuere Version.",
+      "conflictOpen": "Öffnen"
+    },
+    "editConflict": {
+      "documentTitle": "Dieses Dokument wurde inzwischen geändert",
+      "postTitle": "Dieser Post wurde inzwischen geändert",
+      "taskTitleTitle": "Der Titel wurde inzwischen geändert",
+      "taskDescriptionTitle": "Die Beschreibung wurde inzwischen geändert",
+      "message": "Deine letzten Änderungen sind nicht gespeichert. „Meine Version behalten“ ersetzt die neue Version durch deinen Text.",
+      "lockedMessage": "Deine letzten Änderungen sind nicht gespeichert. Du kannst deine Version behalten, sobald der Agent fertig ist.",
+      "notDraftTitle": "Dieser Post ist kein Entwurf mehr",
+      "notDraftMessage": "Deine letzten Änderungen lassen sich nicht mehr speichern. Kopiere deinen Text, falls du ihn noch brauchst.",
+      "loadCurrent": "Neue Version laden",
+      "keepMine": "Meine Version behalten",
+      "confirmTitle": "Neue Version laden?",
+      "confirmMessage": "Deine nicht gespeicherten Änderungen gehen verloren.",
+      "confirmCancel": "Weiter bearbeiten"
     },
     "settings": "Einstellungen",
     "descriptionPlaceholder": "Beschreibung hinzufügen...",
@@ -2674,7 +2692,8 @@
       "taskRunActive": "Ein Agent arbeitet an dieser Aufgabe. Stoppe den Lauf, um sie zu bearbeiten.",
       "taskRunLimitReached": "Dieser Workspace hat sein Limit aktiver Aufgabenläufe erreicht. Warte, bis einer fertig ist.",
       "taskRunsDisabled": "Aufgabenläufe sind auf dieser Plattform ausgeschaltet.",
-      "agentHasActiveTaskRuns": "Dieser Agent arbeitet an Aufgaben. Stoppe die Läufe, um ihn zu entsperren."
+      "agentHasActiveTaskRuns": "Dieser Agent arbeitet an Aufgaben. Stoppe die Läufe, um ihn zu entsperren.",
+      "editConflict": "Dieser Text wurde inzwischen geändert."
     },
     "workflowRule": {
       "triggerCount": "Ein Workflow braucht genau einen Trigger.",

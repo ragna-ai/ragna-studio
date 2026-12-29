@@ -22,16 +22,22 @@ Each text has one write function today, so the counter lives there and no caller
 
 - Each takes an optional expected version per text: `expectedContentVersion`,
   `expectedTitleVersion`, `expectedDescriptionVersion`.
-- The check and the write are atomic. `updateTask` already locks the row and compares there.
-  The other two use one conditional `UPDATE ... WHERE content_version = $expected`.
+- The check and the write are atomic: all three lock the row, compare and then update, as
+  `updateTask` does today. A conditional `UPDATE` lost: when the texts turn out equal, the other
+  sent fields still have to be written.
 - On a mismatch the stored text is compared with the sent one. Equal counts as written (US-1.4).
   Otherwise the result is a conflict with the stored text and its version.
-- Results are a discriminated union like `TaskWriteResult`, which gains `{ status: 'conflict' }`.
-  `updateDocument` and `updateSocialPostContent` move from `null` to the same shape.
+- Results are discriminated unions: `DocumentWriteResult`, `SocialPostWriteResult` and
+  `TaskUpdateResult`, each with a `conflict` status. `TaskWriteResult` stays as it is, because
+  moving a task can't conflict.
+- The two rules (is a save outdated, what is the next version) are pure functions in
+  `text-version.ts`.
 - `run-active` wins over a conflict. A PATCH with one conflicting text writes nothing.
 
 ## API
 
+- A PATCH response carries the text and version of its own write, not of a later read. Otherwise a
+  save landing in between would hand the client a version of a text it never saw.
 - Responses with a text also carry its version: `contentVersion`, `titleVersion`,
   `descriptionVersion`. List responses without the text don't.
 - The three PATCH bodies accept the optional `expected...Version` fields. One sent without its text
@@ -73,8 +79,9 @@ seeded, replaced by each successful save.
 
 - `AutosaveStatus` gains `conflict`. It ranks above `failed`. Nothing is sent in this state, also
   not by further edits, the timers or `saveNow()`. `saveNow()` resolves false.
-- A `versionedAutosave` layer on top of `KeyedAutosave` holds the base version, recognises
-  `edit-conflict` and offers `loadCurrent()` and `keepMine()`. Forms without a version don't use it.
+- `versioned-autosave.ts`, a layer on top of `KeyedAutosave` holds the base version, recognises
+  `edit-conflict` and offers `loadCurrent()` and `keepMine()`. Forms use it through
+  `useVersionedAutosave`. Forms without a version keep `useAutosave`.
 - `keepMine()` sends the text with the version from the conflict, so a second change elsewhere
   conflicts again (US-2.4).
 - The handover to a reopened form carries the base version and the conflict with the text
@@ -115,11 +122,11 @@ update must not count as an edit.
 ## Extension points
 
 - Axis: the autosaved text. Contract: `expected...Version` in, `edit-conflict` out,
-  `versionedAutosave` in the web.
+  `useVersionedAutosave` in the web.
 - Known variants: document content, task title, task description, social post content. Next:
   workflows, email drafts and category descriptions (#723).
 - Adding one: a version column, the check in its write function, the response field, the versioned
   autosave in its form, tests.
 - Fakes: API tests run against the real database. The Vitest tests pass a fake `save`.
 - Not abstracted: no generic versioned-update helper in `@repo/database`. The three write functions
-  differ in locking and in their other fields.
+  differ in their other fields and rules. They share only `text-version.ts`.

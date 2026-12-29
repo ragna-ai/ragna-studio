@@ -690,6 +690,9 @@ const updateTaskDefinition: ToolDefinition<
       if (result.status === 'run-active') {
         return TASK_RUN_ACTIVE;
       }
+      if (result.status === 'conflict') {
+        throw new Error('A task update without expected versions cannot conflict');
+      }
       return { task: toTaskBrief(result.task) };
     }),
 };

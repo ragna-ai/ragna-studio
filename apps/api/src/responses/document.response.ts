@@ -16,6 +16,7 @@ interface DocumentListItemDto {
 
 interface DocumentDto extends DocumentListItemDto {
   content: string;
+  contentVersion: number;
 }
 
 export interface DocumentResponse {
@@ -44,7 +45,11 @@ function toDocumentListItemDto(document: DocumentListRow): DocumentListItemDto {
 }
 
 function toDocumentDto(document: DocumentWithRelations): DocumentDto {
-  return { ...toDocumentListItemDto(document), content: document.content };
+  return {
+    ...toDocumentListItemDto(document),
+    content: document.content,
+    contentVersion: document.contentVersion,
+  };
 }
 
 export function toDocumentResponse(document: DocumentWithRelations): DocumentResponse {

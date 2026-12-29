@@ -9,7 +9,25 @@
       "leaveTitle": "Leave without saving?",
       "leaveMessage": "Your latest changes are not saved yet. If you leave now, they are lost.",
       "leaveConfirm": "Leave",
-      "retry": "Retry"
+      "retry": "Retry",
+      "conflict": "Not saved. There is a newer version. Click to choose.",
+      "conflictToast": "Not saved. There is a newer version.",
+      "conflictOpen": "Open"
+    },
+    "editConflict": {
+      "documentTitle": "This document was changed elsewhere",
+      "postTitle": "This post was changed elsewhere",
+      "taskTitleTitle": "The title was changed elsewhere",
+      "taskDescriptionTitle": "The description was changed elsewhere",
+      "message": "Your latest edits aren't saved. \"Keep mine\" replaces the new version with your text.",
+      "lockedMessage": "Your latest edits aren't saved. You can keep your version once the agent has finished.",
+      "notDraftTitle": "This post is no longer a draft",
+      "notDraftMessage": "Your latest edits can't be saved. Copy your text if you still need it.",
+      "loadCurrent": "Load the new version",
+      "keepMine": "Keep mine",
+      "confirmTitle": "Load the new version?",
+      "confirmMessage": "Your unsaved edits will be lost.",
+      "confirmCancel": "Keep editing"
     },
     "settings": "Settings",
     "descriptionPlaceholder": "Add a description...",
@@ -2671,7 +2689,8 @@
       "taskRunActive": "An agent is working on this task. Stop the run to edit it.",
       "taskRunLimitReached": "This workspace has reached its limit of active task runs. Wait for one to finish.",
       "taskRunsDisabled": "Task runs are turned off on this platform.",
-      "agentHasActiveTaskRuns": "This agent is working on tasks. Stop the runs to unlock it."
+      "agentHasActiveTaskRuns": "This agent is working on tasks. Stop the runs to unlock it.",
+      "editConflict": "This text was changed elsewhere."
     },
     "workflowRule": {
       "triggerCount": "A workflow needs exactly one trigger.",

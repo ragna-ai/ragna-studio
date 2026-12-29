@@ -9,6 +9,7 @@ import type {
   SocialPostWithMedia,
 } from '../schema';
 import { socialPost, socialPostMedia } from '../schema';
+import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-version';
 
 export type {
   SocialPost,
@@ -81,29 +82,70 @@ export async function getAllSocialPostsByWorkspaceId({
   });
 }
 
-// Only a draft's content can be edited, whether by the agent tool or the user.
+export type SocialPostWriteResult =
+  | { status: 'written'; post: SocialPost }
+  | { status: 'not-found' }
+  | { status: 'conflict'; conflict: TextConflict };
+
+/**
+ * Only a draft's content can be edited, whether by the agent tool or the user. With
+ * `expectedContentVersion`, content based on another version than the stored one is a `conflict`,
+ * and so is every save to a post that is no longer a draft. Without it, the sent content
+ * overwrites a draft and any other post is `not-found`.
+ */
 export async function updateSocialPostContent({
   id,
   workspaceId,
   content,
+  expectedContentVersion,
 }: {
   id: string;
   workspaceId: string;
   content: string;
-}): Promise<SocialPost | null> {
-  const [updated] = await db
-    .update(socialPost)
-    .set({ content })
-    .where(
-      and(
-        eq(socialPost.id, id),
-        eq(socialPost.workspaceId, workspaceId),
-        eq(socialPost.status, 'draft'),
-      ),
-    )
-    .returning();
+  expectedContentVersion?: number;
+}): Promise<SocialPostWriteResult> {
+  const isTarget = and(eq(socialPost.id, id), eq(socialPost.workspaceId, workspaceId));
 
-  return updated ?? null;
+  return db.transaction(async (tx): Promise<SocialPostWriteResult> => {
+    const [locked] = await tx
+      .select({
+        content: socialPost.content,
+        contentVersion: socialPost.contentVersion,
+        status: socialPost.status,
+      })
+      .from(socialPost)
+      .where(isTarget)
+      .for('update');
+    if (!locked) return { status: 'not-found' };
+
+    const isDraft = locked.status === 'draft';
+    if (!isDraft && expectedContentVersion === undefined) return { status: 'not-found' };
+
+    const save = {
+      storedText: locked.content,
+      storedVersion: locked.contentVersion,
+      sentText: content,
+    };
+    if (!isDraft || isOutdatedSave({ ...save, expectedVersion: expectedContentVersion })) {
+      return {
+        status: 'conflict',
+        conflict: {
+          field: 'content',
+          text: locked.content,
+          version: locked.contentVersion,
+          isReplaceable: isDraft,
+        },
+      };
+    }
+
+    const [updated] = await tx
+      .update(socialPost)
+      .set({ content, contentVersion: nextTextVersion(save) })
+      .where(isTarget)
+      .returning();
+
+    return updated ? { status: 'written', post: updated } : { status: 'not-found' };
+  });
 }
 
 export async function deleteSocialPostById({

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CornerUpLeftIcon } from '@lucide/vue';
 import { useQueryClient } from '@tanstack/vue-query';
+import EditConflictAlert from '~/components/EditConflictAlert.vue';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
@@ -14,6 +15,7 @@ import TaskRunsSheet from '~/features/task/components/TaskRunsSheet.vue';
 import TaskSubtaskList from '~/features/task/components/TaskSubtaskList.vue';
 import {
   useAutosaveTask,
+  useCacheTaskText,
   useDeleteTask,
   useGetTask,
   useRemoveCachedTask,
@@ -25,7 +27,8 @@ import { taskRunPollInterval } from '~/features/task/lib/task-run-display';
 import { formatTaskDisplayId } from '~/features/task/lib/task-display';
 import type { TaskDetailResponse } from '~/features/task/types';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
-import { useAutosave } from '~/composables/autosave/useAutosave';
+import { useVersionedAutosave } from '~/composables/autosave/useAutosave';
+import { useOpenInWorkspace } from '~/features/workspace/composables/useOpenInWorkspace';
 import { useAutosaveSettled } from '~/composables/autosave/useAutosaveSettled';
 
 definePageMeta({
@@ -40,6 +43,8 @@ const title = ref('');
 const isRunsSheetOpen = ref(false);
 const descriptionSaveStatus = ref<AutosaveStatus>('saved');
 const descriptionEditorRef = useTemplateRef('descriptionEditorRef');
+const titleInputRef = useTemplateRef('titleInputRef');
+const titleAlertRef = useTemplateRef('titleAlertRef');
 
 // Composables
 const { t } = useI18n();
@@ -60,6 +65,8 @@ const { data: labelsData } = useGetTaskLabels();
 const { mutateAsync: saveTask } = useAutosaveTask(taskId);
 const { mutateAsync: deleteTask } = useDeleteTask();
 const removeCachedTask = useRemoveCachedTask();
+const cacheText = useCacheTaskText();
+const openInWorkspace = useOpenInWorkspace();
 
 // Fixed for the title autosave: a late retry must not follow the route or the workspace switcher.
 const openedTaskId = taskId.value;
@@ -68,21 +75,32 @@ let openedTaskWorkspaceId = workspaceId.value;
 const {
   restoredValue: restoredTitle,
   status: titleSaveStatus,
-  hasUnsavedChanges: hasUnsavedTitle,
   markChanged: markTitleChanged,
   saveNow: saveTitleNow,
   saveEdits: saveTitleEdits,
   discardAndStop: discardTitleAndStop,
-} = useAutosave({
+  conflict: titleConflict,
+  isKeepingMine: isKeepingTitle,
+  keepMine: keepTitle,
+  loadCurrent: loadCurrentTitle,
+  acceptStored: acceptStoredTitle,
+} = useVersionedAutosave({
+  // The task is read below. Its version is taken over together with the title.
+  baseVersion: undefined,
   autosaveKey: autosaveKeys.taskTitle(openedTaskId),
   getItemName: () => title.value,
   getValue: () => title.value,
-  save: (savedTitle) =>
-    saveTask({
+  save: async (savedTitle, expectedTitleVersion) => {
+    const { task: savedTask } = await saveTask({
       workspaceId: openedTaskWorkspaceId,
       taskId: openedTaskId,
       title: savedTitle,
-    }),
+      expectedTitleVersion,
+    });
+    return savedTask.titleVersion;
+  },
+  openItem: () =>
+    openInWorkspace(openedTaskWorkspaceId, `/tasks/${openedTaskId}`),
   onLeaveWithoutSaving: () =>
     removeCachedTask(openedTaskWorkspaceId, openedTaskId),
 });
@@ -95,6 +113,9 @@ const task = computed(() =>
 );
 const saveStatus = computed<SaveStatus>(() => {
   const statuses = [titleSaveStatus.value, descriptionSaveStatus.value];
+  if (statuses.includes('conflict')) {
+    return 'conflict';
+  }
   if (statuses.includes('failed')) {
     return 'failed';
   }
@@ -120,7 +141,7 @@ watch(
     if (value?.id === openedTaskId) {
       openedTaskWorkspaceId = value.workspaceId;
     }
-    if (value && !hasUnsavedTitle.value) {
+    if (value && acceptStoredTitle(value.title, value.titleVersion)) {
       title.value = value.title;
     }
   },
@@ -151,6 +172,33 @@ useHead({
 function saveAll() {
   saveTitleNow();
   descriptionEditorRef.value?.saveNow();
+  if (titleConflict.value) {
+    titleAlertRef.value?.focus();
+    return;
+  }
+  descriptionEditorRef.value?.focusConflictAlert();
+}
+
+function focusTitle() {
+  titleInputRef.value?.focus();
+}
+
+function handleLoadCurrentTitle() {
+  const current = loadCurrentTitle();
+  if (!current) {
+    return;
+  }
+  title.value = current.text;
+  cacheText(openedTaskWorkspaceId, openedTaskId, {
+    title: current.text,
+    titleVersion: current.version,
+  });
+  focusTitle();
+}
+
+function handleKeepTitle() {
+  focusTitle();
+  void keepTitle();
 }
 
 function handleTitleInput(event: Event) {
@@ -219,6 +267,7 @@ async function handleDelete() {
                still behaving as a plain in-place text field. -->
             <h1 class="text-2xl font-semibold">
               <input
+                ref="titleInputRef"
                 :value="title"
                 :readonly="isLocked"
                 :placeholder="t('task.detail.titlePlaceholder')"
@@ -230,6 +279,17 @@ async function handleDelete() {
               />
             </h1>
 
+            <EditConflictAlert
+              v-if="titleConflict"
+              ref="titleAlertRef"
+              :title="t('common.editConflict.taskTitleTitle')"
+              :is-replaceable="titleConflict.isReplaceable"
+              :is-locked="isLocked"
+              :is-keeping="isKeepingTitle"
+              @load-current="handleLoadCurrentTitle"
+              @keep-mine="handleKeepTitle"
+            />
+
             <div class="space-y-6">
               <TaskDescriptionEditor
                 ref="descriptionEditorRef"
@@ -238,6 +298,7 @@ async function handleDelete() {
                 :task-id="task.id"
                 :task-title="title"
                 :description="task.description"
+                :description-version="task.descriptionVersion"
                 :readonly="isLocked"
               />
 

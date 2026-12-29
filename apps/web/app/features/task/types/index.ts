@@ -43,7 +43,10 @@ export interface Task {
   workspaceId: string;
   number: number;
   title: string;
+  /** Missing from an API older than this build, like every version of a text. */
+  titleVersion?: number;
   description: string;
+  descriptionVersion?: number;
   status: TaskStatus;
   priority: TaskPriority;
   sortOrder: string;

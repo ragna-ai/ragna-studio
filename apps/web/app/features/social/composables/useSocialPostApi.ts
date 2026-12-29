@@ -61,6 +61,8 @@ export interface SocialPost {
   id: string;
   platform: string;
   content: string;
+  /** Missing from an API older than this build. */
+  contentVersion?: number;
   status: SocialPostStatus;
   source: string;
   externalId: string | null;
@@ -138,6 +140,8 @@ export function useGetSocialPost(postId: MaybeRefOrGetter<string>) {
   const { data, isLoading, isError } = useQuery<SocialPostResponse>({
     ...socialPostDetailQueryOptions($api, workspaceId, postId),
     enabled: () => !!toValue(workspaceId) && !!toValue(postId),
+    // Newer text shows up when the user returns to the tab.
+    refetchOnWindowFocus: 'always',
   });
 
   const post = computed(() => data.value?.post ?? null);
@@ -172,6 +176,7 @@ interface UpdateSocialPostVariables {
   workspaceId: string;
   id: string;
   content: string;
+  expectedContentVersion?: number;
 }
 
 export function useUpdateSocialPost() {
@@ -179,17 +184,47 @@ export function useUpdateSocialPost() {
   const queryClient = useQueryClient();
 
   return useMutation<SocialPostResponse, unknown, UpdateSocialPostVariables>({
-    mutationFn: ({ workspaceId, id, content }) =>
+    mutationFn: ({ workspaceId, id, content, expectedContentVersion }) =>
       $api<SocialPostResponse>(`${postsBasePath(workspaceId)}/${id}`, {
         method: 'PATCH',
-        body: { content },
+        body: { content, expectedContentVersion },
       }),
-    onSuccess: (_response, { workspaceId }) => {
+    onSuccess: (response, { workspaceId, id }) => {
+      // Before the refetch lands, a reopened post must not start from the old version.
+      queryClient.setQueryData(
+        socialPostKeys.detail(workspaceId, id),
+        response,
+      );
       queryClient.invalidateQueries({
         queryKey: socialPostKeys.all(workspaceId),
       });
     },
   });
+}
+
+/**
+ * Writes the stored text into the detail cache after the user loaded it, and reads the rest of
+ * the post again: its status may have changed too.
+ */
+export function useCacheSocialPostContent() {
+  const queryClient = useQueryClient();
+  return (
+    workspaceId: string,
+    postId: string,
+    content: string,
+    contentVersion: number,
+  ) => {
+    queryClient.setQueryData<SocialPostResponse>(
+      socialPostKeys.detail(workspaceId, postId),
+      (previous) =>
+        previous
+          ? { post: { ...previous.post, content, contentVersion } }
+          : previous,
+    );
+    queryClient.invalidateQueries({
+      queryKey: socialPostKeys.all(workspaceId),
+    });
+  };
 }
 
 export function useDeleteSocialPost() {

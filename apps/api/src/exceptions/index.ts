@@ -1,4 +1,4 @@
-import type { ProblemError } from '@repo/api-errors';
+import type { EditConflictCurrent, ProblemError } from '@repo/api-errors';
 import type { WorkflowGraphIssue } from '@repo/workflow';
 import { HTTPException } from 'hono/http-exception';
 import { ReasonPhrases, StatusCodes } from 'http-status-codes';
@@ -129,6 +129,17 @@ export class EmailDraftExistsException extends ProblemException {
       type: 'email-draft-exists',
       message: 'Thread already has an active draft',
       draft,
+    });
+  }
+}
+
+// Conflict (409) carrying the stored text a save was not based on
+export class EditConflictException extends ProblemException {
+  constructor({ field, text, version, isReplaceable }: EditConflictCurrent) {
+    super(StatusCodes.CONFLICT, {
+      type: 'edit-conflict',
+      message: 'The text changed since it was loaded',
+      current: { field, text, version, isReplaceable },
     });
   }
 }

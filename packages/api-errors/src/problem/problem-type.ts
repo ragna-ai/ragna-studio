@@ -21,6 +21,7 @@ export const problemTypeSchema = z.enum([
   'task-run-limit-reached',
   'task-runs-disabled',
   'agent-has-active-task-runs',
+  'edit-conflict',
 ]);
 
 export type ProblemType = z.infer<typeof problemTypeSchema>;
@@ -46,6 +47,7 @@ export const PROBLEM_TITLES: Record<ProblemType, string> = {
   'task-run-limit-reached': 'Task run limit reached',
   'task-runs-disabled': 'Task runs are disabled',
   'agent-has-active-task-runs': 'Agent has active task runs',
+  'edit-conflict': 'Text was changed elsewhere',
 };
 
 export const ABOUT_BLANK = 'about:blank';

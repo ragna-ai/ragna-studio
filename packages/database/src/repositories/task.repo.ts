@@ -27,6 +27,7 @@ import { ORGANIZATION_OWNER_ROLE, organizationRoleMatches } from './organization
 import { byteOrderAsc } from '../utils/sort-order';
 import { sortOrderAtBottomOfColumn, type TaskTransaction } from './task-column';
 import { cancelActiveTaskRunOfTask, findActiveTaskRunId } from './task-run.repo';
+import { isOutdatedSave, nextTextVersion, type TextConflict, type TextSave } from './text-version';
 
 export type {
   NewTask,
@@ -280,6 +281,14 @@ export type TaskWriteResult =
   | { status: 'not-found' }
   | { status: 'run-active' };
 
+/** An update also fails when a sent text is based on another version than the stored one. */
+export type TaskUpdateResult = TaskWriteResult | { status: 'conflict'; conflict: TextConflict };
+
+type LockedTask = Pick<
+  Task,
+  'assignedAgentId' | 'title' | 'titleVersion' | 'description' | 'descriptionVersion'
+> & { activeRunId: string | null };
+
 /**
  * Locks the task row and answers whether a run may block the write. Returns the task's current
  * agent so the caller can tell a reassignment from a plain edit.
@@ -287,16 +296,22 @@ export type TaskWriteResult =
 async function lockTaskForWrite(
   tx: TaskTransaction,
   { id, workspaceId }: { id: string; workspaceId: string },
-): Promise<{ assignedAgentId: string | null; activeRunId: string | null } | null> {
+): Promise<LockedTask | null> {
   const [locked] = await tx
-    .select({ assignedAgentId: task.assignedAgentId })
+    .select({
+      assignedAgentId: task.assignedAgentId,
+      title: task.title,
+      titleVersion: task.titleVersion,
+      description: task.description,
+      descriptionVersion: task.descriptionVersion,
+    })
     .from(task)
     .where(and(eq(task.id, id), eq(task.workspaceId, workspaceId)))
     .for('update');
   if (!locked) return null;
 
   const activeRunId = await findActiveTaskRunId(tx, { workspaceId, taskId: id });
-  return { assignedAgentId: locked.assignedAgentId, activeRunId };
+  return { ...locked, activeRunId };
 }
 
 /**
@@ -308,12 +323,17 @@ async function lockTaskForWrite(
  * A task with an active run is locked: the result is `run-active`. Giving the task another agent
  * is the exception for users, it cancels the run in the same transaction. Agent tools pass
  * `onReassignWithActiveRun: 'refuse'`.
+ *
+ * With an expected version, a title or description based on another version than the stored one is
+ * a `conflict` and nothing is written. Without it, the sent text overwrites.
  */
 export async function updateTask({
   id,
   workspaceId,
   labelIds,
   onReassignWithActiveRun = 'cancel',
+  expectedTitleVersion,
+  expectedDescriptionVersion,
   ...fields
 }: {
   id: string;
@@ -321,17 +341,36 @@ export async function updateTask({
   labelIds?: string[];
   /** What a reassignment does to an active run: users stop it, agents are refused. */
   onReassignWithActiveRun?: 'cancel' | 'refuse';
-} & UpdateTaskFields): Promise<TaskWriteResult> {
-  return db.transaction(async (tx): Promise<TaskWriteResult> => {
+  expectedTitleVersion?: number;
+  expectedDescriptionVersion?: number;
+} & UpdateTaskFields): Promise<TaskUpdateResult> {
+  return db.transaction(async (tx): Promise<TaskUpdateResult> => {
     const locked = await lockTaskForWrite(tx, { id, workspaceId });
     if (!locked) return { status: 'not-found' };
 
+    const isReassignment =
+      fields.assignedAgentId !== undefined && fields.assignedAgentId !== locked.assignedAgentId;
+    if (locked.activeRunId && (!isReassignment || onReassignWithActiveRun === 'refuse')) {
+      return { status: 'run-active' };
+    }
+
+    const titleSave = {
+      storedText: locked.title,
+      storedVersion: locked.titleVersion,
+      sentText: fields.title,
+    };
+    const descriptionSave = {
+      storedText: locked.description,
+      storedVersion: locked.descriptionVersion,
+      sentText: fields.description,
+    };
+    const conflict = findTaskTextConflict({
+      title: { ...titleSave, expectedVersion: expectedTitleVersion },
+      description: { ...descriptionSave, expectedVersion: expectedDescriptionVersion },
+    });
+    if (conflict) return { status: 'conflict', conflict };
+
     if (locked.activeRunId) {
-      const isReassignment =
-        fields.assignedAgentId !== undefined && fields.assignedAgentId !== locked.assignedAgentId;
-      if (!isReassignment || onReassignWithActiveRun === 'refuse') {
-        return { status: 'run-active' };
-      }
       await cancelActiveTaskRunOfTask(tx, { workspaceId, taskId: id });
     }
 
@@ -351,7 +390,15 @@ export async function updateTask({
     // sorting/staleness honest for a label-only change.
     const [updatedTask] = await tx
       .update(task)
-      .set(hasScalarChanges ? updateValues : { updatedAt: new Date() })
+      .set(
+        hasScalarChanges
+          ? {
+              ...updateValues,
+              titleVersion: nextTextVersion(titleSave),
+              descriptionVersion: nextTextVersion(descriptionSave),
+            }
+          : { updatedAt: new Date() },
+      )
       .where(and(eq(task.id, id), eq(task.workspaceId, workspaceId)))
       .returning();
 
@@ -365,6 +412,29 @@ export async function updateTask({
 
     return { status: 'written', task: updatedTask };
   });
+}
+
+/** The first outdated text of a save, title before description. */
+function findTaskTextConflict({
+  title,
+  description,
+}: {
+  title: TextSave;
+  description: TextSave;
+}): TextConflict | null {
+  const texts = [
+    { field: 'title' as const, save: title },
+    { field: 'description' as const, save: description },
+  ];
+  const outdated = texts.find(({ save }) => isOutdatedSave(save));
+  if (!outdated) return null;
+
+  return {
+    field: outdated.field,
+    text: outdated.save.storedText,
+    version: outdated.save.storedVersion,
+    isReplaceable: true,
+  };
 }
 
 async function replaceTaskLabels(

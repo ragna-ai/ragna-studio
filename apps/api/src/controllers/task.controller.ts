@@ -113,6 +113,8 @@ export const taskController = new Hono()
    * Partial update of title/description/priority/dueDate/
    * remindDaysBeforeDue/parentTaskId/assignedAgentId/labelIds. Not
    * status/sortOrder: moving a task is the dedicated /move action below.
+   * With expectedTitleVersion/expectedDescriptionVersion, an outdated save
+   * answers 409 edit-conflict and writes nothing.
    */
   .patch('/:taskId', validTaskIdParam, validUpdateTaskBody, async (c) => {
     const workspace = c.get('workspace');

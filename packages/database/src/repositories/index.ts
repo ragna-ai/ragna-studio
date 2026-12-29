@@ -33,6 +33,7 @@ export * from './task-comment.repo';
 export * from './task-label.repo';
 export * from './task-run.repo';
 export * from './task.repo';
+export type { TextConflict } from './text-version';
 export * from './user.repo';
 export * from './verification.repo';
 export * from './workflow-run.repo';

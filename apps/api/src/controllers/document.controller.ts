@@ -73,7 +73,8 @@ export const documentController = new Hono()
   /**
    * [PATCH] /workspace/:workspaceId/document/:documentId
    * Updates title/content/folderId. Also doubles as the autosave endpoint
-   * (debounced client-side): last writer wins, no conflict detection in v1.
+   * (debounced client-side). With `expectedContentVersion`, an outdated save
+   * answers 409 edit-conflict.
    */
   .patch('/:documentId', validDocumentIdParam, validUpdateDocumentBody, async (c) => {
     const workspace = c.get('workspace');
@@ -86,6 +87,7 @@ export const documentController = new Hono()
       title: body.title,
       content: body.content,
       folderId: body.folderId,
+      expectedContentVersion: body.expectedContentVersion,
     });
 
     return c.json(toDocumentResponse(document));

@@ -117,6 +117,8 @@ export function useGetTask(
         },
       ),
     enabled: () => !!toValue(workspaceId) && !!toValue(taskId),
+    // Newer text shows up when the user returns to the tab.
+    refetchOnWindowFocus: 'always',
     ...options,
   });
 }
@@ -203,7 +205,26 @@ type AutosaveTaskVariables = {
   /** The workspace the task belongs to, fixed when the save is queued. */
   workspaceId: string;
   taskId: string;
-} & ({ title: string } | { description: string });
+} & (
+  | { title: string; expectedTitleVersion?: number }
+  | { description: string; expectedDescriptionVersion?: number }
+);
+
+/** One text of a task with its version. */
+type VersionedTaskText =
+  | { title: string; titleVersion: number | undefined }
+  | { description: string; descriptionVersion: number | undefined };
+
+/** Writes a text and its version into the detail cache, so a reopened task starts from them. */
+export function useCacheTaskText() {
+  const queryClient = useQueryClient();
+  return (workspaceId: string, taskId: string, text: VersionedTaskText) =>
+    queryClient.setQueryData<TaskDetailResponse>(
+      taskKeys.detail(workspaceId, taskId),
+      (previous) =>
+        previous ? { task: { ...previous.task, ...text } } : previous,
+    );
+}
 
 /**
  * Saves the title or description of the open task. Writes the sent text into
@@ -215,15 +236,20 @@ type AutosaveTaskVariables = {
 export function useAutosaveTask(taskId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
+  const cacheText = useCacheTaskText();
   return useMutation<TaskResponse, unknown, AutosaveTaskVariables>({
     ...autosaveMutationOptions(
       'task',
       taskId,
       ({ workspaceId, taskId }: AutosaveTaskVariables) =>
         taskKeys.detail(workspaceId, taskId),
-      ({ workspaceId, taskId, ...edit }) => {
+      (variables) => {
+        const edit =
+          'title' in variables
+            ? { title: variables.title }
+            : { description: variables.description };
         queryClient.setQueryData<TaskDetailResponse>(
-          taskKeys.detail(workspaceId, taskId),
+          taskKeys.detail(variables.workspaceId, variables.taskId),
           (previous) =>
             previous ? { task: { ...previous.task, ...edit } } : previous,
         );
@@ -234,9 +260,23 @@ export function useAutosaveTask(taskId: MaybeRef<string>) {
         method: 'PATCH',
         body,
       }),
-    onSuccess: (_response, variables) => {
+    onSuccess: async ({ task }, variables) => {
+      const { workspaceId, taskId } = variables;
+      // A read still under way may hold the text from before this save.
+      await queryClient.cancelQueries({
+        queryKey: taskKeys.detail(workspaceId, taskId),
+        exact: true,
+      });
+      const { title, titleVersion, description, descriptionVersion } = task;
+      cacheText(
+        workspaceId,
+        taskId,
+        'title' in variables
+          ? { title, titleVersion }
+          : { description, descriptionVersion },
+      );
       if ('title' in variables) {
-        return invalidateTaskLists(queryClient, variables.workspaceId);
+        await invalidateTaskLists(queryClient, workspaceId);
       }
     },
   });

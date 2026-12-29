@@ -39,6 +39,7 @@ export const PROBLEM_MESSAGE_KEYS: Record<ProblemType, MessageKey> = {
   'task-run-limit-reached': 'problem.type.taskRunLimitReached',
   'task-runs-disabled': 'problem.type.taskRunsDisabled',
   'agent-has-active-task-runs': 'problem.type.agentHasActiveTaskRuns',
+  'edit-conflict': 'problem.type.editConflict',
 };
 
 export const WORKFLOW_RULE_MESSAGE_KEYS: Record<WorkflowRule, MessageKey> = {

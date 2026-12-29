@@ -13,7 +13,9 @@ interface TaskDto {
   workspaceId: string;
   number: number;
   title: string;
+  titleVersion: number;
   description: string;
+  descriptionVersion: number;
   status: TaskStatus;
   priority: TaskPriority;
   sortOrder: string;
@@ -58,7 +60,9 @@ function toTaskDto(task: Task): TaskDto {
     workspaceId: task.workspaceId,
     number: task.number,
     title: task.title,
+    titleVersion: task.titleVersion,
     description: task.description,
+    descriptionVersion: task.descriptionVersion,
     status: task.status,
     priority: task.priority,
     sortOrder: task.sortOrder,

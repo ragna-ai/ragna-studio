@@ -27,6 +27,7 @@ interface SocialPostDto {
   id: string;
   platform: SocialPlatform;
   content: string;
+  contentVersion: number;
   status: SocialPostStatus;
   source: SocialPostSource;
   externalId: string | null;
@@ -64,6 +65,7 @@ function toSocialPostDto({ post, media, connection }: SocialPostDetails): Social
     id: post.id,
     platform: post.platform,
     content: post.content,
+    contentVersion: post.contentVersion,
     status: post.status,
     source: post.source,
     externalId: post.externalId,

@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
 import type { Document, Folder, NewDocument } from '../schema';
 import { document } from '../schema';
+import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-version';
 
 export type { Document, NewDocument } from '../schema';
 
@@ -117,20 +118,60 @@ export async function createDocument({
 
 type UpdateDocumentFields = Partial<Pick<NewDocument, 'title' | 'content' | 'folderId'>>;
 
-// Last-writer-wins update (also the autosave endpoint):
-// no version check, whichever call lands last is what's stored.
+export type DocumentWriteResult =
+  | { status: 'written'; document: Document }
+  | { status: 'not-found' }
+  | { status: 'conflict'; conflict: TextConflict };
+
+/**
+ * Partial update. With `expectedContentVersion`, content based on another version than the stored
+ * one is a `conflict` and nothing is written. Without it, the sent content overwrites.
+ */
 export async function updateDocument({
   documentId,
   workspaceId,
+  expectedContentVersion,
   ...fields
-}: { documentId: string; workspaceId: string } & UpdateDocumentFields): Promise<Document | null> {
-  const [updated] = await db
-    .update(document)
-    .set(fields)
-    .where(and(eq(document.id, documentId), eq(document.workspaceId, workspaceId)))
-    .returning();
+}: {
+  documentId: string;
+  workspaceId: string;
+  expectedContentVersion?: number;
+} & UpdateDocumentFields): Promise<DocumentWriteResult> {
+  const isTarget = and(eq(document.id, documentId), eq(document.workspaceId, workspaceId));
 
-  return updated ?? null;
+  return db.transaction(async (tx): Promise<DocumentWriteResult> => {
+    const [locked] = await tx
+      .select({ content: document.content, contentVersion: document.contentVersion })
+      .from(document)
+      .where(isTarget)
+      .for('update');
+    if (!locked) return { status: 'not-found' };
+
+    const save = {
+      storedText: locked.content,
+      storedVersion: locked.contentVersion,
+      sentText: fields.content,
+    };
+    if (isOutdatedSave({ ...save, expectedVersion: expectedContentVersion })) {
+      return {
+        status: 'conflict',
+        conflict: {
+          field: 'content',
+          text: locked.content,
+          version: locked.contentVersion,
+          isReplaceable: true,
+        },
+      };
+    }
+
+    const [updated] = await tx
+      .update(document)
+      .set({ ...fields, contentVersion: nextTextVersion(save) })
+      .where(isTarget)
+      .returning();
+
+    return updated ? { status: 'written', document: updated } : { status: 'not-found' };
+  });
 }
 
 export async function deleteDocumentById({

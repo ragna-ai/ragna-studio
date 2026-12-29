@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "63ca7292-e20c-4cfc-98ad-e5ed16d4f680",
+  "prevIds": ["699b4f4b-8fc2-448d-ae6b-55678e8bd249"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "documents", "content_version"],
+      "writes": [
+        "s|col|public.documents.content_version",
+        "n|col|public.documents.content_version",
+        "e|col|public.documents.content_version"
+      ],
+      "reads": ["n|tbl|public.documents", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "social_posts", "content_version"],
+      "writes": [
+        "s|col|public.social_posts.content_version",
+        "n|col|public.social_posts.content_version",
+        "e|col|public.social_posts.content_version"
+      ],
+      "reads": ["n|tbl|public.social_posts", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tasks", "title_version"],
+      "writes": [
+        "s|col|public.tasks.title_version",
+        "n|col|public.tasks.title_version",
+        "e|col|public.tasks.title_version"
+      ],
+      "reads": ["n|tbl|public.tasks", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "tasks", "description_version"],
+      "writes": [
+        "s|col|public.tasks.description_version",
+        "n|col|public.tasks.description_version",
+        "e|col|public.tasks.description_version"
+      ],
+      "reads": ["n|tbl|public.tasks", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "documents",
+        "name": "content_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "social_posts",
+        "name": "content_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tasks",
+        "name": "title_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tasks",
+        "name": "description_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

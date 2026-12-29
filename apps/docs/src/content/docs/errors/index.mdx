@@ -36,10 +36,11 @@ The body is a JSON object:
 
 Some types add members. They appear only on their own type and are listed on its page.
 
-| Member   | Meaning                                                                                  |
-| -------- | ---------------------------------------------------------------------------------------- |
-| `errors` | A list of single problems. Each entry has `rule`, and optionally `pointer` and `detail`. |
-| `draft`  | The existing email draft, on [`email-draft-exists`](/errors/email-draft-exists).         |
+| Member    | Meaning                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `errors`  | A list of single problems. Each entry has `rule`, and optionally `pointer` and `detail`. |
+| `draft`   | The existing email draft, on [`email-draft-exists`](/errors/email-draft-exists).         |
+| `current` | The stored text that rejected a save, on [`edit-conflict`](/errors/edit-conflict).       |
 
 Each entry in `errors` has these members:
 
@@ -75,6 +76,7 @@ Each entry in `errors` has these members:
 | [`task-run-limit-reached`](/errors/task-run-limit-reached)         | 429    | The workspace has reached its limit of task runs in progress. |
 | [`task-runs-disabled`](/errors/task-runs-disabled)                 | 503    | Task runs are switched off on this instance.                  |
 | [`agent-has-active-task-runs`](/errors/agent-has-active-task-runs) | 409    | The agent is working on tasks.                                |
+| [`edit-conflict`](/errors/edit-conflict)                           | 409    | The text changed since the client loaded it.                  |
 
 New types can be added in any release.
 
