@@ -50,7 +50,6 @@ Data and requests also leave in other ways:
 
 - **Connected AI apps:** an [AI app (MCP client)](/integrations/mcp) receives the data it is allowed to read. When `MCP_ENABLED` is on, the API also loads the app's details from its client ID URL in `MCP_ALLOWED_CLIENT_IDS`.
 - **Ad-block lists:** the `webbrowser` service downloads its filter lists from GitHub (raw.githubusercontent.com) when it opens the first page in a new container.
-- **Images and fonts in email:** when the user opens a received HTML email, the user's browser loads its images and web fonts from the hosts the sender chose.
 - **Installing and upgrading:** the server contacts get.ragna.io, GitHub and the image registries (ghcr.io and Docker Hub).
 
 ## Data to back up
