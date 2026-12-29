@@ -29,12 +29,18 @@ import { mock } from 'bun:test';
 
 type FakeJob = { id: string; name: string };
 
+interface FakeJobScheduler {
+  key: string;
+}
+
 function defaultQueueAddImpl(jobName: string): Promise<FakeJob> {
   return Promise.resolve({ id: `test-job-${crypto.randomUUID()}`, name: jobName });
 }
 
 export const queueAddMock =
-  mock<(jobName: string, data: unknown, opts?: any) => Promise<FakeJob>>(defaultQueueAddImpl);
+  mock<(jobName: string, data: unknown, opts?: queuePackage.JobsOptions) => Promise<FakeJob>>(
+    defaultQueueAddImpl,
+  );
 
 /** Calls to `queue.*.add` for one job name; seeding a user also enqueues a welcome email. */
 export function enqueuedJobs(jobName: string) {
@@ -67,9 +73,9 @@ function fakeQueue(name: string) {
   };
 }
 
-export const upsertQueueJobSchedulerMock = mock(() => Promise.resolve({} as any));
+export const upsertQueueJobSchedulerMock = mock(() => Promise.resolve({}));
 export const removeQueueJobSchedulerMock = mock(() => Promise.resolve(true));
-export const getQueueJobSchedulersMock = mock(() => Promise.resolve([] as any[]));
+export const getQueueJobSchedulersMock = mock(() => Promise.resolve<FakeJobScheduler[]>([]));
 
 type CreateWorkerParams = Parameters<typeof queuePackage.createWorker>[0];
 type AddCronJobParams = Parameters<typeof queuePackage.addCronJob>[0];

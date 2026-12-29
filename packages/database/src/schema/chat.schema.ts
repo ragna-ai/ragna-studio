@@ -77,7 +77,7 @@ export const chatMessage = pgTable(
     role: pgRoleEnum().notNull(),
     // UIMessage parts stored 1:1 (text, reasoning, tool calls, files, ...)
     parts: jsonb('parts').notNull().$type<unknown[]>(),
-    metadata: jsonb('metadata').default('{}').$type<Record<string, any>>(),
+    metadata: jsonb('metadata').default('{}').$type<Record<string, unknown>>(),
     // embedding: vector('embedding', { dimensions: 1024 }),
     ...timestamps,
   },

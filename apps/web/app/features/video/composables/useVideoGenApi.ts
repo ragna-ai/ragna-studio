@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { toErrorMessage } from '~/lib/api-error';
 
@@ -24,8 +20,6 @@ export const videoGenKeys = {
   frameUpload: () => ['gen-videos', 'frame-upload'] as const,
   delete: () => ['gen-videos', 'delete'] as const,
 };
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 // Veo on Vertex and BFL flux-3-video. Kept in sync
 // by hand with packages/ai/src/services/videogen.service.ts's
@@ -202,7 +196,7 @@ function hasInFlightRow(genVideos: GeneratedVideo[]): boolean {
 
 export function useGetGenVideos(
   params: GenVideoListParams = {},
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<GenVideosResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

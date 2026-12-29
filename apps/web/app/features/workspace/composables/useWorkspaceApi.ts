@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import type {
   CreateWorkspaceInput,
@@ -17,9 +13,9 @@ export const workspaceKeys = {
   list: () => ['workspaces', 'list'] as const,
 };
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
-export function useGetWorkspaces(options: QueryOpts = {}) {
+export function useGetWorkspaces(
+  options: QueryOptionOverrides<WorkspaceManyResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<WorkspaceManyResponse>({
     queryKey: workspaceKeys.list(),

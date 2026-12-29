@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import type {
   CreateMcpConnectionRequest,
@@ -28,9 +24,9 @@ export function isMcpDisabledError(error: unknown): boolean {
   return (error as FetchErrorWithStatus | undefined)?.status === 404;
 }
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
-export function useGetMcpSettings(options: QueryOpts = {}) {
+export function useGetMcpSettings(
+  options: QueryOptionOverrides<McpSettingsResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<McpSettingsResponse>({
     queryKey: mcpKeys.settings,
@@ -58,7 +54,9 @@ export function useUpdateMcpSettings() {
   });
 }
 
-export function useGetMcpConnections(options: QueryOpts = {}) {
+export function useGetMcpConnections(
+  options: QueryOptionOverrides<McpConnectionsResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<McpConnectionsResponse>({
     queryKey: mcpKeys.connections,

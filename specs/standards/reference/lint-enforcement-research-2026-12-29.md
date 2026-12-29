@@ -68,7 +68,6 @@ shallow CI checkout.
 Counts are from 2026-12-29, without tests.
 
 - #740: `eslint-plugin-slop`, with the rules marked "use" above.
-- #735: `no-explicit-any`, 82 findings, mostly `UseQueryOptions<any>` and `Worker<any, any>`.
 - #166 and #736: custom rules for nested `await` (about 34) and inline object return types (about 20).
 - #737: ESLint with `eslint-plugin-vue`, for templates only.
 - #738: `PreToolUse` hooks for the agent behaviour above.

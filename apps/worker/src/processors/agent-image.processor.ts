@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { shrinkAgentImage } from '../services/agent-image.service';
 import {
   AGENT_IMAGE_QUEUE,
@@ -26,7 +26,7 @@ export async function processAgentImageJob(job: ProcessorJob): Promise<Processor
   return { success: true };
 }
 
-export function registerAgentImageJobProcessor(): Worker<any, any, string> {
+export function registerAgentImageJobProcessor(): QueueWorker {
   const agentImageWorker = createWorker({
     name: AGENT_IMAGE_QUEUE,
     processor: processAgentImageJob,

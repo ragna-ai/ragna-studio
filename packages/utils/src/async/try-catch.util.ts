@@ -10,7 +10,7 @@ export async function tryCatch<T>(
       retries: number;
       initialDelay?: number;
       maxDelay?: number;
-      shouldRetry?: (error: any) => boolean;
+      shouldRetry?: (error: unknown) => boolean;
     };
     retryOnFailure?: boolean;
   } = {},

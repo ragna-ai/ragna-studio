@@ -1,6 +1,6 @@
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   RUN_TASK_JOB,
@@ -43,7 +43,7 @@ export async function processTaskRunJob(job: ProcessorJob): Promise<ProcessorSuc
   return { success: true };
 }
 
-export function registerTaskRunJobProcessor(): Worker<any, any, string> {
+export function registerTaskRunJobProcessor(): QueueWorker {
   const taskRunWorker = createWorker({
     name: TASK_RUNS_QUEUE,
     opts: {

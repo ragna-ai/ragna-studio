@@ -1,9 +1,9 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import {
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
-  type UseQueryOptions,
 } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import type {
@@ -20,7 +20,6 @@ import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 import { toErrorMessage } from '~/lib/api-error';
 
 type WorkspaceId = MaybeRefOrGetter<string | null | undefined>;
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export interface TaskListFilterRefs {
   status?: MaybeRefOrGetter<TaskStatus | null | undefined>;
@@ -79,7 +78,7 @@ export function invalidateTaskLists(
  */
 export function useGetTasks(
   filters: TaskListFilterRefs = {},
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<TaskListResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -102,7 +101,7 @@ export function useGetTasks(
 
 export function useGetTask(
   taskId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<TaskDetailResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -389,7 +388,7 @@ export interface GetTaskAttachmentsResponse {
 
 export function useGetTaskAttachments(
   taskId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<GetTaskAttachmentsResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

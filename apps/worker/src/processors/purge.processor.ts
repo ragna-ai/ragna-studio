@@ -1,6 +1,6 @@
 import { logger } from '@repo/logger';
 import { deleteMediaObjectsByKeys } from '@repo/media';
-import type { ProcessorJob, Worker } from '@repo/queue';
+import type { ProcessorJob, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   DELETE_MEDIA_OBJECTS_JOB,
@@ -11,7 +11,7 @@ import {
 } from '@repo/queue';
 import { purgeOrganization } from '../purge/purge.service';
 
-export function registerPurgeJobProcessor(): Worker<any, any, string> {
+export function registerPurgeJobProcessor(): QueueWorker {
   const purgeWorker = createWorker({
     name: PURGE_QUEUE,
     processor: processPurgeJob,

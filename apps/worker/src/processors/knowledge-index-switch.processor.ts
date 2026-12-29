@@ -3,7 +3,7 @@ import {
   type KnowledgeIndexSwitchOptions,
 } from '@repo/knowledge/engine/ragna';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   KNOWLEDGE_INDEX_SWITCH_QUEUE,
@@ -43,7 +43,7 @@ export async function processKnowledgeIndexSwitchJob(
   return { success: true };
 }
 
-export function registerKnowledgeIndexSwitchJobProcessor(): Worker<any, any, string> {
+export function registerKnowledgeIndexSwitchJobProcessor(): QueueWorker {
   const knowledgeIndexSwitchWorker = createWorker({
     name: KNOWLEDGE_INDEX_SWITCH_QUEUE,
     opts: { concurrency: 1 },

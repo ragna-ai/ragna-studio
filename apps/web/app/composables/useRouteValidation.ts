@@ -45,42 +45,32 @@ const emailDraftIdSchema = z.object({
   draftId: primaryIdSchema,
 });
 
-export const hasValidOptionalChatId = (params: any) =>
+export const hasValidOptionalChatId = (params: unknown) =>
   hasValidSchema(optionalChatIdSchema, params);
 
-export const hasValidAgentId = (params: any) =>
+export const hasValidAgentId = (params: unknown) =>
   hasValidSchema(agentIdSchema, params);
 
-export const hasValidWorkflowId = (params: any) =>
+export const hasValidWorkflowId = (params: unknown) =>
   hasValidSchema(workflowIdSchema, params);
 
-export const hasValidWorkflowRunId = (params: any) =>
+export const hasValidWorkflowRunId = (params: unknown) =>
   hasValidSchema(workflowRunIdSchema, params);
 
-export const hasValidSocialPostId = (params: any) =>
+export const hasValidSocialPostId = (params: unknown) =>
   hasValidSchema(socialPostIdSchema, params);
 
-export const hasValidDatasetId = (params: any) =>
+export const hasValidDatasetId = (params: unknown) =>
   hasValidSchema(datasetIdSchema, params);
 
-export const hasValidDocumentId = (params: any) =>
+export const hasValidDocumentId = (params: unknown) =>
   hasValidSchema(documentIdSchema, params);
 
-export const hasValidTaskId = (params: any) =>
+export const hasValidTaskId = (params: unknown) =>
   hasValidSchema(taskIdSchema, params);
 
-export const hasValidOptionalEmailThreadId = (params: any) =>
+export const hasValidOptionalEmailThreadId = (params: unknown) =>
   hasValidSchema(emailThreadIdSchema, params);
 
-export const hasValidEmailDraftId = (params: any) =>
+export const hasValidEmailDraftId = (params: unknown) =>
   hasValidSchema(emailDraftIdSchema, params);
-
-export function hasValidPage(params: any) {
-  const regexScheme = /^[1-9]\d{0,4}$/;
-  const res = z
-    .object({
-      page: z.string().regex(regexScheme).optional().default('1'),
-    })
-    .safeParse(params);
-  return res.success;
-}

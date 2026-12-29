@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   EMAIL_CLASSIFY_JOB,
@@ -8,7 +8,7 @@ import {
 } from '@repo/queue';
 import { classifyEmailMessage } from '../mail/email-classify.service';
 
-export function registerEmailClassifyJobProcessor(): Worker<any, any, string> {
+export function registerEmailClassifyJobProcessor(): QueueWorker {
   const emailClassifyWorker = createWorker({
     name: EMAIL_CLASSIFY_QUEUE,
     processor: processEmailClassifyJob,

@@ -1,3 +1,4 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import {
   useMutation,
   useQuery,
@@ -40,8 +41,6 @@ export const agentKeys = {
     ['agents', workspaceId, 'usage', agentId] as const,
 };
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
 export function agentBasePath(workspaceId: WorkspaceId): string {
   return `/workspace/${toValue(workspaceId)}/agent`;
 }
@@ -63,7 +62,7 @@ function agentDetailQueryOptions(
 
 export function useGetAgent(
   agentId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<AgentResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -93,7 +92,7 @@ export function usePrefetchAgent() {
  * Lists the active workspace unless `workspaceId` is given.
  */
 export function useGetAllAgents(
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<AgentManyResponse> = {},
   workspaceId: WorkspaceId = useActiveWorkspaceId(),
 ) {
   const { $api } = useNuxtApp();
@@ -189,7 +188,7 @@ export function useUploadAgentImage() {
 
 export function useGetAgentMemory(
   agentId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<AgentMemoryResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

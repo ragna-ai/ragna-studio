@@ -5,7 +5,7 @@ import {
   type EngineDeps,
 } from '@repo/knowledge';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   CHECK_KNOWLEDGE_INGEST_PROGRESS_JOB,
   checkKnowledgeIngestProgressJobSchema,
@@ -48,7 +48,7 @@ export async function processKnowledgeIngestionJob(
   return { success: true };
 }
 
-export function registerKnowledgeIngestionJobProcessor(): Worker<any, any, string> {
+export function registerKnowledgeIngestionJobProcessor(): QueueWorker {
   const knowledgeIngestionWorker = createWorker({
     name: KNOWLEDGE_INGESTION_QUEUE,
     processor: (job, _token, signal) => processKnowledgeIngestionJob(job, undefined, signal),

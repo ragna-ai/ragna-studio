@@ -14,7 +14,7 @@ export interface AiModelCapabilities {
 }
 
 export interface AiModelMeta {
-  [key: string]: any; // Allow any additional metadata fields
+  [key: string]: unknown; // Allow any additional metadata fields
 }
 
 // Discriminated by `kind` so v2 (image/video) is additive, no migration

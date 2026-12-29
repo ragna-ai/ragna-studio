@@ -1,11 +1,10 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import {
   chatKeys,
   type ChatHistoryResponse,
 } from '~/features/chat/composables/useChatApi';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export default function useChatList() {
   const { $api } = useNuxtApp();
@@ -21,7 +20,9 @@ export default function useChatList() {
     page.value = newPage;
   }
 
-  function useGetAllChats(options: QueryOpts = {}) {
+  function useGetAllChats(
+    options: QueryOptionOverrides<ChatHistoryResponse> = {},
+  ) {
     return useQuery<ChatHistoryResponse>({
       queryKey: chatKeys.list(workspaceId, page, limit),
       queryFn: ({ signal }) =>

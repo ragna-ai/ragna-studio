@@ -1,6 +1,6 @@
 import { runGenVideo } from '@repo/ai';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, GEN_VIDEO_JOB, GEN_VIDEOS_QUEUE, genVideoJobSchema } from '@repo/queue';
 import { tryCatch } from '@repo/utils';
 import { notifyVideoGenerationBestEffort } from '../services/generation-notifications';
@@ -10,7 +10,7 @@ import { notifyVideoGenerationBestEffort } from '../services/generation-notifica
 // render, so the lock is stretched to comfortably outlast a 10-minute job.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
-export function registerGenVideoJobProcessor(): Worker<any, any, string> {
+export function registerGenVideoJobProcessor(): QueueWorker {
   const genVideoWorker = createWorker({
     name: GEN_VIDEOS_QUEUE,
     processor: processGenVideoJob,

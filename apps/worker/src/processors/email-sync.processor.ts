@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, EMAIL_SYNC_JOB, EMAIL_SYNC_QUEUE, emailSyncJobSchema } from '@repo/queue';
 import { syncEmailAccount } from '../mail/email-sync.service';
 
@@ -8,7 +8,7 @@ import { syncEmailAccount } from '../mail/email-sync.service';
 // default, same reasoning as gen-images/gen-video's LOCK_DURATION_MS.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
-export function registerEmailSyncJobProcessor(): Worker<any, any, string> {
+export function registerEmailSyncJobProcessor(): QueueWorker {
   const emailSyncWorker = createWorker({
     name: EMAIL_SYNC_QUEUE,
     processor: processEmailSyncJob,

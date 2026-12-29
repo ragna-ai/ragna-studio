@@ -7,7 +7,7 @@ import {
   updateRunStatus,
 } from '@repo/database';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, Worker } from '@repo/queue';
+import type { ProcessorJob, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   queue,
@@ -19,7 +19,7 @@ import {
   workflowScheduleTickJobSchema,
 } from '@repo/queue';
 
-export function registerWorkflowScheduleJobProcessor(): Worker<any, any, string> {
+export function registerWorkflowScheduleJobProcessor(): QueueWorker {
   const scheduleWorker = createWorker({
     name: WORKFLOW_SCHEDULES_QUEUE,
     processor: processWorkflowScheduleJob,
