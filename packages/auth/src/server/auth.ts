@@ -160,6 +160,8 @@ export const auth = betterAuth({
     //   clientSecret: await generateAppleClientSecret(),
     // }),
   },
+  // On in development too. Tests sign in far more often than the limit allows.
+  rateLimit: { enabled: !config.isTest },
   // MIDDLEWARE
   hooks: { before: beforeAuthHook, after: afterAuthHook },
   user: {
@@ -250,10 +252,8 @@ export const auth = betterAuth({
       generateId: false,
     },
     ipAddress: {
-      // Cloudflare sits in front of Traefik and always sets this to the
-      // single real client IP, so we don't need to parse/trust the
-      // x-forwarded-for chain through Traefik.
-      ipAddressHeaders: ['cf-connecting-ip'],
+      // One header with one IP, set by the proxy in front: there is no fallback to a second one.
+      ipAddressHeaders: [config.trustedClientIpHeader],
     },
     cookiePrefix: 'app',
     // Needed so cookies are visible across app.* and api.* subdomains in prod.

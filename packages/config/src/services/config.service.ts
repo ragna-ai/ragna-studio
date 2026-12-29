@@ -62,6 +62,9 @@ const OptionalBaseUrlSchema = z
 
 const DEFAULT_DB_PASSWORD = '';
 
+// The characters HTTP allows in a header name.
+const HEADER_NAME_PATTERN = /^[!#$%&'*+.^_`|~0-9a-z-]+$/;
+
 // Define which variables are required vs optional based on environment
 const ConfigSchema = z
   .object({
@@ -216,6 +219,15 @@ const ConfigSchema = z
             }
           }),
       ),
+
+    // The request header that holds the client IP.
+    TRUSTED_CLIENT_IP_HEADER: z.preprocess(
+      (val) => (typeof val === 'string' ? val.trim().toLowerCase() || undefined : val),
+      z
+        .string()
+        .regex(HEADER_NAME_PATTERN, 'TRUSTED_CLIENT_IP_HEADER must be a single HTTP header name')
+        .default('x-forwarded-for'),
+    ),
 
     // Credits: markup in basis points, and the master
     // switch that gates the whole system so it can ship dark.
@@ -582,6 +594,10 @@ export class ConfigService {
 
   get trustedOrigins(): string[] {
     return this._config.TRUSTED_ORIGINS;
+  }
+
+  get trustedClientIpHeader(): string {
+    return this._config.TRUSTED_CLIENT_IP_HEADER;
   }
 
   get creditMarkupBps(): number {

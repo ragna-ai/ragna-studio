@@ -11,30 +11,31 @@ The **Default** column shows the value RAGNA Studio uses when a variable is not 
 
 ## App and domains
 
-| Variable                   | Default                     | Meaning                                                                                                                                                       |
-| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                 | `development`               | `development`, `production` or `test`                                                                                                                         |
-| `RAGNA_VERSION`            | `latest`                    | Image tag for the RAGNA Studio containers, such as `X.Y.Z`, see [GitHub releases](https://github.com/ragna-ai/ragna-studio/releases). Read by Docker Compose. |
-| `APP_URL`                  | `http://localhost:APP_PORT` | Public URL of the web app                                                                                                                                     |
-| `APP_PORT`                 | `3000`                      | Port used to build the default `APP_URL`. It does not change the port the web app listens on.                                                                 |
-| `API_PORT`                 | `3010`                      | Port the API listens on. The compose files and the health check assume `3010`.                                                                                |
-| `API_BASE_URL`             | `APP_URL` + `/`             | Public URL of the API                                                                                                                                         |
-| `NUXT_PUBLIC_API_BASE_URL` |                             | Public API URL for the browser. Must be **https** in production.                                                                                              |
-| `TRUSTED_ORIGINS`          | `http://localhost:3000`     | Comma-separated list of allowed origins                                                                                                                       |
-| `COOKIE_DOMAIN`            |                             | Parent domain, such as `.example.com`. Needed when app and API are on separate hosts.                                                                         |
-| `LOG_LEVEL`                | `info`                      | `trace`, `normal`, `debug`, `info`, `warn` or `error`                                                                                                         |
-| `AI_SDK_LOG_WARNINGS`      | `true`                      | Set to `false` to silence AI SDK warnings                                                                                                                     |
+| Variable                   | Default                     | Meaning                                                                                                                                                                                    |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                 | `development`               | `development`, `production` or `test`. The Compose file sets `production` for the containers, whatever `.env` says. The installer writes `production`.                                     |
+| `RAGNA_VERSION`            | `latest`                    | Image tag for the RAGNA Studio containers, such as `X.Y.Z`, see [GitHub releases](https://github.com/ragna-ai/ragna-studio/releases). Read by Docker Compose.                              |
+| `APP_URL`                  | `http://localhost:APP_PORT` | Public URL of the web app                                                                                                                                                                  |
+| `APP_PORT`                 | `3000`                      | Port used to build the default `APP_URL`. It does not change the port the web app listens on.                                                                                              |
+| `API_PORT`                 | `3010`                      | Port the API listens on. The compose files and the health check assume `3010`.                                                                                                             |
+| `API_BASE_URL`             | `APP_URL` + `/`             | Public URL of the API                                                                                                                                                                      |
+| `NUXT_PUBLIC_API_BASE_URL` |                             | Public API URL for the browser. Must be **https** in production.                                                                                                                           |
+| `TRUSTED_ORIGINS`          | `http://localhost:3000`     | Comma-separated list of allowed origins                                                                                                                                                    |
+| `TRUSTED_CLIENT_IP_HEADER` | `x-forwarded-for`           | The one request header that holds the client's IP. Case doesn't matter. RAGNA Studio doesn't start with a list or an invalid name. See [Client IP](/self-hosting/reverse-proxy#client-ip). |
+| `COOKIE_DOMAIN`            |                             | Parent domain, such as `.example.com`. Needed when app and API are on separate hosts.                                                                                                      |
+| `LOG_LEVEL`                | `info`                      | `trace`, `normal`, `debug`, `info`, `warn` or `error`. The installer writes `info`.                                                                                                        |
+| `AI_SDK_LOG_WARNINGS`      | `true`                      | Set to `false` to silence AI SDK warnings                                                                                                                                                  |
 
 See [Domains and secrets](/self-hosting/configuration#domains).
 
 ## Values set by `.env.example`
 
-These variables have a different value in `.env.example` than in the code. The installer copies them into `.env`.
+These variables have a different value in `.env.example` than in the code. The installer copies them into `.env`, unless the note says otherwise.
 
 | Variable              | Default         | `.env.example`          | Note                                                            |
 | --------------------- | --------------- | ----------------------- | --------------------------------------------------------------- |
 | `API_BASE_URL`        | `APP_URL` + `/` | `http://localhost:3010` | The installer sets it to the API URL entered.                   |
-| `LOG_LEVEL`           | `info`          | `debug`                 |                                                                 |
+| `LOG_LEVEL`           | `info`          | `debug`                 | The installer writes `info`.                                    |
 | `AI_SDK_LOG_WARNINGS` | `true`          | `false`                 |                                                                 |
 | `MAIL_FROM`           |                 | `noreply@example.com`   |                                                                 |
 | `SMTP_PORT`           | `587`           | `2525`                  | Port of a local mail catcher.                                   |

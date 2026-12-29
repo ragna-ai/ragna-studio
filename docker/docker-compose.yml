@@ -11,6 +11,8 @@ services:
     restart: 'no'
     env_file:
       - .env
+    environment:
+      NODE_ENV: production
     security_opt:
       - no-new-privileges:true
     networks:
@@ -26,6 +28,8 @@ services:
     command: ['bun', 'dist/seed/index.mjs']
     env_file:
       - .env
+    environment:
+      NODE_ENV: production
     security_opt:
       - no-new-privileges:true
     networks:
@@ -58,6 +62,8 @@ services:
     cpus: 2.0
     env_file:
       - .env
+    environment:
+      NODE_ENV: production
     security_opt:
       - no-new-privileges:true
     networks:
@@ -80,6 +86,8 @@ services:
     cpus: 1.5
     env_file:
       - .env
+    environment:
+      NODE_ENV: production
     security_opt:
       - no-new-privileges:true
     networks:
