@@ -12,6 +12,7 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
+| [Email drafts: keep the attachments of the mailbox draft (PRD)](./email/716-draft-attachments/prd.md) | in-progress (decided 2026-12-29, PR #722) |
 | [Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)](./self-hosting/679-deploy-tofu-ansible/prd.md) | in-progress (decided 2026-12-25) |
 | [Testing Strategy](./testing/strategy.md) | in-progress |
 
@@ -33,7 +34,6 @@ work first, shipped reference and dead/historical docs last.
 | [Copy message text as rich text (proposal)](./chat/copy-rich-text.md) | proposed, not implemented |
 | [Chat regenerate (PRD)](./chat/regenerate.md) | proposed |
 | [Release tooling](./ci-cd/release-tooling.md) | proposed (2026-09-27) |
-| [Email drafts: keep the attachments of the mailbox draft (PRD)](./email/716-draft-attachments/prd.md) | proposed (2026-12-29) |
 | [Notifications over WebSocket (PRD)](./notifications/ws-push-prd.md) | proposed (2026-07-23) |
 | [Deletion and retention standard](./standards/deletion-and-retention/prd.md) | proposed (2026-10-24) |
 | [Tasks: agent runs phase 2, feedback, notifications, proposed subtasks (PRD)](./tasks/456-agent-run-follow-ups/prd.md) | proposed (2026-11-20) |
