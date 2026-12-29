@@ -25,6 +25,9 @@ specs/
 ```
 
 1. **Issue first.** Open the issue (`gh issue create`), then create the folder. No issue, no folder.
+   **The issue is the change request.** It keeps the problem, the assessment and the decision. Requirements live only in
+   the PRD. Once it exists, add "Decided on <date>: <what>. Spec: <path>" to the issue, and don't maintain the details
+   there any more.
 2. **Same branch as the code.** Write the spec on the feature branch (`feat/<issue>-<slug>`) and open the draft PR with it. The code commits follow in that PR. Never a spec-only PR: the spec and code drift apart and need rebases.
 3. **Area** = the existing feature folder (`email`, `organizations`, `workflow`). A new area only for a new product surface.
 4. **Slug** = 1 to 4 lowercase words, hyphenated, naming the change: `224-connections`, `231-drafts`. No `prd`, `v2` or dates in the slug.

@@ -30,6 +30,8 @@ Leave out a section that has nothing to say. Short sentences, no em-dashes.
 
 ## Acceptance criteria
 
+<Only when no PRD follows, such as for a bug or a small task. Format: see the spec-writing skill.>
+
 - Given <state>, when <action>, then <what the user sees or the API returns>.
 
 ## Related
