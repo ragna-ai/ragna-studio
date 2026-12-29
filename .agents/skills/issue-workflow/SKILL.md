@@ -57,14 +57,15 @@ If unsure whether a skill applies, load it. Say which skills you loaded.
 
 Wait for explicit approval of the PRD or plan. Answers to design questions in chat are input to the PRD, not
 approval to build. The approval question names the build path from step 6: "Build with 2 repo-workers (tools,
-tests and docs)?" or "Build it myself (one file)?". A plain "Shall I build?" hides the choice.
+tests and docs)?" or "Build it myself (small change)?". A plain "Shall I build?" hides the choice.
 
 ## 6. Implement
 
-- **Default: delegate.** The lead builds itself only when the change stays in one file and adds or removes no
-  dependency, or when the developer says so. Two files, two areas or a dependency change mean workers, even when
-  the work looks quick. Delegation is the developer's standing request, so the built-in "spawn only when the user
-  asks" doesn't apply.
+- **Delegate when it pays.** Use workers when the change spans several areas (API, web, worker, a shared package) or
+  splits into sizeable slices that touch separate files. Build small, connected changes yourself: each worker
+  re-reads the context, and you re-read its report. Use one worker when one is enough. The developer's choice of
+  path wins. Delegation is the developer's standing request, so the built-in "spawn only when the user asks"
+  doesn't apply.
 - The lead delegates to `repo-worker` agents (`subagent_type: "repo-worker"`). The
   definition in `.claude/agents/repo-worker.md` sets the model (Sonnet), makes it load clean-code and holds the worker
   rules. Don't pass `model` (it overrides the definition) or `isolation: "worktree"` (that starts from `main`, not
@@ -92,7 +93,7 @@ The lead's real work, not a formality.
 ## 8. Hand over
 
 - Summarise what changed, what was verified and what was not. Report failures with their output.
-- The developer verifies. Commit and push only when asked, and ask again for every commit.
+- The developer verifies.
 - Before pushing more commits to an existing PR, check it isn't merged: `gh pr view <N> --json state`.
 
 ## 9. Bookkeeping in the same PR
