@@ -336,11 +336,14 @@ into user-defined categories, AI reply drafts via a configurable agent
 drafts, bulk trash of selected threads, and HTML content shown in a
 sandboxed iframe (markdown only for the LLM). Polling sync with manual
 "Sync now". Drafts run without agent tools (inbound mail is untrusted).
+Drafts keep the attachments they have in the mailbox: a save adds or removes
+only what the user changed.
 The mailbox uses its own integration connection. Disconnect and offboarding
 revoke that connection at the provider.
 → [specs/email/prd.md](./email/prd.md),
 [gmail-client-decision.md](./email/gmail-client-decision.md),
 [drafts](./email/drafts-change-request.md),
+[draft attachments](./email/716-draft-attachments/prd.md),
 [bulk trash](./email/mass-deletion-change-request.md),
 [HTML content](./email/html-content-change-request.md),
 [OAuth and MCP hardening](./security/oauth-mcp-hardening-prd.md)

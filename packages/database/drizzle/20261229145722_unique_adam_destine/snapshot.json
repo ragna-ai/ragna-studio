@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "61f85692-8c20-4d85-808b-31fd48289bbd",
+  "prevIds": ["699b4f4b-8fc2-448d-ae6b-55678e8bd249"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "email_drafts", "removed_attachments"],
+      "writes": [
+        "s|col|public.email_drafts.removed_attachments",
+        "n|col|public.email_drafts.removed_attachments",
+        "e|col|public.email_drafts.removed_attachments"
+      ],
+      "reads": ["n|tbl|public.email_drafts", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "email_drafts", "attachments_synced_at"],
+      "writes": [
+        "s|col|public.email_drafts.attachments_synced_at",
+        "n|col|public.email_drafts.attachments_synced_at",
+        "e|col|public.email_drafts.attachments_synced_at"
+      ],
+      "reads": ["n|tbl|public.email_drafts", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_drafts",
+        "name": "removed_attachments",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_drafts",
+        "name": "attachments_synced_at",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

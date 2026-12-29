@@ -70,7 +70,6 @@ import {
 } from '@repo/mail/content';
 import type {
   MailAddress,
-  MailAttachmentContent,
   MailAttachmentInput,
   MailAttachmentMeta,
   MailProvider,
@@ -82,7 +81,12 @@ import type {
   SendMailResult,
   SendMailThreadingInput,
 } from '@repo/mail/provider';
-import { isMailNotFoundError } from '@repo/mail/provider';
+import {
+  excludeDraftAttachments,
+  isMailNotFoundError,
+  mergeDraftAttachments,
+  toMailAttachmentMeta,
+} from '@repo/mail/provider';
 import {
   EMAIL_DRAFT_JOB,
   EMAIL_SYNC_JOB,
@@ -1526,11 +1530,14 @@ async function resolveAttachments({
   return attachments;
 }
 
-// Runs once on the merged attachment array, not per-source, so the budget covers whatever actually goes out.
-function assertAttachmentsWithinBudget(attachments: MailAttachmentInput[]): void {
+// Runs once on everything that goes out. `keptBytes` are attachments already on the mailbox draft.
+function assertAttachmentsWithinBudget(
+  attachments: MailAttachmentInput[],
+  keptBytes: number = 0,
+): void {
   const totalBytes = attachments.reduce(
     (sum, attachment) => sum + attachment.content.byteLength,
-    0,
+    keptBytes,
   );
   if (totalBytes > MAX_TOTAL_ATTACHMENT_BYTES) {
     throw new BadRequestException('Attachments are larger than the 25 MB limit');
@@ -1633,14 +1640,6 @@ export interface SendEmailInput {
    * otherwise keeps whatever the draft agent last wrote.
    */
   draftContent?: string;
-  // Set when the draft already reached the provider: flushes+sends via updateDraft/sendDraft instead of plain send.
-  providerDraftId?: string;
-  /**
-   * Pre-resolved attachment bytes to send alongside whatever `mediaIds`/
-   * `files` resolve to, e.g. a draft's forwarded-attachment carry-over
-   * (already fetched via `provider.getAttachment` by the caller).
-   */
-  extraAttachments?: MailAttachmentInput[];
 }
 
 export interface SentEmail {
@@ -1683,35 +1682,78 @@ async function sendAsNewMessage({
   return result;
 }
 
-// Flushes the request's final content with updateDraft first, since the panel's debounced write-back may be stale.
-async function sendViaExistingDraft({
-  provider,
-  providerDraftId,
-  sendInput,
+function buildOutgoingMessage({
+  to,
+  cc,
+  bcc,
+  subject,
+  html,
+  text,
+  thread,
 }: {
-  provider: MailProvider;
-  providerDraftId: MailProviderId;
-  sendInput: SendMailInput;
-}): Promise<SendMailResult> {
-  const { error: updateError } = await tryCatch(() =>
-    provider.updateDraft(providerDraftId, sendInput),
-  );
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  html?: string;
+  text?: string;
+  thread?: SendMailThreadingInput;
+}): SendMailInput {
+  return {
+    to: to.map(toMailAddress),
+    cc: cc?.map(toMailAddress),
+    bcc: bcc?.map(toMailAddress),
+    subject,
+    html,
+    text,
+    thread,
+  };
+}
 
-  if (updateError !== null) {
-    logger.error(`Failed to flush draft ${providerDraftId} before send`, updateError);
-    throw new InternalServerErrorException('Failed to save the draft before sending');
+// What a sent mail changes locally: its own draft, and other drafts answering the same message.
+async function recordSentEmail({
+  accountId,
+  draftId,
+  draftContent,
+  text,
+  consumedProviderDraft,
+  threadId,
+  replyToMessageId,
+}: {
+  accountId: string;
+  draftId?: string;
+  draftContent?: string;
+  text?: string;
+  /** The vendor deletes a draft it sends, so its id no longer resolves. */
+  consumedProviderDraft?: boolean;
+  threadId?: string;
+  replyToMessageId?: string;
+}): Promise<void> {
+  if (draftId) {
+    // One round trip for every field: updateEmailDraft treats an omitted
+    // key as "leave untouched" (email-draft.repo.ts), so content is only
+    // overwritten when the caller actually sent an edited version.
+    // `text` is written alongside `content` here too - the two must never
+    // drift: prefer the
+    // client's own `text` (its Tiptap `getText()`, sent alongside the same
+    // edited `content`), falling back to the shared stripper only if a
+    // caller sent `draftContent` without a paired `text`.
+    await tryCatch(() =>
+      updateEmailDraft({
+        id: draftId,
+        accountId,
+        status: 'sent',
+        ...(consumedProviderDraft ? { providerDraftId: null } : {}),
+        ...(draftContent !== undefined
+          ? { content: draftContent, text: text ?? htmlToText(draftContent) }
+          : {}),
+      }),
+    );
   }
 
-  const { error: sendError, data: result } = await tryCatch(() =>
-    provider.sendDraft(providerDraftId),
-  );
-
-  if (sendError !== null || !result) {
-    logger.error(`Failed to send draft ${providerDraftId}`, sendError);
-    throw new InternalServerErrorException('Failed to send email');
+  if (threadId && replyToMessageId) {
+    await markMatchingDraftsSent({ accountId, threadId, replyToMessageId });
   }
-
-  return result;
 }
 
 /**
@@ -1736,8 +1778,6 @@ export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail
     files,
     draftId,
     draftContent,
-    providerDraftId,
-    extraAttachments,
   } = input;
 
   assertSendableEmailRequest({ to, html, text });
@@ -1746,52 +1786,24 @@ export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail
   const provider = await getMailProviderForUser({ userId });
 
   const thread = await resolveThreading({ provider, account, threadId, replyToMessageId });
-  const resolvedAttachments = await resolveAttachments({ userId, mediaIds, files });
-  const attachments = [...(extraAttachments ?? []), ...resolvedAttachments];
+  const attachments = await resolveAttachments({ userId, mediaIds, files });
   assertAttachmentsWithinBudget(attachments);
 
+  const message = buildOutgoingMessage({ to, cc, bcc, subject, html, text, thread });
   const sendInput: SendMailInput = {
-    to: to.map(toMailAddress),
-    cc: cc?.map(toMailAddress),
-    bcc: bcc?.map(toMailAddress),
-    subject,
-    html,
-    text,
+    ...message,
     attachments: attachments.length > 0 ? attachments : undefined,
-    thread,
   };
+  const result = await sendAsNewMessage({ provider, sendInput });
 
-  const result = providerDraftId
-    ? await sendViaExistingDraft({ provider, providerDraftId, sendInput })
-    : await sendAsNewMessage({ provider, sendInput });
-
-  if (draftId) {
-    // One round trip for every field: updateEmailDraft treats an omitted
-    // key as "leave untouched" (email-draft.repo.ts), so content is only
-    // overwritten when the caller actually sent an edited version, and
-    // providerDraftId is only cleared when this send actually consumed one
-    // (the provider deletes the draft server-side, so the id no longer resolves).
-    // `text` is written alongside `content` here too - the two must never
-    // drift: prefer the
-    // client's own `text` (its Tiptap `getText()`, sent alongside the same
-    // edited `content`), falling back to the shared stripper only if a
-    // caller sent `draftContent` without a paired `text`.
-    await tryCatch(() =>
-      updateEmailDraft({
-        id: draftId,
-        accountId: account.id,
-        status: 'sent',
-        ...(providerDraftId ? { providerDraftId: null } : {}),
-        ...(draftContent !== undefined
-          ? { content: draftContent, text: text ?? htmlToText(draftContent) }
-          : {}),
-      }),
-    );
-  }
-
-  if (threadId && replyToMessageId) {
-    await markMatchingDraftsSent({ accountId: account.id, threadId, replyToMessageId });
-  }
+  await recordSentEmail({
+    accountId: account.id,
+    draftId,
+    draftContent,
+    text,
+    threadId,
+    replyToMessageId,
+  });
 
   return { messageId: result.messageId, threadId: result.threadId };
 }
@@ -1842,7 +1854,7 @@ async function insertEmailDraft(values: NewEmailDraft): Promise<EmailDraft> {
   return draft;
 }
 
-// Metadata only; content is re-fetched from the provider at write-back/send time (resolveDraftAttachmentContents).
+// Metadata only; content is re-fetched from the provider when the entry is written (loadPendingAttachments).
 async function resolveForwardAttachments({
   provider,
   message,
@@ -1860,8 +1872,10 @@ async function resolveForwardAttachments({
   }
 
   return fullMessage.body.attachments.map((attachment) => ({
+    id: crypto.randomUUID(),
     providerMessageId: message.providerMessageId,
     providerAttachmentId: attachment.attachmentId,
+    partId: attachment.partId,
     filename: attachment.filename,
     mimeType: attachment.mimeType,
     size: attachment.size,
@@ -2196,42 +2210,28 @@ function toMailAddressFromParticipant(participant: EmailParticipant): MailAddres
   return { name: participant.name ?? undefined, address: participant.email };
 }
 
-// Null providerMessageId means the attachment lives on the draft itself, not a forwarded message.
-function fetchDraftAttachmentContent({
-  provider,
-  providerDraftId,
-  attachment,
-}: {
-  provider: MailProvider;
-  providerDraftId: string | null;
-  attachment: EmailDraftAttachment;
-}): Promise<MailAttachmentContent> {
-  if (attachment.providerMessageId) {
-    return provider.getAttachment(attachment.providerMessageId, attachment.providerAttachmentId);
-  }
+// --- Draft write-back -----------------------------------------------------
 
-  if (!providerDraftId) {
-    return Promise.reject(
-      new Error(
-        'Draft attachment has no source message and the draft has not reached the provider',
-      ),
-    );
-  }
+/** An entry that is not on the mailbox draft yet: its content comes from the source message. */
+type PendingDraftAttachment = EmailDraftAttachment & { providerMessageId: string };
 
-  return provider.getDraftAttachment(providerDraftId, attachment.providerAttachmentId);
+type DraftAttachmentLists = Pick<EmailDraft, 'attachments' | 'removedAttachments'>;
+
+function isPendingAttachment(
+  attachment: EmailDraftAttachment,
+): attachment is PendingDraftAttachment {
+  return attachment.providerMessageId !== null;
 }
 
-async function resolveDraftAttachmentContent({
+async function loadPendingAttachment({
   provider,
-  providerDraftId,
   attachment,
 }: {
   provider: MailProvider;
-  providerDraftId: string | null;
-  attachment: EmailDraftAttachment;
+  attachment: PendingDraftAttachment;
 }): Promise<MailAttachmentInput> {
   const { error, data: content } = await tryCatch(() =>
-    fetchDraftAttachmentContent({ provider, providerDraftId, attachment }),
+    provider.getAttachment(attachment.providerMessageId, attachment.providerAttachmentId),
   );
 
   if (error !== null || !content) {
@@ -2247,8 +2247,8 @@ async function resolveDraftAttachmentContent({
   };
 }
 
-// Nothing is stored on our side; bytes are re-fetched from the provider at write-back/send time.
-function resolveDraftAttachmentContents({
+// Nothing is stored on our side; bytes are re-fetched from the provider when they are needed.
+function loadPendingAttachments({
   provider,
   draft,
 }: {
@@ -2256,17 +2256,14 @@ function resolveDraftAttachmentContents({
   draft: EmailDraft;
 }): Promise<MailAttachmentInput[]> {
   return Promise.all(
-    draft.attachments.map((attachment) =>
-      resolveDraftAttachmentContent({
-        provider,
-        providerDraftId: draft.providerDraftId,
-        attachment,
-      }),
-    ),
+    draft.attachments
+      .filter(isPendingAttachment)
+      .map((attachment) => loadPendingAttachment({ provider, attachment })),
   );
 }
 
-async function buildDraftSendMailInput({
+/** The message as the stored draft has it, without attachments. */
+async function buildDraftMailInput({
   provider,
   account,
   draft,
@@ -2289,9 +2286,6 @@ async function buildDraftSendMailInput({
         })
       : undefined;
 
-  const attachments = await resolveDraftAttachmentContents({ provider, draft });
-  assertAttachmentsWithinBudget(attachments);
-
   // `content`/`text` are the user's own typed reply; `quotedHtml`/
   // `quotedText` are the read-only quoted history rendered separately in the
   // compose UI. The two are
@@ -2312,9 +2306,177 @@ async function buildDraftSendMailInput({
     subject: draft.subject ?? '',
     html,
     text,
-    attachments: attachments.length > 0 ? attachments : undefined,
     thread,
   };
+}
+
+/**
+ * The removed entries with each never-written one replaced by the file a lost write left on the
+ * mailbox draft, or dropped when there is none: it must not take out another file.
+ */
+function locateRemovedAttachments(
+  { attachments, removedAttachments }: DraftAttachmentLists,
+  onMailboxDraft: MailAttachmentMeta[],
+): EmailDraftAttachment[] {
+  const known = attachments
+    .concat(removedAttachments)
+    .filter((entry) => !isPendingAttachment(entry));
+  const unaccounted = excludeDraftAttachments(onMailboxDraft, known.map(toMailAttachmentMeta));
+
+  return removedAttachments.flatMap((entry) => {
+    if (!isPendingAttachment(entry)) return [entry];
+
+    // Name and type only: Outlook reports another size for a copy than for its source.
+    const index = unaccounted.findIndex(
+      (meta) => meta.filename === entry.filename && meta.mimeType === entry.mimeType,
+    );
+    if (index === -1) return [];
+
+    return unaccounted.splice(index, 1).map((found) => ({
+      ...entry,
+      providerMessageId: null,
+      providerAttachmentId: found.attachmentId,
+      partId: found.partId,
+      size: found.size,
+    }));
+  });
+}
+
+async function loadMailboxAttachments({
+  provider,
+  providerDraftId,
+}: {
+  provider: MailProvider;
+  providerDraftId: MailProviderId;
+}): Promise<MailAttachmentMeta[]> {
+  const { body } = await provider.getDraft(providerDraftId);
+  return body.attachments;
+}
+
+// The stored list was never compared with the mailbox draft, so a stored change may already be on it.
+async function compareWithMailboxDraft({
+  provider,
+  providerDraftId,
+  draft,
+}: {
+  provider: MailProvider;
+  providerDraftId: MailProviderId;
+  draft: EmailDraft;
+}): Promise<EmailDraft> {
+  const onMailboxDraft = await loadMailboxAttachments({ provider, providerDraftId });
+  const removedAttachments = locateRemovedAttachments(draft, onMailboxDraft);
+  const attachments = mergeDraftAttachments(
+    { attachments: draft.attachments, removedAttachments },
+    onMailboxDraft,
+    { localChanges: 'maybe-written' },
+  );
+
+  return { ...draft, attachments, removedAttachments };
+}
+
+/** Uploaded and library files, which go on the mailbox draft only to be sent. */
+interface SendOnlyFiles {
+  files: MailAttachmentInput[];
+  /** What the mailbox draft held before the send attempt. */
+  attachmentsBefore: MailAttachmentMeta[];
+}
+
+const NO_SEND_ONLY_FILES: SendOnlyFiles = { files: [], attachmentsBefore: [] };
+
+// An upload can carry parameters such as `;charset=utf-8`, which the mailbox doesn't report.
+function toBaseMimeType(mimeType: string): string {
+  const [baseType = mimeType] = mimeType.split(';');
+  return baseType.trim().toLowerCase();
+}
+
+/** Which of the attachments on the mailbox draft are the files this send attempt added. */
+function findSendOnlyAttachments(
+  onMailboxDraft: MailAttachmentMeta[],
+  { files, attachmentsBefore }: SendOnlyFiles,
+): MailAttachmentMeta[] {
+  const added = excludeDraftAttachments(onMailboxDraft, attachmentsBefore);
+
+  return files.flatMap((file) => {
+    // Added files come after forwarded ones, so a forwarded file of the same name stays.
+    const index = added.findLastIndex(
+      (meta) =>
+        meta.filename === file.filename &&
+        toBaseMimeType(meta.mimeType) === toBaseMimeType(file.mimeType),
+    );
+    return index === -1 ? [] : added.splice(index, 1);
+  });
+}
+
+/**
+ * Writes the draft to the mailbox, keeping the attachments that are there, and stores the list
+ * the mailbox draft has afterwards. The one write-back for autosave and send.
+ */
+async function writeDraftToMailbox({
+  provider,
+  draft,
+  message,
+  sendOnly,
+}: {
+  provider: MailProvider;
+  draft: EmailDraft;
+  message: SendMailInput;
+  sendOnly: SendOnlyFiles;
+}): Promise<EmailDraft> {
+  const { providerDraftId } = draft;
+  const current =
+    providerDraftId && !draft.attachmentsSyncedAt
+      ? await compareWithMailboxDraft({ provider, providerDraftId, draft })
+      : draft;
+
+  const pendingAttachments = await loadPendingAttachments({ provider, draft: current });
+  const newAttachments = pendingAttachments.concat(sendOnly.files);
+  const keptBytes = current.attachments
+    .filter((attachment) => !isPendingAttachment(attachment))
+    .reduce((sum, attachment) => sum + attachment.size, 0);
+  assertAttachmentsWithinBudget(newAttachments, keptBytes);
+
+  const input: SendMailInput = {
+    ...message,
+    attachments: newAttachments.length > 0 ? newAttachments : undefined,
+  };
+  const written = providerDraftId
+    ? await provider.updateDraft(providerDraftId, {
+        ...input,
+        removeAttachments: current.removedAttachments.map(toMailAttachmentMeta),
+      })
+    : await provider.createDraft(input);
+
+  // Left out of the stored list: they are gone with a send, and taken off again after a failed one.
+  const sendOnlyAttachments = new Set(findSendOnlyAttachments(written.body.attachments, sendOnly));
+  const attachments = mergeDraftAttachments(
+    current,
+    written.body.attachments.filter((attachment) => !sendOnlyAttachments.has(attachment)),
+    { localChanges: 'written' },
+  );
+
+  const updated = await updateEmailDraft({
+    id: draft.id,
+    accountId: draft.accountId,
+    providerDraftId: written.id,
+    attachments,
+    removedAttachments: [],
+    attachmentsSyncedAt: new Date(),
+  });
+
+  return updated ?? draft;
+}
+
+// A response can get lost after the vendor did the write, so the next write reads the draft first.
+async function markAttachmentsUnsynced(draft: EmailDraft): Promise<EmailDraft> {
+  const { error, data: updated } = await tryCatch(() =>
+    updateEmailDraft({ id: draft.id, accountId: draft.accountId, attachmentsSyncedAt: null }),
+  );
+
+  if (error !== null) {
+    logger.error(`Failed to mark the attachments of draft ${draft.id} as unsynced`, error);
+  }
+
+  return updated ?? draft;
 }
 
 // An abandoned compose click must not leave anything in the user's real mailbox.
@@ -2323,7 +2485,9 @@ function isDraftEmpty(draft: EmailDraft): boolean {
     draft.to.length === 0 &&
     draft.cc.length === 0 &&
     draft.bcc.length === 0 &&
-    draft.content.trim().length === 0
+    draft.content.trim().length === 0 &&
+    draft.attachments.length === 0 &&
+    draft.removedAttachments.length === 0
   );
 }
 
@@ -2337,29 +2501,18 @@ async function pushDraftToProvider({
   account: EmailAccount;
   draft: EmailDraft;
 }): Promise<EmailDraft> {
-  const provider = await getMailProviderForUser({ userId });
-  const sendInput = await buildDraftSendMailInput({ provider, account, draft });
-
-  const { error, data: pushed } = await tryCatch(() =>
-    draft.providerDraftId
-      ? provider.updateDraft(draft.providerDraftId, sendInput)
-      : provider.createDraft(sendInput),
-  );
+  const { error, data: pushed } = await tryCatch(async () => {
+    const provider = await getMailProviderForUser({ userId });
+    const message = await buildDraftMailInput({ provider, account, draft });
+    return writeDraftToMailbox({ provider, draft, message, sendOnly: NO_SEND_ONLY_FILES });
+  });
 
   if (error !== null || !pushed) {
     logger.error(`Failed to push draft ${draft.id} to the mail provider`, error);
-    return draft;
+    return markAttachmentsUnsynced(draft);
   }
 
-  if (pushed.id === draft.providerDraftId) {
-    return draft;
-  }
-
-  const { data: withProviderId } = await tryCatch(() =>
-    updateEmailDraft({ id: draft.id, accountId: account.id, providerDraftId: pushed.id }),
-  );
-
-  return withProviderId ?? draft;
+  return pushed;
 }
 
 // An attachment-free draft writes back on every call; once it carries attachments, only `flush` (explicit) triggers one.
@@ -2383,6 +2536,21 @@ async function pushDraftToProviderIfDue({
   return pushDraftToProvider({ userId, account, draft });
 }
 
+// The client repeats every removed id on each save, so ids that are not listed are skipped.
+function removeDraftAttachments(draft: EmailDraft, removedIds: string[]): DraftAttachmentLists {
+  const ids = new Set(removedIds);
+  // An entry that was never written can only be on the mailbox draft if a write got no answer.
+  const mayBeWritten = draft.providerDraftId !== null && draft.attachmentsSyncedAt === null;
+  const removedFromMailboxDraft = draft.attachments.filter(
+    (attachment) => ids.has(attachment.id) && (!isPendingAttachment(attachment) || mayBeWritten),
+  );
+
+  return {
+    attachments: draft.attachments.filter((attachment) => !ids.has(attachment.id)),
+    removedAttachments: draft.removedAttachments.concat(removedFromMailboxDraft),
+  };
+}
+
 // [PATCH] /email/draft/:draftId, the autosave endpoint. `flush` is control-only, never persisted on the row.
 export async function updateEmailDraftForUser({
   userId,
@@ -2393,7 +2561,7 @@ export async function updateEmailDraftForUser({
   subject,
   content,
   text,
-  attachments,
+  removedAttachmentIds,
   flush,
 }: {
   userId: string;
@@ -2404,7 +2572,7 @@ export async function updateEmailDraftForUser({
   subject?: string | null;
   content?: string;
   text?: string;
-  attachments?: EmailDraftAttachment[];
+  removedAttachmentIds?: string[];
   flush?: boolean;
 }): Promise<EmailDraft> {
   const account = await loadEmailAccount({ userId });
@@ -2424,7 +2592,9 @@ export async function updateEmailDraftForUser({
       ...(subject !== undefined ? { subject } : {}),
       ...(content !== undefined ? { content } : {}),
       ...(text !== undefined ? { text } : {}),
-      ...(attachments !== undefined ? { attachments } : {}),
+      ...(removedAttachmentIds?.length
+        ? removeDraftAttachments(existing, removedAttachmentIds)
+        : {}),
     }),
   );
 
@@ -2493,6 +2663,110 @@ export async function discardEmailDraftForUser({
   return updated;
 }
 
+// Best effort, after a failed send: a retry would otherwise find the files there and add them again.
+async function removeSendOnlyFiles({
+  provider,
+  providerDraftId,
+  message,
+  sendOnly,
+}: {
+  provider: MailProvider;
+  providerDraftId: MailProviderId;
+  message: SendMailInput;
+  sendOnly: SendOnlyFiles;
+}): Promise<void> {
+  if (sendOnly.files.length === 0) return;
+
+  const { error } = await tryCatch(async () => {
+    const onMailboxDraft = await loadMailboxAttachments({ provider, providerDraftId });
+    const leftovers = findSendOnlyAttachments(onMailboxDraft, sendOnly);
+    if (leftovers.length === 0) return;
+    await provider.updateDraft(providerDraftId, { ...message, removeAttachments: leftovers });
+  });
+
+  // A draft that is gone has nothing to clean up.
+  if (error !== null && !isMailNotFoundError(error)) {
+    logger.error(`Failed to remove the added files from draft ${providerDraftId}`, error);
+  }
+}
+
+// Writes the request's final content first, since the panel's debounced write-back may be stale.
+async function sendMailboxDraft({
+  provider,
+  providerDraftId,
+  draft,
+  message,
+  files,
+}: {
+  provider: MailProvider;
+  providerDraftId: MailProviderId;
+  draft: EmailDraft;
+  message: SendMailInput;
+  files: MailAttachmentInput[];
+}): Promise<SendMailResult> {
+  const saveFailed = 'Failed to save the draft before sending';
+  const { error: readError, data: attachmentsBefore } = await tryCatch(async () =>
+    files.length > 0 ? loadMailboxAttachments({ provider, providerDraftId }) : [],
+  );
+
+  if (readError !== null || !attachmentsBefore) {
+    logger.error(`Failed to read draft ${providerDraftId} before send`, readError);
+    throw new InternalServerErrorException(saveFailed);
+  }
+
+  const sendOnly: SendOnlyFiles = { files, attachmentsBefore };
+  const undoFailedSend = async () => {
+    await removeSendOnlyFiles({ provider, providerDraftId, message, sendOnly });
+    await markAttachmentsUnsynced(draft);
+  };
+
+  const { error: writeError } = await tryCatch(() =>
+    writeDraftToMailbox({ provider, draft, message, sendOnly }),
+  );
+
+  if (writeError !== null) {
+    logger.error(`Failed to flush draft ${providerDraftId} before send`, writeError);
+    await undoFailedSend();
+    if (writeError instanceof BadRequestException) throw writeError;
+    throw new InternalServerErrorException(saveFailed);
+  }
+
+  const { error: sendError, data: result } = await tryCatch(() =>
+    provider.sendDraft(providerDraftId),
+  );
+
+  if (sendError !== null || !result) {
+    logger.error(`Failed to send draft ${providerDraftId}`, sendError);
+    await undoFailedSend();
+    throw new InternalServerErrorException('Failed to send email');
+  }
+
+  return result;
+}
+
+// A draft that never reached the mailbox is sent as a plain message.
+async function sendUnwrittenDraft({
+  provider,
+  draft,
+  message,
+  files,
+}: {
+  provider: MailProvider;
+  draft: EmailDraft;
+  message: SendMailInput;
+  files: MailAttachmentInput[];
+}): Promise<SendMailResult> {
+  const pendingAttachments = await loadPendingAttachments({ provider, draft });
+  const attachments = pendingAttachments.concat(files);
+  assertAttachmentsWithinBudget(attachments);
+
+  const sendInput: SendMailInput = {
+    ...message,
+    attachments: attachments.length > 0 ? attachments : undefined,
+  };
+  return sendAsNewMessage({ provider, sendInput });
+}
+
 // [POST] /email/draft/:draftId/send. Threads from the draft's own threadId/replyToMessageId, not the request's.
 export async function sendEmailDraftForUser({
   userId,
@@ -2527,30 +2801,43 @@ export async function sendEmailDraftForUser({
     throw new BadRequestException(`Draft is already ${draft.status}`);
   }
 
-  const provider = await getMailProviderForUser({ userId });
-  const extraAttachments = await resolveDraftAttachmentContents({ provider, draft });
+  assertSendableEmailRequest({ to, html, text });
 
-  return sendEmailForUser({
-    userId,
-    to,
-    cc,
-    bcc,
-    subject,
-    html,
-    text,
-    mediaIds,
-    files,
-    extraAttachments,
+  const provider = await getMailProviderForUser({ userId });
+  // replyToMessageId turns null once its source message is purged
+  // (email.schema.ts); when that happens the draft survives but can no
+  // longer be sent as a threaded reply, so it falls back to a new thread.
+  // `new`-kind drafts have a null threadId too, same fallback applies.
+  const threadId = draft.threadId && draft.replyToMessageId ? draft.threadId : undefined;
+  const replyToMessageId = draft.replyToMessageId ?? undefined;
+  const thread = threadId
+    ? await resolveThreading({ provider, account, threadId, replyToMessageId })
+    : undefined;
+  const addedFiles = await resolveAttachments({ userId, mediaIds, files });
+  const message = buildOutgoingMessage({ to, cc, bcc, subject, html, text, thread });
+
+  const { providerDraftId } = draft;
+  const result = providerDraftId
+    ? await sendMailboxDraft({
+        provider,
+        providerDraftId,
+        draft,
+        message,
+        files: addedFiles,
+      })
+    : await sendUnwrittenDraft({ provider, draft, message, files: addedFiles });
+
+  await recordSentEmail({
+    accountId: account.id,
     draftId: draft.id,
     draftContent: content,
-    providerDraftId: draft.providerDraftId ?? undefined,
-    // replyToMessageId turns null once its source message is purged
-    // (email.schema.ts); when that happens the draft survives but can no
-    // longer be sent as a threaded reply, so it falls back to a new thread.
-    // `new`-kind drafts have a null threadId too, same fallback applies.
-    threadId: draft.threadId && draft.replyToMessageId ? draft.threadId : undefined,
-    replyToMessageId: draft.replyToMessageId ?? undefined,
+    text,
+    consumedProviderDraft: providerDraftId !== null,
+    threadId,
+    replyToMessageId,
   });
+
+  return { messageId: result.messageId, threadId: result.threadId };
 }
 
 /**

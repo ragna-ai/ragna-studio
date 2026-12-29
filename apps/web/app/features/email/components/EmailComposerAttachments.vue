@@ -10,10 +10,9 @@ import type {
 
 // Props
 // `files`/`media` are sent inline as multipart fields on submit; no eager
-// upload step. `draftAttachments` is a third, read-mostly set: a forward
-// draft's carried provider attachments - not a model, content is never
-// downloaded client-side, only a set the user can shrink via
-// `removeDraftAttachment`.
+// upload step. `draftAttachments` is a third, read-mostly set: what the draft
+// already carries - not a model, content is never downloaded client-side, only
+// a set the user can shrink via `removeDraftAttachment`.
 const files = defineModel<File[]>('files', { default: () => [] });
 const media = defineModel<MediaListItem[]>('media', { default: () => [] });
 const props = defineProps<{
@@ -65,10 +64,6 @@ function handleMediaAttach(picked: MediaListItem[]) {
   media.value = [...media.value, ...picked];
 }
 
-function draftAttachmentKey(attachment: EmailDraftAttachment): string {
-  return `${attachment.providerMessageId}-${attachment.providerAttachmentId}`;
-}
-
 defineExpose({ openFilePicker, openMediaPicker });
 </script>
 
@@ -81,7 +76,7 @@ defineExpose({ openFilePicker, openMediaPicker });
     >
       <EmailAttachmentChip
         v-for="attachment in draftAttachments"
-        :key="`draft-${draftAttachmentKey(attachment)}`"
+        :key="`draft-${attachment.id}`"
         :name="attachment.filename"
         :size="attachment.size"
         :mime-type="attachment.mimeType"

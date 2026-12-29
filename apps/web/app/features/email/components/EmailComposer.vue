@@ -28,6 +28,7 @@ import type {
   MediaListItem,
   SendEmailResponse,
 } from '~/features/email/types';
+import { toast } from '~/lib/toast';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import {
@@ -90,13 +91,15 @@ const {
   autosaveKey: autosaveKeys.emailDraft(props.draft.id),
   getItemName: () => subject.value.trim() || undefined,
   getValue: buildSnapshot,
-  save: (snapshot, { trigger }) =>
-    saveDraft({
+  save: async (snapshot, { trigger }) => {
+    const { draft } = await saveDraft({
       draftId: props.draft.id,
       threadId: props.draft.threadId,
       ...snapshot,
       flush: trigger === 'now',
-    }),
+    });
+    storedAttachments.value = draft.attachments;
+  },
   canSave: () => subject.value.length <= EMAIL_SUBJECT_MAX_LENGTH,
   isRecordDiscarded,
   onLeaveWithoutSaving: () =>
@@ -123,7 +126,13 @@ const bcc: Ref<string[]> = ref(
 );
 const showCcBcc = ref(cc.value.length > 0 || bcc.value.length > 0);
 const subject: Ref<string> = ref(initial.subject ?? '');
-const draftAttachments: Ref<EmailDraftAttachment[]> = ref(initial.attachments);
+const storedAttachments: Ref<EmailDraftAttachment[]> = ref(
+  props.draft.attachments,
+);
+// Text left unsaved by an older version has no removed ids.
+const removedAttachmentIds: Ref<string[]> = ref(
+  restoredValue?.removedAttachmentIds ?? [],
+);
 const controller = useRichTextEditor({
   content: initial.content,
   profile: 'email',
@@ -146,6 +155,11 @@ defineExpose({ saveNow });
 // Computed
 const isSubjectTooLong = computed(
   () => subject.value.length > EMAIL_SUBJECT_MAX_LENGTH,
+);
+const draftAttachments = computed(() =>
+  storedAttachments.value.filter(
+    ({ id }) => !removedAttachmentIds.value.includes(id),
+  ),
 );
 const attachmentBytes = computed(() =>
   totalAttachmentBytes([
@@ -197,7 +211,7 @@ function buildSnapshot(): EmailDraftEditableFields {
     subject: subject.value,
     content,
     text,
-    attachments: draftAttachments.value,
+    removedAttachmentIds: removedAttachmentIds.value,
   };
 }
 
@@ -211,12 +225,15 @@ function getLostFilesQuestion(): LeaveQuestion | undefined {
 }
 
 function removeDraftAttachment(attachment: EmailDraftAttachment) {
-  draftAttachments.value = draftAttachments.value.filter(
-    (candidate) =>
-      candidate.providerMessageId !== attachment.providerMessageId ||
-      candidate.providerAttachmentId !== attachment.providerAttachmentId,
-  );
+  removedAttachmentIds.value = [...removedAttachmentIds.value, attachment.id];
   markChanged();
+}
+
+function isShowingAttachments(ids: string[]): boolean {
+  return (
+    draftAttachments.value.length === ids.length &&
+    draftAttachments.value.every(({ id }) => ids.includes(id))
+  );
 }
 
 /** False when a field holds text that is no address; the first such field gets focus. */
@@ -233,6 +250,7 @@ function commitTypedRecipients(): boolean {
 // (no 'sent' emit) so the user can retry.
 async function handleSend() {
   if (!canSend.value || !commitTypedRecipients()) return;
+  const shownAttachmentIds = draftAttachments.value.map(({ id }) => id);
   // Lets the recipient watcher run, so the save below covers the new tags.
   await nextTick();
   if (to.value.length === 0) return;
@@ -242,6 +260,11 @@ async function handleSend() {
   markChanged();
   const isSaved = await saveNow();
   if (!isSaved) return;
+  // The mailbox draft changed: the user checks the new list before it goes out.
+  if (!isShowingAttachments(shownAttachmentIds)) {
+    toast.error(t('email.toast.attachmentsChanged'));
+    return;
+  }
 
   try {
     const { content, text } = buildContentFields();

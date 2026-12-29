@@ -116,20 +116,37 @@ export function toMailDraft(raw: GmailDraftResource): MailDraft {
   return {
     ...summary,
     body: raw.message.payload
-      ? parseGmailPayload(raw.message.payload)
+      ? parseGmailDraftPayload(raw.message.payload)
       : { text: null, html: null, attachments: [] },
   };
 }
 
-/** Recursively walks a MIME part tree, collecting the text/HTML bodies and attachment metadata. */
-export function parseGmailPayload(payload: GmailMessagePart): MailBody {
+function parseGmailDraftPayload(payload: GmailMessagePart): MailBody {
   const body: MailBody = { text: null, html: null, attachments: [] };
-  walkPart(payload, body);
+  walkPart(payload, body, isDraftAttachmentPart);
   return body;
 }
 
-function walkPart(part: GmailMessagePart, body: MailBody): void {
-  if (isAttachmentPart(part)) {
+type IsAttachmentPart = (part: GmailMessagePart) => boolean;
+
+/** Recursively walks a MIME part tree, collecting the text/HTML bodies and attachment metadata. */
+export function parseGmailPayload(payload: GmailMessagePart): MailBody {
+  const body: MailBody = { text: null, html: null, attachments: [] };
+  walkPart(payload, body, isNamedPart);
+  return body;
+}
+
+/**
+ * The parts a draft would lose if they were not carried into its next version: everything but
+ * the text and HTML bodies, named or not.
+ */
+export function listDraftAttachmentParts(payload: GmailMessagePart): GmailMessagePart[] {
+  if (isDraftAttachmentPart(payload)) return [payload];
+  return (payload.parts ?? []).flatMap(listDraftAttachmentParts);
+}
+
+function walkPart(part: GmailMessagePart, body: MailBody, isAttachment: IsAttachmentPart): void {
+  if (isAttachment(part)) {
     body.attachments.push(toAttachmentMeta(part));
     return;
   }
@@ -145,17 +162,32 @@ function walkPart(part: GmailMessagePart, body: MailBody): void {
   }
 
   for (const child of part.parts ?? []) {
-    walkPart(child, body);
+    walkPart(child, body, isAttachment);
   }
 }
 
 // A part with a filename is Gmail's signal for "attachment" (inline or not),
 // regardless of its mimeType; multipart/* container parts never carry one.
-function isAttachmentPart(part: GmailMessagePart): boolean {
+function isNamedPart(part: GmailMessagePart): boolean {
   return Boolean(part.filename);
 }
 
-function toAttachmentMeta(part: GmailMessagePart): MailAttachmentMeta {
+function isDraftAttachmentPart(part: GmailMessagePart): boolean {
+  if (isNamedPart(part)) return true;
+  if (part.mimeType.startsWith('multipart/')) return false;
+  if (part.mimeType !== 'text/plain' && part.mimeType !== 'text/html') return true;
+  const disposition = getHeaderValue(part.headers, 'Content-Disposition');
+  return disposition?.toLowerCase().startsWith('attachment') ?? false;
+}
+
+/** A name for a part without one, which only drafts list. */
+function fallbackFilename(mimeType: string): string {
+  if (mimeType === 'message/rfc822') return 'attached-message.eml';
+  const [type, subtype] = mimeType.split('/');
+  return type === 'image' ? `inline-image.${subtype}` : 'attachment';
+}
+
+export function toAttachmentMeta(part: GmailMessagePart): MailAttachmentMeta {
   const disposition = getHeaderValue(part.headers, 'Content-Disposition');
   const contentId = normalizeContentId(getHeaderValue(part.headers, 'Content-ID'));
   const inline = disposition ? disposition.toLowerCase().startsWith('inline') : Boolean(contentId);
@@ -163,7 +195,7 @@ function toAttachmentMeta(part: GmailMessagePart): MailAttachmentMeta {
   return {
     partId: part.partId ?? '',
     attachmentId: part.body?.attachmentId ?? '',
-    filename: part.filename ?? '',
+    filename: part.filename || fallbackFilename(part.mimeType),
     mimeType: part.mimeType,
     size: part.body?.size ?? 0,
     ...(contentId ? { contentId } : {}),
