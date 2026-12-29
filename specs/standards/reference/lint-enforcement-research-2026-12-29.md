@@ -31,6 +31,37 @@ Left out on purpose:
 - **Oxlint's `suspicious` category.** 375 findings, mostly style.
 - **`useI18n()` in callbacks and the RAGNA spelling.** No violations found.
 
+## Anthony Fu's config, compared
+
+Read in the source of [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) 11.0.0 and tried on `apps` (without
+docs) and `packages` with oxlint. Counts are findings outside tests.
+
+- **The config itself doesn't fit.** It needs ESLint and brings its own formatting rules, while we use oxlint and oxfmt.
+- **Its core rules do.** Oxlint has most of them built in, and our code nearly follows them already. No findings:
+  `eqeqeq`, `array-callback-return`, `no-self-compare`, `no-template-curly-in-string`, `object-shorthand`,
+  `import/no-mutable-exports`, `unicorn/prefer-node-protocol`, `no-focused-tests`. Few: `import/no-duplicates` (5),
+  `no-useless-return` (2), `prefer-template` (2), `prefer-const` (1), `typescript/consistent-type-imports` (1),
+  `no-console` except `warn` and `error` (11).
+- **Left out as style:** `import/consistent-type-specifier-style` (332), `typescript/method-signature-style` (61),
+  `typescript/consistent-type-definitions` (60).
+- **It turns off `no-explicit-any` and `no-non-null-assertion`.** We keep both, because our house rules ban them.
+
+His opt-in anti-slop rules come from [`eslint-plugin-slop`](https://github.com/antfu/eslint-plugin-slop) (MIT, 0.1.3).
+Oxlint loads it as a JS plugin.
+
+| Rule                         | Findings | House rule it covers                             | Verdict                                    |
+| ---------------------------- | -------- | ------------------------------------------------ | ------------------------------------------ |
+| `no-chained-type-assertions` | 3        | no casts to get past a type error                | use                                        |
+| `no-em-dash`                 | 27       | none in this repo                                | optional; doesn't reach Markdown in oxlint |
+| `max-comment-length`         | 130      | clean-code 9: one-line comments                  | use after a cleanup, limit is 50 words     |
+| `prefer-jsdoc`               | 486      | clean-code 9: docstrings for functions and types | use after its autofix, in a PR of its own  |
+| `no-trivial-functions`       | 12       | clean-code 5                                     | skip: it misses calls from Vue templates   |
+| `no-trivial-type-aliases`    | 2        | none                                             | skip: it flags aliases that name a concept |
+
+The plugin is young, has one maintainer and lists ESLint 10 as a peer dependency. It goes through the dependency-choice
+checks before we add it. Its mode that only checks recent changes needs git history, so it would check whole files in a
+shallow CI checkout.
+
 ## Still open
 
 Counts are from 2026-12-29, without tests.
