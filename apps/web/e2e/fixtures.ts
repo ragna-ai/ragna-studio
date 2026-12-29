@@ -15,7 +15,7 @@ interface WorkerFixtures {
  */
 export const test = base.extend<object, WorkerFixtures>({
   workerAccounts: [
-    // oxlint-disable-next-line no-empty-pattern
+    // oxlint-disable-next-line no-empty-pattern -- Playwright requires a destructured first argument
     async ({}, use, workerInfo) => {
       await use(seedWorkerAccounts(workerInfo.parallelIndex));
     },

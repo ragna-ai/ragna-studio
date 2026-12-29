@@ -7,7 +7,8 @@ This file provides guidance to AI coding agents (Claude Code, Codex, and others)
 ```bash
 pnpm dev                       # web, API and worker; builds the packages first but doesn't watch them
 pnpm build
-pnpm lint                      # oxlint
+pnpm lint                      # oxlint; warnings fail too
+pnpm test:lint-rules           # tests for our own rules in scripts/oxlint
 pnpm format                    # oxfmt (single quotes); CI runs pnpm format:check
 pnpm check-types
 pnpm check:web-type-graph      # after check-types: fails if the web type-check loads a server-only package
@@ -94,7 +95,7 @@ production goes through `db:generate` (commits SQL under `packages/database/driz
 `db:push` must never run against a production database, and never with `--force`: it can drop tables the local
 schema doesn't know, including those of another branch.
 
-**new DB tables**: Register every new table in `packages/database/src/schema/relations.ts` (add it to the `defineRelations` `schema` object plus its FK relations), not just export it from `schema/index.ts`. The `db` instance is built with `drizzle({ relations })`, so a table missing from that graph throws a runtime "database relation is missing" error, even for plain query-builder calls.
+**new DB tables**: Register every new table in `packages/database/src/schema/relations.ts` (add it to the `defineRelations` `schema` object plus its FK relations), not just export it from `schema/index.ts`. The `db` instance is built with `drizzle({ relations })`, so a table missing from that graph throws a runtime "database relation is missing" error, even for plain query-builder calls. An API test fails when a table is missing.
 
 ### Infrastructure dependencies
 
@@ -110,6 +111,13 @@ Agents never run docker commands. The developer owns the containers. If Postgres
 ### Typescript
 
 `as any` types are **strictly prohibited**. never use them.
+
+### Lint
+
+A rule a linter can check goes into `.oxlintrc.json` as an `error`, and its prose shrinks to one line. Its message says
+how to fix the code. A custom rule in `scripts/oxlint` needs tests. Never silence a rule to get past it: a disable
+comment needs a reason after `--`, and a whole folder is exempted in `.oxlintrc.json`. Background:
+`specs/standards/reference/lint-enforcement-research-2026-12-29.md`.
 
 ### Database queries
 

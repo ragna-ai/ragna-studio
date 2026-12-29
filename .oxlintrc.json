@@ -1,7 +1,19 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "node", "vue"],
   "jsPlugins": ["./scripts/oxlint/api-responses.mjs"],
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": ["packages/mail/.maizzle/**"],
   "rules": {
+    "node/no-process-env": "error",
+    "typescript/no-non-null-assertion": "error",
+    "vue/define-props-destructuring": ["error", { "destructure": "never" }],
     "prefer-object-spread": "error",
     "no-restricted-properties": [
       "error",
@@ -24,6 +36,24 @@
     ]
   },
   "overrides": [
+    {
+      "files": [
+        "packages/config/**",
+        "scripts/**",
+        "**/*.config.ts",
+        "**/test/**",
+        "apps/web/e2e/**"
+      ],
+      "rules": {
+        "node/no-process-env": "off"
+      }
+    },
+    {
+      "files": ["**/test/**", "apps/web/e2e/**", "**/components/ui/**"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off"
+      }
+    },
     {
       "files": ["packages/testing/**"],
       "rules": {
