@@ -1,6 +1,6 @@
 # Remote images in emails: a notice, and loading on request (PRD)
 
-> **Status: in-progress** (decided 2026-12-29). Issue #708. Supersedes the image and font rule in
+> **Status: implemented** (2026-12-29, PR #731). Issue #708. Supersedes the image and font rule in
 > [HTML content](../html-content-change-request.md).
 
 A received email is shown without its remote images. RAGNA Studio doesn't say so, and the user can't
@@ -26,7 +26,7 @@ Until then, nothing in an email is loaded from other hosts, as today.
 
 - **Always allowing a sender**, or a setting for the instance or organization. Not until it is asked for.
 - **Remote fonts.** They stay blocked, also after the click. The text shows in a standard font.
-- **Embedded images** (`cid:`). They don't show today. They need the attachment content, not a policy.
+- **Embedded images** (`cid:`). They don't show today. They need the attachment content, not a policy (#732).
 - **Hiding the user's IP address** by loading images through the server.
 
 ## User stories

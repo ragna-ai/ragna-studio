@@ -2086,7 +2086,12 @@
       "connectFailed": "Failed to connect {provider}. Try reconnecting"
     },
     "content": {
-      "iframeTitle": "Email content"
+      "iframeTitle": "Email content",
+      "blockedImages": {
+        "title": "Images are blocked",
+        "description": "Loading them shows the sender that the email was opened.",
+        "load": "Load images"
+      }
     },
     "pageTitle": "Mail",
     "privateWorkspace": {

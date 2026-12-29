@@ -2089,7 +2089,12 @@
       "connectFailed": "Verbindung zu {provider} fehlgeschlagen. Versuche, sie erneut herzustellen"
     },
     "content": {
-      "iframeTitle": "E-Mail-Inhalt"
+      "iframeTitle": "E-Mail-Inhalt",
+      "blockedImages": {
+        "title": "Bilder sind blockiert",
+        "description": "Beim Laden erfährt der Absender, dass die E-Mail geöffnet wurde.",
+        "load": "Bilder laden"
+      }
     },
     "pageTitle": "E-Mail",
     "privateWorkspace": {

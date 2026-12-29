@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
+import EmailBlockedImagesNotice from '~/features/email/components/EmailBlockedImagesNotice.vue';
 import EmailContentIframe from '~/features/email/components/EmailContentIframe.vue';
 import EmailMessageAttachments from '~/features/email/components/EmailMessageAttachments.vue';
 import {
@@ -20,6 +21,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   toggleExpand: [];
 }>();
+
+// Refs
+// Kept here, not in the frame, so that collapsing the message doesn't reset them.
+const hasBlockedImages = ref(false);
+const areImagesAllowed = ref(false);
 
 // Composables
 const { t } = useI18n();
@@ -109,8 +115,17 @@ const recipientsLine = computed(() => {
     </button>
 
     <div v-if="props.expanded" class="mt-4 pl-11">
+      <EmailBlockedImagesNotice
+        v-if="hasBlockedImages && !areImagesAllowed"
+        class="mb-4"
+        @load="areImagesAllowed = true"
+      />
       <div class="bg-white">
-        <EmailContentIframe :html="props.message.body?.html ?? ''" />
+        <EmailContentIframe
+          :html="props.message.body?.html ?? ''"
+          :are-images-allowed="areImagesAllowed"
+          @images-blocked="hasBlockedImages = true"
+        />
       </div>
 
       <EmailMessageAttachments

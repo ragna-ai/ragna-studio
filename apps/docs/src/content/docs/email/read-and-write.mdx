@@ -17,6 +17,14 @@ Select a thread to read it. In the thread, a user can:
 
 Changes made here are also made in the Gmail or Outlook mailbox.
 
+### Images in emails
+
+A received email is shown without the images that come from other hosts. A sender's image host can see when its images are loaded, so it learns that the email was opened.
+
+A notice above such an email reads **Images are blocked**. Choose **Load images** to show the images of that one message. Other messages stay as they are. RAGNA Studio doesn't store the choice: after the user leaves the thread, the images are blocked again.
+
+Web fonts from other hosts are never loaded. The text shows in a standard font. An image that the sender embedded as an attachment, such as a logo in a signature, doesn't show in the text.
+
 ### Search and filter
 
 Type in **Search mail**. The search uses the provider's own syntax. For Gmail, try `from:name`, `is:unread` or `has:attachment`. For Outlook, try `from:name` or `hasattachments:true`. The results come from all mail, not only from the open folder. Click the help icon above the results for a reminder of the syntax.

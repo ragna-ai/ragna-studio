@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type {
   EmailMessageDetail,
   EmailThreadDetailResponse,
@@ -44,6 +44,51 @@ function draftReplyButton(page: Page) {
 
 function message(page: Page, sender: string) {
   return page.getByRole('article').filter({ hasText: sender });
+}
+
+const IMAGE_HOST = 'https://images.test';
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpW6gAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Answers every request to the image host and records its path. */
+async function recordRemoteRequests(page: Page): Promise<string[]> {
+  const paths: string[] = [];
+  await page.route(`${IMAGE_HOST}/**`, (route) => {
+    paths.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ contentType: 'image/png', body: PIXEL });
+  });
+  return paths;
+}
+
+function emailBody(html: string) {
+  return { body: { text: 'Newsletter', html } };
+}
+
+function remoteImage(name: string) {
+  return emailBody(
+    `<p>Newsletter</p><img src="${IMAGE_HOST}/${name}.png" alt="${name}">`,
+  );
+}
+
+function emailFrame(scope: Locator) {
+  return scope.getByTitle('Email content').contentFrame();
+}
+
+function blockedImagesNotice(scope: Locator) {
+  return scope.getByRole('alert').filter({ hasText: 'Images are blocked' });
+}
+
+async function loadImages(scope: Locator) {
+  await scope.getByRole('button', { name: 'Load images' }).click();
+}
+
+async function expectImageShown(scope: Locator, name: string) {
+  await expect(emailFrame(scope).getByAltText(name)).toHaveJSProperty(
+    'naturalWidth',
+    1,
+  );
 }
 
 async function openThread(page: Page) {
@@ -203,5 +248,89 @@ test.describe('mail reading pane', () => {
         agentId: AGENT_ID,
       },
     ]);
+  });
+
+  test('blocks a remote image and says so above the email', async ({
+    page,
+  }) => {
+    const requests = await recordRemoteRequests(page);
+    const latest = buildMessage('latest', remoteImage('banner'));
+    await stubMailbox(page, { details: [buildDetail([latest])] });
+    await openThread(page);
+    const article = page.getByRole('article');
+
+    await expect(blockedImagesNotice(article)).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+
+  const EMAILS_WITHOUT_REMOTE_IMAGES = [
+    {
+      kind: 'without remote images',
+      html: '<p>Newsletter</p><img src="cid:logo@example.com" alt="logo">',
+    },
+    {
+      kind: 'whose only remote content is a font',
+      html: `<html><head><style>@font-face { font-family: Remote; src: url(${IMAGE_HOST}/font.woff2); } p { font-family: Remote; }</style></head><body><p>Newsletter</p></body></html>`,
+    },
+  ];
+
+  for (const { kind, html } of EMAILS_WITHOUT_REMOTE_IMAGES) {
+    test(`requests nothing and shows no notice for an email ${kind}`, async ({
+      page,
+    }) => {
+      const requests = await recordRemoteRequests(page);
+      const latest = buildMessage('latest', emailBody(html));
+      await stubMailbox(page, { details: [buildDetail([latest])] });
+      await openThread(page);
+      const article = page.getByRole('article');
+
+      const text = emailFrame(article).getByText('Newsletter');
+      await expect(text).toBeVisible();
+      await text.evaluate(() => document.fonts.ready);
+
+      await expect(blockedImagesNotice(article)).toHaveCount(0);
+      expect(requests).toEqual([]);
+    });
+  }
+
+  test('loads the images of one message until the user leaves the thread', async ({
+    page,
+  }) => {
+    const requests = await recordRemoteRequests(page);
+    const older = { ...OLDER, ...remoteImage('older') };
+    const latest = buildMessage('latest', remoteImage('latest'));
+    await stubMailbox(page, { details: [buildDetail([older, latest])] });
+    await openThread(page);
+    const olderArticle = message(page, 'Olga Older');
+    const latestArticle = message(page, 'alpha@example.com');
+    await olderArticle.getByRole('button', { expanded: false }).click();
+    await expect(blockedImagesNotice(olderArticle)).toBeVisible();
+    await expect(blockedImagesNotice(latestArticle)).toBeVisible();
+
+    const imageRequest = page.waitForRequest(`${IMAGE_HOST}/latest.png`);
+    await loadImages(latestArticle);
+
+    // The image host must not learn where the app runs.
+    expect((await imageRequest).headers()).not.toHaveProperty('referer');
+    await expectImageShown(latestArticle, 'latest');
+    await expect(blockedImagesNotice(latestArticle)).toHaveCount(0);
+    await expect(blockedImagesNotice(olderArticle)).toBeVisible();
+    expect(requests).toEqual(['/latest.png']);
+
+    await latestArticle.getByRole('button', { expanded: true }).click();
+    await latestArticle.getByRole('button', { expanded: false }).click();
+
+    await expectImageShown(latestArticle, 'latest');
+    await expect(blockedImagesNotice(latestArticle)).toHaveCount(0);
+
+    await page.getByRole('button', { name: /Thread Bravo/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Thread Bravo' }),
+    ).toBeVisible();
+    const requestsBeforeReturn = requests.length;
+    await page.getByRole('button', { name: /Thread Alpha/ }).click();
+
+    await expect(blockedImagesNotice(latestArticle)).toBeVisible();
+    expect(requests).toHaveLength(requestsBeforeReturn);
   });
 });

@@ -77,9 +77,32 @@ outcome depend on middleware order, which isn't worth relying on).
 (for example Cloudflare R2) doesn't send a `Cross-Origin-Resource-Policy`
 header, and COEP would block image loads from it.
 
+## The page a received email is shown in
+
+A `srcdoc` frame inherits the policy of the app, so a received email is written
+into a page of its own: `apps/web/server/routes/email-frame.get.ts`. The route
+sets these headers itself, so they also apply in local development.
+`nuxt-security` only touches pages that Nuxt renders.
+
+`Content-Security-Policy`, with images blocked:
+
+```
+default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+```
+
+After the user chooses to load the images of a message
+(`/email-frame?images=allowed`), `img-src` is `https: data:` and
+`upgrade-insecure-requests` is added. Fonts from other hosts stay blocked in
+both variants. The policy of the app is not widened, because it also keeps
+images in AI answers from calling other hosts.
+
+`Referrer-Policy: no-referrer` keeps the app's origin from the sender's image
+host. The frame is sandboxed without scripts. `frame-ancestors 'self'` takes
+precedence over an `X-Frame-Options` header from a proxy.
+
 ## What's disabled entirely, and why
 
-`apps/web` has no `server/` directory, every data call goes cross-origin to
+`apps/web` has no API routes of its own, every data call goes cross-origin to
 `apps/api`. So `nuxt-security`'s request-time middlewares
 (`rateLimiter`, `requestSizeLimiter`, `xssValidator`, `corsHandler`,
 `allowedMethodsRestricter`, `csrf`) have no local API routes to protect and
