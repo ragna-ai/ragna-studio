@@ -7,11 +7,13 @@ import {
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
-import { ChatMessageConflictError, upsertChatMessages } from '@repo/database';
+import { ChatMessageConflictError, db, sql, upsertChatMessages } from '@repo/database';
+import { chatMessage } from '@repo/database/schema';
 import { app } from '../../src/app';
 import { BadRequestException, ConflictException } from '../../src/exceptions';
 import { runChatStream } from '../../src/services/chat.service';
 import { seedOlderAndNewerChat } from './chat-fixtures';
+import { seedChat } from './chat-socket-fixtures';
 
 const SCRIPTED_REPLY = 'scripted model output';
 
@@ -131,6 +133,33 @@ describe('chat streaming', () => {
     expect(
       assistantMessage?.parts.some((part) => part.type === 'text' && part.text === SCRIPTED_REPLY),
     ).toBe(true);
+  });
+
+  test('does not store message metadata that is not an object', async () => {
+    const { userId, workspaceId, cookieHeader, chatId } = await seedChat();
+
+    await runChatStream(
+      {
+        chatId,
+        userId,
+        message: {
+          id: Bun.randomUUIDv7(),
+          role: 'user',
+          parts: [{ type: 'text', text: 'Hello' }],
+          metadata: 'plain text',
+        },
+      },
+      () => {},
+    );
+
+    const [storedMessage] = await db
+      .select({ metadata: chatMessage.metadata })
+      .from(chatMessage)
+      .where(sql`${chatMessage.chatId} = ${chatId} and ${chatMessage.role} = 'user'`);
+    expect(storedMessage).toEqual({ metadata: null });
+
+    const viewer = { workspaceId, cookieHeader, newerChatId: chatId };
+    expect(await userMessageTexts(viewer)).toEqual(['Hello']);
   });
 
   test('leaves a message in another chat unchanged when a new message reuses its id', async () => {

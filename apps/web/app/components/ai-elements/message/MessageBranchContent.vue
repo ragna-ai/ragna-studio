@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
+import type { HTMLAttributes, VNode } from 'vue';
 import { cn } from '@/lib/utils';
 import { computed, Fragment, isVNode, onMounted, useSlots, watch } from 'vue';
 import { useMessageBranchContext } from './context';
@@ -16,7 +16,7 @@ const { currentBranch, setBranches } = useMessageBranchContext();
 const branchVNodes = computed(() => {
   const nodes = slots.default?.() ?? [];
 
-  const extractChildren = (node: any): any[] => {
+  const extractChildren = (node: VNode): unknown[] => {
     if (isVNode(node) && node.type === Fragment) {
       return Array.isArray(node.children) ? node.children : [];
     }
@@ -25,10 +25,9 @@ const branchVNodes = computed(() => {
 
   const allNodes = nodes.flatMap(extractChildren);
 
-  return allNodes.filter((node) => {
-    if (!isVNode(node)) return false;
-    return node.type && typeof node.type === 'object';
-  });
+  return allNodes.filter(
+    (node): node is VNode => isVNode(node) && typeof node.type === 'object',
+  );
 });
 
 const sync = () => setBranches(branchVNodes.value.length);
@@ -41,10 +40,7 @@ const baseClasses = computed(() =>
 </script>
 
 <template>
-  <template
-    v-for="(node, index) in branchVNodes"
-    :key="(node.key as any) ?? index"
-  >
+  <template v-for="(node, index) in branchVNodes" :key="node.key ?? index">
     <div
       :class="cn(baseClasses, index === currentBranch ? 'block' : 'hidden')"
       v-bind="$attrs"

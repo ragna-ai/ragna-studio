@@ -6,7 +6,7 @@ import {
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { extractText, getMediaKindByMimeType } from '@repo/media';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   EXTRACT_MEDIA_TEXT_JOB,
@@ -26,7 +26,7 @@ export interface MediaTextExtractionOptions {
   timeoutMs?: number;
 }
 
-export function registerMediaTextExtractionJobProcessor(): Worker<any, any, string> {
+export function registerMediaTextExtractionJobProcessor(): QueueWorker {
   const mediaTextExtractionWorker = createWorker({
     name: MEDIA_TEXT_EXTRACTION_QUEUE,
     processor: (job) => processMediaTextExtractionJob(job),

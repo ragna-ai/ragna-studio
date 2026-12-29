@@ -539,12 +539,17 @@ function toStoppedReply(message: UIMessage): UIMessage | null {
     return null;
   }
 
-  const metadata = z.record(z.string(), z.unknown()).safeParse(message.metadata);
   return {
     ...message,
     parts,
-    metadata: { ...(metadata.success ? metadata.data : {}), endedBy: 'stop' },
+    metadata: { ...readMessageMetadata(message), endedBy: 'stop' },
   };
+}
+
+/** The AI SDK types metadata as unknown. Anything but an object counts as none. */
+function readMessageMetadata(message: UIMessage): Record<string, unknown> | null {
+  const metadata = z.record(z.string(), z.unknown()).safeParse(message.metadata);
+  return metadata.success ? metadata.data : null;
 }
 
 /** What the credit ledger needs to charge one chat turn, known once the spend gate passed. */
@@ -640,7 +645,7 @@ function toChatMessageRow(message: UIMessage, chatId: string) {
     chatId,
     role: message.role,
     parts: message.parts,
-    metadata: message.metadata ?? null,
+    metadata: readMessageMetadata(message),
   };
 }
 

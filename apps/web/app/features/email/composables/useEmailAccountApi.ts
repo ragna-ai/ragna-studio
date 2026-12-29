@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import {
@@ -16,8 +12,6 @@ import type {
   UpdateEmailAccountSettingsRequest,
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
-
-type QueryOpts = Partial<UseQueryOptions<EmailAccountStatusResponse>>;
 
 /** [PATCH] /email/account/settings response. */
 interface UpdateEmailAccountSettingsResponse {
@@ -38,7 +32,9 @@ interface SyncEmailAccountResponse {
  * now" opens (email-account-sync-poll.ts), since the trigger's own response
  * can't be trusted to already say 'syncing'.
  */
-export function useGetEmailAccount(options: QueryOpts = {}) {
+export function useGetEmailAccount(
+  options: QueryOptionOverrides<EmailAccountStatusResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<EmailAccountStatusResponse>({
     queryKey: emailKeys.account(),

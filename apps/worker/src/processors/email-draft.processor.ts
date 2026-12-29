@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, EMAIL_DRAFT_JOB, EMAIL_DRAFT_QUEUE, emailDraftJobSchema } from '@repo/queue';
 import { generateEmailDraft } from '../mail/email-draft.service';
 
@@ -8,7 +8,7 @@ import { generateEmailDraft } from '../mail/email-draft.service';
 // past BullMQ's 30s default like gen-video's LOCK_DURATION_MS.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
-export function registerEmailDraftJobProcessor(): Worker<any, any, string> {
+export function registerEmailDraftJobProcessor(): QueueWorker {
   const emailDraftWorker = createWorker({
     name: EMAIL_DRAFT_QUEUE,
     processor: processEmailDraftJob,

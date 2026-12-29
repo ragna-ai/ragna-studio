@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { toErrorMessage } from '~/lib/api-error';
 
@@ -23,8 +19,6 @@ export const genImageKeys = {
   referenceUpload: () => ['gen-images', 'reference-upload'] as const,
   delete: () => ['gen-images', 'delete'] as const,
 };
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export const imageAspectRatios = ['1:1', '4:3', '16:9'] as const;
 export type ImageAspectRatio = (typeof imageAspectRatios)[number];
@@ -122,7 +116,7 @@ function hasInFlightRow(genImages: GeneratedImage[]): boolean {
 
 export function useGetGenImages(
   params: GenImageListParams = {},
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<GenImagesResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

@@ -1,3 +1,4 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import {
   useMutation,
   useQuery,
@@ -41,8 +42,6 @@ export const datasetKeys = {
     ['datasets', workspaceId, 'detail', datasetId, 'rows'] as const,
 };
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
 function datasetDetailQueryOptions(
   api: ApiFetch,
   workspaceId: WorkspaceId,
@@ -63,7 +62,7 @@ function datasetDetailQueryOptions(
 
 export function useGetDataset(
   datasetId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<DatasetResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -180,7 +179,7 @@ export function useDeleteDataset() {
 
 export function useGetDatasetRows(
   datasetId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<DatasetRowManyResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

@@ -1,9 +1,8 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import { datasetKeys } from '~/features/dataset/composables/useDatasetApi';
 import type { DatasetManyResponse } from '~/features/dataset/types';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export default function useDatasetList() {
   const { $api } = useNuxtApp();
@@ -18,7 +17,9 @@ export default function useDatasetList() {
     page.value = newPage;
   }
 
-  function useGetAllDatasets(options: QueryOpts = {}) {
+  function useGetAllDatasets(
+    options: QueryOptionOverrides<DatasetManyResponse> = {},
+  ) {
     return useQuery<DatasetManyResponse>({
       queryKey: datasetKeys.list(activeWorkspaceId, page, limit),
       queryFn: ({ signal }) =>

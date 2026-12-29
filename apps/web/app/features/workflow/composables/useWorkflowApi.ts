@@ -1,3 +1,4 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import {
   useMutation,
   useQuery,
@@ -37,8 +38,6 @@ export const workflowKeys = {
   ) => ['workflows', workspaceId, 'detail', workflowId, 'runs', runId] as const,
 };
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
 function workflowDetailQueryOptions(
   api: ApiFetch,
   workspaceId: WorkspaceId,
@@ -59,7 +58,7 @@ function workflowDetailQueryOptions(
 
 export function useGetWorkflow(
   workflowId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<WorkflowResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -303,7 +302,7 @@ export function useCancelWorkflowRun(
 
 export function useGetWorkflowRuns(
   workflowId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<WorkflowRunManyResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -325,7 +324,7 @@ export function useGetWorkflowRuns(
 export function useGetWorkflowRun(
   workflowId: MaybeRefOrGetter<string>,
   runId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<WorkflowRunResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

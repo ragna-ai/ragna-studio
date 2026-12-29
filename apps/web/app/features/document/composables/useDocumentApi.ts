@@ -1,3 +1,4 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import {
   useMutation,
   useQuery,
@@ -26,9 +27,9 @@ import {
   filenameFromContentDisposition,
 } from '~/lib/file-export';
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
-export function useGetDocuments(options: QueryOpts = {}) {
+export function useGetDocuments(
+  options: QueryOptionOverrides<DocumentManyResponse> = {},
+) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<DocumentManyResponse>({
@@ -87,7 +88,7 @@ function documentDetailQueryOptions(
 
 export function useGetDocument(
   documentId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<DocumentResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

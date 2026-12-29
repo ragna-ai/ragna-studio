@@ -104,7 +104,7 @@ export type ICreateChat = Omit<ChatCreateSchema, 'id' | 'createdAt' | 'updatedAt
 // CHAT MESSAGE
 // Same jsonb-typing gap as AGENT above: `metadata` needs an explicit
 // refinement to come out as `Record<string, any>` instead of `Json`.
-const chatMessageRefine = { metadata: z.record(z.string(), z.any()).nullish() };
+const chatMessageRefine = { metadata: z.record(z.string(), z.unknown()).nullish() };
 
 export const chatMessageSelectSchema = createSelectSchema(chatMessage, chatMessageRefine);
 export type ChatMessageSelectSchema = z.infer<typeof chatMessageSelectSchema>;

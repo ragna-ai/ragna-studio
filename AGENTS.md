@@ -110,7 +110,7 @@ Agents never run docker commands. The developer owns the containers. If Postgres
 
 ### Typescript
 
-`as any` types are **strictly prohibited**. never use them.
+`any` is **strictly prohibited**, also as a cast. oxlint enforces this.
 
 ### Lint
 

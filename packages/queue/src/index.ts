@@ -3,6 +3,7 @@
 export { UnrecoverableError } from 'bullmq';
 export type { JobsOptions, Worker } from 'bullmq';
 export * from './types/processor-job';
+export * from './types/queue-worker';
 export * from './constants';
 export * from './dtos';
 export * from './outbox';

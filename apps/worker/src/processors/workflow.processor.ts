@@ -1,6 +1,6 @@
 import { getRunForExecution, getRunStatus, updateRunStatus } from '@repo/database';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   enqueueNotification,
@@ -24,7 +24,7 @@ const TERMINAL_RUN_STATUSES: ReadonlySet<WorkflowRunStatus> = new Set([
 // the same way as the gen-videos worker (gen-video.processor.ts).
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
-export function registerWorkflowJobProcessor(): Worker<any, any, string> {
+export function registerWorkflowJobProcessor(): QueueWorker {
   const workflowWorker = createWorker({
     name: WORKFLOWS_QUEUE,
     opts: {

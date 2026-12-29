@@ -1,10 +1,9 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import { useDebounceFn } from '@vueuse/core';
 import { agentKeys } from '~/features/agent/composables/useAgentApi';
 import type { AgentManyResponse } from '~/features/agent/types';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export default function useAgentList() {
   const { $api } = useNuxtApp();
@@ -26,7 +25,9 @@ export default function useAgentList() {
     page.value = newPage;
   }
 
-  function useGetAllAgents(options: QueryOpts = {}) {
+  function useGetAllAgents(
+    options: QueryOptionOverrides<AgentManyResponse> = {},
+  ) {
     return useQuery<AgentManyResponse>({
       queryKey: agentKeys.list(activeWorkspaceId, page, limit, searchQuery),
       queryFn: ({ signal }) =>

@@ -1,6 +1,6 @@
 import { logger } from '@repo/logger';
 import { sendEmail } from '@repo/mail';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   EMAILS_QUEUE,
@@ -12,7 +12,7 @@ import {
   welcomeEmailJobSchema,
 } from '@repo/queue';
 
-export function registerSendEmailJobProcessor(): Worker<any, any, string> {
+export function registerSendEmailJobProcessor(): QueueWorker {
   const emailWorker = createWorker({
     name: EMAILS_QUEUE,
     processor: processSendEmailJob,

@@ -28,6 +28,7 @@
     "import/no-mutable-exports": "error",
     "node/no-process-env": "error",
     "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
+    "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     "unicorn/no-instanceof-builtins": "error",
     "unicorn/prefer-node-protocol": "error",
@@ -77,7 +78,8 @@
     {
       "files": ["**/components/ui/**"],
       "rules": {
-        "prefer-template": "off"
+        "prefer-template": "off",
+        "typescript/no-explicit-any": "off"
       }
     },
     {

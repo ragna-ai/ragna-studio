@@ -1,6 +1,6 @@
 import { runGenImages } from '@repo/ai';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, GEN_IMAGES_JOB, GEN_IMAGES_QUEUE, genImagesJobSchema } from '@repo/queue';
 import { tryCatch } from '@repo/utils';
 import { notifyImageGenerationBestEffort } from '../services/generation-notifications';
@@ -11,7 +11,7 @@ import { notifyImageGenerationBestEffort } from '../services/generation-notifica
 // ceiling without leaving a stuck job locked for ages.
 const LOCK_DURATION_MS = 5 * 60 * 1000;
 
-export function registerGenImagesJobProcessor(): Worker<any, any, string> {
+export function registerGenImagesJobProcessor(): QueueWorker {
   const genImagesWorker = createWorker({
     name: GEN_IMAGES_QUEUE,
     processor: processGenImagesJob,

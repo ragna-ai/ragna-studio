@@ -1,11 +1,10 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import {
   socialPostKeys,
   type SocialPostManyResponse,
 } from '~/features/social/composables/useSocialPostApi';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export default function useSocialPostList() {
   const { $api } = useNuxtApp();
@@ -23,7 +22,9 @@ export default function useSocialPostList() {
     page.value = newPage;
   }
 
-  function useGetAllSocialPosts(options: QueryOpts = {}) {
+  function useGetAllSocialPosts(
+    options: QueryOptionOverrides<SocialPostManyResponse> = {},
+  ) {
     return useQuery<SocialPostManyResponse>({
       queryKey: socialPostKeys.list(activeWorkspaceId, page, limit),
       queryFn: ({ signal }) =>

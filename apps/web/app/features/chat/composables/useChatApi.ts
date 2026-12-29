@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type { UIMessage } from 'ai';
 import { toast } from '~/lib/toast';
 import type { AgentMarkFields } from '~/features/agent/types';
@@ -44,8 +40,6 @@ export const chatKeys = {
       caseSensitive,
     ] as const,
 };
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export interface ChatResponse {
   chat: {
@@ -98,7 +92,7 @@ export interface ChatHistoryResponse {
 
 export function useGetChat(
   chatId: MaybeRefOrGetter<string>,
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<ChatResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -129,7 +123,9 @@ export function useGetChat(
   });
 }
 
-export function useGetChatHistory(options: QueryOpts = {}) {
+export function useGetChatHistory(
+  options: QueryOptionOverrides<ChatHistoryResponse> = {},
+) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<ChatHistoryResponse>({
@@ -146,7 +142,9 @@ export function useGetChatHistory(options: QueryOpts = {}) {
   });
 }
 
-export function useGetRecentChats(options: QueryOpts = {}) {
+export function useGetRecentChats(
+  options: QueryOptionOverrides<ChatHistoryResponse> = {},
+) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<ChatHistoryResponse>({

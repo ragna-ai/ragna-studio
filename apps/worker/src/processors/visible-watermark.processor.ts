@@ -1,5 +1,5 @@
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   APPLY_VISIBLE_WATERMARK_JOB,
   createWorker,
@@ -20,7 +20,7 @@ import type { WatermarkTransforms } from '../services/visible-watermark.service'
 // Video labeling re-encodes the whole clip with ffmpeg, so the lock is stretched like gen-video's.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
-export function registerVisibleWatermarkJobProcessor(): Worker<any, any, string> {
+export function registerVisibleWatermarkJobProcessor(): QueueWorker {
   const visibleWatermarkWorker = createWorker({
     name: VISIBLE_WATERMARK_QUEUE,
     processor: (job) => processVisibleWatermarkJob(job),

@@ -14,9 +14,10 @@ import type {
 } from 'bullmq';
 import { FlowProducer, Queue, Worker } from 'bullmq';
 import { CRON_QUEUE_NAME } from '../constants';
+import type { QueueWorker } from '../types/queue-worker';
 
 const queues: Queue[] = [];
-const workers: Worker[] = [];
+const workers: QueueWorker[] = [];
 const cronJobs: {
   name: string;
   processor: () => Promise<void>;
@@ -143,9 +144,9 @@ export function createWorker({
   opts,
 }: {
   name: string;
-  processor?: string | URL | null | Processor;
+  processor?: string | URL | null | Processor<unknown, unknown>;
   opts?: Omit<WorkerOptions, 'connection'>;
-}): Worker<any, any, string> {
+}): QueueWorker {
   // Check if worker already exists for this queue
   const existingWorker = workers.find((worker) => worker.name === name);
   if (existingWorker) {

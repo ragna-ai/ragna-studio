@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { taskKeys } from '~/features/task/composables/useTaskApi';
 import type {
@@ -15,7 +11,6 @@ import type {
 import { toErrorMessage } from '~/lib/api-error';
 
 type WorkspaceId = MaybeRefOrGetter<string | null | undefined>;
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export const taskLabelKeys = {
   all: (workspaceId: WorkspaceId) => ['taskLabels', workspaceId] as const,
@@ -27,7 +22,9 @@ function taskLabelBasePath(workspaceId: WorkspaceId): string {
   return `/workspace/${toValue(workspaceId)}/task-label`;
 }
 
-export function useGetTaskLabels(options: QueryOpts = {}) {
+export function useGetTaskLabels(
+  options: QueryOptionOverrides<TaskLabelManyResponse> = {},
+) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
   return useQuery<TaskLabelManyResponse>({

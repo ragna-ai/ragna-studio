@@ -1,6 +1,5 @@
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useQuery } from '@tanstack/vue-query';
 
 /**
  * Image-generation input flags read from `ai_models.capabilities`.
@@ -30,7 +29,9 @@ export interface AiModelListResponse {
   providers: Array<{ id: string; displayName: string }>;
 }
 
-export function useGetAllAiModels(options: QueryOpts = {}) {
+export function useGetAllAiModels(
+  options: QueryOptionOverrides<AiModelListResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<AiModelListResponse>({
     queryKey: ['aimodels'],

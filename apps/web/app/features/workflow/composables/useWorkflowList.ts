@@ -1,9 +1,8 @@
+import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
-import { useQuery, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import { workflowKeys } from '~/features/workflow/composables/useWorkflowApi';
 import type { WorkflowManyResponse } from '~/features/workflow/types';
-
-type QueryOpts = Partial<UseQueryOptions<any>>;
 
 export default function useWorkflowList() {
   const { $api } = useNuxtApp();
@@ -19,7 +18,9 @@ export default function useWorkflowList() {
     page.value = newPage;
   }
 
-  function useGetAllWorkflows(options: QueryOpts = {}) {
+  function useGetAllWorkflows(
+    options: QueryOptionOverrides<WorkflowManyResponse> = {},
+  ) {
     return useQuery<WorkflowManyResponse>({
       queryKey: workflowKeys.list(activeWorkspaceId, page, limit, sort),
       queryFn: ({ signal }) =>

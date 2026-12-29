@@ -1,6 +1,6 @@
 import { createNotification } from '@repo/database';
 import { logger } from '@repo/logger';
-import type { ProcessorJob, ProcessorSuccess, Worker } from '@repo/queue';
+import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {
   createWorker,
   NOTIFICATIONS_QUEUE,
@@ -8,7 +8,7 @@ import {
   parseNotifyUserJob,
 } from '@repo/queue';
 
-export function registerNotificationJobProcessor(): Worker<any, any, string> {
+export function registerNotificationJobProcessor(): QueueWorker {
   const notificationWorker = createWorker({
     name: NOTIFICATIONS_QUEUE,
     processor: processNotificationJob,

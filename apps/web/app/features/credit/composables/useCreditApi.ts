@@ -1,8 +1,5 @@
-import {
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from '@tanstack/vue-query';
+import type { QueryOptionOverrides } from '~/lib/query-options';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import type {
   CreditBalanceResponse,
   CreditUsageManyResponse,
@@ -20,15 +17,15 @@ export const creditKeys = {
   ) => ['credits', 'usage', page, limit, sort] as const,
 };
 
-type QueryOpts = Partial<UseQueryOptions<any>>;
-
 /**
  * The user's credit balance, for the user menu: fetched once per session,
  * refetched after a chat turn ends.
  * `staleTime: Infinity` is what makes it "once per session": Vue Query never
  * refetches this on its own, only `useInvalidateCreditBalance()` does.
  */
-export function useGetCreditBalance(options: QueryOpts = {}) {
+export function useGetCreditBalance(
+  options: QueryOptionOverrides<CreditBalanceResponse> = {},
+) {
   const { $api } = useNuxtApp();
   return useQuery<CreditBalanceResponse>({
     queryKey: creditKeys.balance(),
@@ -54,7 +51,7 @@ export function useGetCreditUsage(
   page: MaybeRefOrGetter<number>,
   limit: MaybeRefOrGetter<number>,
   sort: MaybeRefOrGetter<'asc' | 'desc'> = 'desc',
-  options: QueryOpts = {},
+  options: QueryOptionOverrides<CreditUsageManyResponse> = {},
 ) {
   const { $api } = useNuxtApp();
   return useQuery<CreditUsageManyResponse>({
