@@ -5,7 +5,7 @@ description: Apply before adding any npm dependency, and before building a bigge
 
 Before writing a bigger feature or abstraction yourself, check for a maintained open-source package. Present it as one candidate next to building it. Building it yourself is a valid outcome, but say why.
 
-**Context for newcomers.** The repo is open source under AGPL-3.0 and is also sold under a commercial license (dual licensing). It is a pnpm monorepo: each app or package declares its own dependencies. Dependency updates are automated, and pnpm only installs versions that have been published for at least 3 days (`minimumReleaseAge` in `pnpm-workspace.yaml`). The house stack is TypeScript (ESM), zod for validation, native `fetch` for HTTP, and `bun test` for API tests. Feature decisions are recorded in `specs/<feature>/design.md`.
+**Context for newcomers.** The repo is open source under AGPL-3.0 and is also sold under a commercial license (dual licensing). It is a pnpm monorepo: each app or package declares its own dependencies. Dependency updates are automated, and pnpm only installs versions that have been published for at least 3 days (`minimumReleaseAge` in `pnpm-workspace.yaml`). The house stack is TypeScript (ESM), zod for validation, native `fetch` for HTTP, and `bun test` for API tests. Feature decisions are recorded in `specs/<area>/<issue>-<slug>/design.md`.
 
 ## Checks, all of them
 

@@ -5,7 +5,7 @@ description: "Apply before designing a feature with a seam: variants (providers,
 
 Design the seam once, build only what is needed now. Adding the next variant should mean adding one new implementation and registering it, not refactoring existing code.
 
-**Context for newcomers.** This is a TypeScript monorepo (pnpm workspaces, shared code in `packages/*`, apps in `apps/*`). The code is functional-first: plain functions and modules by default, classes only where they clearly fit. There is no dependency-injection container, by choice. Runtime validation uses zod. Feature design docs live in `specs/<feature>/design.md` (see the spec-writing skill).
+**Context for newcomers.** This is a TypeScript monorepo (pnpm workspaces, shared code in `packages/*`, apps in `apps/*`). The code is functional-first: plain functions and modules by default, classes only where they clearly fit. There is no dependency-injection container, by choice. Runtime validation uses zod. Feature design docs live in `specs/<area>/<issue>-<slug>/design.md` (see the spec-writing skill).
 
 **Related skills.** Building a connector to an external vendor account: also load integration-connector. Adding a dependency: load dependency-choice. Writing tests: follow tdd.
 
