@@ -71,7 +71,11 @@ const nimbusConfig = defineNimbusConfig({
       },
       {
         label: tabLabel.contributing,
-        items: [{ label: 'Overview', link: '/contributing' }, 'contributing/code-structure'],
+        items: [
+          { label: 'Overview', link: '/contributing' },
+          'contributing/code-structure',
+          'contributing/issue-priorities',
+        ],
       },
     ],
   },
