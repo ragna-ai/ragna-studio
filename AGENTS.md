@@ -196,6 +196,8 @@ Exception: docs about a security fix wait until its advisory is published.
 Open work lives in GitHub Issues, planned on the org project [RAGNA Studio](https://github.com/orgs/ragna-ai/projects/1).
 File a follow-up as an issue, not as a note in `specs/`: `gh issue create --type <Task|Bug|Feature|Epic> --label <area>`.
 Split bundled work into sub-issues (`--parent N`). Exploitable security findings never go into public issues.
+Every new issue gets a priority and a written assessment. Load the issue-writing skill before creating, assessing or
+prioritising one.
 
 ### Pull requests
 

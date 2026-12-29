@@ -22,6 +22,13 @@ Create two buckets: one for images and one for documents. Only the images bucket
 
 If `MEDIA_URL` is missing, the backend and worker log a startup warning and media has no host.
 
+## Who can open the files
+
+- **Images and videos** open through their direct link, without a sign-in. This covers uploaded and generated files. Each link contains a long random id, so it can't be guessed in practice. A user who shares the link shares the file, and the link keeps working after a user loses access to the workspace.
+- **Uploaded documents**, such as PDF or Word files, have no direct link. Downloading one needs a sign-in and access to its workspace.
+
+The images bucket should allow reading single files, but not listing them. On AWS, that means `s3:GetObject` without `s3:ListBucket` in the public policy.
+
 ## Providers
 
 <Tabs>
