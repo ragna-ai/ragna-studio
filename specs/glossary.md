@@ -70,11 +70,12 @@ Role names are always qualified. The full table, with storage and code identifie
 
 ## Users and emails
 
-| Term                | Meaning                                                                                                     | _Avoid_                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| language            | The language a user sees the app and gets emails in: `en` or `de`. `locale` in code, column `users.locale`. | lang, translation (for the setting)            |
-| transactional email | An email RAGNA Studio sends on an event in the user's account: welcome, invitation, passkey added.          | notification (that is the in-app one)          |
-| mailbox draft       | The draft in Gmail or Outlook that an email draft in RAGNA Studio is written to.                            | provider draft, Gmail draft (for both vendors) |
+| Term                | Meaning                                                                                                     | _Avoid_                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| language            | The language a user sees the app and gets emails in: `en` or `de`. `locale` in code, column `users.locale`. | lang, translation (for the setting)              |
+| transactional email | An email RAGNA Studio sends on an event in the user's account: welcome, invitation, passkey added.          | notification (that is the in-app one)            |
+| mailbox draft       | The draft in Gmail or Outlook that an email draft in RAGNA Studio is written to.                            | provider draft, Gmail draft (for both vendors)   |
+| remote image        | An image in a received email that the browser loads from a host the sender chose.                           | external image, tracking pixel (for all of them) |
 
 ## Workflows
 

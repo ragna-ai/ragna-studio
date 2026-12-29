@@ -12,6 +12,7 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status |
 | --- | --- |
+| [Remote images in emails: a notice, and loading on request (PRD)](./email/708-email-images/prd.md) | in-progress (decided 2026-12-29) |
 | [Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)](./self-hosting/679-deploy-tofu-ansible/prd.md) | in-progress (decided 2026-12-25) |
 | [Testing Strategy](./testing/strategy.md) | in-progress |
 
