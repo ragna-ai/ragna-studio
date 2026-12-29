@@ -490,7 +490,10 @@ export class GmailProvider implements MailProvider {
       ];
     }
 
-    const buffer = await new MailComposer(mailOptions).compile().build();
+    const message = new MailComposer(mailOptions).compile();
+    // Gmail reads the recipients from the headers only, and nodemailer drops Bcc by default.
+    message.keepBcc = true;
+    const buffer = await message.build();
     return buffer.toString('base64url');
   }
 

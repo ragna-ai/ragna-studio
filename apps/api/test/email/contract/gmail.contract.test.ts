@@ -26,19 +26,28 @@ import { runDraftAttachmentRouteContract } from '../support/draft-attachment-rou
 import { runMailContract, type SentMessageSummary } from '../support/mail-contract';
 
 const sendBodySchema = z.object({ raw: z.string() });
+const draftBodySchema = z.object({ message: sendBodySchema });
 
 function readMimeHeader(mime: string, name: string): string | null {
   const match = mime.match(new RegExp(`^${name}: (.*)$`, 'mi'));
   return match?.[1]?.trim() ?? null;
 }
 
+function readAddresses(raw: string, name: string): string[] {
+  const value = readMimeHeader(Buffer.from(raw, 'base64url').toString('utf-8'), name);
+  return value ? value.split(/,\s*/) : [];
+}
+
 function readSentMessage(): SentMessageSummary {
   const [request] = vendorRequestsTo(GMAIL_ENDPOINTS.send);
   const { raw } = sendBodySchema.parse(JSON.parse(request?.body ?? '{}'));
   const mime = Buffer.from(raw, 'base64url').toString('utf-8');
-  const to = readMimeHeader(mime, 'To');
 
-  return { subject: readMimeHeader(mime, 'Subject'), recipients: to ? to.split(/,\s*/) : [] };
+  return {
+    subject: readMimeHeader(mime, 'Subject'),
+    recipients: readAddresses(raw, 'To'),
+    bcc: readAddresses(raw, 'Bcc'),
+  };
 }
 
 function readSearchQuery(request: VendorRequest): string | null {
@@ -221,5 +230,35 @@ describe('Gmail draft attachments only', () => {
     });
 
     expect(namesAndContents(gmailDrafts.find(draftId))).toEqual(expected(REPORT));
+  });
+});
+
+describe('Gmail draft recipients', () => {
+  const HIDDEN = 'hidden@example.test';
+
+  beforeEach(() => resetProviderMocks());
+
+  test('a new draft keeps its Bcc recipient', async () => {
+    await createRealMailProvider('gmail').createDraft({
+      ...DRAFT_TEXT,
+      bcc: [{ address: HIDDEN }],
+    });
+
+    const [request] = vendorRequestsTo(GMAIL_ENDPOINTS.createDraft);
+    const { message } = draftBodySchema.parse(JSON.parse(request?.body ?? '{}'));
+    expect(readAddresses(message.raw, 'Bcc')).toEqual([HIDDEN]);
+  });
+
+  test('a saved draft keeps its Bcc recipient', async () => {
+    gmailDrafts.seed(GMAIL_MAILBOX.draftId, { attachments: [REPORT] });
+
+    await createRealMailProvider('gmail').updateDraft(GMAIL_MAILBOX.draftId, {
+      ...DRAFT_TEXT,
+      bcc: [{ address: HIDDEN }],
+    });
+
+    const [request] = vendorRequestsTo(GMAIL_ENDPOINTS.updateDraft);
+    const { message } = draftBodySchema.parse(JSON.parse(request?.body ?? '{}'));
+    expect(readAddresses(message.raw, 'Bcc')).toEqual([HIDDEN]);
   });
 });
