@@ -147,6 +147,9 @@ test('saves the title to the first task when a subtask opens at once', async ({
 
   const sent = await save;
   expect(sent.url()).toBe(savePattern('task', parentId));
-  expect(sent.postDataJSON()).toEqual({ title: newTitle });
+  expect(sent.postDataJSON()).toEqual({
+    title: newTitle,
+    expectedTitleVersion: 1,
+  });
   await expect(page).toHaveURL(new RegExp(`/tasks/${subtaskId}$`));
 });

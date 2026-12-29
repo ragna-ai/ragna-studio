@@ -37,6 +37,7 @@ const postSchema = z
     id: z.string(),
     platform: z.string(),
     content: z.string(),
+    contentVersion: z.number(),
     status: z.enum(['draft', 'published', 'failed']),
     source: z.string(),
     externalId: z.string().nullable(),

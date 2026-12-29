@@ -27,6 +27,7 @@ export const socialPost = pgTable(
     }),
     platform: text('platform').notNull().$type<SocialPlatform>().default('linkedin'),
     content: text('content').notNull(),
+    contentVersion: integer('content_version').notNull().default(1),
     status: text('status').notNull().$type<SocialPostStatus>().default('draft'),
     // v1 drafts always come from the agent tool; v2 adds manual user drafts.
     source: text('source').notNull().$type<SocialPostSource>().default('agent'),

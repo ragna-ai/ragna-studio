@@ -127,11 +127,12 @@ async function reviseDraft({
     return { error: `Only drafts can be revised. This post is already ${existing.status}.` };
   }
 
-  const { error: updateError, data: updated } = await tryCatch(() =>
+  // No expected version: a revision replaces the draft's text on purpose.
+  const { error: updateError, data: result } = await tryCatch(() =>
     updateSocialPostContent({ id: draftId, workspaceId, content: text }),
   );
 
-  if (updateError !== null || !updated) {
+  if (updateError !== null || result?.status !== 'written') {
     logger.error('Failed to update LinkedIn draft', { updateError });
     return { error: 'Failed to update the draft.' };
   }
@@ -148,7 +149,7 @@ async function reviseDraft({
     }
   }
 
-  return { id: updated.id, status: updated.status };
+  return { id: result.post.id, status: result.post.status };
 }
 
 // Refcounted deletion

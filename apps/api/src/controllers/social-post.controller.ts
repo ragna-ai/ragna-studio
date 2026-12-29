@@ -85,7 +85,8 @@ export const socialPostController = new Hono()
   })
   /**
    * [PATCH] /workspace/:workspaceId/social-post/:socialPostId
-   * Edits a draft's content. Only drafts can be edited.
+   * Edits a draft's content. Only drafts can be edited. With
+   * `expectedContentVersion`, an outdated save answers 409 edit-conflict.
    */
   .patch('/:socialPostId', validSocialPostIdParam, validUpdateSocialPostBody, async (c) => {
     const workspace = c.get('workspace');
@@ -96,6 +97,7 @@ export const socialPostController = new Hono()
       workspaceId: workspace.id,
       socialPostId: param.socialPostId,
       content: body.content,
+      expectedContentVersion: body.expectedContentVersion,
     });
 
     return c.json(toSocialPostResponse(post));

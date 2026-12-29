@@ -94,6 +94,8 @@ export function useGetDocument(
   return useQuery<DocumentResponse>({
     ...documentDetailQueryOptions($api, workspaceId, documentId),
     enabled: () => !!toValue(workspaceId) && !!toValue(documentId),
+    // Newer text shows up when the user returns to the tab.
+    refetchOnWindowFocus: 'always',
     ...options,
   });
 }
@@ -178,6 +180,25 @@ interface AutosaveDocumentVariables {
   workspaceId: string;
   documentId: string;
   content: string;
+  expectedContentVersion?: number;
+}
+
+/** Writes a text and its version into the detail cache, so a reopened document starts from them. */
+export function useCacheDocumentContent() {
+  const queryClient = useQueryClient();
+  return (
+    workspaceId: string,
+    documentId: string,
+    content: string,
+    contentVersion: number | undefined,
+  ) =>
+    queryClient.setQueryData<DocumentResponse>(
+      documentKeys.detail(workspaceId, documentId),
+      (previous) =>
+        previous
+          ? { document: { ...previous.document, content, contentVersion } }
+          : previous,
+    );
 }
 
 /**
@@ -189,6 +210,7 @@ interface AutosaveDocumentVariables {
 export function useAutosaveDocument(documentId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
+  const cacheContent = useCacheDocumentContent();
   return useMutation<DocumentResponse, unknown, AutosaveDocumentVariables>({
     ...autosaveMutationOptions(
       'document',
@@ -205,14 +227,31 @@ export function useAutosaveDocument(documentId: MaybeRef<string>) {
         );
       },
     ),
-    mutationFn: ({ workspaceId, documentId, content }) =>
+    mutationFn: ({
+      workspaceId,
+      documentId,
+      content,
+      expectedContentVersion,
+    }) =>
       $api<DocumentResponse>(
         `/workspace/${workspaceId}/document/${documentId}`,
         {
           method: 'PATCH',
-          body: { content },
+          body: { content, expectedContentVersion },
         },
       ),
+    onSuccess: async ({ document }, { workspaceId, documentId }) => {
+      // A read still under way may hold the text from before this save.
+      await queryClient.cancelQueries({
+        queryKey: documentKeys.detail(workspaceId, documentId),
+      });
+      cacheContent(
+        workspaceId,
+        documentId,
+        document.content,
+        document.contentVersion,
+      );
+    },
   });
 }
 

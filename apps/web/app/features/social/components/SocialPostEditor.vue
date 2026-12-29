@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
+import EditConflictAlert from '~/components/EditConflictAlert.vue';
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
-import { useAutosave } from '~/composables/autosave/useAutosave';
+import { useVersionedAutosave } from '~/composables/autosave/useAutosave';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -25,12 +26,14 @@ import type {
 import {
   SOCIAL_POST_MAX_CONTENT_LENGTH,
   socialPostKeys,
+  useCacheSocialPostContent,
   useCreateSocialPost,
   useDeleteSocialPost,
   usePublishSocialPost,
   useUpdateSocialPost,
   useUploadSocialPostMedia,
 } from '~/features/social/composables/useSocialPostApi';
+import { useOpenInWorkspace } from '~/features/workspace/composables/useOpenInWorkspace';
 
 // Props
 interface Props {
@@ -54,6 +57,7 @@ const queuedFiles = ref<File[]>([]);
 const isCreatingDraft = ref(false);
 const createdPostId = ref<string | null>(null);
 const textareaRef = useTemplateRef('textareaRef');
+const conflictAlertRef = useTemplateRef('conflictAlertRef');
 
 // Composables
 const { t, n } = useI18n();
@@ -70,6 +74,8 @@ const { mutateAsync: deletePost } = useDeleteSocialPost();
 const { mutate: publishPost, isPending: isPublishRequestPending } =
   usePublishSocialPost();
 const { mutate: uploadMedia } = useUploadSocialPostMedia();
+const cacheContent = useCacheSocialPostContent();
+const openInWorkspace = useOpenInWorkspace();
 
 const {
   restoredValue,
@@ -77,22 +83,32 @@ const {
   markChanged,
   saveNow,
   discardAndStop,
-} = useAutosave<string>({
+  conflict,
+  isKeepingMine,
+  keepMine,
+  loadCurrent,
+  acceptStored,
+} = useVersionedAutosave({
+  baseVersion: props.post?.contentVersion,
   // The create page never saves through this, so nothing is left behind under `new`.
   autosaveKey: autosaveKeys.socialPost(props.post?.id ?? 'new'),
   getItemName: () => firstLine.value || undefined,
   getValue: () => content.value,
-  save: (value) => {
+  save: async (value, expectedContentVersion) => {
     // The API rejects empty content on update, so a cleared text stays unsaved.
     if (!props.post || value.trim() === '') {
-      return Promise.resolve();
+      return undefined;
     }
-    return updatePost({
+    const { post } = await updatePost({
       workspaceId: postWorkspaceId,
       id: props.post.id,
       content: value,
+      expectedContentVersion,
     });
+    return post.contentVersion;
   },
+  openItem: () =>
+    openInWorkspace(postWorkspaceId, `/social/${props.post?.id ?? ''}`),
 });
 
 const content: Ref<string> = ref(restoredValue ?? props.post?.content ?? '');
@@ -133,21 +149,25 @@ const isPublishing = computed(
 const canPublish = computed(
   () =>
     !!props.post &&
+    !conflict.value &&
     content.value.trim() !== '' &&
     activeLinkedInConnection.value !== null,
 );
-const saveStatus = computed<SaveStatus>(() => {
-  if (autosaveStatus.value === 'failed') {
-    return 'failed';
-  }
-  return autosaveStatus.value === 'saving' ? 'saving' : 'saved';
-});
+// Nothing here blocks saving, so the button never needs a blocked state.
+const saveStatus = computed<SaveStatus>(() =>
+  autosaveStatus.value === 'blocked' ? 'saved' : autosaveStatus.value,
+);
 const firstLine = computed(
   () =>
     content.value
       .split('\n')
       .map((line) => line.trim())
       .find(Boolean) ?? '',
+);
+const conflictTitle = computed(() =>
+  conflict.value?.isReplaceable
+    ? t('common.editConflict.postTitle')
+    : t('common.editConflict.notDraftTitle'),
 );
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('social.list.title'), to: '/social' },
@@ -166,6 +186,29 @@ function focusTextEnd() {
   }
   element.focus();
   element.setSelectionRange(element.value.length, element.value.length);
+}
+
+function handleLoadCurrent() {
+  const current = loadCurrent();
+  if (!current || !props.post) {
+    return;
+  }
+  content.value = current.text;
+  cacheContent(postWorkspaceId, props.post.id, current.text, current.version);
+  void nextTick(focusTextEnd);
+}
+
+function handleKeepMine() {
+  focusTextEnd();
+  void keepMine();
+}
+
+function handleSaveButton() {
+  if (conflict.value) {
+    conflictAlertRef.value?.focus();
+    return;
+  }
+  void saveNow();
 }
 
 function uploadFiles(postId: string, files: File[]) {
@@ -253,6 +296,16 @@ async function handleDelete() {
 }
 
 // Hooks
+// Newer text read from the server, e.g. when the user returns to the tab.
+watch(
+  () => props.post?.contentVersion,
+  (version) => {
+    if (props.post && acceptStored(props.post.content, version)) {
+      content.value = props.post.content;
+    }
+  },
+);
+
 // Read on mount, not in setup: the create page writes the handoff while it unmounts,
 // which can come after this page's setup.
 onMounted(async () => {
@@ -285,9 +338,9 @@ onBeforeUnmount(() => {
       <NavTopBar :crumbs="crumbs">
         <template #right>
           <StatusSaveButton
-            v-if="post?.status === 'draft'"
+            v-if="post?.status === 'draft' || conflict"
             :status="saveStatus"
-            @save="saveNow"
+            @save="handleSaveButton"
           />
           <DropdownMenu v-if="canDelete">
             <DropdownMenuTrigger as-child>
@@ -320,7 +373,19 @@ onBeforeUnmount(() => {
             @publish="handlePublish"
           />
 
+          <EditConflictAlert
+            v-if="conflict"
+            ref="conflictAlertRef"
+            class="sticky top-0 z-10 mt-4"
+            :title="conflictTitle"
+            :is-replaceable="conflict.isReplaceable"
+            :is-keeping="isKeepingMine"
+            :is-keep-disabled="content.trim() === ''"
+            @load-current="handleLoadCurrent"
+            @keep-mine="handleKeepMine"
+          />
           <SocialPostEditorAlert
+            v-else
             class="mt-4"
             :post="post"
             :is-linked-in-missing="isLinkedInMissing"
@@ -331,7 +396,8 @@ onBeforeUnmount(() => {
             class="mt-6 min-h-18 resize-none rounded-none border-0 bg-transparent p-0 text-chat shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:text-muted-foreground disabled:opacity-100 md:text-chat dark:bg-transparent"
             :model-value="content"
             :maxlength="SOCIAL_POST_MAX_CONTENT_LENGTH"
-            :disabled="!canEdit"
+            :disabled="!canEdit && !conflict"
+            :readonly="!canEdit"
             :placeholder="t('social.editor.contentPlaceholder')"
             :aria-label="t('social.editor.contentPlaceholder')"
             @update:model-value="handleInput"

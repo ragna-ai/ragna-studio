@@ -121,6 +121,16 @@ const exceptionFactories: Record<string, { create: ExceptionFactory; type: strin
     create: () => new exceptions.AgentHasActiveTaskRunsException(),
     type: problemTypeUri('agent-has-active-task-runs'),
   },
+  EditConflictException: {
+    create: () =>
+      new exceptions.EditConflictException({
+        field: 'content',
+        text: 'Stored',
+        version: 2,
+        isReplaceable: true,
+      }),
+    type: problemTypeUri('edit-conflict'),
+  },
 };
 
 function isExceptionClass(value: unknown): value is new (...args: never[]) => Error {

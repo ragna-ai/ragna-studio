@@ -1,0 +1,55 @@
+---
+title: edit-conflict
+description: A save was based on a text that has since changed.
+---
+
+`https://docs.ragna.io/errors/edit-conflict`
+
+## When it happens
+
+A request saves a text with the version it was loaded at, and the stored text has changed since then. Nothing from the request is written.
+
+| Text             | Version in responses | Field in the save request    |
+| ---------------- | -------------------- | ---------------------------- |
+| Document content | `contentVersion`     | `expectedContentVersion`     |
+| Task title       | `titleVersion`       | `expectedTitleVersion`       |
+| Task description | `descriptionVersion` | `expectedDescriptionVersion` |
+| Social post      | `contentVersion`     | `expectedContentVersion`     |
+
+The version of a text goes up when that text changes. Other changes, such as renaming a document or changing the priority of a task, leave it as it is.
+
+The expected version is optional. A save without it overwrites the stored text. A save that sends the stored text again succeeds, also with an older version.
+
+An expected version sent without its text is a [`validation`](/errors/validation) error.
+
+Only a draft social post can be edited. A save with an expected version to any other post is an `edit-conflict`, also when the version matches. Without an expected version the answer is `404`.
+
+## Response
+
+| Member    | Value                      |
+| --------- | -------------------------- |
+| `status`  | 409                        |
+| `title`   | Text was changed elsewhere |
+| `current` | The stored text            |
+
+```json
+{
+  "type": "https://docs.ragna.io/errors/edit-conflict",
+  "title": "Text was changed elsewhere",
+  "status": 409,
+  "current": { "field": "content", "text": "...", "version": 7, "isReplaceable": true }
+}
+```
+
+| Member of `current` | Meaning                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| `field`             | The text in conflict: `content`, `title` or `description`.                  |
+| `text`              | The stored text.                                                            |
+| `version`           | The version of the stored text.                                             |
+| `isReplaceable`     | `false` when the text can no longer be edited, such as on a published post. |
+
+When both the title and the description of a task are outdated, `current` holds the title.
+
+## What the client can do
+
+Ask the user which text to keep. To keep the stored one, take `text` and `version` from `current`. To replace it, save again with `version` as the expected version. That is possible only when `isReplaceable` is `true`.

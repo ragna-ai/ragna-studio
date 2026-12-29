@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 import { DOCUMENT_CONTENT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
+import { expectedTextVersionSchema, isSentWithItsText } from './text-version.schema';
 
 export const validDocumentIdParam = myzValidator(
   'param',
@@ -30,11 +31,14 @@ export const validCreateDocumentBody = myzValidator(
 
 export const validUpdateDocumentBody = myzValidator(
   'json',
-  z.object({
-    title: z.string().min(1).max(255).optional(),
-    content: z.string().max(DOCUMENT_CONTENT_MAX_LENGTH).optional(),
-    folderId: primaryIdSchema.nullish(),
-  }),
+  z
+    .object({
+      title: z.string().min(1).max(255).optional(),
+      content: z.string().max(DOCUMENT_CONTENT_MAX_LENGTH).optional(),
+      folderId: primaryIdSchema.nullish(),
+      expectedContentVersion: expectedTextVersionSchema,
+    })
+    .refine(...isSentWithItsText('content', 'expectedContentVersion')),
 );
 
 export const validDocumentExportQuery = myzValidator(

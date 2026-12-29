@@ -10,7 +10,11 @@ import type { DocumentExport } from '@repo/export';
 import { toDocumentDocx, toDocumentMarkdown, toDocumentPdf, toDocumentText } from '@repo/export';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
-import { InternalServerErrorException, NotFoundException } from '../exceptions';
+import {
+  EditConflictException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '../exceptions';
 import { ROOT_FOLDER_FILTER } from '../validation/document.schema';
 import { getFolder } from './folder.service';
 import { throwIfForeignReference } from '../utils/foreign-reference';
@@ -214,8 +218,8 @@ export async function createDocumentForUser({
 
 /**
  * [PATCH] /workspace/:workspaceId/document/:documentId
- * Also the autosave endpoint (debounced client-side): last writer wins, no
- * conflict detection in v1.
+ * Also the autosave endpoint (debounced client-side). Content sent with the
+ * version it is based on is rejected when the stored text changed meanwhile.
  */
 export async function updateDocumentForUser({
   workspaceId,
@@ -223,15 +227,24 @@ export async function updateDocumentForUser({
   title,
   content,
   folderId,
+  expectedContentVersion,
 }: {
   workspaceId: string;
   documentId: string;
   title?: string;
   content?: string;
   folderId?: string | null;
+  expectedContentVersion?: number;
 }): Promise<DocumentWithRelations> {
-  const { error, data: updated } = await tryCatch(() =>
-    updateDocument({ documentId, workspaceId, title, content, folderId }),
+  const { error, data: result } = await tryCatch(() =>
+    updateDocument({
+      documentId,
+      workspaceId,
+      title,
+      content,
+      folderId,
+      expectedContentVersion,
+    }),
   );
 
   if (error !== null) {
@@ -240,11 +253,18 @@ export async function updateDocumentForUser({
     throw new InternalServerErrorException('Failed to update document');
   }
 
-  if (!updated) {
+  if (!result || result.status === 'not-found') {
     throw new NotFoundException('Document not found');
   }
+  if (result.status === 'conflict') {
+    throw new EditConflictException(result.conflict);
+  }
 
-  return loadDocument({ workspaceId, documentId });
+  // A later save may land before this read. The text and its version must stay the written ones,
+  // or the client's next save would replace a text it never saw.
+  const reloaded = await loadDocument({ workspaceId, documentId });
+  const { content: savedContent, contentVersion } = result.document;
+  return { ...reloaded, content: savedContent, contentVersion };
 }
 
 /**

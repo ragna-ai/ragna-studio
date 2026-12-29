@@ -1,5 +1,6 @@
 import {
   ABOUT_BLANK,
+  type EditConflictCurrent,
   PROBLEM_CONTENT_TYPE,
   PROBLEM_TITLES,
   problemTypeUri,
@@ -23,18 +24,21 @@ export interface ProblemExceptionOptions {
   message?: string;
   errors?: ProblemError[];
   draft?: unknown;
+  current?: EditConflictCurrent;
 }
 
 export class ProblemException extends HTTPException {
   readonly type: ProblemType | undefined;
   readonly errors: ProblemError[] | undefined;
   readonly draft: unknown;
+  readonly current: EditConflictCurrent | undefined;
 
   constructor(status: ContentfulStatusCode, options: ProblemExceptionOptions = {}) {
     super(status, { message: options.message ?? getReasonPhrase(status) });
     this.type = options.type;
     this.errors = options.errors;
     this.draft = options.draft;
+    this.current = options.current;
   }
 }
 
@@ -47,6 +51,7 @@ export function toProblemDetails(err: unknown): ProblemDetails {
       detail: err.message,
       ...(err.errors && { errors: err.errors }),
       ...(err.draft !== undefined && { draft: err.draft }),
+      ...(err.current && { current: err.current }),
     };
   }
 

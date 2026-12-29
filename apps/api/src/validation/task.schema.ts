@@ -3,6 +3,7 @@ import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 import { TASK_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
+import { expectedTextVersionSchema, isSentWithItsText } from './text-version.schema';
 
 const taskStatus = z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'canceled']);
 const taskPriority = z.enum(['none', 'urgent', 'high', 'medium', 'low']);
@@ -86,16 +87,21 @@ export const validCreateTaskBody = myzValidator(
 // POST /task/:taskId/move action.
 export const validUpdateTaskBody = myzValidator(
   'json',
-  z.object({
-    title: z.string().min(1).max(255).optional(),
-    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
-    priority: taskPriority.optional(),
-    dueDate: z.coerce.date().nullish(),
-    remindDaysBeforeDue: z.number().int().min(0).nullish(),
-    parentTaskId: primaryIdSchema.nullish(),
-    assignedAgentId: primaryIdSchema.nullish(),
-    labelIds: z.array(primaryIdSchema).optional(),
-  }),
+  z
+    .object({
+      title: z.string().min(1).max(255).optional(),
+      description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
+      priority: taskPriority.optional(),
+      dueDate: z.coerce.date().nullish(),
+      remindDaysBeforeDue: z.number().int().min(0).nullish(),
+      parentTaskId: primaryIdSchema.nullish(),
+      assignedAgentId: primaryIdSchema.nullish(),
+      labelIds: z.array(primaryIdSchema).optional(),
+      expectedTitleVersion: expectedTextVersionSchema,
+      expectedDescriptionVersion: expectedTextVersionSchema,
+    })
+    .refine(...isSentWithItsText('title', 'expectedTitleVersion'))
+    .refine(...isSentWithItsText('description', 'expectedDescriptionVersion')),
 );
 
 export const validMoveTaskBody = myzValidator(

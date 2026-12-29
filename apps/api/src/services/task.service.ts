@@ -17,6 +17,7 @@ import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import {
   BadRequestException,
+  EditConflictException,
   InternalServerErrorException,
   NotFoundException,
   TaskRunActiveException,
@@ -258,6 +259,8 @@ export async function updateTaskForUser({
   workspaceId: string;
   taskId: string;
   labelIds?: string[];
+  expectedTitleVersion?: number;
+  expectedDescriptionVersion?: number;
 } & UpdateTaskFields): Promise<Task> {
   await assertReminderHasDueDate({ workspaceId, taskId, fields });
   await assertParentTaskChangeIsValid({ workspaceId, taskId, fields });
@@ -277,6 +280,9 @@ export async function updateTaskForUser({
   }
   if (result.status === 'run-active') {
     throw new TaskRunActiveException();
+  }
+  if (result.status === 'conflict') {
+    throw new EditConflictException(result.conflict);
   }
 
   return result.task;

@@ -2,28 +2,32 @@
 import StatusSaveButton, {
   type SaveStatus,
 } from '~/components/status/StatusSaveButton.vue';
+import EditConflictAlert from '~/components/EditConflictAlert.vue';
 import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';
 import DocumentActionsMenu from '~/features/document/components/DocumentActionsMenu.vue';
 import DocumentRenameDialog from '~/features/document/components/DocumentRenameDialog.vue';
 import {
   useAutosaveDocument,
+  useCacheDocumentContent,
   useDeleteDocument,
   useExportDocument,
   useRemoveCachedDocument,
   useUpdateDocument,
 } from '~/features/document/composables/useDocumentApi';
 import { useGetFolders } from '~/features/document/composables/useFolderApi';
+import { useOpenInWorkspace } from '~/features/workspace/composables/useOpenInWorkspace';
 import type { Document, DocumentExportFormat } from '~/features/document/types';
 import { toast } from '~/lib/toast';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
-import { useAutosave } from '~/composables/autosave/useAutosave';
+import { useVersionedAutosave } from '~/composables/autosave/useAutosave';
 
 // Props
 const props = defineProps<{ document: Document }>();
 
 // Refs
 const isRenameOpen = ref(false);
+const conflictAlertRef = useTemplateRef('conflictAlertRef');
 
 // Composables
 const { t } = useI18n();
@@ -31,6 +35,8 @@ const { confirm } = useConfirmDialog();
 const { data: foldersData } = useGetFolders();
 const { mutateAsync: saveDocument } = useAutosaveDocument(props.document.id);
 const removeCachedDocument = useRemoveCachedDocument();
+const cacheContent = useCacheDocumentContent();
+const openInWorkspace = useOpenInWorkspace();
 const { mutate: moveDocument } = useUpdateDocument();
 const { mutateAsync: deleteDocument } = useDeleteDocument();
 const { mutate: exportDocument, isPending: isExporting } = useExportDocument(
@@ -45,16 +51,30 @@ const {
   markChanged,
   saveNow,
   discardAndStop,
-} = useAutosave<string>({
+  conflict,
+  isKeepingMine,
+  keepMine,
+  loadCurrent,
+  acceptStored,
+} = useVersionedAutosave({
+  baseVersion: props.document.contentVersion,
   autosaveKey: autosaveKeys.documentContent(props.document.id),
   getItemName: () => props.document.title,
   getValue: () => latestContent.value,
-  save: (content) =>
-    saveDocument({
+  save: async (content, expectedContentVersion) => {
+    const response = await saveDocument({
       workspaceId: props.document.workspaceId,
       documentId: props.document.id,
       content,
-    }),
+      expectedContentVersion,
+    });
+    return response.document.contentVersion;
+  },
+  openItem: () =>
+    openInWorkspace(
+      props.document.workspaceId,
+      `/document/${props.document.id}`,
+    ),
   onLeaveWithoutSaving: () =>
     removeCachedDocument(props.document.workspaceId, props.document.id),
 });
@@ -92,6 +112,43 @@ const crumbs = computed<PageCrumb[]>(() => {
 });
 
 // Functions
+function showContent(content: string) {
+  latestContent.value = content;
+  controller.setContent(content);
+}
+
+function focusText() {
+  controller.editor.value?.view.dom.focus({ preventScroll: true });
+}
+
+function handleLoadCurrent() {
+  const current = loadCurrent();
+  if (!current) {
+    return;
+  }
+  showContent(current.text);
+  cacheContent(
+    props.document.workspaceId,
+    props.document.id,
+    current.text,
+    current.version,
+  );
+  focusText();
+}
+
+function handleKeepMine() {
+  focusText();
+  void keepMine();
+}
+
+function handleSaveButton() {
+  if (conflict.value) {
+    conflictAlertRef.value?.focus();
+    return;
+  }
+  void saveNow();
+}
+
 function handleExport(format: DocumentExportFormat) {
   exportDocument({ format });
 }
@@ -123,6 +180,18 @@ async function handleDelete() {
   discardAndStop();
   await navigateTo(folderId ? `/document?folder=${folderId}` : '/document');
 }
+
+// Hooks
+// Newer text read from the server, e.g. when the user returns to the tab.
+watch(
+  () => props.document.contentVersion,
+  (version) => {
+    const { content } = props.document;
+    if (controller.editor.value && acceptStored(content, version)) {
+      showContent(content);
+    }
+  },
+);
 </script>
 
 <template>
@@ -130,7 +199,7 @@ async function handleDelete() {
     <template #header>
       <NavTopBar :crumbs="crumbs">
         <template #right>
-          <StatusSaveButton :status="saveStatus" @save="saveNow" />
+          <StatusSaveButton :status="saveStatus" @save="handleSaveButton" />
           <DocumentActionsMenu
             :folder-id="document.folderId"
             :folders="folders"
@@ -144,6 +213,16 @@ async function handleDelete() {
       </NavTopBar>
     </template>
     <div class="h-full min-h-0 overflow-y-auto bg-canvas pb-10">
+      <EditConflictAlert
+        v-if="conflict"
+        ref="conflictAlertRef"
+        class="sticky top-4 z-10 mx-auto mt-4 max-w-4xl"
+        :title="t('common.editConflict.documentTitle')"
+        :is-replaceable="conflict.isReplaceable"
+        :is-keeping="isKeepingMine"
+        @load-current="handleLoadCurrent"
+        @keep-mine="handleKeepMine"
+      />
       <RichTextEditor
         :controller="controller"
         class="mx-auto mt-8 flex min-h-full max-w-4xl flex-col rounded-sm border bg-background px-16 py-12 shadow-md"

@@ -28,7 +28,9 @@ The columns are **Backlog**, **Todo**, **In Progress**, **In Review**, **Done** 
 
 ## Task details
 
-Click a card to open the task page. The description uses the same editor as [Documents](/content/documents#the-editor) and saves on its own, like the title. The save button in the top bar shows **Saved**, **Saving...** or a red icon when a save failed. Click it to save at once or to try again. Saving works as in [Documents](/content/documents#saving). The side panel holds the properties, such as priority, due date and labels.
+Click a card to open the task page. The description uses the same editor as [Documents](/content/documents#the-editor) and saves on its own, like the title. The save button in the top bar shows **Saved**, **Saving...**, a red icon when a save failed, or a warning sign when a text was changed elsewhere. Click it to save at once or to try again. Saving works as in [Documents](/content/documents#saving).
+
+Title and description are checked for [changes made elsewhere](/content/documents#changes-made-elsewhere), each on its own. While an agent run locks the task, **Keep mine** is not available. It works again when the run ends. The side panel holds the properties, such as priority, due date and labels.
 
 - **Assignee:** assign the task to one of the workspace's agents. Assigning alone doesn't start the agent. See [Agents working on tasks](#agents-working-on-tasks).
 - **Remind me:** see [Reminders](#reminders).
@@ -77,7 +79,9 @@ Comments from other users and agents appear after the page reloads. Cards and li
 
 Turn on the **Tasks** tool in an agent. It can then list, read, create, update and move tasks in the workspace. It can also assign agents, attach existing labels, add comments and read the text of attachments. A just uploaded attachment is readable once its text is extracted. Until then, the agent is told to try again later. An agent adds a comment without asking the user to approve it first. Agents cannot delete tasks. Use **Canceled** to drop work. See [Agent tools](/agents/tools).
 
-Changes made by an agent in chat show up after the page reloads.
+An open task page shows changes made by an agent in chat when the user returns to the browser tab. The board shows them after the page reloads.
+
+An agent that changes a description replaces the whole text, also one a user saved just before. A user who has the task open with unsaved changes is asked which text to keep.
 
 ## Agents working on tasks
 

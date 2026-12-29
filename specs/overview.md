@@ -271,8 +271,11 @@ folders you open by URL, folder actions in each row.
 Documents, task titles and descriptions, workflows, email drafts and email category
 descriptions save on their own through one shared `useAutosave`: 2 s after typing stops, at
 least every 10 s, one save at a time with the newest content, retries on a weak connection,
-one error toast, and saves on page leave or tab switch. Last write still wins (#542).
-→ [540-autosave/prd.md](./editor/540-autosave/prd.md)
+one error toast, and saves on page leave or tab switch. Documents, tasks and social posts have a
+version per text: a save based on an outdated text is stopped, and the user keeps their text or loads
+the new one. For the other forms the last write wins (#723).
+→ [540-autosave/prd.md](./editor/540-autosave/prd.md),
+[542-autosave-conflicts/prd.md](./editor/542-autosave-conflicts/prd.md)
 
 ### Rich text editor
 

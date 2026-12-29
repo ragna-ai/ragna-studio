@@ -2,7 +2,18 @@ import { useQueryClient, type QueryClient } from '@tanstack/vue-query';
 import { computed, ref, toValue } from 'vue';
 import type { ComputedRef, MaybeRef, MaybeRefOrGetter } from 'vue';
 
-export type AutosaveStatus = 'saved' | 'saving' | 'failed' | 'blocked';
+export type AutosaveStatus =
+  | 'saved'
+  | 'saving'
+  | 'failed'
+  | 'blocked'
+  | 'conflict';
+
+/**
+ * What a rejected save means. `conflict` waits for the user's decision, `saved` means the record
+ * already holds the latest text.
+ */
+export type SaveRejection = 'failed' | 'conflict' | 'saved';
 
 /** `now` for `saveNow()` (leave, send, status button), `pause` for timer saves. */
 export type AutosaveTrigger = 'now' | 'pause';
@@ -21,7 +32,12 @@ export interface AutosaveOptions<T> {
   canSave?: MaybeRefOrGetter<boolean>;
   /** True while the record is being deleted and afterwards: edits are dropped, not saved. */
   isRecordDiscarded?: () => boolean;
-  /** Called once when saves start failing, and not again until a save succeeds. After `detach` on every failure. */
+  /** Called with a rejected save and the newest text. Default `failed`. */
+  classifyRejection?: (error: unknown, latestValue: T) => SaveRejection;
+  /**
+   * Called once when saves start failing, and not again until a save succeeds.
+   * After `detach` on every failure, and on every conflict.
+   */
   onFailed?: (error: unknown) => void;
   /** Quiet time after the last edit before a save starts. */
   debounceMs?: number;
@@ -49,18 +65,34 @@ export interface Autosave {
   discardAndStop: () => void;
 }
 
+export interface RestoreState {
+  isSending: boolean;
+  hasConflict: boolean;
+}
+
 export interface AutosaveQueue<T> extends Autosave {
   /**
    * The component is going away: reads unsent content now and never calls `getValue` or `canSave`
    * again. A failed value is kept for the next `saveNow()`. Blocked edits are dropped.
    */
   detach: () => void;
-  /** Starts with unsaved text: `failed`, or `saving` while an earlier send of it still runs. */
-  restore: (value: T, isSending: boolean) => void;
+  /**
+   * Starts with unsaved text: `conflict` if it has one, else `saving` while an earlier send of it
+   * still runs, else `failed`.
+   */
+  restore: (value: T, state: RestoreState) => void;
   /** True from `restore` until the user edits or saves. */
   isRestored: () => boolean;
-  /** Ends the wait for that earlier send. False when the user has acted since. */
-  settleRestored: (isSaved: boolean) => boolean;
+  /** That earlier send succeeded. False when the user has acted since. */
+  settleRestored: () => boolean;
+  /** That earlier send was rejected. `ignored` when the user has acted since. */
+  rejectRestored: (error: unknown) => 'saved' | 'unsaved' | 'ignored';
+  hasConflict: () => boolean;
+  isSaving: () => boolean;
+  /** Sends the newest text although a conflict is open. The conflict ends when this succeeds. */
+  sendOverConflict: () => Promise<boolean>;
+  /** The record holds this text now: drops pending edits and an open conflict, sends nothing. */
+  adoptStored: (value: T) => void;
   /** The newest text that isn't saved, undefined when there is none. */
   unsavedText: () => { value: T } | undefined;
 }
@@ -124,6 +156,7 @@ export function createAutosaveQueue<T>(
   const hasPendingEdits = ref(false);
   const isSaving = ref(false);
   const hasFailed = ref(false);
+  const hasConflict = ref(false);
 
   const isRecordDiscarded = () => options.isRecordDiscarded?.() ?? false;
   const pendingQueue: PendingQueue = { isRecordDiscarded };
@@ -148,6 +181,9 @@ export function createAutosaveQueue<T>(
   );
 
   const status = computed<AutosaveStatus>(() => {
+    if (hasConflict.value) {
+      return 'conflict';
+    }
     if (hasPendingEdits.value && isBlocked()) {
       return 'blocked';
     }
@@ -175,6 +211,27 @@ export function createAutosaveQueue<T>(
     capturedFollowUp = undefined;
     hasPendingEdits.value = false;
     hasFailed.value = false;
+    hasConflict.value = false;
+  }
+
+  function adoptStored(value: T) {
+    dropPendingEdits();
+    lastSaved = { value };
+    isRestored = false;
+    updateLeaveWarning();
+  }
+
+  function latestValue(sentValue: T): T {
+    if (capturedFollowUp) {
+      return capturedFollowUp.value;
+    }
+    return !isDetached && hasPendingEdits.value
+      ? options.getValue()
+      : sentValue;
+  }
+
+  function classify(error: unknown, value: T): SaveRejection {
+    return options.classifyRejection?.(error, value) ?? 'failed';
   }
 
   function reportFailure(error: unknown) {
@@ -197,17 +254,32 @@ export function createAutosaveQueue<T>(
       await options.save(value, { trigger });
       lastSaved = { value };
       hasFailed.value = false;
+      hasConflict.value = false;
       hasReportedFailure = false;
       return true;
     } catch (error) {
       if (isDiscarded || isRecordDiscarded()) {
         return false;
       }
+      const latest = latestValue(value);
+      const rejection = classify(error, latest);
+      if (rejection === 'saved') {
+        adoptStored(latest);
+        return true;
+      }
       hasPendingEdits.value = true;
-      hasFailed.value = true;
       if (isDetached) {
         capturedFollowUp ??= { value };
       }
+      if (rejection === 'conflict') {
+        hasConflict.value = true;
+        clearTimers();
+        saveNowRequested = false;
+        pauseSaveDue = false;
+        options.onFailed?.(error);
+        return false;
+      }
+      hasFailed.value = true;
       reportFailure(error);
       return false;
     } finally {
@@ -250,18 +322,45 @@ export function createAutosaveQueue<T>(
     return true;
   }
 
-  function startSaves(trigger: AutosaveTrigger): Promise<boolean> {
-    runningSaves = runSaves(trigger).finally(() => {
+  function trackRun(run: Promise<boolean>): Promise<boolean> {
+    runningSaves = run.finally(() => {
       runningSaves = null;
       updateLeaveWarning();
     });
     return runningSaves;
   }
 
+  function startSaves(trigger: AutosaveTrigger): Promise<boolean> {
+    return trackRun(runSaves(trigger));
+  }
+
+  function sendOverConflict(): Promise<boolean> {
+    if (!hasConflict.value || isDiscarded || runningSaves) {
+      return runningSaves ?? Promise.resolve(false);
+    }
+    isRestored = false;
+    const value = capturedFollowUp
+      ? capturedFollowUp.value
+      : options.getValue();
+    capturedFollowUp = undefined;
+    hasPendingEdits.value = false;
+    const run = sendValue(value, 'now').then((isSaved) => {
+      // Edits made meanwhile started no timers, because of the conflict.
+      if (isSaved && hasPendingEdits.value) {
+        scheduleSave();
+      }
+      return isSaved;
+    });
+    return trackRun(run);
+  }
+
   function saveNow(): Promise<boolean> {
     clearTimers();
     if (isDiscarded) {
       return Promise.resolve(true);
+    }
+    if (hasConflict.value) {
+      return runningSaves ?? Promise.resolve(false);
     }
     isRestored = false;
     if (runningSaves) {
@@ -283,6 +382,9 @@ export function createAutosaveQueue<T>(
   }
 
   function saveAfterPause() {
+    if (hasConflict.value) {
+      return;
+    }
     if (runningSaves) {
       pauseSaveDue = true;
       clearTimers();
@@ -298,11 +400,17 @@ export function createAutosaveQueue<T>(
     capturedFollowUp = undefined;
     isRestored = false;
     hasPendingEdits.value = true;
-    hasFailed.value = false;
+    if (!hasConflict.value) {
+      hasFailed.value = false;
+      scheduleSave();
+    }
+    updateLeaveWarning();
+  }
+
+  function scheduleSave() {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(saveAfterPause, debounceMs);
     maxWaitTimer ??= setTimeout(saveAfterPause, maxWaitMs);
-    updateLeaveWarning();
   }
 
   function discardAndStop() {
@@ -314,7 +422,7 @@ export function createAutosaveQueue<T>(
   function detach() {
     if (hasPendingEdits.value) {
       // Restored text was saveable before, and its form may not be ready to judge it.
-      if (!isRestored && isBlocked()) {
+      if (!isRestored && !hasConflict.value && isBlocked()) {
         dropPendingEdits();
       } else {
         capturedFollowUp ??= { value: options.getValue() };
@@ -324,27 +432,49 @@ export function createAutosaveQueue<T>(
     updateLeaveWarning();
   }
 
-  function restore(value: T, isSending: boolean) {
+  function restore(value: T, state: RestoreState) {
     isRestored = true;
     capturedFollowUp = { value };
     hasPendingEdits.value = true;
-    hasFailed.value = !isSending;
+    hasConflict.value = state.hasConflict;
+    hasFailed.value = !state.isSending && !state.hasConflict;
     updateLeaveWarning();
   }
 
-  function settleRestored(isSaved: boolean): boolean {
-    if (!isRestored || isDiscarded) {
+  function settleRestored(): boolean {
+    if (isDiscarded) {
       return false;
     }
-    if (isSaved) {
-      lastSaved = capturedFollowUp;
-      isRestored = false;
-      dropPendingEdits();
-      updateLeaveWarning();
+    if (isRestored && capturedFollowUp) {
+      adoptStored(capturedFollowUp.value);
+      return true;
+    }
+    // A send that kept the user's text over a conflict ends it, whatever was typed since.
+    if (hasConflict.value) {
+      hasConflict.value = false;
+      if (hasPendingEdits.value) {
+        scheduleSave();
+      }
+    }
+    return false;
+  }
+
+  function rejectRestored(error: unknown): 'saved' | 'unsaved' | 'ignored' {
+    if (!isRestored || isDiscarded || !capturedFollowUp) {
+      return 'ignored';
+    }
+    const { value } = capturedFollowUp;
+    const rejection = classify(error, value);
+    if (rejection === 'saved') {
+      adoptStored(value);
+      return 'saved';
+    }
+    if (rejection === 'conflict') {
+      hasConflict.value = true;
     } else {
       hasFailed.value = true;
     }
-    return true;
+    return 'unsaved';
   }
 
   function unsavedText() {
@@ -362,6 +492,11 @@ export function createAutosaveQueue<T>(
     restore,
     isRestored: () => isRestored,
     settleRestored,
+    rejectRestored,
+    hasConflict: () => hasConflict.value,
+    isSaving: () => isSaving.value,
+    sendOverConflict,
+    adoptStored,
     unsavedText,
   };
 }

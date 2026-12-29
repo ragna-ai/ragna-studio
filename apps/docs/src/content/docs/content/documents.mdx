@@ -11,7 +11,7 @@ Open **Documents** in the sidebar. Choose **New document**, enter a title (or ke
 
 ## The editor
 
-The editor saves changes on its own. The save button in the top bar shows the state: a check mark when everything is **Saved**, a pen while it is **Saving...**, and a red icon when the last save failed. Click the button to save at once, or to try again after a failure.
+The editor saves changes on its own. The save button in the top bar shows the state: a check mark when everything is **Saved**, a pen while it is **Saving...**, a red icon when the last save failed, and a warning sign when the text was [changed elsewhere](#changes-made-elsewhere). Click the button to save at once, or to try again after a failure.
 
 ### Saving
 
@@ -25,6 +25,20 @@ The editor saves changes on its own. The save button in the top bar shows the st
 - **Leaving after a failure:** opening another page asks **Leave without saving?** first. Closing or reloading the tab with unsaved changes shows the browser's own warning.
 
 Task titles and descriptions, workflows and email drafts save the same way.
+
+### Changes made elsewhere
+
+A document can change while it is open: an agent, another user or another tab saves it.
+
+- **Without unsaved changes:** the editor shows the newer text when the user returns to the browser tab.
+- **With unsaved changes:** the next save is stopped, and the newer text stays stored. The page shows **This document was changed elsewhere**. The user can keep typing. Nothing is sent until the user chooses.
+- **Load the new version** replaces the editor's text with the newer one. It asks for confirmation first, because the unsaved changes are lost.
+- **Keep mine** saves the editor's text over the newer one. The newer text is gone for good: there is no version history. If the text changed once more in the meantime, the page asks again.
+- **Leaving:** opening another page asks **Leave without saving?** first. When the change is found after the user has left, a message reads **Not saved. There is a newer version.** Its **Open** button leads back to the item, with the unsaved changes and both choices. Closing the message discards the unsaved changes.
+
+Task titles, task descriptions and [social posts](/media/social-posts) work the same way. Workflows, email drafts and email category descriptions do not check for changes made elsewhere: the last save wins.
+
+Renaming or moving a document does not count as a change to its text. Neither does changing the properties of a task.
 
 The breadcrumb at the top reads **Documents**, then the folder (if the document is in one), then the title. Click the folder to open it in the list.
 
@@ -110,8 +124,8 @@ Use ⌘ on macOS and Ctrl on Windows and Linux.
 Documents are stored as Markdown. Formatting that Markdown cannot express is not supported. This includes underline, highlight and text alignment.
 
 <Aside type="note">
-  Only one user should edit a document at a time. There is no live collaboration. The last save
-  wins. If an agent edits a document that is open, reload the page to see the change.
+  There is no live collaboration. Users who edit the same document at once are asked to choose
+  between their versions, see [Changes made elsewhere](#changes-made-elsewhere).
 </Aside>
 
 ## Folders
@@ -153,7 +167,7 @@ The list also shows the **Author** of each document: the user or agent that crea
 
 ## Sharing with agents
 
-Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).
+Turn on the **Documents** tool in an agent. The agent can then list, read, create and edit documents in its workspace. An agent's edit applies to the latest saved text, so it does not undo what a user saved in the meantime. Agents cannot delete documents or manage folders. Documents an agent creates show the agent as author. See [Agent tools](/agents/tools).
 
 Documents are not added to a chat automatically. The agent reads them with its tools when it needs them. To give an agent fixed background material, use [Knowledge](/agents/knowledge) instead.
 

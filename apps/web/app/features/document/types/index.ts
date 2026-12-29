@@ -5,6 +5,8 @@ export interface Document {
   folderName: string | null;
   title: string;
   content: string;
+  /** Missing from an API older than this build. */
+  contentVersion?: number;
   createdByUserId: string | null;
   createdByUserName: string | null;
   createdByAgentId: string | null;

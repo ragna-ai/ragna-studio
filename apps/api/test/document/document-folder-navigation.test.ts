@@ -19,6 +19,7 @@ const documentSchema = z.strictObject({
   folderName: z.string().nullable(),
   title: z.string(),
   content: z.string(),
+  contentVersion: z.number(),
   createdByUserId: z.string().nullable(),
   createdByUserName: z.string().nullable(),
   createdByAgentId: z.string().nullable(),
@@ -27,7 +28,7 @@ const documentSchema = z.strictObject({
   updatedAt: z.string(),
 });
 const documentResponseSchema = z.strictObject({ document: documentSchema });
-const documentListItemSchema = documentSchema.omit({ content: true });
+const documentListItemSchema = documentSchema.omit({ content: true, contentVersion: true });
 const documentListSchema = z.strictObject({ documents: z.array(documentListItemSchema) });
 
 async function listDocumentIds(
@@ -76,7 +77,7 @@ describe('document response', () => {
     expect(documentResponseSchema.parse(await getResponse.json()).document).toEqual(document);
 
     const listResponse = await app.request(path, getRequest(cookieHeader));
-    const { content: _content, ...listItem } = document;
+    const { content: _content, contentVersion: _contentVersion, ...listItem } = document;
     expect(documentListSchema.parse(await listResponse.json()).documents).toEqual([listItem]);
 
     const patchResponse = await app.request(
