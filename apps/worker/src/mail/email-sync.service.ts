@@ -529,6 +529,9 @@ async function refreshReconciledDraft({
     bcc: toParticipants(full.bcc),
     subject: full.subject,
     content,
+    // The mailbox text already contains the original, so keeping the quote would send it twice.
+    quotedHtml: null,
+    quotedText: null,
     attachments: mergeSyncedAttachments(existing, full),
     attachmentsSyncedAt: new Date(),
   });

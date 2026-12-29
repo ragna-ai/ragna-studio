@@ -949,6 +949,111 @@ describe('POST /email/draft/:draftId/send - providerDraftId set', () => {
   });
 });
 
+describe('POST /email/draft/:draftId/send - the original message', () => {
+  const QUOTED_HTML = '<blockquote><p>Quoted body.</p></blockquote>';
+  const QUOTED_TEXT = 'Quoted body.';
+  const USER_PARTS = { html: '<p>My new reply.</p>', text: 'My new reply.' };
+  const WITH_ORIGINAL = {
+    html: `${USER_PARTS.html}${QUOTED_HTML}`,
+    text: `${USER_PARTS.text}\n\n${QUOTED_TEXT}`,
+  };
+
+  interface OutgoingParts {
+    html?: string;
+    text?: string;
+  }
+
+  async function seedQuotingDraft(overrides: {
+    kind?: 'reply' | 'forward';
+    providerDraftId?: string;
+    quotedHtml?: string | null;
+    quotedText?: string | null;
+  }) {
+    const { cookieHeader, accountId } = await connectAccountWithAgent();
+    const draft = await seedEmailDraft({
+      accountId,
+      origin: 'user',
+      quotedHtml: QUOTED_HTML,
+      quotedText: QUOTED_TEXT,
+      ...overrides,
+    });
+    return { cookieHeader, draftId: draft.id };
+  }
+
+  async function sendDraft(
+    { cookieHeader, draftId }: { cookieHeader: string; draftId: string },
+    fields: Record<string, FormValue>,
+  ) {
+    const response = await app.request(`/email/draft/${draftId}/send`, {
+      method: 'POST',
+      headers: { cookie: cookieHeader },
+      body: buildFormData({ to: 'recipient@example.test', subject: 'Re: Hello', ...fields }),
+    });
+    expect(response.status).toBe(StatusCodes.CREATED);
+  }
+
+  test.each(['reply', 'forward'] as const)(
+    'a %s already in the mailbox is sent with the original below the text, once',
+    async (kind) => {
+      const seeded = await seedQuotingDraft({ kind, providerDraftId: 'gmail-draft-quote-1' });
+
+      await sendDraft(seeded, USER_PARTS);
+
+      expect(updateDraftMock).toHaveBeenCalledTimes(1);
+      const written = updateDraftMock.mock.calls[0]?.[1] as OutgoingParts;
+      expect({ html: written.html, text: written.text }).toEqual(WITH_ORIGINAL);
+      expect(sendDraftMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test.each(['reply', 'forward'] as const)(
+    'a %s never written to the mailbox is sent with the original below the text, once',
+    async (kind) => {
+      const seeded = await seedQuotingDraft({ kind });
+
+      await sendDraft(seeded, USER_PARTS);
+
+      expect(sendMock).toHaveBeenCalledTimes(1);
+      const sent = sendMock.mock.calls[0]?.[0] as OutgoingParts;
+      expect({ html: sent.html, text: sent.text }).toEqual(WITH_ORIGINAL);
+    },
+  );
+
+  test("a draft without a quote is sent with only the user's text", async () => {
+    const seeded = await seedQuotingDraft({ quotedHtml: null, quotedText: null });
+
+    await sendDraft(seeded, USER_PARTS);
+
+    const sent = sendMock.mock.calls[0]?.[0] as OutgoingParts;
+    expect({ html: sent.html, text: sent.text }).toEqual(USER_PARTS);
+  });
+
+  test('a request with only `text` gets no HTML part', async () => {
+    const seeded = await seedQuotingDraft({});
+
+    await sendDraft(seeded, { text: USER_PARTS.text });
+
+    const sent = sendMock.mock.calls[0]?.[0] as OutgoingParts;
+    expect(sent.html).toBeUndefined();
+    expect(sent.text).toBe(WITH_ORIGINAL.text);
+  });
+
+  test('the stored draft keeps the text without the quote after a send', async () => {
+    const seeded = await seedQuotingDraft({});
+
+    await sendDraft(seeded, { ...USER_PARTS, content: USER_PARTS.html });
+
+    const response = await app.request(`/email/draft/${seeded.draftId}`, {
+      headers: { cookie: seeded.cookieHeader },
+    });
+    const { draft } = draftResponseSchema.parse(await response.json());
+    expect({ content: draft.content, text: draft.text }).toEqual({
+      content: USER_PARTS.html,
+      text: USER_PARTS.text,
+    });
+  });
+});
+
 describe('GET /email/thread - draft folder exclusion', () => {
   test('a message with folder draft is excluded from inbox and the default (no-folder) view', async () => {
     const { cookieHeader, accountId } = await connectAccountWithAgent();
@@ -1026,7 +1131,29 @@ describe('PATCH /email/draft/:draftId - Gmail write-back reads html/text straigh
     expect(createDraftMock).toHaveBeenCalledTimes(1);
     const input = createDraftMock.mock.calls[0]?.[0] as { html?: string; text?: string };
     expect(input.html).toBe('<p>My new reply.</p><blockquote><p>Quoted body.</p></blockquote>');
-    expect(input.text).toBe('My new reply.Quoted body.');
+    expect(input.text).toBe('My new reply.\n\nQuoted body.');
+  });
+
+  test('a push of a quote with no user text yet has no leading blank line', async () => {
+    const { cookieHeader, accountId } = await connectAccountWithAgent();
+    const draft = await seedEmailDraft({
+      accountId,
+      to: [{ email: 'recipient@example.test', name: null }],
+      content: '',
+      text: '',
+      quotedHtml: '<blockquote><p>Quoted body.</p></blockquote>',
+      quotedText: 'Quoted body.',
+    });
+
+    const response = await app.request(`/email/draft/${draft.id}`, {
+      method: 'PATCH',
+      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
+      body: JSON.stringify({ subject: 'Re: Hello' }),
+    });
+
+    expect(response.status).toBe(StatusCodes.OK);
+    const input = createDraftMock.mock.calls[0]?.[0] as { text?: string };
+    expect(input.text).toBe('Quoted body.');
   });
 });
 
