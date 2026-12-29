@@ -3,6 +3,8 @@ import {
   GMAIL_ENDPOINTS,
   GMAIL_MAILBOX,
   GMAIL_NOT_FOUND_BODY,
+  gmailDrafts,
+  vendorRequestsTo,
 } from '@repo/testing';
 import { runMailSyncContract } from '../../support/mail-sync-contract';
 
@@ -17,4 +19,11 @@ runMailSyncContract({
   expireCursor: () =>
     failVendorEndpoint(GMAIL_ENDPOINTS.history, { status: 404, body: GMAIL_NOT_FOUND_BODY }),
   rejectToken: () => failVendorEndpoint(GMAIL_ENDPOINTS.history, { status: 401 }),
+  draftId: GMAIL_MAILBOX.draftId,
+  drafts: gmailDrafts,
+  attachmentSize: (content) => content.byteLength,
+  countDraftReads: () =>
+    vendorRequestsTo(GMAIL_ENDPOINTS.draft).filter(
+      (request) => request.url.searchParams.get('format') === 'full',
+    ).length,
 });

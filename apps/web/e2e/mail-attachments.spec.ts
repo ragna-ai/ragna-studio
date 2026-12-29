@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type {
   EmailDraft,
+  EmailDraftAttachment,
   MediaListItem,
   SendEmailResponse,
 } from '../app/features/email/types';
@@ -92,38 +93,42 @@ function sendButton(page: Page) {
   return page.getByRole('button', { name: 'Send', exact: true });
 }
 
-/** The mail stub has no answer for a send. */
-async function stubSend(page: Page) {
+/** The mail stub has no answer for a send. Returns the address of every send. */
+async function stubSend(page: Page): Promise<string[]> {
+  const sends: string[] = [];
   const response: SendEmailResponse = {
     messageId: 'sent-message',
     threadId: ALPHA.threadId,
   };
-  await page.route(/\/email\/draft\/[^/]+\/send$/, (route) =>
-    route.fulfill({
+  await page.route(/\/email\/draft\/[^/]+\/send$/, (route) => {
+    sends.push(route.request().url());
+    return route.fulfill({
       json: response,
       headers: {
         'access-control-allow-origin': 'http://localhost:3100',
         'access-control-allow-credentials': 'true',
       },
-    }),
-  );
+    });
+  });
+  return sends;
 }
 
-function forwardDraft(): EmailDraft {
+function draftAttachment(id: string, filename: string): EmailDraftAttachment {
   return {
-    ...toDraft(ALPHA),
-    attachments: [
-      {
-        providerMessageId: 'message-1',
-        providerAttachmentId: 'attachment-1',
-        filename: 'invoice.pdf',
-        mimeType: 'application/pdf',
-        size: 2048,
-        contentId: null,
-        inline: false,
-      },
-    ],
+    id,
+    filename,
+    mimeType: 'application/pdf',
+    size: 2048,
+    contentId: null,
+    inline: false,
   };
+}
+
+const INVOICE = draftAttachment('attachment-invoice', 'invoice.pdf');
+const TERMS = draftAttachment('attachment-terms', 'terms.pdf');
+
+function forwardDraft(): EmailDraft {
+  return { ...toDraft(ALPHA), attachments: [INVOICE] };
 }
 
 test.describe('mail attachments', () => {
@@ -302,6 +307,49 @@ test.describe('mail attachments', () => {
     await openOtherThread(page);
 
     await expectOtherThreadOpen(page);
+  });
+
+  test('sends without a removed attachment of the draft', async ({ page }) => {
+    const mailbox = await stubMailbox(page, {
+      drafts: [forwardDraft(), toDraft(BRAVO)],
+    });
+    const sends = await stubSend(page);
+    await openMail(page);
+
+    await removeButton(page, INVOICE.filename).click();
+    await sendButton(page).click();
+
+    await expect(page.getByText('Email sent')).toBeVisible();
+    expect(sends).toHaveLength(1);
+    expect(mailbox.patches.at(-1)?.body.removedAttachmentIds).toEqual([
+      INVOICE.id,
+    ]);
+  });
+
+  test('does not send when the attachments changed in the mailbox', async ({
+    page,
+  }) => {
+    const mailbox = await stubMailbox(page, {
+      drafts: [forwardDraft(), toDraft(BRAVO)],
+    });
+    const sends = await stubSend(page);
+    await openMail(page);
+    await expect(removeButton(page, INVOICE.filename)).toBeVisible();
+    mailbox.changeAttachments(ALPHA.draftId, [TERMS]);
+
+    await sendButton(page).click();
+
+    await expect(
+      page.getByText('Not sent: the attachments changed in the mailbox.'),
+    ).toBeVisible();
+    await expect(removeButton(page, TERMS.filename)).toBeVisible();
+    await expect(removeButton(page, INVOICE.filename)).toHaveCount(0);
+    expect(sends).toHaveLength(0);
+
+    await sendButton(page).click();
+
+    await expect(page.getByText('Email sent')).toBeVisible();
+    expect(sends).toHaveLength(1);
   });
 
   test('does not ask after the draft is discarded', async ({ page }) => {

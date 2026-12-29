@@ -2053,6 +2053,7 @@
       "draftDiscardFailed": "Entwurf konnte nicht verworfen werden",
       "sent": "E-Mail gesendet",
       "sendFailed": "Entwurf konnte nicht gesendet werden",
+      "attachmentsChanged": "Nicht gesendet: Die Anhänge wurden im Postfach geändert. Prüfe sie und sende erneut",
       "replyDraftFailed": "Antwortentwurf konnte nicht gestartet werden",
       "messageArchiveFailed": "Nachricht konnte nicht archiviert werden",
       "messageTrashFailed": "Nachricht konnte nicht in den Papierkorb verschoben werden",

@@ -110,7 +110,7 @@ function toMailBody(raw: Message, attachments: GraphAttachmentMetadata[]): MailB
   return { text, html, attachments: attachments.map(toAttachmentMeta) };
 }
 
-function toAttachmentMeta(attachment: GraphAttachmentMetadata): MailAttachmentMeta {
+export function toAttachmentMeta(attachment: GraphAttachmentMetadata): MailAttachmentMeta {
   const id = requireField(attachment.id, 'attachment.id');
   const contentId = attachment.contentId ?? undefined;
 

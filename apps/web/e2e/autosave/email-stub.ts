@@ -7,6 +7,7 @@ import type {
   EmailAutoDraftSender,
   EmailCategory,
   EmailDraft,
+  EmailDraftAttachment,
   EmailDraftListResponse,
   EmailDraftOrigin,
   EmailDraftResponse,
@@ -58,6 +59,11 @@ export interface StubMailbox {
   /** Rejects every category read until the returned function is called. */
   failCategoryLoads: () => () => void;
   patches: DraftPatch[];
+  /** Replaces the attachments of the draft in the mailbox. The next save reports them. */
+  changeAttachments: (
+    draftId: string,
+    attachments: EmailDraftAttachment[],
+  ) => void;
   /** Holds the next draft save until the returned function is called. */
   holdNextSave: () => () => void;
   /** Holds the next discard until the returned function is called. */
@@ -415,6 +421,16 @@ export async function stubMailbox(
     }
   }
 
+  function changeAttachments(
+    draftId: string,
+    attachments: EmailDraftAttachment[],
+  ) {
+    const draft = drafts.get(draftId);
+    if (draft) {
+      drafts.set(draftId, { ...draft, attachments });
+    }
+  }
+
   async function saveDraft(route: Route, draftId: string) {
     const body: UpdateEmailDraftRequest = route.request().postDataJSON();
     patches.push({ draftId, body });
@@ -432,8 +448,14 @@ export async function stubMailbox(
     if (current.status === 'discarded') {
       return problem(route, 400, 'Draft is already discarded');
     }
-    const { flush: _flush, ...fields } = body;
-    const draft: EmailDraft = { ...current, ...fields };
+    const { flush: _flush, removedAttachmentIds = [], ...fields } = body;
+    const draft: EmailDraft = {
+      ...current,
+      ...fields,
+      attachments: current.attachments.filter(
+        ({ id }) => !removedAttachmentIds.includes(id),
+      ),
+    };
     drafts.set(draftId, draft);
     const response: EmailDraftResponse = { draft };
     return reply(route, response);
@@ -611,6 +633,7 @@ export async function stubMailbox(
 
   return {
     patches,
+    changeAttachments,
     holdNextSave,
     holdNextDiscard,
     failNextDiscard,

@@ -5,8 +5,8 @@
 // then the base routes answer a happy-path mailbox. A request to a vendor host that
 // no route matches throws, so a missing fixture never reaches the real API.
 import { GOOGLE_DRIVE_ROUTES } from '../cloud-drive/vendors/google-drive.routes';
-import { GMAIL_MAILBOX_ROUTES } from '../mail/vendors/gmail.routes';
-import { GRAPH_MAILBOX_ROUTES } from '../mail/vendors/graph.routes';
+import { GMAIL_MAILBOX_ROUTES, gmailDrafts } from '../mail/vendors/gmail.routes';
+import { GRAPH_MAILBOX_ROUTES, graphDrafts } from '../mail/vendors/graph.routes';
 import { LINKEDIN_ROUTES } from '../social/vendors/linkedin.routes';
 import {
   VENDOR_HOSTS,
@@ -45,6 +45,8 @@ export function resetVendorHttpMock(): void {
   vendorHttp.requests = [];
   vendorHttp.overrides = [];
   vendorHttp.sleeps = [];
+  gmailDrafts.clear();
+  graphDrafts.clear();
 }
 
 /** Stands in for the adapters' retry sleep: records the delay and resolves at once. */
@@ -123,6 +125,7 @@ export function toVendorRequest(url: URL, init: RequestInit | undefined): Vendor
     url,
     headers: new Headers(init?.headers),
     body: readBody(init?.body),
+    bytes: init?.body instanceof Uint8Array ? init.body : null,
   };
 }
 

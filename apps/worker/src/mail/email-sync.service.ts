@@ -27,8 +27,9 @@ import {
 } from '@repo/integrations';
 import { logger } from '@repo/logger';
 import { toCanonicalText } from '@repo/mail/content';
-import { isMailAuthError } from '@repo/mail/provider';
+import { isMailAuthError, mergeDraftAttachments } from '@repo/mail/provider';
 import type {
+  MailDraft,
   MailDraftSummary,
   MailFolder,
   MailMessageMetadata,
@@ -492,7 +493,7 @@ async function upsertReconciledDraft({
 // message wholesale), so comparing it against the local row's updatedAt
 // tells a real Gmail-side edit (web/mobile, after our last save) apart from
 // this account's own write-back still landing. Skips the getDraft fetch
-// entirely when nothing looks newer.
+// when nothing looks newer and the attachment list was already read.
 async function refreshReconciledDraft({
   account,
   provider,
@@ -507,6 +508,9 @@ async function refreshReconciledDraft({
   const isGmailNewer =
     summary.date.getTime() > existing.updatedAt.getTime() + DRAFT_RECONCILE_GRACE_MS;
   if (!isGmailNewer) {
+    if (!existing.attachmentsSyncedAt) {
+      await fillDraftAttachmentList({ account, provider, existing, summary });
+    }
     return;
   }
 
@@ -525,6 +529,37 @@ async function refreshReconciledDraft({
     bcc: toParticipants(full.bcc),
     subject: full.subject,
     content,
+    attachments: mergeSyncedAttachments(existing, full),
+    attachmentsSyncedAt: new Date(),
+  });
+}
+
+// For a draft whose list was never read: its text may be edited here, so only the list is taken.
+async function fillDraftAttachmentList({
+  account,
+  provider,
+  existing,
+  summary,
+}: {
+  account: EmailAccount;
+  provider: MailProvider;
+  existing: EmailDraft;
+  summary: MailDraftSummary;
+}): Promise<void> {
+  const full = await provider.getDraft(summary.id);
+
+  await updateEmailDraft({
+    id: existing.id,
+    accountId: account.id,
+    attachments: mergeSyncedAttachments(existing, full),
+    attachmentsSyncedAt: new Date(),
+  });
+}
+
+// Before the first read, a stored entry may already be on the mailbox draft.
+function mergeSyncedAttachments(existing: EmailDraft, mailboxDraft: MailDraft) {
+  return mergeDraftAttachments(existing, mailboxDraft.body.attachments, {
+    localChanges: existing.attachmentsSyncedAt ? 'unwritten' : 'maybe-written',
   });
 }
 
@@ -565,6 +600,12 @@ async function createReconciledDraft({
     bcc: toParticipants(full.bcc),
     subject: full.subject,
     content,
+    attachments: mergeDraftAttachments(
+      { attachments: [], removedAttachments: [] },
+      full.body.attachments,
+      { localChanges: 'unwritten' },
+    ),
+    attachmentsSyncedAt: new Date(),
     status: 'ready',
     providerDraftId: summary.id,
   });

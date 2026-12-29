@@ -67,6 +67,8 @@ type UpdateEmailDraftFields = Partial<
     | 'subject'
     | 'providerDraftId'
     | 'attachments'
+    | 'removedAttachments'
+    | 'attachmentsSyncedAt'
   >
 >;
 

@@ -20,6 +20,13 @@ import {
   type MailboxMessage,
   type MailboxPerson,
 } from './mailbox.fixture';
+import {
+  createVendorDraftStore,
+  saveVendorAttachment,
+  type SavedVendorDraftAttachment,
+  type VendorDraft,
+  type VendorDraftAttachment,
+} from './vendor-drafts.fixture';
 
 const HOST = 'graph.microsoft.com';
 const BASE = '/v1.0/me';
@@ -45,7 +52,6 @@ export const GRAPH_MAILBOX = {
   newMessageId: 'AAMkAGI2THVSAAABGAAAAAAfakeNewMessage003AAA=',
   draftId: 'AAMkAGI2THVSAAABGAAAAAAfakeDraftMessage004AAA=',
   attachmentId: 'AAMkAGI2THVSAAABEgAQAfakeAttachmentQ3report=',
-  uploadedAttachmentId: 'AAMkAGI2THVSAAABEgAQAfakeUploadedAttachment=',
   folderIds: FOLDER_IDS,
   initialDeltaToken: 'fakeDeltaTokenInitial',
   nextDeltaToken: 'fakeDeltaTokenNext',
@@ -225,21 +231,45 @@ function messageResource(fixture: GraphMessageFixture, overrides: GraphMessageOv
   };
 }
 
-function draftResource() {
+export const graphDrafts = createVendorDraftStore();
+
+/** Graph reports the size of the stored attachment resource, which is larger than the file. */
+export const GRAPH_ATTACHMENT_SIZE_OVERHEAD = 120;
+
+function draftResource(draftId: string) {
+  const draft = graphDrafts.find(draftId);
   return {
-    id: GRAPH_MAILBOX.draftId,
+    id: draftId,
     createdDateTime: '2026-10-02T10:00:00Z',
     lastModifiedDateTime: '2026-10-02T10:00:05Z',
-    hasAttachments: false,
-    subject: 'Draft subject',
+    // As in Graph, inline attachments don't count.
+    hasAttachments: draft?.attachments.some((attachment) => !attachment.inline) ?? false,
+    subject: draft?.subject ?? 'Draft subject',
     bodyPreview: 'Draft body',
     conversationId: 'AAQkAGI2THVSAAAQAKfakeNewConversation=',
     isDraft: true,
-    body: { contentType: 'html', content: '<html><body><p>Draft body</p></body></html>' },
+    body: {
+      contentType: 'html',
+      content: draft?.html ?? '<html><body><p>Draft body</p></body></html>',
+    },
     toRecipients: [recipient(MAILBOX_BOB)],
     ccRecipients: [],
     bccRecipients: [],
   };
+}
+
+function isDraftId(id: string): boolean {
+  return id === GRAPH_MAILBOX.draftId || graphDrafts.find(id) !== undefined;
+}
+
+function findOrSeedDraft(draftId: string): VendorDraft {
+  return graphDrafts.find(draftId) ?? graphDrafts.seed(draftId);
+}
+
+function createDraftResponse(): Response {
+  const draftId = graphDrafts.freeId(GRAPH_MAILBOX.draftId);
+  graphDrafts.seed(draftId);
+  return vendorJson(draftResource(draftId), { status: 201 });
 }
 
 function findMessage(id: string | undefined): GraphMessageFixture | undefined {
@@ -318,6 +348,9 @@ function answerMessages(request: VendorRequest): Response {
 }
 
 function answerFolderMessages(_request: VendorRequest, match: RegExpMatchArray): Response {
+  if (findFolderName(match[1]) === 'drafts') {
+    return vendorJson({ value: graphDrafts.ids().map(draftResource) });
+  }
   if (findFolderName(match[1]) !== 'inbox') return vendorJson({ value: [] });
   return vendorJson({
     value: [{ id: GRAPH_MAILBOX.firstMessageId, conversationId: GRAPH_MAILBOX.conversationId }],
@@ -325,22 +358,31 @@ function answerFolderMessages(_request: VendorRequest, match: RegExpMatchArray):
 }
 
 function answerMessage(_request: VendorRequest, match: RegExpMatchArray): Response {
-  if (match[1] === GRAPH_MAILBOX.draftId) return vendorJson(draftResource());
-  const fixture = findMessage(match[1]);
+  const id = match[1] ?? '';
+  if (isDraftId(id)) return vendorJson(draftResource(id));
+  const fixture = findMessage(id);
   return fixture ? vendorJson(messageResource(fixture)) : notFound();
 }
 
 interface GraphMessagePatch {
+  subject?: string;
+  body?: { content?: string };
   isRead?: boolean;
   flag?: { flagStatus?: string };
 }
 
 function answerPatch(request: VendorRequest, match: RegExpMatchArray): Response {
-  if (match[1] === GRAPH_MAILBOX.draftId) return vendorJson(draftResource());
-  const fixture = findMessage(match[1]);
+  const id = match[1] ?? '';
+  const patch: GraphMessagePatch = JSON.parse(request.body ?? '{}');
+  if (isDraftId(id)) {
+    const draft = findOrSeedDraft(id);
+    draft.subject = patch.subject ?? draft.subject;
+    draft.html = patch.body?.content ?? draft.html;
+    return vendorJson(draftResource(id));
+  }
+  const fixture = findMessage(id);
   if (!fixture) return notFound();
 
-  const patch: GraphMessagePatch = JSON.parse(request.body ?? '{}');
   return vendorJson(
     messageResource(fixture, { isRead: patch.isRead, flagStatus: patch.flag?.flagStatus }),
   );
@@ -366,9 +408,118 @@ function attachmentMetadata() {
   };
 }
 
-function answerCreateUploadSession(_request: VendorRequest, match: RegExpMatchArray): Response {
+const ATTACHMENT_TYPES = {
+  file: '#microsoft.graph.fileAttachment',
+  item: '#microsoft.graph.itemAttachment',
+  reference: '#microsoft.graph.referenceAttachment',
+} as const;
+
+function draftAttachmentResource(attachment: SavedVendorDraftAttachment) {
+  return {
+    '@odata.type': ATTACHMENT_TYPES[attachment.kind ?? 'file'],
+    id: attachment.id,
+    name: attachment.filename,
+    contentType: attachment.mimeType,
+    size: attachment.content.byteLength + GRAPH_ATTACHMENT_SIZE_OVERHEAD,
+    isInline: attachment.inline ?? false,
+    contentId: attachment.contentId ?? null,
+  };
+}
+
+function answerAttachmentList(_request: VendorRequest, match: RegExpMatchArray): Response {
+  const draft = graphDrafts.find(match[1] ?? '');
+  if (draft) {
+    return vendorJson({ value: draft.attachments.map(draftAttachmentResource) });
+  }
   return vendorJson({
-    uploadUrl: `https://${HOST}/fake-upload-session/${encodeURIComponent(match[1] ?? '')}`,
+    value: match[1] === GRAPH_MAILBOX.firstMessageId ? [attachmentMetadata()] : [],
+  });
+}
+
+function answerAttachment(_request: VendorRequest, match: RegExpMatchArray): Response {
+  const attachment = graphDrafts
+    .find(match[1] ?? '')
+    ?.attachments.find((candidate) => candidate.id === match[2]);
+  if (attachment) {
+    const resource = draftAttachmentResource(attachment);
+    const isFile = (attachment.kind ?? 'file') === 'file';
+    return vendorJson(
+      isFile ? { ...resource, contentBytes: attachment.content.toString('base64') } : resource,
+    );
+  }
+  if (match[1] !== GRAPH_MAILBOX.firstMessageId || match[2] !== GRAPH_MAILBOX.attachmentId) {
+    return notFound();
+  }
+  return vendorJson({
+    ...attachmentMetadata(),
+    contentBytes: MAILBOX_ATTACHMENT.bytes.toString('base64'),
+  });
+}
+
+function addDraftAttachment(
+  draftId: string,
+  attachment: VendorDraftAttachment,
+): SavedVendorDraftAttachment {
+  const saved = saveVendorAttachment(attachment);
+  findOrSeedDraft(draftId).attachments.push(saved);
+  return saved;
+}
+
+interface GraphAttachmentCreateBody {
+  name: string;
+  contentType: string;
+  contentBytes: string;
+  contentId?: string;
+  isInline?: boolean;
+}
+
+function answerAddAttachment(request: VendorRequest, match: RegExpMatchArray): Response {
+  const body: GraphAttachmentCreateBody = JSON.parse(request.body ?? '{}');
+  const saved = addDraftAttachment(match[1] ?? '', {
+    filename: body.name,
+    mimeType: body.contentType,
+    content: Buffer.from(body.contentBytes, 'base64'),
+    contentId: body.contentId,
+    inline: body.isInline,
+  });
+  return vendorJson(draftAttachmentResource(saved), { status: 201 });
+}
+
+function answerDeleteAttachment(_request: VendorRequest, match: RegExpMatchArray): Response {
+  const draft = graphDrafts.find(match[1] ?? '');
+  const index = draft?.attachments.findIndex((attachment) => attachment.id === match[2]) ?? -1;
+  if (!draft || index === -1) return notFound();
+  draft.attachments.splice(index, 1);
+  return vendorEmpty(204);
+}
+
+interface GraphUploadSessionState {
+  messageId: string;
+  attachment: Omit<VendorDraftAttachment, 'content'>;
+  chunks: Uint8Array[];
+}
+
+const uploadSessions = new Map<string, GraphUploadSessionState>();
+
+interface GraphUploadSessionBody {
+  AttachmentItem: { name: string; contentType: string; contentId?: string; isInline?: boolean };
+}
+
+function answerCreateUploadSession(request: VendorRequest, match: RegExpMatchArray): Response {
+  const { AttachmentItem: item }: GraphUploadSessionBody = JSON.parse(request.body ?? '{}');
+  const sessionId = String(uploadSessions.size + 1);
+  uploadSessions.set(sessionId, {
+    messageId: match[1] ?? '',
+    attachment: {
+      filename: item.name,
+      mimeType: item.contentType,
+      contentId: item.contentId,
+      inline: item.isInline,
+    },
+    chunks: [],
+  });
+  return vendorJson({
+    uploadUrl: `https://${HOST}/fake-upload-session/${sessionId}`,
     expirationDateTime: '2026-10-02T16:00:00Z',
     nextExpectedRanges: ['0-'],
   });
@@ -376,6 +527,10 @@ function answerCreateUploadSession(_request: VendorRequest, match: RegExpMatchAr
 
 /** Answers each chunk with the next expected range; the last one completes with a Location. */
 function answerUploadChunk(request: VendorRequest, match: RegExpMatchArray): Response {
+  const session = uploadSessions.get(match[1] ?? '');
+  if (!session) return notFound();
+  if (request.bytes) session.chunks.push(request.bytes);
+
   const range = request.headers.get('Content-Range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
   const end = Number(range?.[2]);
   const total = Number(range?.[3]);
@@ -386,9 +541,16 @@ function answerUploadChunk(request: VendorRequest, match: RegExpMatchArray): Res
     });
   }
 
-  const messageId = decodeURIComponent(match[1] ?? '');
+  const content = Buffer.concat(session.chunks);
+  const saved = addDraftAttachment(session.messageId, {
+    filename: session.attachment.filename,
+    mimeType: session.attachment.mimeType,
+    contentId: session.attachment.contentId,
+    inline: session.attachment.inline,
+    content,
+  });
   return vendorEmpty(201, {
-    Location: `https://outlook.office.com/api/v2.0/Users('fake-user')/Messages('${messageId}')/Attachments('${GRAPH_MAILBOX.uploadedAttachmentId}')`,
+    Location: `https://outlook.office.com/api/v2.0/Users('fake-user')/Messages('${session.messageId}')/Attachments('${saved.id}')`,
   });
 }
 
@@ -401,37 +563,22 @@ export const GRAPH_MAILBOX_ROUTES: readonly VendorRoute[] = [
   vendorRoute(GRAPH_ENDPOINTS.folderMessages, answerFolderMessages),
   vendorRoute(GRAPH_ENDPOINTS.messages, answerMessages),
   vendorRoute(GRAPH_ENDPOINTS.message, answerMessage),
-  vendorRoute(GRAPH_ENDPOINTS.attachments, (_request, match) =>
-    vendorJson({
-      value: match[1] === GRAPH_MAILBOX.firstMessageId ? [attachmentMetadata()] : [],
-    }),
-  ),
-  vendorRoute(GRAPH_ENDPOINTS.attachment, (_request, match) => {
-    if (match[1] !== GRAPH_MAILBOX.firstMessageId || match[2] !== GRAPH_MAILBOX.attachmentId) {
-      return notFound();
-    }
-    const metadata = attachmentMetadata();
-    return vendorJson({
-      '@odata.type': metadata['@odata.type'],
-      id: metadata.id,
-      name: metadata.name,
-      contentType: metadata.contentType,
-      size: metadata.size,
-      isInline: metadata.isInline,
-      contentId: metadata.contentId,
-      contentBytes: MAILBOX_ATTACHMENT.bytes.toString('base64'),
-    });
-  }),
+  vendorRoute(GRAPH_ENDPOINTS.attachments, answerAttachmentList),
+  vendorRoute(GRAPH_ENDPOINTS.attachment, answerAttachment),
   vendorRoute(GRAPH_ENDPOINTS.patchMessage, answerPatch),
-  vendorRoute(GRAPH_ENDPOINTS.createMessage, () => vendorJson(draftResource(), { status: 201 })),
-  vendorRoute(GRAPH_ENDPOINTS.createReply, () => vendorJson(draftResource(), { status: 201 })),
-  vendorRoute(GRAPH_ENDPOINTS.send, () => vendorEmpty(202)),
+  vendorRoute(GRAPH_ENDPOINTS.createMessage, createDraftResponse),
+  vendorRoute(GRAPH_ENDPOINTS.createReply, createDraftResponse),
+  vendorRoute(GRAPH_ENDPOINTS.send, (_request, match) => {
+    graphDrafts.delete(match[1] ?? '');
+    return vendorEmpty(202);
+  }),
   vendorRoute(GRAPH_ENDPOINTS.move, answerMove),
-  vendorRoute(GRAPH_ENDPOINTS.deleteMessage, () => vendorEmpty(204)),
-  vendorRoute(GRAPH_ENDPOINTS.addAttachment, () =>
-    vendorJson(attachmentMetadata(), { status: 201 }),
-  ),
-  vendorRoute(GRAPH_ENDPOINTS.deleteAttachment, () => vendorEmpty(204)),
+  vendorRoute(GRAPH_ENDPOINTS.deleteMessage, (_request, match) => {
+    graphDrafts.delete(match[1] ?? '');
+    return vendorEmpty(204);
+  }),
+  vendorRoute(GRAPH_ENDPOINTS.addAttachment, answerAddAttachment),
+  vendorRoute(GRAPH_ENDPOINTS.deleteAttachment, answerDeleteAttachment),
   vendorRoute(GRAPH_ENDPOINTS.createUploadSession, answerCreateUploadSession),
   vendorRoute(GRAPH_ENDPOINTS.uploadChunk, answerUploadChunk),
   vendorRoute(GRAPH_ENDPOINTS.categories, () =>

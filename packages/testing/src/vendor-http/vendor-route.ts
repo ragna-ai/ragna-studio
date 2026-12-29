@@ -17,6 +17,8 @@ export interface VendorRequest {
   url: URL;
   headers: Headers;
   body: string | null;
+  /** The body as sent, for binary uploads that `body` can't hold. */
+  bytes: Uint8Array | null;
 }
 
 export type VendorResponder = (

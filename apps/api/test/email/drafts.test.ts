@@ -3,8 +3,6 @@ import {
   createDraftMock,
   deleteDraftMock,
   fetchMessageMock,
-  getAttachmentMock,
-  getDraftAttachmentMock,
   resetProviderMocks,
   seedAuthenticatedUser,
   seedEmailDraft,
@@ -14,7 +12,7 @@ import {
   truncateAllTables,
   updateDraftMock,
 } from '@repo/testing';
-import { upsertEmailMessageByProviderMessageId } from '@repo/database';
+import { getEmailDraftById, upsertEmailMessageByProviderMessageId } from '@repo/database';
 import { VendorApiError } from '@repo/integrations/http';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -659,14 +657,17 @@ describe('POST /email/draft - creation per kind', () => {
     expect(body.draft.quotedHtml).toContain('<p>Hello, this is a seeded message body.</p>');
     expect(body.draft.attachments).toHaveLength(1);
     expect(body.draft.attachments[0]).toMatchObject({
-      providerAttachmentId: 'att-1',
       filename: 'invoice.pdf',
       mimeType: 'application/pdf',
       size: 1234,
     });
-    // A forward's carried-over attachment is always tied to the forwarded
-    // message, never to the draft itself.
-    expect(body.draft.attachments[0]?.providerMessageId).not.toBeNull();
+    // A forward's carried-over attachment is tied to the forwarded message until it is written.
+    const stored = await getEmailDraftById({ id: body.draft.id, accountId });
+    expect(stored?.attachments[0]).toMatchObject({
+      providerMessageId: seeded.providerMessageId,
+      providerAttachmentId: 'att-1',
+      partId: '1',
+    });
   });
 
   test('409s with the existing draft (same envelope a create returns) when the thread already has a non-terminal draft', async () => {
@@ -807,44 +808,6 @@ describe('PATCH /email/draft/:draftId - widened editable set', () => {
 });
 
 describe('PATCH /email/draft/:draftId - draft-only attachment write-back', () => {
-  test('an attachment with a null providerMessageId is fetched via getDraftAttachment, not getAttachment', async () => {
-    const { cookieHeader, accountId, agentId } = await connectAccountWithAgent();
-    const seeded = await seedEmailThreadWithMessage({ accountId });
-    const draft = await seedEmailDraft({
-      accountId,
-      threadId: seeded.thread.id,
-      agentId,
-      to: [{ name: null, email: 'someone@example.test' }],
-      providerDraftId: 'gmail-draft-attach-1',
-      attachments: [
-        {
-          // Null: this attachment lives on the Gmail draft itself (synced
-          // in from Gmail web/mobile), not on a forwarded message.
-          providerMessageId: null,
-          providerAttachmentId: 'gmail-att-1',
-          filename: 'inline.png',
-          mimeType: 'image/png',
-          size: 10,
-          contentId: 'cid123',
-          inline: true,
-        },
-      ],
-    });
-
-    const response = await app.request(`/email/draft/${draft.id}`, {
-      method: 'PATCH',
-      headers: { cookie: cookieHeader, 'content-type': 'application/json' },
-      // A draft carrying attachments only writes back when the client
-      // explicitly asks for it (`flush`), never on an implicit signal.
-      body: JSON.stringify({ attachments: draft.attachments, flush: true }),
-    });
-
-    expect(response.status).toBe(StatusCodes.OK);
-    expect(getDraftAttachmentMock).toHaveBeenCalledTimes(1);
-    expect(getDraftAttachmentMock.mock.calls[0]).toEqual(['gmail-draft-attach-1', 'gmail-att-1']);
-    expect(getAttachmentMock).not.toHaveBeenCalled();
-  });
-
   test('a draft with attachments does NOT write back on a body-only save without `flush`', async () => {
     const { cookieHeader, accountId, agentId } = await connectAccountWithAgent();
     const seeded = await seedEmailThreadWithMessage({ accountId });
@@ -856,7 +819,9 @@ describe('PATCH /email/draft/:draftId - draft-only attachment write-back', () =>
       providerDraftId: 'gmail-draft-attach-2',
       attachments: [
         {
+          id: 'own-attachment',
           providerMessageId: null,
+          partId: '1',
           providerAttachmentId: 'gmail-att-2',
           filename: 'inline.png',
           mimeType: 'image/png',
@@ -874,7 +839,6 @@ describe('PATCH /email/draft/:draftId - draft-only attachment write-back', () =>
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    expect(getDraftAttachmentMock).not.toHaveBeenCalled();
     expect(updateDraftMock).not.toHaveBeenCalled();
   });
 
@@ -889,7 +853,9 @@ describe('PATCH /email/draft/:draftId - draft-only attachment write-back', () =>
       providerDraftId: 'gmail-draft-attach-3',
       attachments: [
         {
+          id: 'own-attachment',
           providerMessageId: null,
+          partId: '1',
           providerAttachmentId: 'gmail-att-3',
           filename: 'inline.png',
           mimeType: 'image/png',

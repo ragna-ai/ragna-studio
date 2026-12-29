@@ -2,8 +2,7 @@ import type { EmailDraft, EmailDraftAttachment } from '@repo/database';
 import { toEmailParticipantDto, type EmailParticipantDto } from './email-participant.response';
 
 export interface EmailDraftAttachmentDto {
-  providerMessageId: string | null;
-  providerAttachmentId: string;
+  id: string;
   filename: string;
   mimeType: string;
   size: number;
@@ -44,8 +43,7 @@ export interface EmailDraftListResponse {
 
 function toEmailDraftAttachmentDto(attachment: EmailDraftAttachment): EmailDraftAttachmentDto {
   return {
-    providerMessageId: attachment.providerMessageId,
-    providerAttachmentId: attachment.providerAttachmentId,
+    id: attachment.id,
     filename: attachment.filename,
     mimeType: attachment.mimeType,
     size: attachment.size,

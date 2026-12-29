@@ -68,7 +68,9 @@ for write-backs: attachments on the mailbox draft, minus removed ones, plus entr
 - The 25 MB limit counts kept attachments by their size.
 - Send: write back with the uploaded and library files added, then send. If sending fails, remove the
   files this attempt added. If the draft no longer exists, there is nothing to remove.
-- As today, a draft with attachments is written back only when the user leaves it or sends it.
+- As today, saves while typing don't write back a draft with attachments. Sending does, and so does
+  leaving the draft while edits are still unsaved. If the last edit was already saved, the mailbox copy
+  stays as it was until the next such save or the send.
 
 ## Web (`apps/web/app/features/email`)
 
