@@ -128,8 +128,7 @@ describe('chat WS errors', () => {
         type: OUT_OF_CREDITS_TYPE,
         status: 402,
         title: 'Out of credits',
-        code: 402,
-        message: 'Out of credits',
+        detail: 'Out of credits',
       },
     });
     socket.close();
@@ -149,8 +148,7 @@ describe('chat WS errors', () => {
         type: ABOUT_BLANK,
         status: 403,
         title: 'Forbidden',
-        code: 403,
-        message: 'Not subscribed to this channel',
+        detail: 'Not subscribed to this channel',
       },
     });
     socket.close();

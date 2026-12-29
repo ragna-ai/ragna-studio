@@ -15,17 +15,24 @@ import {
 // An open socket must lose a restricted workspace's chat the moment the user leaves the workspace.
 
 const idSchema = z.object({ id: z.string() });
-const frameSchema = z.object({
+const errorPayloadSchema = z.strictObject({
+  type: z.string(),
+  status: z.number(),
+  title: z.string(),
+  detail: z.string(),
+});
+const subscribedPayloadSchema = z.strictObject({ chatRun: z.null() });
+const frameSchema = z.strictObject({
   channel: z.string(),
   type: z.string(),
-  payload: z
-    .object({
-      code: z.number().optional(),
-      message: z.string().optional(),
-      chatRun: z.null().optional(),
-    })
-    .optional(),
+  payload: z.union([errorPayloadSchema, subscribedPayloadSchema]),
 });
+const notAuthorizedPayload = {
+  type: 'about:blank',
+  status: 403,
+  title: 'Forbidden',
+  detail: 'Not authorized for this channel',
+};
 
 let server: ReturnType<typeof Bun.serve>;
 
@@ -115,7 +122,7 @@ describe('WS chat access', () => {
     expect(frame).toEqual({
       channel,
       type: 'error',
-      payload: { code: 403, message: 'Not authorized for this channel' },
+      payload: notAuthorizedPayload,
     });
     socket.close();
   });
@@ -129,7 +136,7 @@ describe('WS chat access', () => {
 
     const frame = await nextFrame(frames);
     expect(frame.type).toBe('error');
-    expect(frame.payload?.code).toBe(403);
+    expect(frame.payload).toEqual(notAuthorizedPayload);
     socket.close();
   });
 });

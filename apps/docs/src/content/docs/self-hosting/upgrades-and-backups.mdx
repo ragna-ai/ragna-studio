@@ -56,12 +56,6 @@ Agent documents live in [knowledge bases](/agents/knowledge). On its first start
 - If embedding calls fail, the worker retries for about 17 hours, then again on its next start.
 - The worker logs `Knowledge index switch promoted` when it is done.
 
-### API error format
-
-API error responses now follow RFC 9457 (`application/problem+json`) with a `type` and a `status`. This release still sends the old `code` and `error` fields next to the new ones. Both are removed in the next minor release.
-
-Operators with their own API clients should switch to `type` and `status` before then. See [API errors](/errors#migration-from-code-and-error).
-
 ## Backups
 
 The state to protect is Postgres, Redis, both buckets and `.env`. Backups are the operator's job. See [Data to back up](/self-hosting/architecture#data-to-back-up).

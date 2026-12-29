@@ -219,11 +219,10 @@ describe('other error sources', () => {
     expect(response.headers.get('content-type')).toContain(PROBLEM_CONTENT_TYPE);
     expect(response.headers.get('content-language')).toBe('en');
     const body = z
-      .looseObject({ code: z.number(), error: z.string() })
-      .and(problemDetailsSchema)
+      .strictObject({ type: z.string(), title: z.string(), status: z.number(), detail: z.string() })
       .parse(await response.json());
     expect(body.type).toBe(ABOUT_BLANK);
-    expect(body.code).toBe(StatusCodes.NOT_FOUND);
+    expect(body.status).toBe(StatusCodes.NOT_FOUND);
   });
 });
 

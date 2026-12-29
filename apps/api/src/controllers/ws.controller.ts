@@ -44,7 +44,7 @@ function toErrorPayload(error: unknown): WsErrorPayload {
   }
 
   const { type, status, title, detail } = toProblemDetails(error);
-  return { type, status, title, code: status, message: detail ?? title };
+  return { type, status, title, detail };
 }
 
 function parseMessagePayload(payload: unknown): MessageFramePayload | null {
@@ -158,12 +158,12 @@ export const wsController = new Hono()
         raw: ChatServerWebSocket,
         channel: string,
         status: number,
-        message: string,
+        detail: string,
       ) {
         sendFrame(raw, {
           channel,
           type: 'error',
-          payload: aboutBlankErrorPayload(status, message),
+          payload: aboutBlankErrorPayload(status, detail),
         });
       }
 

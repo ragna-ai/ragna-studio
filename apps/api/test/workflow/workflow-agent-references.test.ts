@@ -7,7 +7,12 @@ import { app } from '../../src/app';
 // A workflow definition may only reference agents of its own workspace.
 
 const idSchema = z.object({ id: z.string() });
-const notFoundSchema = z.object({ code: z.number(), error: z.string() });
+const notFoundSchema = z.strictObject({
+  type: z.string(),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
+});
 const workflowResponseSchema = z.object({
   workflow: z.strictObject({
     id: z.string(),
@@ -197,7 +202,7 @@ describe('workflow definition agents stay inside the workspace', () => {
         );
 
         expect(response.status).toBe(StatusCodes.NOT_FOUND);
-        expect(notFoundSchema.parse(await response.json()).error).toBe('Agent not found');
+        expect(notFoundSchema.parse(await response.json()).detail).toBe('Agent not found');
         expect(await listWorkflowCount(cookieHeader, workspaceId)).toBe(0);
       });
 
@@ -211,7 +216,7 @@ describe('workflow definition agents stay inside the workspace', () => {
         });
 
         expect(response.status).toBe(StatusCodes.NOT_FOUND);
-        expect(notFoundSchema.parse(await response.json()).error).toBe('Agent not found');
+        expect(notFoundSchema.parse(await response.json()).detail).toBe('Agent not found');
         expect(await getWorkflowDefinition(cookieHeader, workspaceId, id)).toEqual({
           nodes: [],
           edges: [],

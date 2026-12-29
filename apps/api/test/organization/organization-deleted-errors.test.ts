@@ -1,4 +1,4 @@
-import { PROBLEM_CONTENT_TYPE, problemDetailsSchema, problemTypeUri } from '@repo/api-errors';
+import { PROBLEM_CONTENT_TYPE } from '@repo/api-errors';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -6,9 +6,11 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { organizationRequest } from './member-fixtures';
 
-const deprecatedFieldsSchema = z.object({
-  code: z.literal('ORGANIZATION_DELETED'),
-  error: z.string(),
+const organizationDeletedBodySchema = z.strictObject({
+  type: z.literal('https://docs.ragna.io/errors/organization-deleted'),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
 });
 
 beforeEach(async () => {
@@ -16,7 +18,7 @@ beforeEach(async () => {
 });
 
 describe('requests while the organization is deleted', () => {
-  test('answer an organization-deleted problem that keeps the deprecated code', async () => {
+  test('answer an organization-deleted problem and nothing else', async () => {
     const owner = await seedAuthenticatedUser();
     await organizationRequest(owner.cookieHeader, 'DELETE', '');
 
@@ -24,10 +26,7 @@ describe('requests while the organization is deleted', () => {
 
     expect(response.status).toBe(StatusCodes.FORBIDDEN);
     expect(response.headers.get('content-type')).toContain(PROBLEM_CONTENT_TYPE);
-    const body = await response.json();
-    const problem = problemDetailsSchema.parse(body);
-    expect(problem.type).toBe(problemTypeUri('organization-deleted'));
+    const problem = organizationDeletedBodySchema.parse(await response.json());
     expect(problem.title).toBe('Organization scheduled for deletion');
-    expect(deprecatedFieldsSchema.parse(body).error).toBe(problem.detail ?? '');
   });
 });

@@ -9,9 +9,7 @@ Design for [prd.md](./prd.md). Story IDs refer to that PRD.
   "type": "https://docs.ragna.io/errors/out-of-credits",
   "title": "Out of credits",
   "status": 402,
-  "detail": "Out of credits",
-  "code": 402,
-  "error": "Out of credits"
+  "detail": "Out of credits"
 }
 ```
 
@@ -36,10 +34,8 @@ Design for [prd.md](./prd.md). Story IDs refer to that PRD.
     No values are copied out of `detail` before that.
 - Clients ignore extension members they don't know (RFC 9457 section 3.2), and the web treats an
   unknown `type` like `about:blank`. A new type therefore never breaks an older web build.
-- `code` and `error`: the deprecated fields, unchanged values, for one release (US-6). `code`
-  stays `ORGANIZATION_DELETED` for that type.
 - 5xx bodies never carry `detail` from an unhandled error. A thrown
-  `InternalServerErrorException` keeps its message in `detail`, like today's `error`.
+  `InternalServerErrorException` keeps its message in `detail`.
 
 ## Problem types
 
@@ -76,14 +72,13 @@ Depends only on zod. Scaffolded with `pnpm gen package`, structured like its sib
   `about:blank`. New `ValidationException`, `WorkflowInvalidException`,
   `EmailDraftExistsException`, `LinkedinNotConnectedException`. `OrganizationDeletedException`
   and the credit service's `PaymentRequiredException` get their type.
-- `app.ts` `.onError` builds the body with `toProblemDetails(err)`, sets the
-  content type and adds `code` and `error`. Unhandled errors become `about:blank` 500.
+- `app.ts` `.onError` builds the body with `toProblemDetails(err)` and sets the content type.
+  Unhandled errors become `about:blank` 500.
 - `utils/validator-wrapper.ts` throws `ValidationException` with one entry per zod issue.
 - The three controllers that return error JSON themselves (workflow publish and start, LinkedIn,
   email draft) throw instead.
-- WebSocket error frames: payload becomes `{ type, status, title, code, message }`. `code` and
-  `message` are the deprecated fields. `toErrorPayload` in `ws.controller.ts` reuses
-  `toProblemDetails`.
+- WebSocket error frames: payload becomes `{ type, status, title, detail? }`.
+  `toErrorPayload` in `ws.controller.ts` reuses `toProblemDetails`.
 - Chat stream `onError` returns the problem `type` URI (`about:blank` when nothing specific)
   instead of an i18n key.
 
@@ -107,11 +102,10 @@ Depends only on zod. Scaffolded with `pnpm gen package`, structured like its sib
 
 ## Migration
 
-1. Release 0.8.0 ships both formats (`code`, `error` and the problem fields). Release notes and
-   the self-hosting upgrade page announce the removal.
-2. Release 0.9.0 drops `code` and `error` from HTTP bodies and WS frames. A follow-up issue tracks
-   it. The web reads only the new fields from day one, so an old browser tab against the new API
-   is the only mixed case, and the deprecated fields cover it.
+1. Release v0.7.4 shipped both formats (`code`, `error` and the problem fields). Release notes
+   and the self-hosting upgrade page announced the removal.
+2. Release v0.18.0 drops `code` and `error` from HTTP bodies, and `code` and `message` from WS
+   frames (#297). The web has read only the new fields since v0.7.4.
 
 ## Extension points
 

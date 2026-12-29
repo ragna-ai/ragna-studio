@@ -20,6 +20,13 @@ import { listConnections } from './support/connect-flow';
 
 const HOUR_MS = 60 * 60 * 1000;
 
+const reconnectProblemSchema = z.strictObject({
+  type: z.string(),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
+});
+
 async function seedMailboxOnExpiredConnection(userId: string) {
   const seeded = await seedGmailConnection({
     userId,
@@ -93,7 +100,7 @@ describe('using a connection token', () => {
     const second = await searchMail(cookieHeader);
 
     expect(first.status).toBe(StatusCodes.CONFLICT);
-    expect(await first.json()).toMatchObject({ error: 'Reconnect your mailbox' });
+    expect(reconnectProblemSchema.parse(await first.json()).detail).toBe('Reconnect your mailbox');
     expect(second.status).toBe(StatusCodes.CONFLICT);
     const connections = await listConnections(cookieHeader);
     expect(connections[0]?.status).toBe('needs_reauth');

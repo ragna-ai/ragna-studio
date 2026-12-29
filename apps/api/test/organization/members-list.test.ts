@@ -1,4 +1,3 @@
-import { problemDetailsSchema } from '@repo/api-errors';
 import { seedAuthenticatedUser, seedOrganizationMember, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -22,9 +21,12 @@ const membersBodySchema = z.strictObject({
     }),
   ),
 });
-const organizationDeletedBodySchema = problemDetailsSchema
-  .extend({ code: z.literal('ORGANIZATION_DELETED'), error: z.string() })
-  .strict();
+const organizationDeletedBodySchema = z.strictObject({
+  type: z.literal('https://docs.ragna.io/errors/organization-deleted'),
+  title: z.string(),
+  status: z.number(),
+  detail: z.string(),
+});
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -83,7 +85,7 @@ describe('GET /organization/members', () => {
     expect(members.map((row) => row.userId)).not.toContain(outsider.userId);
   });
 
-  test('answers ORGANIZATION_DELETED while the organization is deleted', async () => {
+  test('answers organization-deleted while the organization is deleted', async () => {
     const { owner } = await seedOrganizationWith([]);
     await organizationRequest(owner.cookieHeader, 'DELETE', '');
 
