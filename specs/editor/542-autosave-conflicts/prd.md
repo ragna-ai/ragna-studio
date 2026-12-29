@@ -1,6 +1,6 @@
 # Autosave conflicts: no silent overwrites between users, tabs and agents (PRD)
 
-> **Status: proposed** (2026-12-29). Issue #542. Extends #540.
+> **Status: decided** (2026-12-29). Issue #542. Extends #540.
 
 Autosave writes whatever the editor holds. When an agent or a second tab changed the same text in
 the meantime, that change is gone and nobody is told.
@@ -60,15 +60,19 @@ haven't seen.
 As a user, I want to choose between my text and the newer one, so that nothing is lost without my
 decision.
 
-- **US-2.1** Given a rejected save, then the page says the text was changed elsewhere, no further
-  save is sent, and the user's edits stay in the editor.
-- **US-2.2** Given a conflict, when the user loads the new version, then the editor shows it and
-  later edits save normally.
+- **US-2.1** Given a rejected save, then the page names the text that was changed elsewhere, the
+  user can keep typing, and nothing is sent until they choose.
+- **US-2.2** Given a conflict, when the user loads the new version and confirms that their edits are
+  lost, then the editor shows it and later edits save normally.
 - **US-2.3** Given a conflict, when the user keeps their text, then it is saved over the newer one.
 - **US-2.4** Given a conflict, when the text changes elsewhere again before the user keeps theirs,
   then they are asked again.
-- **US-2.5** Given a social post with a conflict, when the user publishes it, then it is not
-  published until the conflict is resolved.
+- **US-2.5** Given a social post with a conflict, then it can't be published until the conflict is
+  resolved.
+- **US-2.6** Given a conflict on a task, when an agent run is active, then the user can't keep their
+  text until the run ends.
+- **US-2.7** Given a social post that was published elsewhere, when the user's edits are saved, then
+  they can only load the published version.
 
 ### US-3 Leaving with a conflict (P1)
 
@@ -79,7 +83,7 @@ As a user, I want a conflict handled when I leave the page, so that my edits are
 - **US-3.2** Given a save that conflicts after the user left, then a message names the item and
   offers to open it, not to retry.
 - **US-3.3** Given that message, when the user opens the item, then their text and the conflict are
-  shown.
+  shown, also when they switched to another workspace meanwhile.
 - **US-3.4** Given a user whose edits were saved, when they open the same item again, then the next
   edit doesn't conflict with their own save.
 
@@ -107,10 +111,10 @@ work.
 
 | Criterion                | Level            | Folder                                             |
 | ------------------------ | ---------------- | -------------------------------------------------- |
-| US-1.1 to US-1.5         | API              | `apps/api/test/document/`, `task/`, `social-post/` |
+| US-1.1 to US-1.5, US-2.7 | API              | `apps/api/test/document/`, `task/`, `social-post/` |
 | US-2.1 to US-2.4         | unit (Vitest)    | `apps/web/test/`                                   |
 | US-2.1 to US-2.3         | e2e (Playwright) | `apps/web/e2e/autosave/`, one test per form        |
-| US-2.5, US-3.1 to US-3.4 | e2e (Playwright) | `apps/web/e2e/autosave/`                           |
+| US-2.5 to US-3.4         | e2e (Playwright) | `apps/web/e2e/autosave/`                           |
 | US-4.1, US-4.2           | e2e (Playwright) | `apps/web/e2e/autosave/`                           |
 | US-5.1, US-5.2           | API              | `apps/api/test/document/`                          |
 
@@ -132,13 +136,11 @@ whole stored text. A counter is the usual form of optimistic locking and easy to
 
 **Ask, don't merge.** Merging Markdown can produce wrong text without anyone noticing.
 
+**"Keep mine" replaces the other text for good.** These texts have no version history. Accepted,
+because the user chooses it knowingly. A version history would be its own feature.
+
 **The version is optional in the API.** Requiring it would break API clients and tabs that are open
 during an upgrade. The price: a client that leaves it out can still overwrite.
-
-## Open questions
-
-- [NEEDS CLARIFICATION: look, place and copy of the conflict state, asked of the design lead on
-  2026-12-29.]
 
 ## Design
 

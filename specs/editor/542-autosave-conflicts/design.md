@@ -47,6 +47,12 @@ Each text has one write function today, so the counter lives there and no caller
 }
 ```
 
+`current` also has `isReplaceable`. It is false for a social post that is no longer a draft: a save
+with a version then answers `edit-conflict` too, not today's `404` (US-2.7). Without a version the
+`404` stays.
+
+A task with an active run answers `task-run-active`, as today (US-2.6).
+
 `409` with a body field instead of `If-Match` and `412`: a task has two versioned texts in one
 resource, and the other conflicts in this API already use `409` problem types.
 
@@ -66,7 +72,7 @@ seeded, replaced by each successful save.
 `autosave-queue.ts` stays unaware of HTTP:
 
 - `AutosaveStatus` gains `conflict`. It ranks above `failed`. Nothing is sent in this state, also
-  not by further edits, the timers or `saveNow()`.
+  not by further edits, the timers or `saveNow()`. `saveNow()` resolves false.
 - A `versionedAutosave` layer on top of `KeyedAutosave` holds the base version, recognises
   `edit-conflict` and offers `loadCurrent()` and `keepMine()`. Forms without a version don't use it.
 - `keepMine()` sends the text with the version from the conflict, so a second change elsewhere
@@ -75,6 +81,24 @@ seeded, replaced by each successful save.
   (US-3.3). After the user left, a conflict shows the message with "Open" instead of "Retry".
 - A successful save writes the new version into the detail cache next to the text. Without it, a
   reopen within the stale time would conflict with the user's own save (US-3.4).
+
+**Conflict state.** One
+shared alert component serves all forms, with the title as a prop.
+
+- A warning alert at the text it is about, sticky while scrolling, with "Load the new version" and
+  "Keep mine". Only loading asks for confirmation, because typed text can't be brought back.
+- A task shows one alert per text. The title and the description are decided separately.
+- `StatusSaveButton` gains `conflict`. A click moves the focus to the first alert and never sends the
+  conflicting text. On a task it still retries the other text if that one failed.
+- No toast while the page is open. After leaving, one warning toast per item with "Open". It selects
+  the item's workspace before it navigates. Closing it drops the edits.
+- While a run is active, "Keep mine" is disabled and the alert says it is possible once the agent has
+  finished. When the run ends, the standard copy returns.
+- When `isReplaceable` is false, the alert has its own copy and only "Load the new version". The
+  user's text stays selectable, so they can copy it.
+- Publishing a post is disabled during a conflict.
+- Copy: "This document was changed elsewhere" (post, title and description likewise). "Your latest
+  edits aren't saved. "Keep mine" replaces the new version with your text."
 
 **Newer text (US-4).** The three detail queries refetch when the tab gets focus. When fresh data has
 a higher version and the form has no unsaved edits, the editor takes text and version together. The

@@ -24,6 +24,7 @@ work first, shipped reference and dead/historical docs last.
 | [0001 · UI components: reuse first, own deliberately](./decisions/0001-ui-components-reuse-first.md) | decided (2026-11-10) |
 | [0002 · One side panel: the Sheet with options](./decisions/0002-one-side-panel-sheet.md) | decided (2026-11-10, widths renamed 2026-11-11, workflow panels revised 2026-12-02) |
 | [0003 · Workflow canvas: auto-layout, steps added through "+"](./decisions/0003-workflow-canvas-auto-layout.md) | decided (2026-12-02) |
+| [Autosave conflicts: no silent overwrites between users, tabs and agents (PRD)](./editor/542-autosave-conflicts/prd.md) | decided (2026-12-29) |
 | [Organizations: AI model selection (PRD)](./organizations/ai-models-prd.md) | decided (2026-10-23) |
 
 ## Proposed
@@ -33,7 +34,6 @@ work first, shipped reference and dead/historical docs last.
 | [Copy message text as rich text (proposal)](./chat/copy-rich-text.md) | proposed, not implemented |
 | [Chat regenerate (PRD)](./chat/regenerate.md) | proposed |
 | [Release tooling](./ci-cd/release-tooling.md) | proposed (2026-09-27) |
-| [Autosave conflicts: no silent overwrites between users, tabs and agents (PRD)](./editor/542-autosave-conflicts/prd.md) | proposed (2026-12-29) |
 | [Notifications over WebSocket (PRD)](./notifications/ws-push-prd.md) | proposed (2026-07-23) |
 | [Deletion and retention standard](./standards/deletion-and-retention/prd.md) | proposed (2026-10-24) |
 | [Tasks: agent runs phase 2, feedback, notifications, proposed subtasks (PRD)](./tasks/456-agent-run-follow-ups/prd.md) | proposed (2026-11-20) |
