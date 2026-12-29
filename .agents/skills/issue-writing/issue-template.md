@@ -45,7 +45,7 @@ Leave out a section that has nothing to say. Short sentences, no em-dashes.
   Choose by what the issue describes. If the type doesn't fit that, correct the type.
 - **One word for the harm.** Never "mild to moderate".
 - **Risk or legal changed the priority?** Say so in the last line: "Medium, raised from Low by the risk."
-- The example on the page also has the lines Description, Cause and Starting level. Here the first two are sections of the
+- The example in `issue-priorities.mdx` also has the lines Description, Cause and Starting level. Here the first two are sections of the
   issue, and the last line covers the third.
 
 ## Examples (invented)

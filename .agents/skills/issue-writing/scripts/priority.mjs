@@ -139,11 +139,17 @@ function listOpenIssues() {
   return issues;
 }
 
-function printGroup(heading, issues) {
+function printGroup(heading, issues, readDetail = () => null) {
   console.log(`\n${heading} (${issues.length})`);
-  for (const { number, title, priority } of issues) {
-    console.log(`  #${number} [${priority ?? 'none'}] ${title}`);
+  for (const issue of issues) {
+    console.log(`  #${issue.number} [${issue.priority ?? 'none'}] ${issue.title}`);
+    const detail = readDetail(issue);
+    if (detail) console.log(`      ${detail}`);
   }
+}
+
+function readOpenRisk({ body }) {
+  return body.match(/^- \*\*Risk:\*\* (?!none\b)(.+)/im)?.[1].trim() ?? null;
 }
 
 function list(priority) {
@@ -168,6 +174,7 @@ function review() {
     'Urgent and High',
     issues.filter(({ priority }) => priority === 'Urgent' || priority === 'High'),
   );
+  printGroup('Open risks', issues.filter(readOpenRisk), readOpenRisk);
   printGroup('Legal duty to be confirmed', issues.filter(isLegalOpen));
   printGroup(
     'Above Low without an assessment',
