@@ -1,12 +1,25 @@
 <script setup lang="ts">
+const FRAME_PATH = '/email-frame';
+
 const props = defineProps<{
   html: string;
+  areImagesAllowed: boolean;
+}>();
+
+const emit = defineEmits<{
+  imagesBlocked: [];
 }>();
 
 const iframe = ref<HTMLIFrameElement | null>(null);
 const iframeHeight = ref(0);
 
 let resizeObserver: ResizeObserver | undefined;
+// Only set once the frame page has loaded, so the email is never written into a page without its policy.
+let frameDocument: Document | undefined;
+
+const frameSrc = computed(() =>
+  props.areImagesAllowed ? `${FRAME_PATH}?images=allowed` : FRAME_PATH,
+);
 
 // Senders style dark mode via `@media (prefers-color-scheme: dark)`, which the browser
 // matches against the OS/browser theme. We always want light, so disarm it here.
@@ -17,31 +30,11 @@ function forceLightMode(html: string): string {
   );
 }
 
-const iframeHtml = computed(() => {
+const emailDocument = computed(() => {
   const { headHtml, bodyHtml } = sanitizeHtmlForIframe(props.html);
 
-  return `
-    <!doctype html>
-    <html>
-      <head>
-        <meta
-          http-equiv="Content-Security-Policy"
-          content="
-            default-src 'none';
-            script-src 'none';
-            connect-src 'none';
-            object-src 'none';
-            base-uri 'none';
-            form-action 'none';
-            frame-src 'none';
-            worker-src 'none';
-            media-src 'none';
-            manifest-src 'none';
-            img-src https: cid: data:;
-            font-src https:;
-            style-src 'unsafe-inline';
-          "
-        >
+  return {
+    head: `
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light">
         <!-- Defensive layout CSS; email-provided CSS can still override this. -->
@@ -85,11 +78,26 @@ const iframeHtml = computed(() => {
         </style>
         <!-- Sender-provided head content (e.g. newsletter <style> rules); can override the defensive CSS above. -->
         ${forceLightMode(headHtml)}
-      </head>
-      <body>${forceLightMode(bodyHtml)}</body>
-    </html>
-  `;
+    `,
+    body: forceLightMode(bodyHtml),
+  };
 });
+
+/** Writing into the loaded page keeps the policy that came with it. */
+function writeEmail(doc: Document) {
+  doc.head.innerHTML = emailDocument.value.head;
+  doc.body.innerHTML = emailDocument.value.body;
+}
+
+/** Embedded images (`cid:`) and fonts are blocked too, but loading images wouldn't bring them. */
+function reportBlockedImage(event: SecurityPolicyViolationEvent) {
+  if (
+    event.effectiveDirective === 'img-src' &&
+    /^https?:/.test(event.blockedURI)
+  ) {
+    emit('imagesBlocked');
+  }
+}
 
 function updateHeight() {
   const doc = iframe.value?.contentDocument;
@@ -107,8 +115,11 @@ function onIframeLoad() {
   resizeObserver?.disconnect();
 
   const doc = iframe.value?.contentDocument;
-  if (!doc) return;
+  if (doc?.location.pathname !== FRAME_PATH) return;
 
+  frameDocument = doc;
+  doc.addEventListener('securitypolicyviolation', reportBlockedImage);
+  writeEmail(doc);
   updateHeight();
 
   // Also handles late-loading images and layout changes.
@@ -117,15 +128,21 @@ function onIframeLoad() {
   resizeObserver.observe(doc.body);
 }
 
+watch(emailDocument, () => {
+  if (frameDocument) writeEmail(frameDocument);
+});
+
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
 });
 </script>
 
 <template>
+  <!-- A new frame per page: changing `src` would add a browser history entry. -->
   <iframe
+    :key="frameSrc"
     ref="iframe"
-    :srcdoc="iframeHtml"
+    :src="frameSrc"
     :style="{
       width: '100%',
       height: `${iframeHeight}px`,
