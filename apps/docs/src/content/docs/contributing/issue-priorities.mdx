@@ -26,7 +26,7 @@ Security vulnerabilities don't appear on the board. They are reported privately,
 Every issue goes through the same three steps. The result is a short impact analysis in the issue, so the reason for its priority stays visible. The [example](#example) below shows one.
 
 1. **Impact:** what happens if the work isn't done? This gives the starting level.
-2. **Risk:** could it get worse, and how likely is that? This can raise the level.
+2. **Risk:** could it get worse, and how likely is that? This can raise the level by one.
 3. **Legal:** is there a legal duty or a deadline? This sets a minimum level.
 
 ## Step 1: Impact
@@ -76,20 +76,20 @@ An issue that affects only contributors is usually Low, unless it blocks other w
 
 ### Many or few
 
-RAGNA Studio sends no telemetry, so affected users can't be counted. The condition decides instead:
+RAGNA Studio sends no telemetry, so affected users can't be counted. The condition decides instead. It is measured among the users of the affected feature, not among all users. A bug that hits every connected mailbox affects many, although connecting a mailbox is optional.
 
-- **Many:** it happens with the default setup, or in something most users do, such as signing in or chatting with an agent.
-- **Few:** it needs a certain provider, an optional setting or an unusual sequence of steps.
+- **Many:** it happens in normal use of the feature.
+- **Few:** it needs one certain provider, a special setting or an unusual sequence of steps.
 
 When it is unclear, the issue counts as many until the condition is known.
 
 ### How badly
 
-| Harm     | Meaning                                                       |
-| -------- | ------------------------------------------------------------- |
-| Severe   | A core feature fails and there is no workaround.              |
-| Moderate | A feature works badly, or it fails but there is a workaround. |
-| Mild     | A cosmetic problem.                                           |
+| Harm     | Meaning                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| Severe   | A core feature fails and there is no workaround.                                                 |
+| Moderate | A feature works badly, a core feature fails but there is a workaround, or another feature fails. |
+| Mild     | A cosmetic problem, or something users don't notice, such as leftover data or wasted work.       |
 
 A workaround only counts when the affected users or operators can find and use it themselves. Harm that happens often weighs more than harm that happens once.
 
@@ -111,7 +111,16 @@ An epic gets the priority of its goal. Its sub-issues get their own, because an 
 | Moderate | Medium | Low  |
 | Mild     | Low    | Low  |
 
-Bugs that affect security or privacy, lose data or charge wrong amounts are always at least High. A severe bug becomes Urgent when it can't wait for the work in progress. Only the maintainer sets Urgent.
+Some harm sets a minimum of High for the starting level, whatever the table says:
+
+- Data is exposed to users or outsiders who must not see it.
+- Data is lost for good.
+- Data is kept after it should have been deleted.
+- Wrong amounts are charged.
+
+This covers harm that the bug causes itself. Harm that could follow later belongs to step 2. When the harm needs a rare failure, such as an outage at the same moment, the minimum is Medium.
+
+A severe bug becomes Urgent when it can't wait for the work in progress. Only the maintainer sets Urgent.
 
 Several weak bugs with one shared cause can deserve a higher priority together than each of them alone. They get one issue for the cause, and the bugs are linked to it.
 
@@ -125,7 +134,7 @@ Most internal cleanup is Low. A task moves up when other issues wait for it, or 
 
 ## Step 2: Risk
 
-Some issues harm no user today, but could do so later. Risk combines two things: how likely the harm is, and how much damage it would do. A likely or very damaging outcome raises the level, even when no user has reported a problem.
+Some issues harm no user today, but could do so later. Risk combines two things: how likely the harm is, and how much damage it would do. A likely or very damaging outcome raises the level by one, even when no user has reported a problem.
 
 An example is a maintenance step that rarely goes wrong, but makes data unreadable when it does.
 
@@ -140,7 +149,7 @@ A legal duty counts even when only few are affected. It can come from data prote
 | RAGNA Studio breaks a legal duty, or prevents operators from meeting theirs. | High                                              |
 | A legal deadline is still ahead.                                             | Medium, and it rises as the deadline gets closer. |
 
-The issue names the law or license it is about. Without that, the legal step doesn't apply.
+The issue names the law or license it is about. Without that, the legal step doesn't apply. When it is unclear whether a duty applies, the issue says "to be confirmed". The level stays the same until the maintainer has confirmed it.
 
 ## What doesn't change the priority
 
