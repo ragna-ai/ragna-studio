@@ -10,11 +10,13 @@ import type {
 } from '~/features/image/composables/useImageGenApi';
 
 interface Props {
-  // Fetched once by the /text-to-image page and shared with the form's
-  // reference picker, rather than this grid running its own query for the
-  // same list. Already includes pending/processing/
-  // failed rows: the form's mutation prepends them into the cached list on
-  // submit, and useGetGenImages polls while any are unfinished.
+  /**
+   * Fetched once by the /text-to-image page and shared with the form's
+   * reference picker, rather than this grid running its own query for the
+   * same list. Already includes pending/processing/
+   * failed rows: the form's mutation prepends them into the cached list on
+   * submit, and useGetGenImages polls while any are unfinished.
+   */
   genImages: GeneratedImage[];
   isError: boolean;
 }

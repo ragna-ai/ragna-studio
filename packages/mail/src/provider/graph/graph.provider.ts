@@ -145,7 +145,7 @@ export class GraphProvider implements MailProvider {
     return { emailAddress, cursor: JSON.stringify(cursor) };
   }
 
-  // Graph ignores $deltatoken=latest for messages, so the initial delta returns the whole folder; drain it without emitting changes.
+  /** Graph ignores $deltatoken=latest for messages, so the initial delta returns the whole folder; drain it without emitting changes. */
   private async createCurrentDeltaLinks(): Promise<GraphSyncCursor['folders']> {
     const wellKnownFolderIds = await this.getWellKnownFolderIds();
     const folders: GraphSyncCursor['folders'] = {};
@@ -272,7 +272,7 @@ export class GraphProvider implements MailProvider {
     return this.getDraft(messageId);
   }
 
-  // Kept attachments get no request. Removals come last, so a failed upload loses nothing.
+  /** Kept attachments get no request. Removals come last, so a failed upload loses nothing. */
   async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
     await this.patchMessage(draftId, toGraphMessagePatch(input));
     const removedIds = await this.resolveAttachmentIds(draftId, input.removeAttachments ?? []);
@@ -282,7 +282,7 @@ export class GraphProvider implements MailProvider {
     return this.getDraft(draftId);
   }
 
-  // Attachments are read even if `hasAttachments` is false: Graph doesn't count inline ones.
+  /** Attachments are read even if `hasAttachments` is false: Graph doesn't count inline ones. */
   async getDraft(draftId: MailProviderId): Promise<MailDraft> {
     const raw = await this.request<Message>(
       `me/messages/${draftId}?$select=${DRAFT_FULL_SELECT_FIELDS.join(',')}`,

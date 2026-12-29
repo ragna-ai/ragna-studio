@@ -13,10 +13,12 @@ export type { EmailMessage, EmailMessageFolder, NewEmailMessage } from '../schem
 
 export type EmailMessageWithBody = EmailMessage & { body: EmailMessageBody | null };
 
-// Upserts on (accountId, providerMessageId). categoryId is left out of the
-// conflict `set`: it's owned by setEmailMessageCategory (the classifier),
-// and a re-sync of the same message (e.g. a label change) must never clobber
-// an existing classification back to null.
+/**
+ * Upserts on (accountId, providerMessageId). categoryId is left out of the
+ * conflict `set`: it's owned by setEmailMessageCategory (the classifier),
+ * and a re-sync of the same message (e.g. a label change) must never clobber
+ * an existing classification back to null.
+ */
 export async function upsertEmailMessageByProviderMessageId(
   values: NewEmailMessage,
 ): Promise<EmailMessage> {
@@ -94,9 +96,11 @@ export async function getEmailMessageById({ id }: { id: string }): Promise<Email
   return found ?? null;
 }
 
-// Same lookup, with the lazily-persisted body joined in.
-// Used by the classify/draft jobs, which always need to know
-// whether a body is already stored before deciding to fetch one live.
+/**
+ * Same lookup, with the lazily-persisted body joined in.
+ * Used by the classify/draft jobs, which always need to know
+ * whether a body is already stored before deciding to fetch one live.
+ */
 export async function getEmailMessageWithBodyById({
   id,
 }: {
@@ -110,8 +114,10 @@ export async function getEmailMessageWithBodyById({
   return found ?? null;
 }
 
-// Every message on a thread, oldest first, body joined in — the draft job's
-// context builder.
+/**
+ * Every message on a thread, oldest first, body joined in — the draft job's
+ * context builder.
+ */
 export async function listEmailMessagesByThreadId({
   threadId,
 }: {
@@ -124,7 +130,7 @@ export async function listEmailMessagesByThreadId({
   });
 }
 
-// Messages of several threads in one query, oldest first, without their bodies.
+/** Messages of several threads in one query, oldest first, without their bodies. */
 export async function listEmailMessagesByThreadIds({
   threadIds,
 }: {
@@ -140,9 +146,11 @@ export async function listEmailMessagesByThreadIds({
   });
 }
 
-// Dedup/lookup for the sync job: resolves the provider's message ids for an
-// account back to local rows in one query, e.g. to skip already-indexed
-// messages in a history.list page.
+/**
+ * Dedup/lookup for the sync job: resolves the provider's message ids for an
+ * account back to local rows in one query, e.g. to skip already-indexed
+ * messages in a history.list page.
+ */
 export async function findEmailMessagesByProviderIds({
   accountId,
   providerMessageIds,
@@ -163,10 +171,12 @@ type UpdateEmailMessageFlagsFields = Partial<
   Pick<NewEmailMessage, 'isUnread' | 'isStarred' | 'folder' | 'labelIds'>
 >;
 
-// Mailbox actions (archive/trash/star/read-unread) and the sync job's
-// flag-only history.list entries both go through this, never the full
-// upsert: a flag change from either source must
-// not require re-sending the full message payload.
+/**
+ * Mailbox actions (archive/trash/star/read-unread) and the sync job's
+ * flag-only history.list entries both go through this, never the full
+ * upsert: a flag change from either source must
+ * not require re-sending the full message payload.
+ */
 export async function updateEmailMessageFlags({
   id,
   ...fields
@@ -188,8 +198,10 @@ export interface EmailMessageFlagsUpdate {
   labelIds: string[];
 }
 
-// Batch variant of updateEmailMessageFlags for the sync job: every message
-// gets its own flag values in one statement.
+/**
+ * Batch variant of updateEmailMessageFlags for the sync job: every message
+ * gets its own flag values in one statement.
+ */
 export async function updateEmailMessagesFlags({
   updates,
 }: {
@@ -219,8 +231,10 @@ export async function updateEmailMessagesFlags({
   }
 }
 
-// Written by the classifier job. Accepts
-// null so a message can be explicitly uncategorized.
+/**
+ * Written by the classifier job. Accepts
+ * null so a message can be explicitly uncategorized.
+ */
 export async function setEmailMessageCategory({
   id,
   categoryId,
@@ -253,11 +267,13 @@ export async function setEmailMessageNeedsReply({
   return updated ?? null;
 }
 
-// Combined variant of setEmailMessageCategory + setEmailMessageNeedsReply,
-// for the classifier job: it always
-// decides both in the same pass, so one round trip instead of two. The two
-// single-field setters above stay for callers that only ever touch one
-// (e.g. a manual "recategorize" action never touches needsReply).
+/**
+ * Combined variant of setEmailMessageCategory + setEmailMessageNeedsReply,
+ * for the classifier job: it always
+ * decides both in the same pass, so one round trip instead of two. The two
+ * single-field setters above stay for callers that only ever touch one
+ * (e.g. a manual "recategorize" action never touches needsReply).
+ */
 export async function updateEmailMessageClassification({
   id,
   categoryId,
@@ -280,10 +296,12 @@ export async function updateEmailMessageClassification({
   return updated;
 }
 
-// Sync's deletion path, for a history.list page that reports several
-// deletions at once. Bodies cascade away with the rows (email_message_bodies.messageId FK
-// is onDelete: 'cascade'). Returns the deleted rows so the caller can read their threadIds
-// back, e.g. to follow up with deleteEmailThreadsIfEmpty.
+/**
+ * Sync's deletion path, for a history.list page that reports several
+ * deletions at once. Bodies cascade away with the rows (email_message_bodies.messageId FK
+ * is onDelete: 'cascade'). Returns the deleted rows so the caller can read their threadIds
+ * back, e.g. to follow up with deleteEmailThreadsIfEmpty.
+ */
 export async function deleteEmailMessagesByProviderMessageIds({
   accountId,
   providerMessageIds,

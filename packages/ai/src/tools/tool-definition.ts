@@ -55,7 +55,7 @@ export interface ToolDefinition<
   outputSchema: OutputSchema;
   access: ToolAccess;
   annotations?: ToolAnnotations;
-  // Method syntax: bivariant params let differently-schemaed definitions share one list type.
+  /** Method syntax: bivariant params let differently-schemaed definitions share one list type. */
   uiEvent?(input: z.infer<InputSchema>): ToolUiEvent;
   execute(
     input: z.infer<InputSchema>,

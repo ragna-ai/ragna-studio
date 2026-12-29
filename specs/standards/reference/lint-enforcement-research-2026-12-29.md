@@ -67,7 +67,8 @@ shallow CI checkout.
 
 Counts are from 2026-12-29, without tests.
 
-- #740: `prefer-jsdoc`, then `max-comment-length` with 50 words. `no-chained-type-assertions` is on.
+- #740: `max-comment-length` with 50 words. `no-chained-type-assertions` is on, and so is `prefer-jsdoc`, wrapped in
+  `scripts/oxlint/comments.mjs` so that section headers may stay `//`.
 - #166 and #736: custom rules for nested `await` (about 34) and inline object return types (about 20).
 - #737: ESLint with `eslint-plugin-vue`, for templates only.
 - #738: `PreToolUse` hooks for the agent behaviour above.

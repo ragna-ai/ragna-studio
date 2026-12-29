@@ -1,3 +1,11 @@
+// Workspace-scoped: a document always belongs to a workspace, and every
+// chat (and therefore every tool call) always has one.
+//
+// Every schema below is a flat top-level z.object: Anthropic's tool
+// `input_schema` requires a top-level `type: "object"`, and a top-level
+// union (e.g. z.discriminatedUnion) compiles to `anyOf` with no `type`,
+// which the API rejects.
+
 import type { DocumentListRow } from '@repo/database';
 import {
   createDocument,
@@ -10,14 +18,6 @@ import * as z from 'zod';
 import { failOnForeignReference } from './foreign-reference-failure';
 import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-definition';
 import { optionalNonEmptyString } from './zod-helpers';
-
-// Workspace-scoped: a document always belongs to a workspace, and every
-// chat (and therefore every tool call) always has one.
-//
-// Every schema below is a flat top-level z.object: Anthropic's tool
-// `input_schema` requires a top-level `type: "object"`, and a top-level
-// union (e.g. z.discriminatedUnion) compiles to `anyOf` with no `type`,
-// which the API rejects.
 
 export interface DocumentToolDefinitionsOptions {
   /** Marks the documents the create tool makes as agent-created. */

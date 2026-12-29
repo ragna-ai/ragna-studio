@@ -18,7 +18,7 @@ import { user } from './user.schema';
 // follow the plugin's field names; table names follow this repo's snake_case
 // convention.
 
-// JWT PLUGIN: signing keys for the access tokens mcp() issues.
+/** JWT PLUGIN: signing keys for the access tokens mcp() issues. */
 export const jwks = pgTable('jwks', {
   id: primaryIdColumn,
   publicKey: text('public_key').notNull(),
@@ -29,9 +29,11 @@ export const jwks = pgTable('jwks', {
   crv: text('crv'),
 });
 
-// OAUTH CLIENT: one row per connected app, keyed by the CIMD client ID URL
-// (clientId). Discovery-owned rows are created and kept
-// in sync by @better-auth/cimd; not written directly by @repo/database.
+/**
+ * OAUTH CLIENT: one row per connected app, keyed by the CIMD client ID URL
+ * (clientId). Discovery-owned rows are created and kept
+ * in sync by @better-auth/cimd; not written directly by @repo/database.
+ */
 export const oauthClient = pgTable(
   'oauth_clients',
   {
@@ -75,8 +77,10 @@ export const oauthClient = pgTable(
   (table) => [index('oauthClient_userId_idx').on(table.userId)],
 );
 
-// OAUTH RESOURCE: the protected resources the AS issues tokens for. mcp()
-// seeds one row for MCP_RESOURCE_URL at boot (resourceSeedMode: insertOnly).
+/**
+ * OAUTH RESOURCE: the protected resources the AS issues tokens for. mcp()
+ * seeds one row for MCP_RESOURCE_URL at boot (resourceSeedMode: insertOnly).
+ */
 export const oauthResource = pgTable('oauth_resources', {
   id: primaryIdColumn,
   identifier: text('identifier').notNull().unique(),
@@ -95,8 +99,10 @@ export const oauthResource = pgTable('oauth_resources', {
   metadata: jsonb('metadata'),
 });
 
-// OAUTH CLIENT RESOURCE: which clients may request which resources
-// (authoritative only when enforcePerClientResources is on, the default).
+/**
+ * OAUTH CLIENT RESOURCE: which clients may request which resources
+ * (authoritative only when enforcePerClientResources is on, the default).
+ */
 export const oauthClientResource = pgTable(
   'oauth_client_resources',
   {
@@ -117,9 +123,11 @@ export const oauthClientResource = pgTable(
   ],
 );
 
-// OAUTH REFRESH TOKEN: opaque, rotated on use. Deleting a client or user
-// cascades; the linked session going away only clears sessionId (the token
-// is still an offline_access grant, independent of the session that started it).
+/**
+ * OAUTH REFRESH TOKEN: opaque, rotated on use. Deleting a client or user
+ * cascades; the linked session going away only clears sessionId (the token
+ * is still an offline_access grant, independent of the session that started it).
+ */
 export const oauthRefreshToken = pgTable(
   'oauth_refresh_tokens',
   {
@@ -154,8 +162,10 @@ export const oauthRefreshToken = pgTable(
   ],
 );
 
-// OAUTH ACCESS TOKEN: only stored for opaque tokens (no resource audience).
-// mcp() issues JWT access tokens, so this fills mainly at refresh/introspection.
+/**
+ * OAUTH ACCESS TOKEN: only stored for opaque tokens (no resource audience).
+ * mcp() issues JWT access tokens, so this fills mainly at refresh/introspection.
+ */
 export const oauthAccessToken = pgTable(
   'oauth_access_tokens',
   {
@@ -186,10 +196,12 @@ export const oauthAccessToken = pgTable(
   ],
 );
 
-// OAUTH CONSENT: "user has approved client for these scopes", checked on
-// repeat authorize requests so a returning connection can skip the consent
-// screen. Revoke (deleteAllMcpConnections / deleteMcpConnection) deletes
-// these rows via revokeMcpClientGrants.
+/**
+ * OAUTH CONSENT: "user has approved client for these scopes", checked on
+ * repeat authorize requests so a returning connection can skip the consent
+ * screen. Revoke (deleteAllMcpConnections / deleteMcpConnection) deletes
+ * these rows via revokeMcpClientGrants.
+ */
 export const oauthConsent = pgTable(
   'oauth_consents',
   {
@@ -211,9 +223,11 @@ export const oauthConsent = pgTable(
   ],
 );
 
-// OAUTH CLIENT ASSERTION: single-use jti replay guard for private_key_jwt
-// client authentication. Unused while our clients register via CIMD only,
-// kept because the OAuth Provider schema always includes it.
+/**
+ * OAUTH CLIENT ASSERTION: single-use jti replay guard for private_key_jwt
+ * client authentication. Unused while our clients register via CIMD only,
+ * kept because the OAuth Provider schema always includes it.
+ */
 export const oauthClientAssertion = pgTable('oauth_client_assertions', {
   id: primaryIdColumn,
   expiresAt: timestamp('expires_at').notNull(),

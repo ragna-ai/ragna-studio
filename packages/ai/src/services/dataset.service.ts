@@ -10,9 +10,11 @@ export interface CreateDatasetForAgentInput {
   origin: DatasetOrigin;
 }
 
-// Stamps the calling tool's origin (agent chat vs. MCP) so a created
-// dataset lands in the same workspace as its caller
-// with the correct grid badge.
+/**
+ * Stamps the calling tool's origin (agent chat vs. MCP) so a created
+ * dataset lands in the same workspace as its caller
+ * with the correct grid badge.
+ */
 export async function createDatasetForAgent({
   userId,
   workspaceId,

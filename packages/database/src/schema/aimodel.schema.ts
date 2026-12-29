@@ -6,7 +6,7 @@ export interface AiModelCapabilities {
   canGenerateImage?: boolean;
   canGenerateVideo?: boolean;
   canGenerateAudio?: boolean;
-  // Image-generation inputs. Absent means unsupported (fail closed).
+  /** Image-generation inputs. Absent means unsupported (fail closed). */
   supportsNegativePrompt?: boolean;
   supportsSeed?: boolean;
   supportsReferenceImages?: boolean;
@@ -17,22 +17,26 @@ export interface AiModelMeta {
   [key: string]: unknown; // Allow any additional metadata fields
 }
 
-// Discriminated by `kind` so v2 (image/video) is additive, no migration
-// needed. V1 only implements `token`; a
-// model with no pricing, or a `kind` the charger doesn't implement yet, is
-// not chargeable and the credit gate refuses to start a run on it, same as
-// the `capabilities` fail-closed convention above.
+/**
+ * Discriminated by `kind` so v2 (image/video) is additive, no migration
+ * needed. V1 only implements `token`; a
+ * model with no pricing, or a `kind` the charger doesn't implement yet, is
+ * not chargeable and the credit gate refuses to start a run on it, same as
+ * the `capabilities` fail-closed convention above.
+ */
 export type AiModelPricing =
   | {
       kind: 'token';
       nanoUsdPerInputToken: number;
       nanoUsdPerOutputToken: number;
-      // Real platform cost of a cache hit / write. Used only for margin
-      // analytics, never for what the user is charged. Absent means caching
-      // is not modeled for this model.
+      /**
+       * Real platform cost of a cache hit / write. Used only for margin
+       * analytics, never for what the user is charged. Absent means caching
+       * is not modeled for this model.
+       */
       nanoUsdPerCacheReadToken?: number;
       nanoUsdPerCacheWriteToken?: number;
-      // Overrides config.creditMarkupBps for this model.
+      /** Overrides config.creditMarkupBps for this model. */
       markupBps?: number;
     }
   | { kind: 'image'; nanoUsdPerImage: number } // v2

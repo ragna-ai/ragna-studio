@@ -5,9 +5,11 @@ import type {
   CreditUsageManyResponse,
 } from '~/features/credit/types';
 
-// Credits belong to the user's account, not a workspace,
-// so these routes are user-global and the query keys carry no
-// workspaceId, unlike every other use<Resource>Api.ts in this app.
+/**
+ * Credits belong to the user's account, not a workspace,
+ * so these routes are user-global and the query keys carry no
+ * workspaceId, unlike every other use<Resource>Api.ts in this app.
+ */
 export const creditKeys = {
   balance: () => ['credits', 'balance'] as const,
   usage: (

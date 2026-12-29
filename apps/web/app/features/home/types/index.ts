@@ -38,7 +38,7 @@ export type HomeOverviewChatItem = ChatRecentItem &
 export interface HomeOverviewWorkflowItem {
   id: string;
   name: string;
-  // Null when the workflow has never run.
+  /** Null when the workflow has never run. */
   lastRunStatus: WorkflowRunStatus | null;
   updatedAt: string;
 }
@@ -51,8 +51,10 @@ export interface HomeOverviewAgentItem extends AgentMarkFields {
   updatedAt: string;
 }
 
-// No folder/author joins: title and recency are enough at overview
-// granularity.
+/**
+ * No folder/author joins: title and recency are enough at overview
+ * granularity.
+ */
 export interface HomeOverviewDocumentItem {
   id: string;
   title: string;
@@ -72,7 +74,9 @@ export interface HomeOverviewResponse {
   workflows: HomeOverviewSection<HomeOverviewWorkflowItem>;
   agents: HomeOverviewSection<HomeOverviewAgentItem>;
   documents: HomeOverviewSection<HomeOverviewDocumentItem>;
-  // Not a section: the calendar card pages through this bounded window
-  // client-side instead of paginating against a workspace total.
+  /**
+   * Not a section: the calendar card pages through this bounded window
+   * client-side instead of paginating against a workspace total.
+   */
   calendarTasks: HomeOverviewCalendarTaskItem[];
 }

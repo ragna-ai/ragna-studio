@@ -20,10 +20,12 @@ export function toPersistedBody(body: MailBody): PersistedMessageBody {
   return { textBody: body.text, htmlBody: body.html };
 }
 
-// Callers (classify, draft) load messages via getEmailMessageWithBodyById /
-// listEmailMessagesByThreadId, both of which already join the stored body,
-// so the "is it stored?" check is just reading `.body` off what they
-// already fetched — no extra round trip to find that out.
+/**
+ * Callers (classify, draft) load messages via getEmailMessageWithBodyById /
+ * listEmailMessagesByThreadId, both of which already join the stored body,
+ * so the "is it stored?" check is just reading `.body` off what they
+ * already fetched — no extra round trip to find that out.
+ */
 export async function ensureMessageBody({
   provider,
   message,

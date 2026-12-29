@@ -175,8 +175,10 @@ function agentListFilter(
   );
 }
 
-// Plain lookup by id (with its model and mark image), scoped by workspace only: the workspace guard already
-// proved the caller owns `workspaceId`, so access control ends there.
+/**
+ * Plain lookup by id (with its model and mark image), scoped by workspace only: the workspace guard already
+ * proved the caller owns `workspaceId`, so access control ends there.
+ */
 export async function getAgentByIdAndWorkspaceId({
   agentId,
   workspaceId,
@@ -292,13 +294,15 @@ export async function getAgentsByWorkspaceId({
   return agents;
 }
 
-// `agentId`/`workspaceId` are always required in the WHERE clause, even
-// though the caller already resolved the agent once via
-// `getAgentByIdAndWorkspaceId()` to check ownership, so a mismatched id can
-// never update a row outside the caller's workspace. Fields left out of
-// `fields` are left untouched (partial update).
-// On a locked agent the same WHERE clause also requires every field in `fields` to equal
-// the stored value, so a save that repeats the locked values passes and a change throws.
+/**
+ * `agentId`/`workspaceId` are always required in the WHERE clause, even
+ * though the caller already resolved the agent once via
+ * `getAgentByIdAndWorkspaceId()` to check ownership, so a mismatched id can
+ * never update a row outside the caller's workspace. Fields left out of
+ * `fields` are left untouched (partial update).
+ * On a locked agent the same WHERE clause also requires every field in `fields` to equal
+ * the stored value, so a save that repeats the locked values passes and a change throws.
+ */
 export async function updateAgent({
   agentId,
   workspaceId,
@@ -334,8 +338,10 @@ export async function updateAgent({
   return null;
 }
 
-// DELETE an agent by ID, scoped to its workspace. Refuses a locked agent. Its versions stay
-// behind with no agent.
+/**
+ * DELETE an agent by ID, scoped to its workspace. Refuses a locked agent. Its versions stay
+ * behind with no agent.
+ */
 export async function deleteAgentById({
   agentId,
   workspaceId,

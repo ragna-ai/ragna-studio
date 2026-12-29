@@ -52,7 +52,7 @@ export interface ChatResponse {
   };
 }
 
-// What POST /chat returns: the stored row, without the agent relation.
+/** What POST /chat returns: the stored row, without the agent relation. */
 export interface CreatedChat {
   id: string;
   title: string;
@@ -198,9 +198,11 @@ interface BranchChatVariables {
   messageId: string;
 }
 
-// "Branch from here": copies chatId's messages up
-// to and including messageId into a brand new chat and navigates to it,
-// mirroring useCreateChatAndNavigate.
+/**
+ * "Branch from here": copies chatId's messages up
+ * to and including messageId into a brand new chat and navigates to it,
+ * mirroring useCreateChatAndNavigate.
+ */
 export function useBranchChatAndNavigate() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -284,9 +286,11 @@ function attachmentsBasePath(
   return `/workspace/${toValue(workspaceId)}/chat/${toValue(chatId)}/attachments`;
 }
 
-// One uploaded file, as returned by the attachments endpoint.
-// `url` is a public CDN url for
-// images and an authenticated API download path for documents.
+/**
+ * One uploaded file, as returned by the attachments endpoint.
+ * `url` is a public CDN url for
+ * images and an authenticated API download path for documents.
+ */
 export interface ChatAttachment {
   id: string;
   mediaId: string;
@@ -305,9 +309,11 @@ export interface UploadChatAttachmentsVariables {
   files: File[];
 }
 
-// Error handling is left to the caller (~/features/chat/composables/useChatAttachments.ts):
-// it renders a per-item retry/dismiss state instead of a toast, so a
-// generic `onError` here would double-report the same failure.
+/**
+ * Error handling is left to the caller (~/features/chat/composables/useChatAttachments.ts):
+ * it renders a per-item retry/dismiss state instead of a toast, so a
+ * generic `onError` here would double-report the same failure.
+ */
 export function useUploadChatAttachments() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -335,8 +341,10 @@ export interface DeleteChatAttachmentVariables {
   attachmentId: string;
 }
 
-// Also left to the caller to report, for the same reason as the upload
-// mutation above.
+/**
+ * Also left to the caller to report, for the same reason as the upload
+ * mutation above.
+ */
 export function useDeleteChatAttachment() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

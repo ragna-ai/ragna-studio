@@ -6,9 +6,11 @@ import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-versi
 
 export type { Document, NewDocument } from '../schema';
 
-// Author names are resolved through relations, not a denormalized column:
-// whichever of createdByUser/createdByAgent is
-// non-null identifies the author.
+/**
+ * Author names are resolved through relations, not a denormalized column:
+ * whichever of createdByUser/createdByAgent is
+ * non-null identifies the author.
+ */
 export type DocumentWithRelations = Document & {
   folder: Folder | null;
   createdByUser: { id: string; name: string } | null;

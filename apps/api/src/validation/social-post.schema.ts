@@ -11,9 +11,11 @@ export const validSocialPostIdParam = myzValidator(
   }),
 );
 
-// New drafts may start empty: the user fills in content on the upsert page.
-// Publish rejects empty content instead. workspaceId comes from the path,
-// not the body.
+/**
+ * New drafts may start empty: the user fills in content on the upsert page.
+ * Publish rejects empty content instead. workspaceId comes from the path,
+ * not the body.
+ */
 export const validCreateSocialPostBody = myzValidator(
   'json',
   z.object({
@@ -47,7 +49,7 @@ export const validUpdateSocialPostMediaBody = myzValidator(
   }),
 );
 
-// Multipart upload: the `file` field is checked by the controller.
+/** Multipart upload: the `file` field is checked by the controller. */
 export const validUploadSocialPostMediaForm = myzValidator(
   'form',
   z.object({

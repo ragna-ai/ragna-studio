@@ -29,12 +29,14 @@ export interface DraftContentWithQuote {
   quotedText: string | null;
 }
 
-// The quote lives in its own `quotedHtml`/`quotedText` columns
-// so the compose UI can render
-// it read-only, separate from the user's own editable text. Both apps/api's
-// send path and apps/worker's Gmail write-back rejoin the two at the edge,
-// so this join has to be the one place that does it — same discipline as
-// `buildReplyQuoteHtml` above.
+/**
+ * The quote lives in its own `quotedHtml`/`quotedText` columns
+ * so the compose UI can render
+ * it read-only, separate from the user's own editable text. Both apps/api's
+ * send path and apps/worker's Gmail write-back rejoin the two at the edge,
+ * so this join has to be the one place that does it — same discipline as
+ * `buildReplyQuoteHtml` above.
+ */
 export function joinDraftContentWithQuote({
   content,
   text,
@@ -47,14 +49,16 @@ export function joinDraftContentWithQuote({
   };
 }
 
-// No length cap: the quote used to be truncated here (10,000 chars, closing
-// any tag left open at the cut) to protect the browser-side Tiptap editor
-// from hanging on a pathologically large blob (2026-08-15 freeze bug).
-// That guard is gone now that the quote renders
-// read-only through EmailContentIframe instead of being parsed into the
-// editor - the same sandboxed
-// iframe already renders full, un-truncated message HTML of any size for
-// the read pane.
+/**
+ * No length cap: the quote used to be truncated here (10,000 chars, closing
+ * any tag left open at the cut) to protect the browser-side Tiptap editor
+ * from hanging on a pathologically large blob (2026-08-15 freeze bug).
+ * That guard is gone now that the quote renders
+ * read-only through EmailContentIframe instead of being parsed into the
+ * editor - the same sandboxed
+ * iframe already renders full, un-truncated message HTML of any size for
+ * the read pane.
+ */
 export function buildReplyQuoteHtml(message: ReplyQuoteSourceMessage): string {
   const header = `<p>On ${formatQuoteDate(message.date)}, ${escapeHtml(formatMailAddress(message.from))} wrote:</p>`;
   return `${header}<blockquote>${sanitizeQuotedHtml(message.html)}</blockquote>`;

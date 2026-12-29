@@ -3,8 +3,11 @@ import { index, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-
 import { primaryIdColumn, timestamps } from './common.schema';
 
 // JOB OUTBOX
-// BullMQ jobs written in the same transaction as the change that needs them. A relay sends them
-// to Redis afterwards. No foreign keys: a job may outlive the rows it names.
+
+/**
+ * BullMQ jobs written in the same transaction as the change that needs them. A relay sends them
+ * to Redis afterwards. No foreign keys: a job may outlive the rows it names.
+ */
 export const jobOutbox = pgTable(
   'job_outbox',
   {

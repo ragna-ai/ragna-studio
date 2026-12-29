@@ -47,12 +47,14 @@ import { randomUUID } from 'node:crypto';
 import * as z from 'zod';
 import { toUnlabeledPrefix } from './unlabeled-storage-key.service';
 
-// Veo on Vertex and BFL flux-3-video.
+/** Veo on Vertex and BFL flux-3-video. */
 export const videoGenProviders = videoProviderIdSchema.options;
 export type VideoGenProvider = (typeof videoGenProviders)[number];
 
-// Union of Veo's ratios and BFL's ratios. Which ones a given provider
-// actually accepts lives in videoGenCapabilities below, not in this list.
+/**
+ * Union of Veo's ratios and BFL's ratios. Which ones a given provider
+ * actually accepts lives in videoGenCapabilities below, not in this list.
+ */
 export const videoGenAspectRatios = [
   '21:9',
   '2:1',
@@ -74,10 +76,12 @@ export interface VideoGenCapability {
   supportsDraft: boolean;
 }
 
-// Per-provider constraints driving both the service-level enforcement below
-// and the form. Veo and BFL disagree on
-// nearly every axis, so this replaces v1's flat videoGenDurations constant
-// instead of trying to widen it to fit both.
+/**
+ * Per-provider constraints driving both the service-level enforcement below
+ * and the form. Veo and BFL disagree on
+ * nearly every axis, so this replaces v1's flat videoGenDurations constant
+ * instead of trying to widen it to fit both.
+ */
 export const videoGenCapabilities: Record<VideoGenProvider, VideoGenCapability> = {
   'google-vertex': {
     aspectRatios: ['16:9', '9:16'],
@@ -120,10 +124,12 @@ function resolveCapability(provider: string): VideoGenCapability {
   throw new Error(`Unsupported video provider: ${provider}`);
 }
 
-// workspaceId is not part of the request body schema: the HTTP endpoint
-// takes it from the route (`/workspace/:workspaceId/gen-video`), and the
-// chat agent's video tool takes it from the chat. Both pass it separately
-// into requestGenVideo/createGenVideoRecord below.
+/**
+ * workspaceId is not part of the request body schema: the HTTP endpoint
+ * takes it from the route (`/workspace/:workspaceId/gen-video`), and the
+ * chat agent's video tool takes it from the chat. Both pass it separately
+ * into requestGenVideo/createGenVideoRecord below.
+ */
 export const generateVideoSchema = z.object({
   prompt: z.string().min(1).max(5000),
   provider: z.enum(videoGenProviders).optional(),
@@ -467,8 +473,10 @@ async function persistDraftCache(
   return key;
 }
 
-// The result of the run side's provider call: the uploaded mp4's location and
-// size, and the draft bundle's key when the row is a draft (null otherwise).
+/**
+ * The result of the run side's provider call: the uploaded mp4's location and
+ * size, and the draft bundle's key when the row is a draft (null otherwise).
+ */
 export interface GenerateAndUploadVideoResult {
   storageKey: string;
   size: number;
@@ -639,7 +647,7 @@ export interface CompleteGenVideoParams {
   visibleWatermark: boolean;
 }
 
-// The completed row travels with its freshly created media row (for the video URL).
+/** The completed row travels with its freshly created media row (for the video URL). */
 export type RunGenVideoResult = GenVideo & { media: Media | null };
 
 /**

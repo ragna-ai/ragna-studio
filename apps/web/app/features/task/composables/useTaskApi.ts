@@ -369,10 +369,12 @@ function taskAttachmentsBasePath(
   return `${taskBasePath(workspaceId)}/${toValue(taskId)}/attachments`;
 }
 
-// One uploaded file, as returned by the task attachments endpoint. Same
-// shape as ~/features/chat/composables/useChatApi.ts's ChatAttachment: `url`
-// is a public CDN url for images and an authenticated API download path for
-// documents.
+/**
+ * One uploaded file, as returned by the task attachments endpoint. Same
+ * shape as ~/features/chat/composables/useChatApi.ts's ChatAttachment: `url`
+ * is a public CDN url for images and an authenticated API download path for
+ * documents.
+ */
 export interface TaskAttachment {
   id: string;
   mediaId: string;
@@ -416,10 +418,12 @@ export interface UploadTaskAttachmentsVariables {
   files: File[];
 }
 
-// Error handling is left to the caller
-// (~/features/task/composables/useTaskAttachments.ts): it renders a
-// per-item retry/dismiss state instead of a toast, so a generic `onError`
-// here would double-report the same failure.
+/**
+ * Error handling is left to the caller
+ * (~/features/task/composables/useTaskAttachments.ts): it renders a
+ * per-item retry/dismiss state instead of a toast, so a generic `onError`
+ * here would double-report the same failure.
+ */
 export function useUploadTaskAttachments() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -453,8 +457,10 @@ export interface DeleteTaskAttachmentVariables {
   attachmentId: string;
 }
 
-// Also left to the caller to report, for the same reason as the upload
-// mutation above.
+/**
+ * Also left to the caller to report, for the same reason as the upload
+ * mutation above.
+ */
 export function useDeleteTaskAttachment() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

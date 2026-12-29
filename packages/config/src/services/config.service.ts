@@ -474,6 +474,7 @@ export class ConfigService {
   }
 
   // Public getters for non-sensitive data
+
   get isTest(): boolean {
     return this._config.NODE_ENV === 'test';
   }
@@ -681,6 +682,7 @@ export class ConfigService {
   }
 
   // AI service URLs (non-sensitive)
+
   get bflApiBaseUrl(): string | undefined {
     return this._config.BFL_API_BASE_URL;
   }
@@ -806,7 +808,7 @@ export class ConfigService {
     return this._config.MCP_REFRESH_TOKEN_TTL_SECONDS;
   }
 
-  // Secret getters - use carefully, never log these
+  /** Secret getters - use carefully, never log these */
   getSecret(key: 'DATABASE_URL'): string;
   getSecret(key: 'REDIS_PASSWORD'): string;
   getSecret(key: 'SMTP_PASSWORD'): string;
@@ -835,7 +837,7 @@ export class ConfigService {
     return this._config[key] as string;
   }
 
-  // Safe for logging - excludes all secrets
+  /** Safe for logging - excludes all secrets */
   toSafeObject(): Record<string, unknown> {
     const safe: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(this._config)) {

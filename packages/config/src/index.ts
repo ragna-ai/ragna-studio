@@ -7,10 +7,12 @@ import {
   KNOWLEDGE_ENGINE_IDS,
 } from './services/config.service';
 
-// Walk up from cwd to the monorepo root, marked by pnpm-workspace.yaml. turbo/pnpm
-// always launch each app's dev script with cwd set to that app's own directory, so
-// this is stable regardless of where pnpm physically places this package's files
-// (e.g. injected as a real copy under node_modules/.pnpm instead of symlinked in place).
+/**
+ * Walk up from cwd to the monorepo root, marked by pnpm-workspace.yaml. turbo/pnpm
+ * always launch each app's dev script with cwd set to that app's own directory, so
+ * this is stable regardless of where pnpm physically places this package's files
+ * (e.g. injected as a real copy under node_modules/.pnpm instead of symlinked in place).
+ */
 export function findRepoRoot(startDir: string): string {
   let dir = startDir;
   while (!existsSync(resolve(dir, 'pnpm-workspace.yaml'))) {

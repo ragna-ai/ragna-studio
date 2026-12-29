@@ -53,8 +53,10 @@ export const validTaskCommentBody = myzValidator(
   }),
 );
 
-// List is unpaginated: a board needs every card.
-// Only optional filters, no page/limit/sort.
+/**
+ * List is unpaginated: a board needs every card.
+ * Only optional filters, no page/limit/sort.
+ */
 export const validTaskListQuery = myzValidator(
   'query',
   z.object({
@@ -64,9 +66,11 @@ export const validTaskListQuery = myzValidator(
   }),
 );
 
-// workspaceId comes from the path (validated by the workspace guard), never
-// the body. status/sortOrder are not accepted here: create always lands at
-// the bottom of the target column, server-computed.
+/**
+ * workspaceId comes from the path (validated by the workspace guard), never
+ * the body. status/sortOrder are not accepted here: create always lands at
+ * the bottom of the target column, server-computed.
+ */
 export const validCreateTaskBody = myzValidator(
   'json',
   z.object({
@@ -82,9 +86,11 @@ export const validCreateTaskBody = myzValidator(
   }),
 );
 
-// PATCH: every field optional, only the ones sent are updated. status and
-// sortOrder are intentionally absent: moving a task is the dedicated
-// POST /task/:taskId/move action.
+/**
+ * PATCH: every field optional, only the ones sent are updated. status and
+ * sortOrder are intentionally absent: moving a task is the dedicated
+ * POST /task/:taskId/move action.
+ */
 export const validUpdateTaskBody = myzValidator(
   'json',
   z

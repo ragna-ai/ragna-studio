@@ -21,15 +21,19 @@ export const videoGenKeys = {
   delete: () => ['gen-videos', 'delete'] as const,
 };
 
-// Veo on Vertex and BFL flux-3-video. Kept in sync
-// by hand with packages/ai/src/services/videogen.service.ts's
-// videoGenProviders: the web can't import that module's runtime value
-// directly, it would pull the server-only AI SDK into the browser bundle.
+/**
+ * Veo on Vertex and BFL flux-3-video. Kept in sync
+ * by hand with packages/ai/src/services/videogen.service.ts's
+ * videoGenProviders: the web can't import that module's runtime value
+ * directly, it would pull the server-only AI SDK into the browser bundle.
+ */
 export const videoGenProviders = ['google-vertex', 'bfl'] as const;
 export type VideoGenProvider = (typeof videoGenProviders)[number];
 
-// Union of Veo's ratios and BFL's ratios; which ones a given provider
-// actually accepts lives in videoGenCapabilities below.
+/**
+ * Union of Veo's ratios and BFL's ratios; which ones a given provider
+ * actually accepts lives in videoGenCapabilities below.
+ */
 export const videoGenAspectRatios = [
   '21:9',
   '2:1',
@@ -45,8 +49,10 @@ export type VideoGenAspectRatio = (typeof videoGenAspectRatios)[number];
 export const videoGenResolutions = ['720p', '1080p'] as const;
 export type VideoGenResolution = (typeof videoGenResolutions)[number];
 
-// Veo's duration picker stays a fixed 4/6/8s select (today's form); BFL
-// instead drives a 5-20s slider off videoGenCapabilities.bfl.durationRange.
+/**
+ * Veo's duration picker stays a fixed 4/6/8s select (today's form); BFL
+ * instead drives a 5-20s slider off videoGenCapabilities.bfl.durationRange.
+ */
 export const videoGenDurations = [4, 6, 8] as const;
 
 export interface VideoGenCapability {
@@ -60,12 +66,14 @@ export interface VideoGenCapability {
   supportsDraft: boolean;
 }
 
-// Mirrors packages/ai/src/services/videogen.service.ts's videoGenCapabilities,
-// the same way videoGenAspectRatios/
-// videoGenResolutions above already mirror that package's v1 constants
-// instead of importing its runtime module. Drives both the form's per-model
-// UI and the reconciliation of persisted settings when the model's provider
-// changes; the server enforces the same map, so this is presentation only.
+/**
+ * Mirrors packages/ai/src/services/videogen.service.ts's videoGenCapabilities,
+ * the same way videoGenAspectRatios/
+ * videoGenResolutions above already mirror that package's v1 constants
+ * instead of importing its runtime module. Drives both the form's per-model
+ * UI and the reconciliation of persisted settings when the model's provider
+ * changes; the server enforces the same map, so this is presentation only.
+ */
 export const videoGenCapabilities: Record<
   VideoGenProvider,
   VideoGenCapability
@@ -102,10 +110,12 @@ export const videoGenCapabilities: Record<
 
 const DEFAULT_CAPABILITY_PROVIDER: VideoGenProvider = 'google-vertex';
 
-// Falls back to Vertex's capability for an unrecognised/undefined provider
-// (e.g. the model list hasn't loaded yet), the same conservative default
-// videogen.service.ts's own resolveCapability would reject outright but the
-// form needs *something* to render before a model is selected.
+/**
+ * Falls back to Vertex's capability for an unrecognised/undefined provider
+ * (e.g. the model list hasn't loaded yet), the same conservative default
+ * videogen.service.ts's own resolveCapability would reject outright but the
+ * form needs *something* to render before a model is selected.
+ */
 export function getVideoGenCapability(
   provider: string | undefined,
 ): VideoGenCapability {
@@ -135,8 +145,10 @@ export interface GeneratedVideo {
   prompt: string;
   status: GenVideoStatus;
   error: string | null;
-  // Nullable on the wire (the DB columns have no default until a row is
-  // created), even though createGenVideoRecord always fills them in.
+  /**
+   * Nullable on the wire (the DB columns have no default until a row is
+   * created), even though createGenVideoRecord always fills them in.
+   */
   aspectRatio: VideoGenAspectRatio | null;
   resolution: VideoGenResolution | null;
   duration: number | null;
@@ -144,14 +156,18 @@ export interface GeneratedVideo {
   model: string;
   createdAt: string;
   videoUrl?: string;
-  // BFL draft/enhance: isDraft flags a
-  // fast preview render; parentGenVideoId is set on the enhance row it
-  // produced, pointing back at the draft it replays at full quality.
+  /**
+   * BFL draft/enhance: isDraft flags a
+   * fast preview render; parentGenVideoId is set on the enhance row it
+   * produced, pointing back at the draft it replays at full quality.
+   */
   isDraft: boolean;
   parentGenVideoId: string | null;
-  // Applied to draft rows at generation time and copied from the parent
-  // draft onto its enhance row server-side; the
-  // form has nothing to send on the enhance mutation, this is display only.
+  /**
+   * Applied to draft rows at generation time and copied from the parent
+   * draft onto its enhance row server-side; the
+   * form has nothing to send on the enhance mutation, this is display only.
+   */
   visibleWatermark: boolean;
 }
 

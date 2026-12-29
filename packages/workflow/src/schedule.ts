@@ -1,8 +1,10 @@
 import type { WorkflowDefinition } from './definition.schema';
 
-// Used by the API on publish (to derive the columns denormalized onto
-// `workflows`) and by the worker on startup reconciliation. `null` covers
-// both the manual-trigger case and a definition with no trigger node yet.
+/**
+ * Used by the API on publish (to derive the columns denormalized onto
+ * `workflows`) and by the worker on startup reconciliation. `null` covers
+ * both the manual-trigger case and a definition with no trigger node yet.
+ */
 export function getScheduleFromDefinition(
   definition: WorkflowDefinition,
 ): { cron: string; timezone: string } | null {

@@ -299,7 +299,7 @@ export async function connectEmailAccount({
   return account;
 }
 
-// [POST] /email/account/disconnect. Deletes the mailbox (threads, messages and the rest cascade) and turns its integration off on the connection. The connection goes too when nothing else uses it.
+/** [POST] /email/account/disconnect. Deletes the mailbox (threads, messages and the rest cascade) and turns its integration off on the connection. The connection goes too when nothing else uses it. */
 export async function disconnectEmailAccount({ userId }: { userId: string }): Promise<void> {
   const account = await loadEmailAccount({ userId });
 
@@ -666,14 +666,18 @@ export interface EmailThreadSummary {
   snippet: string | null;
   lastMessageAt: Date | null;
   participants: EmailParticipant[];
-  // Union of every message's labelIds in the thread, for the label chips in
-  // the list view.
+  /**
+   * Union of every message's labelIds in the thread, for the label chips in
+   * the list view.
+   */
   labelIds: string[];
   categoryId: string | null;
   isUnread: boolean;
-  // Any message in the thread is starred - same "any" semantics as
-  // isUnread - so the web star toggle reads correctly in every folder, not
-  // just the starred one.
+  /**
+   * Any message in the thread is starred - same "any" semantics as
+   * isUnread - so the web star toggle reads correctly in every folder, not
+   * just the starred one.
+   */
   isStarred: boolean;
   messageCount: number;
 }
@@ -734,7 +738,7 @@ export interface EmailThreadPage {
   hasMore: boolean;
 }
 
-// [GET] /email/thread. No total-count query on the repo side, so pagination fetches one extra row to derive `hasMore`.
+/** [GET] /email/thread. No total-count query on the repo side, so pagination fetches one extra row to derive `hasMore`. */
 export async function listEmailThreadsForUser({
   userId,
   categoryId,
@@ -827,7 +831,7 @@ export interface EmailThreadDetail {
   messages: EmailMessageDetail[];
 }
 
-// [GET] /email/thread/:threadId. A missing body is live-fetched and persisted; a thread with no gaps never calls the provider.
+/** [GET] /email/thread/:threadId. A missing body is live-fetched and persisted; a thread with no gaps never calls the provider. */
 export async function getEmailThreadDetailForUser({
   userId,
   threadId,
@@ -1072,7 +1076,7 @@ export interface EmailSearchPage {
   nextPageToken: string | null;
 }
 
-// [GET] /email/search. Proxies the provider's native search syntax, hydrating results against the local index.
+/** [GET] /email/search. Proxies the provider's native search syntax, hydrating results against the local index. */
 export async function searchEmailForUser({
   userId,
   query,
@@ -1810,15 +1814,17 @@ export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail
 
 // --- Drafts -------------------------------------------------------------
 
-// Thrown by createEmailDraftForUser when the thread already has a
-// non-terminal draft.
-// Not an HTTPException: the 409 response carries the
-// existing draft itself in its JSON body (same `{ draft }` envelope a
-// successful create returns, so the client can read its `kind` and decide
-// whether to offer a replace), not just a message, so the controller
-// catches this and builds that response itself rather than going through
-// the generic HTTPException -> `{ code, error }` path (apps/api/src/app.ts's
-// onError).
+/**
+ * Thrown by createEmailDraftForUser when the thread already has a
+ * non-terminal draft.
+ * Not an HTTPException: the 409 response carries the
+ * existing draft itself in its JSON body (same `{ draft }` envelope a
+ * successful create returns, so the client can read its `kind` and decide
+ * whether to offer a replace), not just a message, so the controller
+ * catches this and builds that response itself rather than going through
+ * the generic HTTPException -> `{ code, error }` path (apps/api/src/app.ts's
+ * onError).
+ */
 export class ActiveDraftConflictError extends Error {
   constructor(public readonly draft: EmailDraft) {
     super('Thread already has an active draft');
@@ -2551,7 +2557,7 @@ function removeDraftAttachments(draft: EmailDraft, removedIds: string[]): DraftA
   };
 }
 
-// [PATCH] /email/draft/:draftId, the autosave endpoint. `flush` is control-only, never persisted on the row.
+/** [PATCH] /email/draft/:draftId, the autosave endpoint. `flush` is control-only, never persisted on the row. */
 export async function updateEmailDraftForUser({
   userId,
   draftId,
@@ -2795,7 +2801,7 @@ function joinSentPartsWithQuote({
   };
 }
 
-// [POST] /email/draft/:draftId/send. Threads from the draft's own threadId/replyToMessageId, not the request's.
+/** [POST] /email/draft/:draftId/send. Threads from the draft's own threadId/replyToMessageId, not the request's. */
 export async function sendEmailDraftForUser({
   userId,
   draftId,
@@ -2959,7 +2965,7 @@ export interface EmailAttachmentDownload {
   data: Buffer;
 }
 
-// Keyed on `partId` (stable), not the provider's `attachmentId` (not guaranteed stable across message changes).
+/** Keyed on `partId` (stable), not the provider's `attachmentId` (not guaranteed stable across message changes). */
 export async function downloadEmailAttachmentForUser({
   userId,
   messageId,

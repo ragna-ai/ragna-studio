@@ -1,3 +1,8 @@
+// Home overview: small, purpose-built reads for the home
+// page's dashboard cards. Distinct from the paginated list functions in
+// task.repo.ts/chat.repo.ts/workflow.repo.ts/agent.repo.ts/document.repo.ts,
+// which carry pagination/filter machinery the overview doesn't need.
+
 import type { WorkflowRunStatus } from '@repo/workflow';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../db';
@@ -9,11 +14,6 @@ import { agentImageMediaWith, type AgentMarkMedia } from './agent.repo';
 // the overview is about work needing attention, so done,
 // canceled, and the potentially large backlog stay out.
 const OVERVIEW_TASK_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'in_review'];
-
-// Home overview: small, purpose-built reads for the home
-// page's dashboard cards. Distinct from the paginated list functions in
-// task.repo.ts/chat.repo.ts/workflow.repo.ts/agent.repo.ts/document.repo.ts,
-// which carry pagination/filter machinery the overview doesn't need.
 
 export type RecentTask = {
   id: string;

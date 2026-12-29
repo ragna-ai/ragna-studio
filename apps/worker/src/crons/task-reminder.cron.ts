@@ -3,11 +3,13 @@ import { listTasksDueForReminder, markTaskReminderSent } from '@repo/database';
 import { logger } from '@repo/logger';
 import { enqueueNotification } from '@repo/queue';
 
-// Fires task due-date reminders onto the notification bell.
-// `listTasksDueForReminder` already applies the fire-time,
-// status, and fire-once filters, so this cron only has to notify and stamp.
-// Best-effort per task: one failure must never block the rest of the batch,
-// the same reasoning as `notifyRunFinished` in workflow.processor.ts.
+/**
+ * Fires task due-date reminders onto the notification bell.
+ * `listTasksDueForReminder` already applies the fire-time,
+ * status, and fire-once filters, so this cron only has to notify and stamp.
+ * Best-effort per task: one failure must never block the rest of the batch,
+ * the same reasoning as `notifyRunFinished` in workflow.processor.ts.
+ */
 export async function taskReminderProcessor() {
   logger.info('Running task reminder cron job');
 

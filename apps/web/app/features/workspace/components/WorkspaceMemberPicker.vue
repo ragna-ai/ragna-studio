@@ -3,7 +3,7 @@ import { useGetOrganizationMembers } from '~/features/organization/composables/u
 import type { OrganizationMember } from '~/features/organization/types';
 
 interface WorkspaceMemberPickerProps {
-  // Org members that are already in the workspace or must not be offered.
+  /** Org members that are already in the workspace or must not be offered. */
   excludedUserIds?: readonly string[];
 }
 

@@ -9,27 +9,36 @@ export interface DatasetColumn {
   id: string;
   name: string;
   type: DatasetColumnType;
-  // Only meaningful for `type: 'select'`. Values a row's data may hold for
-  // this column.
+  /**
+   * Only meaningful for `type: 'select'`. Values a row's data may hold for
+   * this column.
+   */
   options?: string[];
 }
 
-// 'user' = created via the grid, 'agent' = created by a tool call
-// (datasetCreate), 'mcp' = created by an MCP client.
-// Purely a UI badge; ownership/access is unaffected.
+/**
+ * 'user' = created via the grid, 'agent' = created by a tool call
+ * (datasetCreate), 'mcp' = created by an MCP client.
+ * Purely a UI badge; ownership/access is unaffected.
+ */
 export type DatasetOrigin = 'user' | 'agent' | 'mcp';
 
-// Keyed by column id (not name), so renaming a column never breaks data
-// already stored in a row.
+/**
+ * Keyed by column id (not name), so renaming a column never breaks data
+ * already stored in a row.
+ */
 export type DatasetRowData = Record<string, string | number | null>;
 
-// Who last wrote a row's data: the grid shows a badge
-// on 'mcp' rows. Set on create, update and move.
+/**
+ * Who last wrote a row's data: the grid shows a badge
+ * on 'mcp' rows. Set on create, update and move.
+ */
 export type DatasetRowWriter = 'user' | 'agent' | 'mcp';
 
 const emptyColumns: DatasetColumn[] = [];
 
 // DATASET
+
 export const dataset = pgTable(
   'datasets',
   {
@@ -55,6 +64,7 @@ export type Dataset = typeof dataset.$inferSelect;
 export type NewDataset = typeof dataset.$inferInsert;
 
 // DATASET ROW
+
 export const datasetRow = pgTable(
   'dataset_rows',
   {

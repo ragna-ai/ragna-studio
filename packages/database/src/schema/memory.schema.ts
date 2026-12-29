@@ -3,9 +3,12 @@ import { agent } from './agent.schema';
 import { primaryIdColumn, timestamps } from './common.schema';
 
 // AGENT MEMORY
-// One row per agent: a single markdown document the agent reads and edits
-// via the `memory` tool. No row-per-fact; retrieval is "inject the whole
-// document" until Phase 2 adds chunking + embeddings.
+
+/**
+ * One row per agent: a single markdown document the agent reads and edits
+ * via the `memory` tool. No row-per-fact; retrieval is "inject the whole
+ * document" until Phase 2 adds chunking + embeddings.
+ */
 export const agentMemory = pgTable('agent_memories', {
   id: primaryIdColumn,
   agentId: text('agent_id')

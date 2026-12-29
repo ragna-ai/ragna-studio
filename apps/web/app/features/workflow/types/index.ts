@@ -12,11 +12,13 @@ export interface Workflow {
   description?: string | null;
   definition: WorkflowDefinition;
   publishedDefinition: WorkflowDefinition | null;
-  // Denormalized from the published trigger config; null when unpublished or
-  // manual-triggered. See @repo/workflow's getScheduleFromDefinition.
+  /**
+   * Denormalized from the published trigger config; null when unpublished or
+   * manual-triggered. See @repo/workflow's getScheduleFromDefinition.
+   */
   scheduleCron: string | null;
   scheduleTimezone: string | null;
-  // True when the schedule has a cron but its author can no longer run it.
+  /** True when the schedule has a cron but its author can no longer run it. */
   schedulePaused: boolean;
   createdAt: string;
   updatedAt: string;
@@ -53,8 +55,10 @@ export interface WorkflowRunStep {
   status: WorkflowStepStatus;
   input: string | null;
   output: string | null;
-  // Only populated for agent and team nodes (they run an AI SDK agent loop);
-  // every other step leaves it null.
+  /**
+   * Only populated for agent and team nodes (they run an AI SDK agent loop);
+   * every other step leaves it null.
+   */
   trace: WorkflowAgentTraceStep[] | null;
   error: string | null;
   startedAt: string | null;

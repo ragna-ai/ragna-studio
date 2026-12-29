@@ -152,8 +152,10 @@ export async function deleteMediaByIds({ ids }: { ids: string[] }): Promise<void
   await db.delete(media).where(inArray(media.id, ids));
 }
 
-// All media owned by a workspace, for the workspace-delete cleanup path:
-// their R2 objects must be removed before the FK cascade wipes the rows.
+/**
+ * All media owned by a workspace, for the workspace-delete cleanup path:
+ * their R2 objects must be removed before the FK cascade wipes the rows.
+ */
 export async function getMediaByWorkspaceId({
   workspaceId,
 }: {
@@ -239,10 +241,12 @@ export async function getMediaVisibleToUserById({
   return found ?? null;
 }
 
-// Number of rows still pointing at this media, across every link point in
-// the schema. This and
-// selectUnreferencedMedia below are the ONLY two places allowed to know the
-// link-point list; every future consumer extends exactly these two, nowhere else.
+/**
+ * Number of rows still pointing at this media, across every link point in
+ * the schema. This and
+ * selectUnreferencedMedia below are the ONLY two places allowed to know the
+ * link-point list; every future consumer extends exactly these two, nowhere else.
+ */
 export async function countMediaReferences({ mediaId }: { mediaId: string }): Promise<number> {
   const [
     chatAttachmentCount,
@@ -310,9 +314,11 @@ function selectUnreferencedMedia(condition: SQL | undefined, limit?: number) {
   return limit === undefined ? query : query.limit(limit);
 }
 
-// Safety-net query for the worker sweep cron: media unreferenced by every link point, created
-// more than `hours` ago (covers races and failed best-effort R2 deletes at the detach call
-// sites). Oldest first, at most `limit` rows.
+/**
+ * Safety-net query for the worker sweep cron: media unreferenced by every link point, created
+ * more than `hours` ago (covers races and failed best-effort R2 deletes at the detach call
+ * sites). Oldest first, at most `limit` rows.
+ */
 export async function findUnreferencedMediaOlderThan({
   hours,
   limit,

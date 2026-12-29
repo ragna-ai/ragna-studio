@@ -4,16 +4,16 @@ export interface DatasetColumn {
   id: string;
   name: string;
   type: DatasetColumnType;
-  // Only meaningful for type 'select'.
+  /** Only meaningful for type 'select'. */
   options?: string[];
 }
 
-// 'user' = created in the grid, 'agent' = via the datasetCreate tool, 'mcp' = via an MCP client.
+/** 'user' = created in the grid, 'agent' = via the datasetCreate tool, 'mcp' = via an MCP client. */
 export type DatasetOrigin = 'user' | 'agent' | 'mcp';
 
 export type DatasetRowWriter = 'user' | 'agent' | 'mcp';
 
-// Keyed by column id, not name.
+/** Keyed by column id, not name. */
 export type DatasetRowData = Record<string, string | number | null>;
 
 export interface Dataset {
@@ -73,7 +73,7 @@ export type UpdateDatasetRequest = {
 
 export type DatasetExportFormat = 'csv' | 'xlsx' | 'pdf' | 'md';
 
-// `afterRowId` omitted or null moves the row to the top.
+/** `afterRowId` omitted or null moves the row to the top. */
 export type MoveDatasetRowRequest = {
   rowId: string;
   afterRowId?: string | null;

@@ -10,7 +10,7 @@ export type EmailAccountSyncState =
   | 'error'
   | 'reauth_required';
 
-// Matches apps/api/src/validation/email.schema.ts's `emailFolderEnum`.
+/** Matches apps/api/src/validation/email.schema.ts's `emailFolderEnum`. */
 export type EmailFolder = 'inbox' | 'archived' | 'trashed' | 'starred' | 'sent';
 
 export type EmailIntegrationId = IntegrationIdIn<'mail'>;
@@ -113,10 +113,12 @@ export interface EmailThreadListResponse {
   hasMore: boolean;
 }
 
-// Non-optional (still nullable): EmailClient.vue's `filters` computed is the
-// only place that constructs one, and it always sets all three - keeping
-// them required means callers reading `filters.folder` etc. never have to
-// handle a spurious `undefined` on top of the real `null` "not set" case.
+/**
+ * Non-optional (still nullable): EmailClient.vue's `filters` computed is the
+ * only place that constructs one, and it always sets all three - keeping
+ * them required means callers reading `filters.folder` etc. never have to
+ * handle a spurious `undefined` on top of the real `null` "not set" case.
+ */
 export interface EmailThreadListFilters {
   categoryId: string | null;
   labelId: string | null;

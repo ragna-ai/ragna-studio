@@ -44,8 +44,10 @@ export async function createChat(payload: ICreateChat): Promise<Chat | null> {
   return createdChat ?? null;
 }
 
-// WS layer only (runChatStream, the subscribe authorizer): the socket has no
-// workspace id, so the chat's own workspace is read back from the row.
+/**
+ * WS layer only (runChatStream, the subscribe authorizer): the socket has no
+ * workspace id, so the chat's own workspace is read back from the row.
+ */
 export async function getChatByIdForUser(payload: { chatId: string; userId: string }) {
   const chatRecord = await db.query.chat.findFirst({
     columns: {
@@ -231,6 +233,7 @@ export async function deleteChat(payload: ChatScope & { chatId: string }): Promi
 }
 
 // CHAT MESSAGES
+
 export async function createChatMessage(payload: ICreateChatMessage): Promise<ChatMessage> {
   const { chatId, role, parts, metadata } = payload;
   const [createdChatMessage] = await db
@@ -620,10 +623,12 @@ export async function getChatSearchMessageSnippetsForChats({
 }
 
 // BRANCHING
-//
-// Copy-on-branch, not a shared message tree: the new chat gets its own rows
-// (new ids/timestamps) for every message up to and including the cutoff, so
-// it is fully independent of the source chat from the moment it's created.
+
+/**
+ * Copy-on-branch, not a shared message tree: the new chat gets its own rows
+ * (new ids/timestamps) for every message up to and including the cutoff, so
+ * it is fully independent of the source chat from the moment it's created.
+ */
 export async function branchChat({
   chatId,
   userId,

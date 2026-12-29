@@ -3,8 +3,10 @@ import { primaryIdSchema } from '@repo/utils';
 import type { NotificationData, NotificationType } from '../constants';
 import { notificationDataSchemas } from '../constants';
 
-// Generic over the notification type so `type` and `data` are checked as a
-// pair: emitting `workflow_run_failed` with the wrong payload is a type error.
+/**
+ * Generic over the notification type so `type` and `data` are checked as a
+ * pair: emitting `workflow_run_failed` with the wrong payload is a type error.
+ */
 export interface NotifyUserJobData<T extends NotificationType = NotificationType> {
   userId: string;
   type: T;

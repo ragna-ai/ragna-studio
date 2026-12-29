@@ -67,6 +67,7 @@ export type ChatMessageRole = (typeof chatMessageRoles)[number];
 export const pgRoleEnum = pgEnum('role', chatMessageRoles);
 
 // CHAT MESSAGE
+
 export const chatMessage = pgTable(
   'chat_messages',
   {

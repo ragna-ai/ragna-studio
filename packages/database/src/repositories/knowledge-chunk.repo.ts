@@ -16,9 +16,11 @@ export interface KnowledgeFileMeta {
   charCount: number;
 }
 
-// Returns sizes only, never `extractedText` itself (up to 5MB per file),
-// so prompt building can decide injection vs. retrieval mode without loading
-// the text it might not even use.
+/**
+ * Returns sizes only, never `extractedText` itself (up to 5MB per file),
+ * so prompt building can decide injection vs. retrieval mode without loading
+ * the text it might not even use.
+ */
 export async function getReadyKnowledgeFileMeta({
   agentId,
   fileIds,

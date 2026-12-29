@@ -6,7 +6,7 @@ import type {
 } from 'shiki';
 import { createHighlighter } from 'shiki';
 
-// Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
+/** Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline */
 export const isItalic = (fontStyle: number | undefined) =>
   fontStyle && fontStyle & 1;
 export const isBold = (fontStyle: number | undefined) =>
@@ -56,7 +56,7 @@ function getHighlighter(
   return highlighterPromise;
 }
 
-// Create raw tokens for immediate display while highlighting loads
+/** Create raw tokens for immediate display while highlighting loads */
 export function createRawTokens(code: string): TokenizedCode {
   return {
     tokens: code.split('\n').map((line) =>
@@ -74,7 +74,7 @@ export function createRawTokens(code: string): TokenizedCode {
   };
 }
 
-// Synchronous highlight with callback for async results
+/** Synchronous highlight with callback for async results */
 export function highlightCode(
   code: string,
   language: BundledLanguage,

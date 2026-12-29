@@ -177,15 +177,19 @@ type LeadSetup = {
   instructions: string;
   ownTools: ToolSet;
   modelSettings: ReturnType<typeof toModelSettings>;
-  // Carried alongside `model` (rather than re-derived from it) so the lead's
-  // own generateText call can be settled the same way runReferencedAgent
-  // settles a member call: settleWorkflowUsage needs the model id and
-  // provider string as plain values, not baked into the SDK's model object.
+  /**
+   * Carried alongside `model` (rather than re-derived from it) so the lead's
+   * own generateText call can be settled the same way runReferencedAgent
+   * settles a member call: settleWorkflowUsage needs the model id and
+   * provider string as plain values, not baked into the SDK's model object.
+   */
   aiModelId: string;
   provider: string;
-  // The lead's model pricing, so the lead's own gate call can refuse an
-  // unpriced model before generateText runs,
-  // same reasoning as `aiModelId`/`provider` above.
+  /**
+   * The lead's model pricing, so the lead's own gate call can refuse an
+   * unpriced model before generateText runs,
+   * same reasoning as `aiModelId`/`provider` above.
+   */
   pricing: AiModelPricing | null;
 };
 

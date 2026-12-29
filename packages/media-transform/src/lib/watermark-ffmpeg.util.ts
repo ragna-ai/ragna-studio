@@ -69,10 +69,12 @@ export interface BuildWatermarkFfmpegArgsParams {
   inputPath: string;
   badgePath: string;
   outputPath: string;
-  // Precomputed pixel offset from both edges, not an ffmpeg expression: the
-  // badge is already rasterized at its final on-screen size (Node computes
-  // that from the probed height, see watermark.service.ts), so the filter
-  // graph itself never scales anything.
+  /**
+   * Precomputed pixel offset from both edges, not an ffmpeg expression: the
+   * badge is already rasterized at its final on-screen size (Node computes
+   * that from the probed height, see watermark.service.ts), so the filter
+   * graph itself never scales anything.
+   */
   margin: number;
 }
 

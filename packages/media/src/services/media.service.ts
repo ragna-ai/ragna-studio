@@ -23,9 +23,11 @@ import { createPrimaryId, tryCatch } from '@repo/utils';
 import { resolveMediaStoragePlacement } from '../lib/media-keys';
 import { MIME_TYPE_BY_MEDIA_KIND, type MediaKind } from '../types';
 
-// One owner FK is set at a time (the DB check constraint enforces it); v1
-// only ever writes workspaceId, userId is reserved for the personal-library
-// flow.
+/**
+ * One owner FK is set at a time (the DB check constraint enforces it); v1
+ * only ever writes workspaceId, userId is reserved for the personal-library
+ * flow.
+ */
 export interface MediaOwner {
   userId?: string;
   workspaceId?: string;
@@ -49,10 +51,12 @@ export interface StoreMediaInput {
   filename: string;
   kind: MediaKind;
   origin: MediaOrigin;
-  // Chat stores up to 50,000 chars inline, capped by the caller. Null for images, generated media
-  // and task attachments (the worker extracts those).
+  /**
+   * Chat stores up to 50,000 chars inline, capped by the caller. Null for images, generated media
+   * and task attachments (the worker extracts those).
+   */
   extractedText?: string | null;
-  // Set to 'pending' when the caller enqueues worker extraction afterwards.
+  /** Set to 'pending' when the caller enqueues worker extraction afterwards. */
   textExtractionStatus?: MediaTextExtractionStatus | null;
 }
 
@@ -263,12 +267,14 @@ async function deleteUnreferencedMedia(rows: UnreferencedMedia[]): Promise<void>
 }
 
 export interface SweepUnreferencedMediaResult {
-  // Candidates the sweep found, not a guaranteed delete count: a candidate that picked up a
-  // reference since the query ran is skipped, and so is one whose R2 delete failed.
+  /**
+   * Candidates the sweep found, not a guaranteed delete count: a candidate that picked up a
+   * reference since the query ran is skipped, and so is one whose R2 delete failed.
+   */
   candidateCount: number;
 }
 
-// S3 DeleteObjects accepts at most 1000 keys per call.
+/** S3 DeleteObjects accepts at most 1000 keys per call. */
 export const SWEEP_CANDIDATE_LIMIT = 1000;
 
 /**

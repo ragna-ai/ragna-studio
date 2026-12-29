@@ -3,15 +3,17 @@ import { isReasoningUIPart, isStaticToolUIPart } from 'ai';
 
 export type GroupMember = ToolUIPart | ReasoningUIPart;
 
-// Sentinel type slotted into the same v-if/v-else-if chain as real parts;
-// deliberately not `tool-group` since that literal also matches ToolUIPart's
-// `` `tool-${string}` `` type and would defeat discrimination.
+/**
+ * Sentinel type slotted into the same v-if/v-else-if chain as real parts;
+ * deliberately not `tool-group` since that literal also matches ToolUIPart's
+ * `` `tool-${string}` `` type and would defeat discrimination.
+ */
 export interface ToolGroupItem {
   type: 'toolGroup';
   members: GroupMember[];
 }
 
-// A tool call that asks the user first stays visible; a collapsed group would hide it.
+/** A tool call that asks the user first stays visible; a collapsed group would hide it. */
 export interface ToolApprovalItem {
   type: 'toolApproval';
   part: ToolUIPart;

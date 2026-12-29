@@ -30,10 +30,12 @@ export function toParticipants(addresses: MailAddress[]): EmailParticipant[] {
   return addresses.map(toEmailParticipant);
 }
 
-// The reverse mapping: @repo/mail/content's formatThreadForPrompt takes
-// `from` as a MailAddress (the provider's own address shape), not our
-// stored EmailParticipant, so classify/draft need this to build prompt
-// input from a DB row.
+/**
+ * The reverse mapping: @repo/mail/content's formatThreadForPrompt takes
+ * `from` as a MailAddress (the provider's own address shape), not our
+ * stored EmailParticipant, so classify/draft need this to build prompt
+ * input from a DB row.
+ */
 export function toMailAddress(participant: EmailParticipant): MailAddress {
   return { name: participant.name ?? undefined, address: participant.email };
 }
@@ -63,10 +65,12 @@ function collectParticipants(messages: MailMessageMetadata[]): EmailParticipant[
   return [...byEmail.values()];
 }
 
-// Summarizes a set of messages belonging to the same thread into the
-// denormalized fields upserted onto email_threads: subject/snippet/
-// lastMessageAt come from the most recent message, participants are the
-// dedup'd union across all of them.
+/**
+ * Summarizes a set of messages belonging to the same thread into the
+ * denormalized fields upserted onto email_threads: subject/snippet/
+ * lastMessageAt come from the most recent message, participants are the
+ * dedup'd union across all of them.
+ */
 export function summarizeThread(messages: MailMessageMetadata[]): ThreadSummary {
   const latest = messages.reduce((newest, message) =>
     message.date > newest.date ? message : newest,

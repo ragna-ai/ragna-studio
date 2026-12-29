@@ -4,9 +4,11 @@ import { toCreditBalanceResponse, toCreditUsageListResponse } from '../responses
 import { getCreditBalanceForUser, listCreditUsageForUser } from '../services/credit.service';
 import { validPaginationQuery } from '../validation';
 
-// Credits belong to the account, not to a workspace, so these are
-// user-global routes: `authMiddleware` only, no
-// `workspaceGuard`.
+/**
+ * Credits belong to the account, not to a workspace, so these are
+ * user-global routes: `authMiddleware` only, no
+ * `workspaceGuard`.
+ */
 export const creditController = new Hono()
   .basePath('/credit')
   .use(authMiddleware)

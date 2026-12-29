@@ -28,10 +28,12 @@ export type GenImageReferenceInput =
   | { origin: 'genImage'; genImageId: string }
   | { origin: 'upload'; mediaId: string };
 
-// The HTTP body swaps generateImagesSchema's provider + model pair for a
-// single aiModelId, and its resolved-storage-key referenceImages for the
-// origin/id union above (validation/gen-image.schema.ts). Both get resolved
-// back into GenerateImagesInput's shape before calling requestGenImages.
+/**
+ * The HTTP body swaps generateImagesSchema's provider + model pair for a
+ * single aiModelId, and its resolved-storage-key referenceImages for the
+ * origin/id union above (validation/gen-image.schema.ts). Both get resolved
+ * back into GenerateImagesInput's shape before calling requestGenImages.
+ */
 export type GenerateImagesForWorkspaceInput = Omit<
   GenerateImagesInput,
   'provider' | 'model' | 'referenceImages'

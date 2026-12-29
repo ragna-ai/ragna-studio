@@ -1,7 +1,6 @@
 import type { GraphDeltaMessage } from './graph.types';
 
-// Non-removed entries already carry full metadata; `removed` ones need a live GET, done in graph.provider.ts instead.
-
+/** Non-removed entries already carry full metadata; `removed` ones need a live GET, done in graph.provider.ts instead. */
 export type GraphAggregatedChange =
   | { type: 'upserted'; message: GraphDeltaMessage }
   | { type: 'removed'; messageId: string };

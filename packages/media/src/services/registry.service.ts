@@ -35,9 +35,11 @@ interface MediaKindDefinition {
   mimeType: string;
   extensions: readonly string[];
   extractable: boolean;
-  // anydoc's Format enum, for extract.service.ts's toMarkdownBytes call.
-  // Null for kinds anydoc never touches: images (unextractable, no OCR
-  // today) and txt/md (UTF-8 passthrough, no conversion needed).
+  /**
+   * anydoc's Format enum, for extract.service.ts's toMarkdownBytes call.
+   * Null for kinds anydoc never touches: images (unextractable, no OCR
+   * today) and txt/md (UTF-8 passthrough, no conversion needed).
+   */
   anydocFormat: Format | null;
   matches: (buffer: Buffer, lowerFilename: string) => boolean;
 }
@@ -192,9 +194,11 @@ const REGISTRY: Record<MediaKind, MediaKindDefinition> = {
   },
 };
 
-// Package-internal accessor: extract.service.ts reads `extractable` and
-// `anydocFormat` off the same definitions sniffMediaKind matches against.
-// Not part of the public API (see ../index.ts).
+/**
+ * Package-internal accessor: extract.service.ts reads `extractable` and
+ * `anydocFormat` off the same definitions sniffMediaKind matches against.
+ * Not part of the public API (see ../index.ts).
+ */
 export function getMediaKindDefinition(kind: MediaKind): MediaKindDefinition {
   return REGISTRY[kind];
 }

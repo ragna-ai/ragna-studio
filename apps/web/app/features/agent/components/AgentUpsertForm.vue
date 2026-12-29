@@ -38,7 +38,7 @@ import type {
 import AiModelSelector from '~/features/aimodel/components/AiModelSelector.vue';
 
 type UpsertAgentProps = {
-  // Present only when editing: an existing agent's id. Absent means create.
+  /** Present only when editing: an existing agent's id. Absent means create. */
   id?: string;
   aiModelId?: string;
   name?: string;

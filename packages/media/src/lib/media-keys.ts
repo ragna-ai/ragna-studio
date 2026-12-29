@@ -10,9 +10,11 @@ import { config } from '@repo/config';
 import { toPublicMediaUrl } from '@repo/storage';
 import { IMAGE_KINDS, type MediaKind } from '../types';
 
-// Chat-uploaded images land in the public images bucket, so the existing
-// CDN convention (toPublicMediaUrl) can render and fetch
-// them.
+/**
+ * Chat-uploaded images land in the public images bucket, so the existing
+ * CDN convention (toPublicMediaUrl) can render and fetch
+ * them.
+ */
 export function getChatUploadImageKey({
   ownerId,
   mediaId,
@@ -33,7 +35,7 @@ export function toChatUploadImageUrl({
   return toPublicMediaUrl(getChatUploadImageKey({ ownerId, mediaId }));
 }
 
-// A distinct key per processed version, so a CDN never serves the original under the same URL.
+/** A distinct key per processed version, so a CDN never serves the original under the same URL. */
 export function getAgentImageKey({
   ownerId,
   mediaId,
@@ -44,9 +46,11 @@ export function getAgentImageKey({
   return `${ownerId}/images/agent-images/${mediaId}.webp`;
 }
 
-// Everything else (pdf, docx, pptx, xlsx, csv, txt, md) goes to the private
-// documents bucket. No public URL: consumers stream it through their own
-// authenticated download route.
+/**
+ * Everything else (pdf, docx, pptx, xlsx, csv, txt, md) goes to the private
+ * documents bucket. No public URL: consumers stream it through their own
+ * authenticated download route.
+ */
 export function getMediaDocumentKey({
   ownerId,
   mediaId,
@@ -62,9 +66,11 @@ export interface MediaStoragePlacement {
   storageKey: string;
 }
 
-// The one place that decides which bucket a kind belongs in
-// (unified-media-prd.md decision 1). Used by media.service.ts's
-// `storeMedia`.
+/**
+ * The one place that decides which bucket a kind belongs in
+ * (unified-media-prd.md decision 1). Used by media.service.ts's
+ * `storeMedia`.
+ */
 export function resolveMediaStoragePlacement({
   ownerId,
   mediaId,

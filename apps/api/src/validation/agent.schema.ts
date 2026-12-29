@@ -52,8 +52,10 @@ export const validAgentMemoryBody = myzValidator(
   }),
 );
 
-// workspaceId comes from the path (validated by the workspace guard), never
-// the body: a create can only ever land in the workspace it was posted to.
+/**
+ * workspaceId comes from the path (validated by the workspace guard), never
+ * the body: a create can only ever land in the workspace it was posted to.
+ */
 export const validCreateAgentBody = myzValidator(
   'json',
   z.strictObject({
@@ -71,8 +73,10 @@ export const validCreateAgentBody = myzValidator(
   }),
 );
 
-// PATCH: every field is optional, only the ones sent are updated. Splits the
-// old upsert endpoint's update half.
+/**
+ * PATCH: every field is optional, only the ones sent are updated. Splits the
+ * old upsert endpoint's update half.
+ */
 export const validUpdateAgentBody = myzValidator(
   'json',
   z

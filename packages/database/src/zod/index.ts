@@ -6,6 +6,7 @@ import { agent, agentReasoningEffortValues, aiModel, chat, chatMessage } from '.
 import { user } from '../schema/user.schema';
 
 // USER
+
 export const userSelectSchema = createSelectSchema(user);
 export type UserSelectSchema = z.infer<typeof userSelectSchema>;
 export const userCreateSchema = createInsertSchema(user, { locale: userLocaleSchema.nullish() });
@@ -19,10 +20,13 @@ export type UserUpdateSchema = z.infer<typeof userUpdateSchema>;
 export type IUpdateUser = Partial<UserUpdateSchema>;
 
 // AGENT
-// jsonb columns lose their `.$type<T>()` generic in drizzle-orm/zod (it only
-// sees "json" and falls back to a generic Json schema), so `toolGrants` and
-// `settings` need explicit refinements to come out as `StoredAgentToolGrant[]` /
-// `AgentSettings` instead of `Json`.
+
+/**
+ * jsonb columns lose their `.$type<T>()` generic in drizzle-orm/zod (it only
+ * sees "json" and falls back to a generic Json schema), so `toolGrants` and
+ * `settings` need explicit refinements to come out as `StoredAgentToolGrant[]` /
+ * `AgentSettings` instead of `Json`.
+ */
 export const agentSettingsSchema = z
   .object({
     temperature: z.number().nullish(),
@@ -95,6 +99,7 @@ export type AiModelUpdateSchema = z.infer<typeof aiModelUpdateSchema>;
 export type IUpdateAiModel = Partial<AiModelUpdateSchema>;
 
 // CHAT
+
 export const chatSelectSchema = createSelectSchema(chat);
 export type ChatSelectSchema = z.infer<typeof chatSelectSchema>;
 export const chatCreateSchema = createInsertSchema(chat);
@@ -114,5 +119,5 @@ export type ICreateChatMessage = Omit<
   ChatMessageCreateSchema,
   'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
-// Upserts carry the client-generated UIMessage id so retries replace instead of duplicate.
+/** Upserts carry the client-generated UIMessage id so retries replace instead of duplicate. */
 export type IUpsertChatMessage = ICreateChatMessage & { id: string };

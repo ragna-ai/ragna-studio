@@ -9,13 +9,16 @@ export type MediaOrigin = 'uploaded' | 'generated';
 export type MediaTextExtractionStatus = 'pending' | 'ready' | 'failed';
 
 // MEDIA
-// Central record of every file in R2. Ownership
-// is a set of nullable FK columns instead of a mediable_type/id pair, so
-// cascade and the relations graph keep working; the check constraint below
-// enforces exactly one owner column is set. v1 only ever writes
-// ownerWorkspaceId (chat attachments are workspace-owned); ownerUserId is
-// reserved for the personal-library flow described in the PRD but unused
-// today.
+
+/**
+ * Central record of every file in R2. Ownership
+ * is a set of nullable FK columns instead of a mediable_type/id pair, so
+ * cascade and the relations graph keep working; the check constraint below
+ * enforces exactly one owner column is set. v1 only ever writes
+ * ownerWorkspaceId (chat attachments are workspace-owned); ownerUserId is
+ * reserved for the personal-library flow described in the PRD but unused
+ * today.
+ */
 export const media = pgTable(
   'media',
   {
@@ -60,12 +63,15 @@ export type Media = typeof media.$inferSelect;
 export type NewMedia = typeof media.$inferInsert;
 
 // CHAT ATTACHMENT
-// Links a chat to a media row. Deleting a chat
-// cascades its attachment rows; the media row itself is only removed once
-// its reference count across every link table (this is the only one in v1)
-// drops to zero, which media.service.ts (apps/api) drives explicitly. mediaId
-// has no onDelete action on purpose: a media row must never be deleted while
-// an attachment still points at it.
+
+/**
+ * Links a chat to a media row. Deleting a chat
+ * cascades its attachment rows; the media row itself is only removed once
+ * its reference count across every link table (this is the only one in v1)
+ * drops to zero, which media.service.ts (apps/api) drives explicitly. mediaId
+ * has no onDelete action on purpose: a media row must never be deleted while
+ * an attachment still points at it.
+ */
 export const chatAttachment = pgTable(
   'chat_attachments',
   {

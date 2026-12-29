@@ -27,9 +27,11 @@ export function parseMarkdownTokens(markdown: string): Token[] {
   return lexer(markdown);
 }
 
-// A flat run of styled inline text. Every document writer renders its
-// inline content from these spans, never from raw markdown, so
-// bold/italic/code/links stay consistent across formats.
+/**
+ * A flat run of styled inline text. Every document writer renders its
+ * inline content from these spans, never from raw markdown, so
+ * bold/italic/code/links stay consistent across formats.
+ */
 export interface InlineSpan {
   text: string;
   bold?: boolean;

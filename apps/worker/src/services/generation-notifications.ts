@@ -20,10 +20,12 @@ export interface NotifyVideoGenerationParams {
   type: VideoGenerationNotificationType;
 }
 
-// Best-effort by design: a notification failure must never mask the job's
-// real outcome (the rows and the rethrown/absent error already carry that),
-// so every failure here is logged and swallowed. One notification per batch,
-// not per row.
+/**
+ * Best-effort by design: a notification failure must never mask the job's
+ * real outcome (the rows and the rethrown/absent error already carry that),
+ * so every failure here is logged and swallowed. One notification per batch,
+ * not per row.
+ */
 export async function notifyImageGenerationBestEffort({
   genImageIds,
   type,

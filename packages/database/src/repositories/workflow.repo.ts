@@ -213,8 +213,10 @@ export type ScheduledWorkflow = {
   scheduleTimezone: string | null;
 };
 
-// Used by worker startup reconciliation to upsert a BullMQ job scheduler for
-// every schedule the DB knows about.
+/**
+ * Used by worker startup reconciliation to upsert a BullMQ job scheduler for
+ * every schedule the DB knows about.
+ */
 export async function getScheduledWorkflows(): Promise<ScheduledWorkflow[]> {
   const workflows = await db.query.workflow.findMany({
     columns: {
@@ -240,8 +242,10 @@ export async function getScheduledWorkflows(): Promise<ScheduledWorkflow[]> {
   );
 }
 
-// No ownership check: called by the schedule tick processor, which only has
-// the workflow id from the queue job's scheduler id.
+/**
+ * No ownership check: called by the schedule tick processor, which only has
+ * the workflow id from the queue job's scheduler id.
+ */
 export async function getWorkflowForScheduledRun({
   workflowId,
 }: {

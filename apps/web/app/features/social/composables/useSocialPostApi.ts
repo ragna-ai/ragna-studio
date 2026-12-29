@@ -37,8 +37,10 @@ export const SOCIAL_POST_STATUS_TONE: Record<SocialPostStatus, StatusTone> = {
   failed: 'danger',
 };
 
-// Client-side mirror of the API's limits (apps/api/src/services/social-post.service.ts),
-// so invalid attachments are rejected before a request is even sent.
+/**
+ * Client-side mirror of the API's limits (apps/api/src/services/social-post.service.ts),
+ * so invalid attachments are rejected before a request is even sent.
+ */
 export const SOCIAL_POST_MAX_CONTENT_LENGTH = 3000;
 export const SOCIAL_POST_MAX_MEDIA = 9;
 export const SOCIAL_POST_MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB

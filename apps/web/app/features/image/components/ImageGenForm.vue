@@ -17,9 +17,11 @@ import {
 import { useImageGenSettingsStore } from '~/features/image/stores/imagegensettings.store';
 
 interface Props {
-  // Shared with ImageGenGrid via the /text-to-image page, so the workspace's
-  // generated images are fetched once and both the grid and this form's
-  // reference picker read the same list.
+  /**
+   * Shared with ImageGenGrid via the /text-to-image page, so the workspace's
+   * generated images are fetched once and both the grid and this form's
+   * reference picker read the same list.
+   */
   genImages: GeneratedImage[];
 }
 

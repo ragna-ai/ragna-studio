@@ -2,9 +2,11 @@ import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
 
-// Mirrors McpAccess (@repo/database): one optional level per integration id.
-// Hand-written rather than derived, since McpIntegrationId's literal union
-// isn't available as a zod enum from the package.
+/**
+ * Mirrors McpAccess (@repo/database): one optional level per integration id.
+ * Hand-written rather than derived, since McpIntegrationId's literal union
+ * isn't available as a zod enum from the package.
+ */
 export const mcpAccessSchema = z.object({
   datasets: z.enum(['off', 'read', 'write']).optional(),
 });

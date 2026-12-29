@@ -35,9 +35,11 @@ export interface GeneratedImageReference {
   imgUrl: string;
 }
 
-// Mirrors @repo/database's GenImageStatus (genimage.schema.ts). Kept as a
-// local copy so the web bundle never imports the server database package,
-// the same reasoning as GenVideoStatus in useVideoGenApi.ts.
+/**
+ * Mirrors @repo/database's GenImageStatus (genimage.schema.ts). Kept as a
+ * local copy so the web bundle never imports the server database package,
+ * the same reasoning as GenVideoStatus in useVideoGenApi.ts.
+ */
 export type GenImageStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
 export interface GeneratedImage {
@@ -45,12 +47,16 @@ export interface GeneratedImage {
   status: GenImageStatus;
   error: string | null;
   prompt: string;
-  // Undefined until the row completes:
-  // a pending/processing/failed row has no object yet.
+  /**
+   * Undefined until the row completes:
+   * a pending/processing/failed row has no object yet.
+   */
   imgUrl?: string;
   createdAt: string;
-  // Nullable on the wire (the DB columns have no default), even though
-  // createGenImageBatch always fills them in.
+  /**
+   * Nullable on the wire (the DB columns have no default), even though
+   * createGenImageBatch always fills them in.
+   */
   aspectRatio: ImageAspectRatio | null;
   resolution: ImageResolution | null;
   seed: number | null;

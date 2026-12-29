@@ -5,9 +5,12 @@ import { knowledgeBase } from './knowledge-base.schema';
 export type KnowledgeFileStatus = 'pending' | 'ingesting' | 'ready' | 'failed';
 
 // KNOWLEDGE FILE
-// One row per uploaded file in a knowledge base. Replacing the file re-uses the same row:
-// `storageKey` changes, `status` goes back to 'pending', and the worker re-extracts under the
-// same id. `engine` and `engineRef` say where the file is indexed.
+
+/**
+ * One row per uploaded file in a knowledge base. Replacing the file re-uses the same row:
+ * `storageKey` changes, `status` goes back to 'pending', and the worker re-extracts under the
+ * same id. `engine` and `engineRef` say where the file is indexed.
+ */
 export const knowledgeFile = pgTable(
   'knowledge_files',
   {

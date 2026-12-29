@@ -1,8 +1,10 @@
-// Column type accepted by the export writers. Mirrors the dataset column
-// types (`DatasetColumnType` in @repo/database) by value, but this package
-// stays decoupled from datasets on purpose: it knows formats, not resources,
-// so a future document
-// export can reuse it with its own column types.
+/**
+ * Column type accepted by the export writers. Mirrors the dataset column
+ * types (`DatasetColumnType` in @repo/database) by value, but this package
+ * stays decoupled from datasets on purpose: it knows formats, not resources,
+ * so a future document
+ * export can reuse it with its own column types.
+ */
 export type TabularExportColumnType = 'text' | 'number' | 'date' | 'select';
 
 export interface TabularExportColumn {
@@ -10,7 +12,7 @@ export interface TabularExportColumn {
   type: TabularExportColumnType;
 }
 
-// A single cell value: text, a number, or absent.
+/** A single cell value: text, a number, or absent. */
 export type TabularExportValue = string | number | null;
 
 /**
@@ -36,7 +38,7 @@ export interface DocumentExport {
   markdown: string;
 }
 
-// A generated export file: raw bytes plus the content type to serve them with.
+/** A generated export file: raw bytes plus the content type to serve them with. */
 export interface ExportFile {
   bytes: Uint8Array;
   contentType: string;

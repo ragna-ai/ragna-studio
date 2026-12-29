@@ -72,8 +72,10 @@ export function isPublicIp(address: string): boolean {
   return !blockedRanges.check(address, 'ipv6') && !mappedRange.check(address, 'ipv6');
 }
 
-// Throws UrlNotAllowedError unless the URL is http(s) and every address its
-// host resolves to is public. IP literals are checked without a DNS lookup.
+/**
+ * Throws UrlNotAllowedError unless the URL is http(s) and every address its
+ * host resolves to is public. IP literals are checked without a DNS lookup.
+ */
 export async function assertPublicUrl(
   rawUrl: string,
   resolve: HostResolver = defaultResolver,

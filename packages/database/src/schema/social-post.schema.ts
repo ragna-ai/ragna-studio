@@ -13,6 +13,7 @@ export type SocialPostSource = 'agent' | 'user';
 export type SocialPostMediaOrigin = 'upload' | 'genImage';
 
 // SOCIAL POST
+
 export const socialPost = pgTable(
   'social_posts',
   {
@@ -49,11 +50,13 @@ export const socialPost = pgTable(
 export type SocialPost = typeof socialPost.$inferSelect;
 export type NewSocialPost = typeof socialPost.$inferInsert;
 
-// SOCIAL POST MEDIA
-// One row per image attached to a post. Agent-attached images reuse a
-// gen_images output's media row directly (no file copy); user uploads get
-// their own media row. See social-post.repo.ts and @repo/ai's
-// social-post.service.ts for how each path writes this table.
+/**
+ * SOCIAL POST MEDIA
+ * One row per image attached to a post. Agent-attached images reuse a
+ * gen_images output's media row directly (no file copy); user uploads get
+ * their own media row. See social-post.repo.ts and @repo/ai's
+ * social-post.service.ts for how each path writes this table.
+ */
 export const socialPostMedia = pgTable(
   'social_post_media',
   {
