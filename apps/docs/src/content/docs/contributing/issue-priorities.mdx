@@ -1,0 +1,186 @@
+---
+title: Issue priorities
+description: What the priority of a GitHub issue means, and how the maintainer decides it for bugs, features and tasks.
+sidebar:
+  order: 2
+---
+
+The priority of an issue says how soon it should be worked on. It doesn't say how much work the issue is, and it is not a promise of a date. The maintainer sets it, and it can change when new information comes in.
+
+Priorities are visible on the public [RAGNA Studio project board](https://github.com/orgs/ragna-ai/projects/1).
+
+Security vulnerabilities don't appear on the board. They are reported privately, as described in the [security policy](https://github.com/ragna-ai/ragna-studio/blob/main/SECURITY.md).
+
+## Priority levels
+
+| Priority | Meaning                                                                         |
+| -------- | ------------------------------------------------------------------------------- |
+| Urgent   | Other work stops. For example, users lose data or a core feature is down.       |
+| High     | Must be done. It is next in line.                                               |
+| Medium   | Should be done, after the issues with high priority.                            |
+| Low      | Nice to have. There is no plan for it yet.                                      |
+| Empty    | Not assessed yet. An empty priority doesn't mean that the issue is unimportant. |
+
+## How the priority is decided
+
+Every issue goes through the same three steps. The result is a short impact analysis in the issue, so the reason for its priority stays visible. The [example](#example) below shows one.
+
+1. **Impact:** what happens if the work isn't done? This gives the starting level.
+2. **Risk:** could it get worse, and how likely is that? This can raise the level.
+3. **Legal:** is there a legal duty or a deadline? This sets a minimum level.
+
+## Step 1: Impact
+
+This step answers five questions, in this order:
+
+1. What is affected?
+2. Who is affected, and under which conditions?
+3. Is it many or few?
+4. How badly are they affected, how often, and is there a workaround?
+5. What is the cause, and which other issues share it or depend on this one?
+
+The type of the issue then decides which answers matter most.
+
+### What is affected
+
+The affected part doesn't set the priority by itself. It helps to find every affected user and operator. A bug in a shared package, for example, can reach several apps.
+
+| Part                 | Examples                                              | What to check                                                            |
+| -------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| Apps                 | Web app, API, worker                                  | Does the rest keep working if this part fails?                           |
+| Shared packages      | `@repo/database`, `@repo/auth`, `@repo/queue`         | Which apps use it?                                                       |
+| Data                 | Database, stored files, encryption keys               | Can the harm be undone?                                                  |
+| Infrastructure       | Postgres, Redis, container images, the install script | Does every instance have it, and do operators need to act?               |
+| External services    | AI providers, mail accounts, cloud drives             | Is the cause in RAGNA Studio or in the service? Is there an alternative? |
+| Third-party packages | npm dependencies                                      | Does RAGNA Studio use the affected code, and does it run in production?  |
+| Interfaces           | REST API, MCP, environment variables                  | Does a change break existing setups?                                     |
+
+A security alert for a third-party package often sounds worse than it is. When RAGNA Studio never runs the affected code, the issue is usually Low, whatever level the alert has.
+
+One line in the issue is enough. The full list of changes belongs in the PRD or the pull request. [Code structure](/contributing/code-structure) shows how the apps and packages depend on each other.
+
+### Who is affected
+
+The impact analysis names the group and the condition, for example "users with a connected mailbox" or "operators who restore a backup". "Users" alone is too vague.
+
+| Group        | Who that is                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Users        | Every signed-in user, or only a role: organization owners and admins, workspace managers or workspace editors.                       |
+| Operators    | They install, configure and update a RAGNA Studio instance. A problem here can affect every user of that instance.                   |
+| Outsiders    | They have no account, but RAGNA Studio handles their data or sends them messages. Examples are the senders and recipients of emails. |
+| Contributors | They work on the code or the documentation.                                                                                          |
+
+Outsiders can't change a setting or report a problem in RAGNA Studio, so harm to them is easy to miss. The impact analysis always checks for it.
+
+An issue that affects only contributors is usually Low, unless it blocks other work.
+
+### Many or few
+
+RAGNA Studio sends no telemetry, so affected users can't be counted. The condition decides instead:
+
+- **Many:** it happens with the default setup, or in something most users do, such as signing in or chatting with an agent.
+- **Few:** it needs a certain provider, an optional setting or an unusual sequence of steps.
+
+When it is unclear, the issue counts as many until the condition is known.
+
+### How badly
+
+| Harm     | Meaning                                                       |
+| -------- | ------------------------------------------------------------- |
+| Severe   | A core feature fails and there is no workaround.              |
+| Moderate | A feature works badly, or it fails but there is a workaround. |
+| Mild     | A cosmetic problem.                                           |
+
+A workaround only counts when the affected users or operators can find and use it themselves. Harm that happens often weighs more than harm that happens once.
+
+### What matters for each type
+
+| Type    | Question                                               | What counts                                                                         |
+| ------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Bug     | How much harm does it do, and how many does it affect? | Severity, whether many or few are affected, and whether a workaround exists.        |
+| Feature | How much does it help, and how sure is that?           | Fit with the roadmap, whether it helps many or few, and evidence that they need it. |
+| Task    | What does waiting cost?                                | Whether it blocks other work, and whether it gets harder to do later.               |
+
+An epic gets the priority of its goal. Its sub-issues get their own, because an important epic can contain optional parts.
+
+#### Bugs
+
+| Harm     | Many   | Few  |
+| -------- | ------ | ---- |
+| Severe   | High   | High |
+| Moderate | Medium | Low  |
+| Mild     | Low    | Low  |
+
+Bugs that affect security or privacy, lose data or charge wrong amounts are always at least High. A severe bug becomes Urgent when it can't wait for the work in progress. Only the maintainer sets Urgent.
+
+Several weak bugs with one shared cause can deserve a higher priority together than each of them alone. They get one issue for the cause, and the bugs are linked to it.
+
+#### Features
+
+A feature without evidence that users need it starts at Low. A concrete use case in the issue is the best way to change that.
+
+#### Tasks
+
+Most internal cleanup is Low. A task moves up when other issues wait for it, or when a delay makes it more expensive. An example is a change to the API or the database that operators would have to migrate later.
+
+## Step 2: Risk
+
+Some issues harm no user today, but could do so later. Risk combines two things: how likely the harm is, and how much damage it would do. A likely or very damaging outcome raises the level, even when no user has reported a problem.
+
+An example is a maintenance step that rarely goes wrong, but makes data unreadable when it does.
+
+Sometimes the maintainer accepts a risk on purpose, for example because a fix would do more harm. The issue then records that decision and the reason.
+
+## Step 3: Legal
+
+A legal duty counts even when only few are affected. It can come from data protection law, rules for AI systems or the license of a dependency.
+
+| Situation                                                                    | Minimum priority                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| RAGNA Studio breaks a legal duty, or prevents operators from meeting theirs. | High                                              |
+| A legal deadline is still ahead.                                             | Medium, and it rises as the deadline gets closer. |
+
+The issue names the law or license it is about. Without that, the legal step doesn't apply.
+
+## What doesn't change the priority
+
+- **Effort:** a small fix isn't more important because it is small. Effort is tracked in its own field.
+- **Waiting for something:** an issue can be High and still wait for a decision or another issue. The status shows that.
+- **Type:** a bug doesn't automatically come before a feature.
+
+## Example
+
+This example is invented. It shows the impact analysis of an issue with the type bug:
+
+> **Description:** the export of a dataset stops after 500 rows, without a message.
+>
+> **What:** the dataset export. The dataset itself stays complete.
+>
+> **Who:** users who export a dataset with more than 500 rows. Few, because it needs an unusually large dataset.
+>
+> **Harm:** moderate. The export works, but the file is incomplete.
+>
+> **Cause:** a fixed limit in the export. No other issue shares it.
+>
+> **Starting level:** Low (moderate harm, few affected).
+>
+> **Risk:** likely and damaging. Users don't notice the missing rows, and may delete the dataset after the export. This raises the level to Medium.
+>
+> **Legal:** none.
+>
+> **Priority:** Medium.
+
+## After the priority is set
+
+- **Weekly review:** once a week, the maintainer looks again at issues with high priority, open risks and legal deadlines.
+- **Notice to operators:** when a severe problem affects existing instances, the [release notes](https://github.com/ragna-ai/ragna-studio/releases) of the fix say who is affected and what operators need to do. Security vulnerabilities are announced in a [security advisory](https://github.com/ragna-ai/ragna-studio/security/advisories) instead.
+
+## Comments on GitHub issues
+
+A comment on the issue helps most when it adds facts:
+
+- Who is affected, under which conditions, and how often it happens.
+- Whether a workaround exists.
+- What the user was trying to do.
+
+New ideas start in [GitHub Discussions](https://github.com/ragna-ai/ragna-studio/discussions/categories/ideas). An accepted idea becomes an issue.
