@@ -2767,6 +2767,34 @@ async function sendUnwrittenDraft({
   return sendAsNewMessage({ provider, sendInput });
 }
 
+interface SentParts {
+  html?: string;
+  text?: string;
+}
+
+// The request carries only the user's own text. A part it left out stays left out.
+function joinSentPartsWithQuote({
+  draft,
+  html,
+  text,
+}: {
+  draft: EmailDraft;
+  html?: string;
+  text?: string;
+}): SentParts {
+  const joined = joinDraftContentWithQuote({
+    content: html ?? '',
+    text: text ?? '',
+    quotedHtml: draft.quotedHtml,
+    quotedText: draft.quotedText,
+  });
+
+  return {
+    html: html === undefined ? undefined : joined.html,
+    text: text === undefined ? undefined : joined.text,
+  };
+}
+
 // [POST] /email/draft/:draftId/send. Threads from the draft's own threadId/replyToMessageId, not the request's.
 export async function sendEmailDraftForUser({
   userId,
@@ -2814,7 +2842,14 @@ export async function sendEmailDraftForUser({
     ? await resolveThreading({ provider, account, threadId, replyToMessageId })
     : undefined;
   const addedFiles = await resolveAttachments({ userId, mediaIds, files });
-  const message = buildOutgoingMessage({ to, cc, bcc, subject, html, text, thread });
+  const message = buildOutgoingMessage({
+    to,
+    cc,
+    bcc,
+    subject,
+    ...joinSentPartsWithQuote({ draft, html, text }),
+    thread,
+  });
 
   const { providerDraftId } = draft;
   const result = providerDraftId

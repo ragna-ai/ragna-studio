@@ -283,6 +283,53 @@ export function runMailSyncContract(vendor: MailSyncContractVendor): void {
         expect(listedNames(stored.removedAttachments)).toEqual([REPORT.filename]);
       });
 
+      const QUOTE = {
+        quotedHtml: '<blockquote><p>Quoted body.</p></blockquote>',
+        quotedText: 'Quoted body.',
+      };
+
+      function storedQuote({ quotedHtml, quotedText }: EmailDraft) {
+        return { quotedHtml, quotedText };
+      }
+
+      /** A synced draft whose original message is still stored apart from the text. */
+      async function syncQuotingDraft() {
+        const { account, draft } = await syncMailboxDraft();
+        await updateEmailDraft({ id: draft.id, accountId: account.id, ...QUOTE });
+        return { account, draft };
+      }
+
+      test('a newer mailbox edit holds the original, so the stored quote is cleared', async () => {
+        const { account, draft } = await syncQuotingDraft();
+        await dateBeforeMailbox(draft);
+
+        await processEmailSyncJob(syncJob(account.id));
+
+        const stored = await loadDraft(account.id);
+        expect(storedQuote(stored)).toEqual({ quotedHtml: null, quotedText: null });
+      });
+
+      test('a mailbox draft that is not newer keeps the stored quote', async () => {
+        const { account } = await syncQuotingDraft();
+
+        await processEmailSyncJob(syncJob(account.id));
+
+        const stored = await loadDraft(account.id);
+        expect(storedQuote(stored)).toEqual(QUOTE);
+      });
+
+      test('reading a missing attachment list keeps the stored quote', async () => {
+        const account = await seedUnsyncedDraft({ updatedAt: AFTER_MAILBOX_DATE });
+        const draft = await loadDraft(account.id);
+        await updateEmailDraft({ id: draft.id, accountId: account.id, ...QUOTE });
+
+        await processEmailSyncJob(syncJob(account.id));
+
+        const stored = await loadDraft(account.id);
+        expect(stored.attachmentsSyncedAt).not.toBeNull();
+        expect(storedQuote(stored)).toEqual(QUOTE);
+      });
+
       test('a synced list causes no further read of an unchanged draft', async () => {
         const { account } = await syncMailboxDraft();
 

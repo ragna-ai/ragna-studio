@@ -43,7 +43,7 @@ export function joinDraftContentWithQuote({
 }: DraftContentWithQuote): { html: string; text: string } {
   return {
     html: content + (quotedHtml ?? ''),
-    text: text + (quotedText ?? ''),
+    text: [text, quotedText].filter(Boolean).join('\n\n'),
   };
 }
 
