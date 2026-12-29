@@ -43,6 +43,7 @@ Docs are read by users, workspace managers, organization owners, operators and p
 5. **Security fixes wait.** Docs describing a security fix are published only after its advisory is public.
 6. **Wording passes don't change facts.** When rewording existing pages, leave defaults, commands, code blocks, links and UI labels as they are. Report a claim that looks wrong (file:line, why) instead of fixing it in the same pass.
 7. **Heading renames break anchors.** Before renaming a heading, grep `apps/docs/src` and `apps/web/app` for links to its old `#anchor` and update them.
+8. **Only what is true today.** No history: no "earlier releases", "no longer" for a removed feature, "now" for a changed one, or migration sections. What changed, and what operators must do when they upgrade, goes in the PR body and the release notes.
 
 ## Diagrams
 
