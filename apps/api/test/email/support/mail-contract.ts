@@ -56,6 +56,7 @@ export interface ContractEndpoints {
 export interface SentMessageSummary {
   subject: string | null;
   recipients: string[];
+  bcc: string[];
 }
 
 export interface SeedMailboxParams {
@@ -146,10 +147,10 @@ const attachmentListSchema = z.strictObject({
   ),
 });
 
-function buildFormData(fields: Record<string, string>): FormData {
+function buildFormData(fields: Record<string, string | string[]>): FormData {
   const formData = new FormData();
   for (const [key, value] of Object.entries(fields)) {
-    formData.append(key, value);
+    for (const entry of [value].flat()) formData.append(key, entry);
   }
   return formData;
 }
@@ -288,6 +289,28 @@ export function runMailContract(vendor: MailContractVendor): void {
       const sent = vendor.readSentMessage();
       expect(sent.subject).toBe('Contract send');
       expect(sent.recipients).toEqual([MAILBOX_ALICE.address]);
+      expect(sent.bcc).toEqual([]);
+    });
+
+    test('names the Bcc recipients in the message handed to the vendor', async () => {
+      const { cookieHeader } = await connectMailbox();
+      const bcc = ['hidden-one@example.test', 'hidden-two@example.test'];
+
+      const response = await app.request('/email/send', {
+        method: 'POST',
+        headers: { cookie: cookieHeader },
+        body: buildFormData({
+          to: MAILBOX_ALICE.address,
+          bcc,
+          subject: 'Contract send',
+          html: '<p>Sent with Bcc.</p>',
+        }),
+      });
+
+      expect(response.status).toBe(StatusCodes.CREATED);
+      const sent = vendor.readSentMessage();
+      expect(sent.recipients).toEqual([MAILBOX_ALICE.address]);
+      expect(sent.bcc).toEqual(bcc);
     });
 
     async function postSend() {

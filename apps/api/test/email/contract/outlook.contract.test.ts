@@ -39,9 +39,12 @@ import {
 } from '../support/draft-attachment-route-contract';
 import { runMailContract, type SentMessageSummary } from '../support/mail-contract';
 
+const recipientsSchema = z.array(z.object({ emailAddress: z.object({ address: z.string() }) }));
+
 const messagePatchSchema = z.object({
   subject: z.string().optional(),
-  toRecipients: z.array(z.object({ emailAddress: z.object({ address: z.string() }) })).optional(),
+  toRecipients: recipientsSchema.optional(),
+  bccRecipients: recipientsSchema.optional(),
 });
 
 function readSentMessage(): SentMessageSummary {
@@ -55,6 +58,7 @@ function readSentMessage(): SentMessageSummary {
   return {
     subject: patch?.subject ?? null,
     recipients: (patch?.toRecipients ?? []).map((recipient) => recipient.emailAddress.address),
+    bcc: (patch?.bccRecipients ?? []).map((recipient) => recipient.emailAddress.address),
   };
 }
 
