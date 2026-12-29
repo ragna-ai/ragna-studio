@@ -136,11 +136,7 @@
           }
 
           {{ api_domain }} {
-            reverse_proxy 127.0.0.1:3010 {
-              # RAGNA Studio reads the client IP from this header, also without Cloudflare.
-              # With Cloudflare in front, remove this line.
-              header_up cf-connecting-ip {remote_host}
-            }
+            reverse_proxy 127.0.0.1:3010
           }
         mode: '0644'
       notify: Reload Caddy

@@ -26,3 +26,32 @@ Point both DNS records at the VM and open ports 80 and 443.
 ## Other proxies
 
 Other proxies work too. They must pass the WebSocket upgrade for the API. [Architecture](/self-hosting/architecture#inbound) lists what each domain carries.
+
+## Client IP
+
+RAGNA Studio limits sign-in requests per client IP and stores the IP with each session. It reads the IP from one request header, set by [`TRUSTED_CLIENT_IP_HEADER`](/reference/environment-variables#app-and-domains). The default is `x-forwarded-for`.
+
+The proxy in front of RAGNA Studio must replace this header with the client's address, not append to it. A header that is missing or holds several addresses is ignored. The affected clients then share one limit.
+
+### Without Cloudflare
+
+Caddy needs no extra config. The Caddyfile above already sets `X-Forwarded-For` to the client's address.
+
+Other proxies must set the header. In nginx, add this line to the `location` block of the API:
+
+```nginx
+proxy_set_header X-Forwarded-For $remote_addr;
+```
+
+Don't use `$proxy_add_x_forwarded_for`. It appends to the header.
+
+### With Cloudflare
+
+1. Set the header name in `.env`:
+
+   ```bash title=".env"
+   TRUSTED_CLIENT_IP_HEADER="cf-connecting-ip"
+   ```
+
+2. Run the installer again from the same folder. For a manual setup, run the `up -d --wait` command from [Install using Docker Compose](/self-hosting/install-options/docker-compose#step-3-start-everything) again.
+3. In the server's firewall, accept web traffic only from [Cloudflare's IP ranges](https://www.cloudflare.com/ips/).

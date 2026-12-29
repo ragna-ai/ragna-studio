@@ -156,6 +156,8 @@ set_env_if_given() {
 create_env_file() {
   cp "$INSTALL_DIR/.env.example" "$INSTALL_DIR/.env"
   chmod 600 "$INSTALL_DIR/.env"
+  set_env NODE_ENV production
+  set_env LOG_LEVEL info
   set_env BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
   set_env APP_KEY "base64:$(openssl rand -base64 32)"
   set_env DB_PASSWORD "$(openssl rand -hex 24)"
@@ -199,7 +201,6 @@ ask_domains() {
 
   set_env APP_URL "$app_url"
   set_env TRUSTED_ORIGINS "$app_url"
-  set_env NUXT_PUBLIC_I18N_BASE_URL "$app_url"
   set_env API_BASE_URL "$api_url"
   set_env NUXT_PUBLIC_API_BASE_URL "$api_url"
 
