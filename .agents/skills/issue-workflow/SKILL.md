@@ -11,6 +11,7 @@ agents.
 
 - Read it: `gh issue view <N> --comments`. Follow links to its parent, sub-issues, PRD and related PRs.
 - Read the PRD or design doc in `specs/` if one exists, and the terms in `specs/glossary.md`.
+- No priority, no assessment, or a text that no longer matches the code? Fix that first with the issue-writing skill.
 
 ## 2. Load skills before forming an opinion
 
@@ -103,5 +104,5 @@ PRD `Status: implemented (<date>, PR #<N>)`, `pnpm specs:index`, the `specs/over
 
 - Stop workers once the developer confirms the work. A "please shut down" message is not enough; stop the
   task (Claude Code: `TaskStop`) and check the agent list.
-- File follow-ups as GitHub issues (sub-issues with `--parent <N>` where they belong), never as notes in
-  `specs/`.
+- File follow-ups as GitHub issues with the issue-writing skill (sub-issues with `--parent <N>` where they belong),
+  never as notes in `specs/`.

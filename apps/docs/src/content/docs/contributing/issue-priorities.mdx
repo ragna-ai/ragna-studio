@@ -79,7 +79,7 @@ An issue that affects only contributors is usually Low, unless it blocks other w
 RAGNA Studio sends no telemetry, so affected users can't be counted. The condition decides instead. It is measured among the users of the affected feature, not among all users. A bug that hits every connected mailbox affects many, although connecting a mailbox is optional.
 
 - **Many:** it happens in normal use of the feature.
-- **Few:** it needs one certain provider, a special setting or an unusual sequence of steps.
+- **Few:** it needs one certain provider, a special setting, an unusual sequence of steps or a rare failure.
 
 When it is unclear, the issue counts as many until the condition is known.
 
@@ -128,9 +128,13 @@ Several weak bugs with one shared cause can deserve a higher priority together t
 
 A feature without evidence that users need it starts at Low. A concrete use case in the issue is the best way to change that.
 
+It is Medium when it fits the roadmap and helps many, or when other work waits for it.
+
 #### Tasks
 
-Most internal cleanup is Low. A task moves up when other issues wait for it, or when a delay makes it more expensive. An example is a change to the API or the database that operators would have to migrate later.
+Most internal cleanup is Low. A task moves up to Medium when other issues wait for it, or when a delay makes it more expensive. An example is a change to the API or the database that operators would have to migrate later.
+
+A feature or a task is High only when the maintainer decides that it comes next, for example because it stops harm that sets a minimum of High for bugs.
 
 ## Step 2: Risk
 
