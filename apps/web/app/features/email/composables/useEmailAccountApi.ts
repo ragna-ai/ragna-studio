@@ -30,7 +30,8 @@ interface SyncEmailAccountResponse {
  * 'idle'/'error' - same pattern as the draft-generation poll in
  * useEmailDraftApi.ts. Also polls through the forced window a manual "Sync
  * now" opens (email-account-sync-poll.ts), since the trigger's own response
- * can't be trusted to already say 'syncing'.
+ * can't be trusted to already say 'syncing'. A settled mailbox is polled
+ * slowly, to notice the worker's background syncs.
  */
 export function useGetEmailAccount(
   options: QueryOptionOverrides<EmailAccountStatusResponse> = {},
@@ -48,6 +49,8 @@ export function useGetEmailAccount(
         query.state.data?.account?.syncState,
         query.state.data?.account?.lastSyncedAt,
       ),
+    // Polling pauses in a hidden tab.
+    refetchOnWindowFocus: 'always',
     ...options,
   });
 }

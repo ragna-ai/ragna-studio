@@ -42,7 +42,8 @@ const router = useRouter();
 const { confirm } = useConfirmDialog();
 const threadIdRef = computed(() => props.threadId);
 const filtersRef = computed(() => props.filters);
-const { data, isLoading, isError } = useGetEmailThread(threadIdRef);
+// A failed background refresh keeps the conversation, and a draft being written in it.
+const { data, isLoading, isLoadingError } = useGetEmailThread(threadIdRef);
 const { data: draftsData, refetch: refetchDrafts } =
   useGetThreadDrafts(threadIdRef);
 const isDraftTriggerPending = useIsDraftTriggerPending(threadIdRef);
@@ -245,7 +246,7 @@ function handleToggleRead() {
 <template>
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <header class="flex h-topbar shrink-0 items-center gap-3 border-b px-6">
-      <template v-if="!isLoading && !isError && thread">
+      <template v-if="!isLoading && !isLoadingError && thread">
         <EmailReplyActions
           v-if="lastMessage"
           :thread-id="thread.id"
@@ -273,7 +274,7 @@ function handleToggleRead() {
       <Spinner />
     </div>
     <p
-      v-else-if="isError"
+      v-else-if="isLoadingError"
       class="flex flex-1 items-center justify-center text-sm text-destructive"
     >
       {{ t('email.thread.loadError') }}

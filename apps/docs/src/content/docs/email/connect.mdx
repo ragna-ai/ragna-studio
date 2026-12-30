@@ -25,9 +25,11 @@ Older mail is not imported up front. When an older thread is opened, RAGNA loads
 
 ## Keep the connection alive
 
-RAGNA checks the mailbox for changes every 5 minutes by default. Use **Sync now** (the refresh button at the bottom of the sidebar) to check right away. The sidebar shows the status: **Syncing...**, **Synced** with a time, or **Sync error**.
+RAGNA checks the mailbox for changes every 5 minutes by default. An open mail page shows new mail by itself, up to a minute after the check. To check right away, use **Check for new mail**, the refresh button next to **Settings** at the bottom of the sidebar. If a check fails, the sidebar shows **Sync error** until one succeeds.
 
-Sometimes the mail provider revokes access, for example after a password change. The status then reads **Reconnect needed**, and a banner across **Mail** says that the access to Gmail or Outlook expired. The connection shows **Needs reconnect** under [Connections](/integrations/connections). To fix it:
+The time of the last check is in **Settings** from the user menu, under **Mail** and **Mailbox**.
+
+Sometimes the mail provider revokes access, for example after a password change. The sidebar then shows **Reconnect needed**, and a banner across **Mail** says that the access to Gmail or Outlook expired. The connection shows **Needs reconnect** under [Connections](/integrations/connections). To fix it:
 
 1. Choose **Reconnect Gmail** or **Reconnect Outlook** in the banner.
 2. Grant access again.

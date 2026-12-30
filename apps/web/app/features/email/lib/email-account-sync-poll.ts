@@ -28,6 +28,8 @@ import type { EmailAccountSyncState } from '~/features/email/types';
 
 const FORCE_POLL_WINDOW_MS = 60_000;
 const FORCE_POLL_INTERVAL_MS = 3000;
+/** Finds the worker's background syncs: nothing else tells the web app about them. */
+export const IDLE_POLL_INTERVAL_MS = 60_000;
 
 let forcePollDeadline = 0;
 let hasObservedSyncing = false;
@@ -51,6 +53,7 @@ export function startAccountSyncForcePoll(lastSyncedAt: string | null): void {
 
 function closeForcePollWindow(): void {
   forcePollDeadline = 0;
+  hasObservedSyncing = false;
   isManualAccountSyncActive.value = false;
 }
 
@@ -61,12 +64,15 @@ function closeForcePollWindow(): void {
  * window - and flips `isManualAccountSyncActive` back off - as soon as any
  * of: a full syncing -> settled transition was observed, `lastSyncedAt`
  * moved past the pre-trigger baseline (a fast sync completed between poll
- * ticks), or the 60s hard-stop is reached.
+ * ticks), or the 60s hard-stop is reached. A settled mailbox is polled
+ * slowly, so an open page notices the next background sync.
  */
 export function accountSyncRefetchIntervalMs(
   syncState: EmailAccountSyncState | undefined,
   lastSyncedAt: string | null | undefined,
 ): number | false {
+  if (syncState === undefined) return false;
+
   if (syncState === 'syncing') {
     hasObservedSyncing = true;
     return FORCE_POLL_INTERVAL_MS;
@@ -80,7 +86,7 @@ export function accountSyncRefetchIntervalMs(
 
   if (hasObservedSyncing || lastSyncedAtAdvanced) {
     closeForcePollWindow();
-    return false;
+    return IDLE_POLL_INTERVAL_MS;
   }
 
   if (windowOpen && Date.now() < forcePollDeadline) {
@@ -90,5 +96,5 @@ export function accountSyncRefetchIntervalMs(
   if (windowOpen) {
     closeForcePollWindow(); // Hard-stop: window expired without a detected completion.
   }
-  return false;
+  return IDLE_POLL_INTERVAL_MS;
 }
