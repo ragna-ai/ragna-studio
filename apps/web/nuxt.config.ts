@@ -74,6 +74,7 @@ export default defineNuxtConfig({
     allowedMethodsRestricter: false,
     csrf: false,
     sri: false,
+    removeLoggers: false,
   },
   // CSS
   css: ['~/assets/css/main.css'],
