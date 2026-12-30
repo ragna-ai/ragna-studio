@@ -112,6 +112,8 @@ export interface StubMailboxOverrides {
   draftOrigin?: EmailDraftOrigin;
   /** Replaces the rows of the thread list. */
   threads?: EmailThreadSummary[];
+  /** Splits the thread list into pages of this size. All rows come at once without it. */
+  threadsPerPage?: number;
   /** What a search finds, matched against the subject. */
   searchResults?: EmailThreadSummary[];
   /** Replaces the seeded drafts. */
@@ -528,7 +530,12 @@ export async function stubMailbox(
         (!query.get('unreadOnly') || row.isUnread) &&
         (!query.get('starredOnly') || row.isStarred),
     );
-    return reply(route, { threads: rows, hasMore: false });
+    const perPage = overrides.threadsPerPage ?? rows.length;
+    const start = (Number(query.get('page') ?? 1) - 1) * perPage;
+    return reply(route, {
+      threads: rows.slice(start, start + perPage),
+      hasMore: rows.length > start + perPage,
+    });
   }
 
   function markRead(route: Route, threadId: string) {
