@@ -2,12 +2,13 @@ import type { EmailDraft } from '@repo/database';
 import {
   createDataset,
   deleteAgentById,
+  db,
   deleteWorkspaceById,
   getOrganizationIdByUserId,
   listEmailDraftsByAccountId,
+  sql,
   updateEmailAccountSettings,
   upsertMemory,
-  upsertEmailThreadByProviderThreadId,
 } from '@repo/database';
 import { toKnowledgeRemoveJob } from '@repo/knowledge';
 import { EMAIL_DRAFT_JOB } from '@repo/queue';
@@ -332,17 +333,17 @@ describe('processEmailDraftJob', () => {
 
     test('a thread without messages discards the draft', async () => {
       const scenario = await seedScenario();
-      const emptyThread = await upsertEmailThreadByProviderThreadId({
+      const emptyThread = await seedEmailThreadWithMessage({
         accountId: scenario.mailUser.account.id,
-        providerThreadId: 'empty-thread',
-        subject: 'Empty',
-        snippet: '',
-        lastMessageAt: new Date(),
-        participants: [],
       });
+      await db.execute(sql`DELETE FROM email_messages WHERE id = ${emptyThread.messageId}`);
 
       await processEmailDraftJob(
-        draftJob({ ...scenario, threadId: emptyThread.id, replyToMessageId: scenario.messageId }),
+        draftJob({
+          ...scenario,
+          threadId: emptyThread.thread.id,
+          replyToMessageId: scenario.messageId,
+        }),
       );
 
       const [draft] = await listAllDrafts(scenario.mailUser.account.id);

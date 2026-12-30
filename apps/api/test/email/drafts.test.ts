@@ -12,7 +12,7 @@ import {
   truncateAllTables,
   updateDraftMock,
 } from '@repo/testing';
-import { getEmailDraftById, upsertEmailMessageByProviderMessageId } from '@repo/database';
+import { getEmailDraftById } from '@repo/database';
 import { VendorApiError } from '@repo/integrations/http';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
@@ -337,7 +337,7 @@ const ADA = { name: 'Ada Lovelace', email: 'ada@example.test' };
 const GRACE = { name: 'Grace Hopper', email: 'grace@example.test' };
 const ALAN = { name: null, email: 'alan@example.test' };
 
-async function seedMessage({
+function seedMessage({
   accountId,
   from = ADA,
   to,
@@ -348,24 +348,7 @@ async function seedMessage({
   to: Participant[];
   cc: Participant[];
 }) {
-  const seeded = await seedEmailThreadWithMessage({ accountId });
-  await upsertEmailMessageByProviderMessageId({
-    accountId,
-    threadId: seeded.thread.id,
-    providerMessageId: seeded.providerMessageId,
-    from,
-    to,
-    cc,
-    subject: 'Test subject',
-    snippet: 'Test snippet',
-    sentAt: new Date(),
-    isUnread: true,
-    isStarred: false,
-    folder: 'inbox',
-    labelIds: ['INBOX'],
-    categoryId: null,
-  });
-  return seeded;
+  return seedEmailThreadWithMessage({ accountId, from, to, cc });
 }
 
 async function createReplyDraft({

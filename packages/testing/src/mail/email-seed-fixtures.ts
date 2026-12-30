@@ -9,12 +9,7 @@ import type {
   EmailParticipant,
   EmailThread,
 } from '@repo/database';
-import {
-  createEmailDraft,
-  upsertEmailMessageBody,
-  upsertEmailMessageByProviderMessageId,
-  upsertEmailThreadByProviderThreadId,
-} from '@repo/database';
+import { createEmailDraft, saveEmailThreadMessages, upsertEmailMessageBody } from '@repo/database';
 
 export interface SeedThreadWithMessageParams {
   accountId: string;
@@ -24,6 +19,7 @@ export interface SeedThreadWithMessageParams {
   snippet?: string;
   from?: EmailParticipant;
   to?: EmailParticipant[];
+  cc?: EmailParticipant[];
   labelIds?: string[];
   folder?: EmailMessageFolder;
   isUnread?: boolean;
@@ -59,31 +55,30 @@ export async function seedEmailThreadWithMessage(
   const from = params.from ?? { name: 'Sender', email: 'sender@example.test' };
   const to = params.to ?? [{ name: 'Recipient', email: 'recipient@example.test' }];
 
-  const thread = await upsertEmailThreadByProviderThreadId({
+  const { thread, messages } = await saveEmailThreadMessages({
     accountId: params.accountId,
     providerThreadId,
-    subject: params.subject ?? 'Test subject',
-    snippet: params.snippet ?? 'Test snippet',
-    lastMessageAt: sentAt,
-    participants: [from, ...to],
+    messages: [
+      {
+        providerMessageId,
+        from,
+        to,
+        cc: params.cc ?? [],
+        subject: params.subject ?? 'Test subject',
+        snippet: params.snippet ?? 'Test snippet',
+        sentAt,
+        isUnread: params.isUnread ?? true,
+        isStarred: params.isStarred ?? false,
+        folder: params.folder ?? 'inbox',
+        labelIds: params.labelIds ?? ['INBOX'],
+        categoryId: params.categoryId ?? null,
+      },
+    ],
   });
-
-  const message = await upsertEmailMessageByProviderMessageId({
-    accountId: params.accountId,
-    threadId: thread.id,
-    providerMessageId,
-    from,
-    to,
-    cc: [],
-    subject: params.subject ?? 'Test subject',
-    snippet: params.snippet ?? 'Test snippet',
-    sentAt,
-    isUnread: params.isUnread ?? true,
-    isStarred: params.isStarred ?? false,
-    folder: params.folder ?? 'inbox',
-    labelIds: params.labelIds ?? ['INBOX'],
-    categoryId: params.categoryId ?? null,
-  });
+  const [message] = messages;
+  if (!message) {
+    throw new Error('Failed to seed email message');
+  }
 
   if (params.withBody ?? true) {
     await upsertEmailMessageBody({

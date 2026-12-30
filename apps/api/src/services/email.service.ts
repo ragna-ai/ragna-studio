@@ -45,14 +45,13 @@ import {
   listEmailThreads,
   listPendingEmailDraftsByAccountId,
   removeEmailAutoDraftSender,
+  saveEmailThreadMessages,
   updateEmailAccountSettings,
   updateEmailCategory,
   updateEmailDraft,
   updateEmailMessageFlags,
   upsertEmailMessageBodies,
   upsertEmailMessageBody,
-  upsertEmailMessagesByProviderMessageId,
-  upsertEmailThreadByProviderThreadId,
 } from '@repo/database';
 import { unbindConnectionIntegration } from '@repo/integrations';
 import { logger } from '@repo/logger';
@@ -75,7 +74,6 @@ import type {
   MailProvider,
   MailIntegrationId,
   MailProviderId,
-  MailMessage as ProviderMailMessage,
   MailThread as ProviderMailThread,
   SendMailInput,
   SendMailResult,
@@ -982,30 +980,11 @@ async function persistFetchedThread({
   accountId: string;
   mailThread: ProviderMailThread;
 }): Promise<EmailThreadWithMessages> {
-  const lastMessage = mailThread.messages.at(-1);
-  const participants = uniqueParticipants(mailThread.messages);
-
-  const { error: threadError, data: thread } = await tryCatch(() =>
-    upsertEmailThreadByProviderThreadId({
+  const { error: saveError, data: saved } = await tryCatch(() =>
+    saveEmailThreadMessages({
       accountId,
       providerThreadId: mailThread.id,
-      subject: lastMessage?.subject ?? null,
-      snippet: lastMessage?.snippet ?? null,
-      lastMessageAt: lastMessage?.date ?? null,
-      participants,
-    }),
-  );
-
-  if (threadError !== null || !thread) {
-    logger.error(`Failed to persist thread ${mailThread.id}`, threadError);
-    throw new InternalServerErrorException('Failed to load thread');
-  }
-
-  const { error: messagesError, data: upsertedMessages } = await tryCatch(() =>
-    upsertEmailMessagesByProviderMessageId(
-      mailThread.messages.map((providerMessage) => ({
-        accountId,
-        threadId: thread.id,
+      messages: mailThread.messages.map((providerMessage) => ({
         providerMessageId: providerMessage.id,
         from: providerMessage.from
           ? toEmailParticipant(providerMessage.from)
@@ -1020,16 +999,16 @@ async function persistFetchedThread({
         folder: providerMessage.folder,
         labelIds: providerMessage.labelIds,
       })),
-    ),
+    }),
   );
 
-  if (messagesError !== null || !upsertedMessages) {
-    logger.error(`Failed to persist messages of thread ${mailThread.id}`, messagesError);
+  if (saveError !== null || !saved) {
+    logger.error(`Failed to persist thread ${mailThread.id}`, saveError);
     throw new InternalServerErrorException('Failed to load thread');
   }
 
   const messageByProviderId = new Map(
-    upsertedMessages.map((message) => [message.providerMessageId, message]),
+    saved.messages.map((message) => [message.providerMessageId, message]),
   );
   const messages: EmailMessage[] = [];
   const bodies: NewEmailMessageBody[] = [];
@@ -1051,22 +1030,11 @@ async function persistFetchedThread({
     logger.error(`Failed to persist bodies of thread ${mailThread.id}`, bodiesError);
   }
 
-  return { ...thread, messages };
+  return { ...saved.thread, messages };
 }
 
 function toEmailParticipant(address: MailAddress): EmailParticipant {
   return { name: address.name ?? null, email: address.address };
-}
-
-function uniqueParticipants(messages: ProviderMailMessage[]): EmailParticipant[] {
-  const byEmail = new Map<string, EmailParticipant>();
-
-  for (const message of messages) {
-    if (message.from) byEmail.set(message.from.address, toEmailParticipant(message.from));
-    for (const to of message.to) byEmail.set(to.address, toEmailParticipant(to));
-  }
-
-  return Array.from(byEmail.values());
 }
 
 // --- Search -----------------------------------------------------------
