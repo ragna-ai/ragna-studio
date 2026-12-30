@@ -1,11 +1,14 @@
 ---
-name: review
-description: 'Second look at a proposal, plan, diff or PR from the perspective of a senior software engineer and architect: tries to break it, tests its key claims, and prefers one robust solution over a single fix. Run by the developer with /review.'
+name: senior-review
+description: 'Second look at a proposal, plan, diff or PR from the perspective of a senior software engineer and architect: tries to break it, tests its key claims, and prefers one robust and scalable solution over a single fix. Run by the developer with /senior-review.'
 argument-hint: '[proposal, #issue, #PR, branch or path]'
 disable-model-invocation: true
 ---
 
-Review this: $ARGUMENTS
+Review the proposal from the perspective of a senior software engineer and software architect. Consider edge cases, and
+prefer one robust and scalable solution over a single fix.
+
+What to review: $ARGUMENTS
 
 Nothing named? Then review the latest proposal or change in this conversation. Say in one line what you review.
 
@@ -43,10 +46,11 @@ Run the smallest thing that can prove the proposal wrong: a test, a query, or a 
 uses the real library. Compare today's behaviour, the proposal and the alternative in the same cases. Don't change repo
 files for it. Say what was run and what was only read in the code.
 
-## 5. Look for the one robust solution
+## 5. Look for the one robust and scalable solution
 
 - Fix the cause in one place, so that it also covers the siblings and future code. A step that every caller has to
   remember is a weak design.
+- Scalable means it still holds with more data, more users and the next known feature.
 - Robust doesn't mean bigger. The best answer is often one line in the right place. Add no abstraction for a case that
   nobody has named.
 - Weigh two or three approaches, then recommend one. Say why the others lose.
