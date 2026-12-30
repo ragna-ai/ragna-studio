@@ -1,24 +1,26 @@
 // apps/worker/src/mail/email-sync.service.ts
 import { config } from '@repo/config';
-import type { EmailAccount, EmailDraft, NewEmailMessageBody } from '@repo/database';
+import type {
+  EmailAccount,
+  EmailDraft,
+  NewEmailMessageBody,
+  NewEmailThreadMessage,
+} from '@repo/database';
 import {
   createEmailDraft,
   deleteEmailDraft,
   deleteEmailMessagesByProviderMessageIds,
-  deleteEmailThreadsIfEmpty,
   findEmailMessagesByProviderIds,
   getEmailAccountById,
   getEmailDraftByProviderDraftId,
   getEmailThreadByProviderThreadId,
   listEmailDraftsByAccountId,
   listEmptyStaleEmailDrafts,
+  saveEmailThreadMessages,
   updateEmailAccountSyncState,
   updateEmailDraft,
   updateEmailMessagesFlags,
   upsertEmailMessageBodies,
-  upsertEmailMessageByProviderMessageId,
-  upsertEmailMessagesByProviderMessageId,
-  upsertEmailThreadByProviderThreadId,
 } from '@repo/database';
 import {
   ConnectionNeedsReauthError,
@@ -42,7 +44,7 @@ import type {
 import { EMAIL_CLASSIFY_JOB, emailClassifyJobSchema, queue } from '@repo/queue';
 import { getMailProviderForAccount } from './mail-provider';
 import { toPersistedBody } from './message-body';
-import { fromParticipant, summarizeThread, toParticipants } from './participants';
+import { fromParticipant, toParticipants } from './participants';
 
 // "the most recent ~50 inbox threads".
 const SEED_THREAD_COUNT = 50;
@@ -165,42 +167,20 @@ async function importThread({
   providerThreadId: string;
 }): Promise<void> {
   const thread = await provider.fetchThread(providerThreadId);
-  if (thread.messages.length === 0) {
-    return;
-  }
-
-  const summary = summarizeThread(thread.messages);
-  const threadRow = await upsertEmailThreadByProviderThreadId({
-    accountId: account.id,
-    providerThreadId: thread.id,
-    subject: summary.subject,
-    snippet: summary.snippet,
-    lastMessageAt: summary.lastMessageAt,
-    participants: summary.participants,
-  });
-
   // fetchThread returns every message in the thread, drafts included; a
   // reply/forward draft on an already-indexed thread is reconciled into
   // email_drafts separately (reconcileDrafts), never imported as mail.
   const importedMessages = thread.messages.filter((message) => !isDraftMessage(message));
 
-  const messageRows = await upsertEmailMessagesByProviderMessageId(
-    importedMessages.map((message) => ({
-      accountId: account.id,
-      threadId: threadRow.id,
-      providerMessageId: message.id,
-      from: fromParticipant(message.from),
-      to: toParticipants(message.to),
-      cc: toParticipants(message.cc),
-      subject: message.subject,
-      snippet: message.snippet,
-      sentAt: message.date,
-      isUnread: message.unread,
-      isStarred: message.starred,
-      folder: message.folder,
-      labelIds: message.labelIds,
-    })),
-  );
+  if (importedMessages.length === 0) {
+    return;
+  }
+
+  const { messages: messageRows } = await saveEmailThreadMessages({
+    accountId: account.id,
+    providerThreadId: thread.id,
+    messages: importedMessages.map(toNewThreadMessage),
+  });
   const messageIdByProviderId = new Map(messageRows.map((row) => [row.providerMessageId, row.id]));
 
   const bodies: NewEmailMessageBody[] = [];
@@ -212,6 +192,22 @@ async function importThread({
   }
 
   await upsertEmailMessageBodies(bodies);
+}
+
+function toNewThreadMessage(message: MailMessageMetadata): NewEmailThreadMessage {
+  return {
+    providerMessageId: message.id,
+    from: fromParticipant(message.from),
+    to: toParticipants(message.to),
+    cc: toParticipants(message.cc),
+    subject: message.subject,
+    snippet: message.snippet,
+    sentAt: message.date,
+    isUnread: message.unread,
+    isStarred: message.starred,
+    folder: message.folder,
+    labelIds: message.labelIds,
+  };
 }
 
 async function applyIncrementalSync({
@@ -273,12 +269,9 @@ async function applySyncChanges({
   // the delete below simply finds no local row. What marks a local draft
   // row discarded is it disappearing from drafts.list(), handled by
   // reconcileDrafts instead.
-  const deleted = await deleteEmailMessagesByProviderMessageIds({
+  await deleteEmailMessagesByProviderMessageIds({
     accountId: account.id,
     providerMessageIds: deletedChanges.map((change) => change.messageId),
-  });
-  await deleteEmailThreadsIfEmpty({
-    ids: [...new Set(deleted.map((message) => message.threadId))],
   });
 }
 
@@ -346,13 +339,21 @@ async function applyAddedChanges({
   });
   const alreadyIndexedIds = new Set(existing.map((message) => message.providerMessageId));
 
-  for (const change of changes) {
-    await importAddedMessage({
-      account,
-      message: change.message,
-      shouldClassify: !alreadyIndexedIds.has(change.message.id),
-    });
+  // One thread at a time: a sync that stops between storing and enqueueing leaves
+  // only that thread's new mail unclassified, because a retry sees it as indexed.
+  for (const messages of groupByThreadId(changes.map((change) => change.message))) {
+    await importAddedMessages({ account, messages, alreadyIndexedIds });
   }
+}
+
+function groupByThreadId(messages: MailMessageMetadata[]): MailMessageMetadata[][] {
+  const messagesByThreadId = new Map<string, MailMessageMetadata[]>();
+  for (const message of messages) {
+    const threadMessages = messagesByThreadId.get(message.threadId) ?? [];
+    threadMessages.push(message);
+    messagesByThreadId.set(message.threadId, threadMessages);
+  }
+  return [...messagesByThreadId.values()];
 }
 
 // Caps LLM cost when a sync surfaces old mail (initial import, reseed, provider bug, worker outage backlog).
@@ -367,61 +368,52 @@ function isRecentEnoughToClassify(
   return message.date.getTime() >= cutoff;
 }
 
-// A single new (or re-emitted) message: upsert its thread (denormalized
-// fields refreshed from this message, see participants.ts) and its own row,
-// then enqueue classification only when it's genuinely new — unlike the
-// seed path, this is new mail arriving after connect.
-// Sent/spam/trash mail is stored (so it still shows up in
-// its thread) but skips classification (see isNonClassifiableMessage).
-async function importAddedMessage({
+// New (or re-emitted) messages of one thread: store them, then enqueue
+// classification only for the genuinely new ones. Unlike the seed path, this
+// is new mail arriving after connect. Sent/spam/trash mail is stored (so it
+// still shows up in its thread) but skips classification (see
+// isNonClassifiableMessage).
+async function importAddedMessages({
   account,
-  message,
-  shouldClassify,
+  messages,
+  alreadyIndexedIds,
 }: {
   account: EmailAccount;
-  message: MailMessageMetadata;
-  shouldClassify: boolean;
+  messages: MailMessageMetadata[];
+  alreadyIndexedIds: ReadonlySet<string>;
 }): Promise<void> {
-  const summary = summarizeThread([message]);
-  const threadRow = await upsertEmailThreadByProviderThreadId({
-    accountId: account.id,
-    providerThreadId: message.threadId,
-    subject: summary.subject,
-    snippet: summary.snippet,
-    lastMessageAt: summary.lastMessageAt,
-    participants: summary.participants,
-  });
-
-  const messageRow = await upsertEmailMessageByProviderMessageId({
-    accountId: account.id,
-    threadId: threadRow.id,
-    providerMessageId: message.id,
-    from: fromParticipant(message.from),
-    to: toParticipants(message.to),
-    cc: toParticipants(message.cc),
-    subject: message.subject,
-    snippet: message.snippet,
-    sentAt: message.date,
-    isUnread: message.unread,
-    isStarred: message.starred,
-    folder: message.folder,
-    labelIds: message.labelIds,
-  });
-
-  if (
-    !shouldClassify ||
-    isNonClassifiableMessage(message) ||
-    !isRecentEnoughToClassify(account, message)
-  ) {
+  const [firstMessage] = messages;
+  if (!firstMessage) {
     return;
   }
 
-  await queue
-    .emailClassify()
-    .add(
-      EMAIL_CLASSIFY_JOB,
-      emailClassifyJobSchema.parse({ accountId: account.id, messageId: messageRow.id }),
-    );
+  const { messages: messageRows } = await saveEmailThreadMessages({
+    accountId: account.id,
+    providerThreadId: firstMessage.threadId,
+    messages: messages.map(toNewThreadMessage),
+  });
+
+  const classifiableIds = new Set(
+    messages
+      .filter(
+        (message) =>
+          !alreadyIndexedIds.has(message.id) &&
+          !isNonClassifiableMessage(message) &&
+          isRecentEnoughToClassify(account, message),
+      )
+      .map((message) => message.id),
+  );
+
+  for (const row of messageRows) {
+    if (!classifiableIds.has(row.providerMessageId)) continue;
+
+    await queue
+      .emailClassify()
+      .add(
+        EMAIL_CLASSIFY_JOB,
+        emailClassifyJobSchema.parse({ accountId: account.id, messageId: row.id }),
+      );
+  }
 }
 
 // Reconciles email_drafts against Gmail's own drafts.list(). Diffing the full list, rather than

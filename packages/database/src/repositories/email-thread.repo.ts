@@ -1,41 +1,11 @@
 import { and, desc, eq, exists, gte, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { db } from '../db';
-import type { EmailMessage, EmailMessageFolder, EmailThread, NewEmailThread } from '../schema';
+import type { EmailMessage, EmailMessageFolder, EmailThread } from '../schema';
 import { emailMessage, emailThread } from '../schema';
 
 export type { EmailParticipant, EmailThread, NewEmailThread } from '../schema';
 
 export type EmailThreadWithMessages = EmailThread & { messages: EmailMessage[] };
-
-/**
- * Upserts on (accountId, providerThreadId): the sync poller writes the same
- * thread on every history.list page that touches it,
- * so this is called far more often than a thread is created.
- */
-export async function upsertEmailThreadByProviderThreadId(
-  values: NewEmailThread,
-): Promise<EmailThread> {
-  const [thread] = await db
-    .insert(emailThread)
-    .values(values)
-    .onConflictDoUpdate({
-      target: [emailThread.accountId, emailThread.providerThreadId],
-      set: {
-        subject: values.subject,
-        snippet: values.snippet,
-        lastMessageAt: values.lastMessageAt,
-        participants: values.participants,
-        updatedAt: sql`(CURRENT_TIMESTAMP)`,
-      },
-    })
-    .returning();
-
-  if (!thread) {
-    throw new Error('Failed to upsert email thread');
-  }
-
-  return thread;
-}
 
 export interface ListEmailThreadsFilters {
   accountId: string;
@@ -197,27 +167,4 @@ export async function getEmailThreadsByProviderThreadIds({
   return db.query.emailThread.findMany({
     where: { accountId, providerThreadId: { in: providerThreadIds } },
   });
-}
-
-/**
- * Sync's deletion path (history.list applies deletions and purges the local
- * rows) removes messages first, then calls this to drop threads left with
- * none, since a thread with no messages is meaningless.
- */
-export async function deleteEmailThreadsIfEmpty({ ids }: { ids: string[] }): Promise<void> {
-  if (ids.length === 0) {
-    return;
-  }
-
-  await db.delete(emailThread).where(
-    and(
-      inArray(emailThread.id, ids),
-      notExists(
-        db
-          .select({ one: sql`1` })
-          .from(emailMessage)
-          .where(eq(emailMessage.threadId, emailThread.id)),
-      ),
-    ),
-  );
 }

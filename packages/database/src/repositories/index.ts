@@ -12,6 +12,7 @@ export * from './email-category.repo';
 export * from './email-draft.repo';
 export * from './email-message-body.repo';
 export * from './email-message.repo';
+export * from './email-thread-messages.repo';
 export * from './email-thread.repo';
 export * from './folder.repo';
 export * from './gen-image.repo';

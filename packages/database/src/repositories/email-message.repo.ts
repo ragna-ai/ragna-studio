@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '../db';
 import type {
   EmailMessage,
@@ -12,83 +12,6 @@ import { chunkRows, dedupeKeepLast } from '../utils/batch-write';
 export type { EmailMessage, EmailMessageFolder, NewEmailMessage } from '../schema';
 
 export type EmailMessageWithBody = EmailMessage & { body: EmailMessageBody | null };
-
-/**
- * Upserts on (accountId, providerMessageId). categoryId is left out of the
- * conflict `set`: it's owned by setEmailMessageCategory (the classifier),
- * and a re-sync of the same message (e.g. a label change) must never clobber
- * an existing classification back to null.
- */
-export async function upsertEmailMessageByProviderMessageId(
-  values: NewEmailMessage,
-): Promise<EmailMessage> {
-  const [upserted] = await db
-    .insert(emailMessage)
-    .values(values)
-    .onConflictDoUpdate({
-      target: [emailMessage.accountId, emailMessage.providerMessageId],
-      set: {
-        threadId: values.threadId,
-        from: values.from,
-        to: values.to,
-        cc: values.cc,
-        subject: values.subject,
-        snippet: values.snippet,
-        sentAt: values.sentAt,
-        isUnread: values.isUnread,
-        isStarred: values.isStarred,
-        folder: values.folder,
-        labelIds: values.labelIds,
-        updatedAt: sql`(CURRENT_TIMESTAMP)`,
-      },
-    })
-    .returning();
-
-  if (!upserted) {
-    throw new Error('Failed to upsert email message');
-  }
-
-  return upserted;
-}
-
-/**
- * Multi-row variant of the upsert above, with the same conflict target and
- * columns. Repeated keys keep the last occurrence. Rows come back in no
- * guaranteed order: map them by `providerMessageId`.
- */
-export async function upsertEmailMessagesByProviderMessageId(
-  values: NewEmailMessage[],
-): Promise<EmailMessage[]> {
-  const rows = dedupeKeepLast(values, (row) => `${row.accountId}:${row.providerMessageId}`);
-  const upserted: EmailMessage[] = [];
-
-  for (const chunk of chunkRows(rows)) {
-    const written = await db
-      .insert(emailMessage)
-      .values(chunk)
-      .onConflictDoUpdate({
-        target: [emailMessage.accountId, emailMessage.providerMessageId],
-        set: {
-          threadId: sql`excluded.thread_id`,
-          from: sql`excluded."from"`,
-          to: sql`excluded."to"`,
-          cc: sql`excluded.cc`,
-          subject: sql`excluded.subject`,
-          snippet: sql`excluded.snippet`,
-          sentAt: sql`excluded.sent_at`,
-          isUnread: sql`excluded.is_unread`,
-          isStarred: sql`excluded.is_starred`,
-          folder: sql`excluded.folder`,
-          labelIds: sql`excluded.label_ids`,
-          updatedAt: sql`(CURRENT_TIMESTAMP)`,
-        },
-      })
-      .returning();
-    upserted.push(...written);
-  }
-
-  return upserted;
-}
 
 export async function getEmailMessageById({ id }: { id: string }): Promise<EmailMessage | null> {
   const found = await db.query.emailMessage.findFirst({ where: { id } });
@@ -294,32 +217,4 @@ export async function updateEmailMessageClassification({
   }
 
   return updated;
-}
-
-/**
- * Sync's deletion path, for a history.list page that reports several
- * deletions at once. Bodies cascade away with the rows (email_message_bodies.messageId FK
- * is onDelete: 'cascade'). Returns the deleted rows so the caller can read their threadIds
- * back, e.g. to follow up with deleteEmailThreadsIfEmpty.
- */
-export async function deleteEmailMessagesByProviderMessageIds({
-  accountId,
-  providerMessageIds,
-}: {
-  accountId: string;
-  providerMessageIds: string[];
-}): Promise<EmailMessage[]> {
-  if (providerMessageIds.length === 0) {
-    return [];
-  }
-
-  return db
-    .delete(emailMessage)
-    .where(
-      and(
-        eq(emailMessage.accountId, accountId),
-        inArray(emailMessage.providerMessageId, providerMessageIds),
-      ),
-    )
-    .returning();
 }

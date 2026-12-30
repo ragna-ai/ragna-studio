@@ -4,7 +4,7 @@
 > subagent team, live-tested (connect, seed sync, manual sync, compose),
 > covered by the apps/api email test suite (test/email/, 73 tests). Known
 > deferrals: draft-run credits (needs CreditUsageFeature extension),
-> thread-participants merge on incremental sync, Gmail drafts write-back.
+> Gmail drafts write-back.
 
 A Gmail-backed email client inside `apps/web`, in the spirit of Superhuman
 and the open-source Inbox Zero / Zero (Mail0) projects. Two AI features sit

@@ -1,11 +1,12 @@
 import { resetProviderMocks, seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
-import type { NewEmailMessage } from '@repo/database';
+import type { NewEmailThreadMessage } from '@repo/database';
 import {
+  createEmailCategory,
   getEmailMessageBody,
+  getEmailThreadByProviderThreadId,
+  saveEmailThreadMessages,
+  setEmailMessageCategory,
   upsertEmailMessageBodies,
-  upsertEmailMessageByProviderMessageId,
-  upsertEmailMessagesByProviderMessageId,
-  upsertEmailThreadByProviderThreadId,
 } from '@repo/database';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { seedConnectedGmailAccount } from '../email/support/email-fixtures';
@@ -17,28 +18,26 @@ beforeEach(async () => {
   resetEmailQueueMock();
 });
 
-async function seedThread() {
+async function seedAccount() {
   const { userId, cookieHeader } = await seedAuthenticatedUser();
   const { accountId } = await seedConnectedGmailAccount({ userId, cookieHeader });
-  const thread = await upsertEmailThreadByProviderThreadId({
+  return accountId;
+}
+
+async function saveMessages(accountId: string, messages: NewEmailThreadMessage[]) {
+  const saved = await saveEmailThreadMessages({
     accountId,
     providerThreadId: 'provider-thread-batch',
-    subject: 'Batch',
-    snippet: 'Batch',
-    lastMessageAt: new Date(),
-    participants: [],
+    messages,
   });
-  return { accountId, threadId: thread.id };
+  return saved.messages;
 }
 
 function buildMessage(
-  context: { accountId: string; threadId: string },
   providerMessageId: string,
-  overrides: Partial<NewEmailMessage> = {},
-): NewEmailMessage {
+  overrides: Partial<NewEmailThreadMessage> = {},
+): NewEmailThreadMessage {
   return {
-    accountId: context.accountId,
-    threadId: context.threadId,
     providerMessageId,
     from: { name: 'Sender', email: 'sender@example.test' },
     to: [],
@@ -54,18 +53,14 @@ function buildMessage(
   };
 }
 
-describe('upsertEmailMessagesByProviderMessageId', () => {
-  test('returns an empty list for empty input', async () => {
-    expect(await upsertEmailMessagesByProviderMessageId([])).toEqual([]);
-  });
-
+describe('saveEmailThreadMessages', () => {
   test('inserts every message and maps rows by providerMessageId', async () => {
-    const context = await seedThread();
+    const accountId = await seedAccount();
 
-    const rows = await upsertEmailMessagesByProviderMessageId([
-      buildMessage(context, 'm-1', { subject: 'One' }),
-      buildMessage(context, 'm-2', { subject: 'Two' }),
-      buildMessage(context, 'm-3', { subject: 'Three' }),
+    const rows = await saveMessages(accountId, [
+      buildMessage('m-1', { subject: 'One' }),
+      buildMessage('m-2', { subject: 'Two' }),
+      buildMessage('m-3', { subject: 'Three' }),
     ]);
 
     const subjectByProviderId = new Map(rows.map((row) => [row.providerMessageId, row.subject]));
@@ -76,11 +71,19 @@ describe('upsertEmailMessagesByProviderMessageId', () => {
   });
 
   test('updates an existing message on conflict and keeps its id and category', async () => {
-    const context = await seedThread();
-    const existing = await upsertEmailMessageByProviderMessageId(buildMessage(context, 'm-1'));
+    const accountId = await seedAccount();
+    const [existing] = await saveMessages(accountId, [buildMessage('m-1')]);
+    if (!existing) throw new Error('seed failed');
+    const category = await createEmailCategory({
+      accountId,
+      name: 'Invoices',
+      description: 'Invoices',
+      color: 'blue',
+    });
+    await setEmailMessageCategory({ id: existing.id, categoryId: category.id });
 
-    const [updated] = await upsertEmailMessagesByProviderMessageId([
-      buildMessage(context, 'm-1', {
+    const [updated] = await saveMessages(accountId, [
+      buildMessage('m-1', {
         subject: 'Changed',
         isUnread: false,
         isStarred: true,
@@ -90,6 +93,7 @@ describe('upsertEmailMessagesByProviderMessageId', () => {
     ]);
 
     expect(updated?.id).toBe(existing.id);
+    expect(updated?.categoryId).toBe(category.id);
     expect(updated?.subject).toBe('Changed');
     expect(updated?.isUnread).toBe(false);
     expect(updated?.isStarred).toBe(true);
@@ -98,12 +102,12 @@ describe('upsertEmailMessagesByProviderMessageId', () => {
   });
 
   test('keeps the last occurrence when a batch repeats a message', async () => {
-    const context = await seedThread();
+    const accountId = await seedAccount();
 
-    const rows = await upsertEmailMessagesByProviderMessageId([
-      buildMessage(context, 'm-1', { subject: 'First' }),
-      buildMessage(context, 'm-2', { subject: 'Other' }),
-      buildMessage(context, 'm-1', { subject: 'Last' }),
+    const rows = await saveMessages(accountId, [
+      buildMessage('m-1', { subject: 'First' }),
+      buildMessage('m-2', { subject: 'Other' }),
+      buildMessage('m-1', { subject: 'Last' }),
     ]);
 
     expect(rows).toHaveLength(2);
@@ -111,13 +115,36 @@ describe('upsertEmailMessagesByProviderMessageId', () => {
   });
 
   test('writes batches larger than one chunk', async () => {
-    const context = await seedThread();
-    const messages = Array.from({ length: 501 }, (_, index) => buildMessage(context, `m-${index}`));
+    const accountId = await seedAccount();
+    const messages = Array.from({ length: 501 }, (_, index) => buildMessage(`m-${index}`));
 
-    const rows = await upsertEmailMessagesByProviderMessageId(messages);
+    const rows = await saveMessages(accountId, messages);
 
     expect(rows).toHaveLength(501);
     expect(new Set(rows.map((row) => row.providerMessageId)).size).toBe(501);
+  });
+
+  test('parallel saves to one thread keep the participants of both', async () => {
+    const accountId = await seedAccount();
+
+    await Promise.all(
+      ['anna', 'ben', 'cleo', 'dora'].map((name) =>
+        saveMessages(accountId, [
+          buildMessage(`m-${name}`, { from: { name, email: `${name}@example.test` } }),
+        ]),
+      ),
+    );
+
+    const thread = await getEmailThreadByProviderThreadId({
+      accountId,
+      providerThreadId: 'provider-thread-batch',
+    });
+    expect(thread?.participants.map((participant) => participant.name).toSorted()).toEqual([
+      'anna',
+      'ben',
+      'cleo',
+      'dora',
+    ]);
   });
 });
 
@@ -127,10 +154,10 @@ describe('upsertEmailMessageBodies', () => {
   });
 
   test('inserts bodies and updates them on conflict', async () => {
-    const context = await seedThread();
-    const [first, second] = await upsertEmailMessagesByProviderMessageId([
-      buildMessage(context, 'm-1'),
-      buildMessage(context, 'm-2'),
+    const accountId = await seedAccount();
+    const [first, second] = await saveMessages(accountId, [
+      buildMessage('m-1'),
+      buildMessage('m-2'),
     ]);
     if (!first || !second) throw new Error('seed failed');
 
@@ -146,8 +173,8 @@ describe('upsertEmailMessageBodies', () => {
   });
 
   test('keeps the last occurrence when a batch repeats a message', async () => {
-    const context = await seedThread();
-    const [message] = await upsertEmailMessagesByProviderMessageId([buildMessage(context, 'm-1')]);
+    const accountId = await seedAccount();
+    const [message] = await saveMessages(accountId, [buildMessage('m-1')]);
     if (!message) throw new Error('seed failed');
 
     const rows = await upsertEmailMessageBodies([
@@ -160,9 +187,10 @@ describe('upsertEmailMessageBodies', () => {
   });
 
   test('writes batches larger than one chunk', async () => {
-    const context = await seedThread();
-    const messages = await upsertEmailMessagesByProviderMessageId(
-      Array.from({ length: 501 }, (_, index) => buildMessage(context, `m-${index}`)),
+    const accountId = await seedAccount();
+    const messages = await saveMessages(
+      accountId,
+      Array.from({ length: 501 }, (_, index) => buildMessage(`m-${index}`)),
     );
 
     const rows = await upsertEmailMessageBodies(

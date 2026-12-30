@@ -202,6 +202,40 @@ describe('GET /email/search', () => {
     expect(stored.map((message) => message.body?.htmlBody)).toEqual(['<p>First</p>', null]);
   });
 
+  test('a live-fetched thread shows its newest mail and everyone who took part', async () => {
+    const { cookieHeader } = await connectAccount();
+    const mail = buildFakeMailMessage({
+      threadId: 'talk',
+      from: { name: 'Anna', address: 'anna@example.test' },
+      to: [{ name: 'Ben', address: 'ben@example.test' }],
+      cc: [{ name: 'Cleo', address: 'cleo@example.test' }],
+      snippet: 'Mail text',
+      date: new Date('2026-12-01T08:00:00Z'),
+    });
+    const draft = buildFakeMailMessage({
+      threadId: 'talk',
+      folder: 'draft',
+      snippet: 'Draft text',
+      date: new Date('2026-12-01T09:00:00Z'),
+    });
+    searchMock.mockResolvedValueOnce({ threadIds: ['talk'], nextPageToken: null });
+    fetchThreadMock.mockResolvedValueOnce(
+      buildFakeMailThread({ id: 'talk', messages: [mail, draft] }),
+    );
+
+    const response = await app.request('/email/search?q=talk', {
+      headers: { cookie: cookieHeader },
+    });
+
+    const body = searchResponseSchema.parse(await response.json());
+    expect(body.threads[0]?.snippet).toBe('Mail text');
+    expect(body.threads[0]?.participants.map((participant) => participant.name)).toEqual([
+      'Anna',
+      'Ben',
+      'Cleo',
+    ]);
+  });
+
   test('never runs more than 4 live fetches at once and keeps provider order', async () => {
     const { cookieHeader } = await connectAccount();
     const providerThreadIds = Array.from(

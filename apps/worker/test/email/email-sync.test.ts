@@ -5,6 +5,7 @@ import {
   getEmailThreadByProviderThreadId,
   listEmailMessagesByThreadId,
 } from '@repo/database';
+import type { MailSyncChange } from '@repo/mail/provider';
 import { VendorApiError } from '@repo/integrations/http';
 import { EMAIL_CLASSIFY_JOB, EMAIL_SYNC_JOB } from '@repo/queue';
 import {
@@ -392,6 +393,114 @@ describe('processEmailSyncJob', () => {
       expect(enqueuedJobs(EMAIL_CLASSIFY_JOB)).toHaveLength(0);
       const synced = await getEmailAccountById({ id: account.id });
       expect(synced?.syncCursor).toBe('history-cursor-0');
+    });
+  });
+
+  describe('conversation row', () => {
+    const anna = { name: 'Anna', address: 'anna@example.test' };
+    const ben = { name: 'Ben', address: 'ben@example.test' };
+    const cleo = { name: 'Cleo', address: 'cleo@example.test' };
+    const first = buildFakeMailMessage({
+      id: 'first',
+      threadId: 'talk',
+      from: anna,
+      to: [ben, cleo],
+      subject: 'First subject',
+      snippet: 'First text',
+      date: new Date('2026-12-01T08:00:00Z'),
+    });
+    const second = buildFakeMailMessage({
+      id: 'second',
+      threadId: 'talk',
+      from: ben,
+      to: [anna],
+      subject: 'Second subject',
+      snippet: 'Second text',
+      date: new Date('2026-12-01T09:00:00Z'),
+    });
+
+    async function syncChanges(accountId: string, changes: MailSyncChange[]) {
+      syncFromCursorMock.mockResolvedValueOnce({ status: 'ok', changes, nextCursor: 'next' });
+      await processEmailSyncJob(syncJob(accountId));
+    }
+
+    function getTalk(accountId: string) {
+      return getEmailThreadByProviderThreadId({ accountId, providerThreadId: 'talk' });
+    }
+
+    test('keeps the data of the newest message when an older one changes', async () => {
+      const { account } = await seedMailUser({ syncCursor: 'cursor-1' });
+      await syncChanges(account.id, [
+        { type: 'added', message: first },
+        { type: 'added', message: second },
+      ]);
+
+      await syncChanges(account.id, [{ type: 'added', message: { ...first, unread: false } }]);
+
+      const talk = await getTalk(account.id);
+      expect(talk?.subject).toBe('Second subject');
+      expect(talk?.snippet).toBe('Second text');
+      expect(talk?.lastMessageAt).toEqual(second.date);
+    });
+
+    test('keeps everyone who took part, the newest sender first', async () => {
+      const { account } = await seedMailUser({ syncCursor: 'cursor-1' });
+      await syncChanges(account.id, [{ type: 'added', message: first }]);
+
+      await syncChanges(account.id, [{ type: 'added', message: second }]);
+
+      const talk = await getTalk(account.id);
+      expect(talk?.participants.map((participant) => participant.name)).toEqual([
+        'Ben',
+        'Anna',
+        'Cleo',
+      ]);
+    });
+
+    test('shows the newest message that is left after a delete', async () => {
+      const { account } = await seedMailUser({ syncCursor: 'cursor-1' });
+      await syncChanges(account.id, [
+        { type: 'added', message: first },
+        { type: 'added', message: second },
+      ]);
+
+      await syncChanges(account.id, [{ type: 'deleted', messageId: 'second', threadId: '' }]);
+
+      const talk = await getTalk(account.id);
+      expect(talk?.subject).toBe('First subject');
+      expect(talk?.snippet).toBe('First text');
+      expect(talk?.lastMessageAt).toEqual(first.date);
+    });
+
+    test('the first import ignores a newer draft', async () => {
+      const { account } = await seedMailUser();
+      const draft = buildFakeMailMessage({
+        ...second,
+        id: 'draft',
+        folder: 'draft',
+        snippet: 'Draft text',
+      });
+      listRecentInboxThreadIdsMock.mockResolvedValueOnce(['talk']);
+      fetchThreadMock.mockResolvedValueOnce(
+        buildFakeMailThread({ id: 'talk', messages: [first, draft] }),
+      );
+
+      await processEmailSyncJob(syncJob(account.id));
+
+      const talk = await getTalk(account.id);
+      expect(talk?.snippet).toBe('First text');
+      expect(talk?.lastMessageAt).toEqual(first.date);
+    });
+
+    test('a message without a sender adds no participant', async () => {
+      const { account } = await seedMailUser({ syncCursor: 'cursor-1' });
+
+      await syncChanges(account.id, [
+        { type: 'added', message: { ...first, from: null, to: [ben] } },
+      ]);
+
+      const talk = await getTalk(account.id);
+      expect(talk?.participants).toEqual([{ name: 'Ben', email: 'ben@example.test' }]);
     });
   });
 
