@@ -74,6 +74,8 @@ export default defineNuxtConfig({
     allowedMethodsRestricter: false,
     csrf: false,
     sri: false,
+    // `true` sets esbuild options that Vite 8 ignores with a warning (nuxt-security#737)
+    removeLoggers: false,
   },
   // CSS
   css: ['~/assets/css/main.css'],
