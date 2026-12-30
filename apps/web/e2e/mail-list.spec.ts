@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type {
   EmailThreadDetailResponse,
   EmailThreadSummary,
@@ -7,11 +8,11 @@ import {
   ALPHA,
   BRAVO,
   stubMailbox,
-  type StubThread,
   toDetail,
   toDraft,
   toSummary,
 } from './autosave/email-stub';
+import type { StubThread } from './autosave/email-stub';
 import { test } from './fixtures';
 
 const AGENT_ID = '01900000-0000-7000-8000-0000000000e1';
