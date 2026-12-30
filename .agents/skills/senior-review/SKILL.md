@@ -45,7 +45,8 @@ Go through each point. Report only those that matter here.
 
 Run the smallest thing that can prove the proposal wrong: a test, a query, or a script in a new `mktemp -d` folder that
 uses the real library. Compare today's behaviour, the proposal and the alternative in the same cases. Don't change repo
-files for it. Say what was run and what was only read in the code.
+files for it. Delete only temp folders you created in this run, by their exact path: other sessions use the same place.
+Say what was run and what was only read in the code.
 
 ## 5. Look for the one robust and scalable solution
 
