@@ -62,6 +62,8 @@ export function useGetEmailThreads(
     getNextPageParam: (lastPage, allPages) =>
       lastPage.hasMore ? allPages.length + 1 : undefined,
     enabled: () => toValue(enabled),
+    // A cached list still holds rows that left the filter, e.g. once read.
+    staleTime: 0,
   });
 }
 
