@@ -1,9 +1,5 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryKey,
-} from '@tanstack/vue-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import type { QueryKey } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import { buildSendDraftFormData } from '~/features/email/lib/attachments/email-send-form-data';

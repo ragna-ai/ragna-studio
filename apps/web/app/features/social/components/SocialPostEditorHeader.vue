@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
 import Status from '~/components/status/Status.vue';
-import {
-  SOCIAL_POST_STATUS_TONE,
-  type SocialPost,
-} from '~/features/social/composables/useSocialPostApi';
+import { SOCIAL_POST_STATUS_TONE } from '~/features/social/composables/useSocialPostApi';
+import type { SocialPost } from '~/features/social/composables/useSocialPostApi';
 
 // Props
 interface Props {

@@ -1,6 +1,7 @@
 import { Editor } from '@tiptap/vue-3';
 import { createRichTextEditorExtensions } from './kit';
-import { getEditorProfile, type EditorProfileId } from './profiles';
+import { getEditorProfile } from './profiles';
+import type { EditorProfileId } from './profiles';
 import type { SlashCommandHandlers } from './slash-command';
 import type { TemplateInputOptions } from './template-input';
 import { getEnabledRuleExtensions } from './typing-rules';

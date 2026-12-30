@@ -15,10 +15,8 @@ import {
   hasRole,
   OWNER_ROLE,
 } from '~/features/organization/lib/roles';
-import {
-  ASSIGNABLE_ROLES,
-  type OrganizationMember,
-} from '~/features/organization/types';
+import { ASSIGNABLE_ROLES } from '~/features/organization/types';
+import type { OrganizationMember } from '~/features/organization/types';
 
 // Props
 defineProps<{

@@ -1,7 +1,8 @@
 // Fakes the OAuth provider HTTP endpoints (token, profile, revoke) that @repo/integrations calls,
 // and routes vendor API calls to vendor-http.mock.ts. Installed once on import; any other URL
 // falls through to the real fetch.
-import { INTEGRATION_CATALOG, type ProviderId } from '@repo/integrations';
+import { INTEGRATION_CATALOG } from '@repo/integrations';
+import type { ProviderId } from '@repo/integrations';
 import {
   answerVendorBaseRoute,
   answerVendorOverride,

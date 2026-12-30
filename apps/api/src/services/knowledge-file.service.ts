@@ -16,12 +16,8 @@ import {
   reingestKnowledgeFile,
 } from '@repo/knowledge';
 import { logger } from '@repo/logger';
-import {
-  DOCUMENT_KINDS,
-  MIME_TYPE_BY_MEDIA_KIND,
-  sniffMediaKind,
-  type MediaKind,
-} from '@repo/media';
+import { DOCUMENT_KINDS, MIME_TYPE_BY_MEDIA_KIND, sniffMediaKind } from '@repo/media';
+import type { MediaKind } from '@repo/media';
 import { deleteObjects, uploadObjectBuffer } from '@repo/storage';
 import { createPrimaryId, tryCatch } from '@repo/utils';
 import { randomUUID } from 'node:crypto';

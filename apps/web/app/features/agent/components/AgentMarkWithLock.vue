@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import AgentMark, {
-  type AgentMarkSize,
-} from '~/features/agent/components/AgentMark.vue';
+import AgentMark from '~/features/agent/components/AgentMark.vue';
+import type { AgentMarkSize } from '~/features/agent/components/AgentMark.vue';
 import {
   agentLockStateIconName,
   useAgentLockSummary,

@@ -1,5 +1,6 @@
 import type { WorkflowAgentTraceStep } from '@repo/workflow';
-import { and, count, desc, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { EmptyFilter } from 'drizzle-orm/relations';
 import { db } from '../db';
 import { isUniqueViolationError } from '../errors';
@@ -14,7 +15,8 @@ import type {
   TaskStatus,
 } from '../schema';
 import { task, taskRun, taskRunActiveStatuses } from '../schema';
-import { moveTaskToBottomOfColumn, type TaskTransaction } from './task-column';
+import { moveTaskToBottomOfColumn } from './task-column';
+import type { TaskTransaction } from './task-column';
 
 export type { TaskRun, TaskRunOutcome, TaskRunStatus, TaskRunUsage } from '../schema';
 export {

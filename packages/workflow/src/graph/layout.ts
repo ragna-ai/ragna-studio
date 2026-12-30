@@ -1,5 +1,6 @@
 import type { WorkflowNode } from '../definition.schema';
-import { incomingEdgesByNode, outgoingEdgesByNode, type WorkflowGraph } from './adjacency';
+import { incomingEdgesByNode, outgoingEdgesByNode } from './adjacency';
+import type { WorkflowGraph } from './adjacency';
 
 export interface FlowSize {
   width: number;

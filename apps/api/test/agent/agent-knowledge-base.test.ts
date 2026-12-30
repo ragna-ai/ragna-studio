@@ -1,10 +1,6 @@
 import { db, sql } from '@repo/database';
-import {
-  agentKnowledgeBase,
-  knowledgeBase,
-  knowledgeFile,
-  type NewAgentKnowledgeBase,
-} from '@repo/database/schema';
+import { agentKnowledgeBase, knowledgeBase, knowledgeFile } from '@repo/database/schema';
+import type { NewAgentKnowledgeBase } from '@repo/database/schema';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';

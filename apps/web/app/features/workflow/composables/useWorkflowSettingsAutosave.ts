@@ -1,9 +1,7 @@
 import { WORKFLOW_DESCRIPTION_MAX_LENGTH } from '@repo/utils/field-schemas';
 import type { Autosave } from '~/composables/autosave/autosave-queue';
-import {
-  autosaveKeys,
-  type WorkflowSettings,
-} from '~/composables/autosave/autosave-keys';
+import { autosaveKeys } from '~/composables/autosave/autosave-keys';
+import type { WorkflowSettings } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 import {
   requireActiveWorkspaceId,

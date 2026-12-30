@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { findMainPath, type MainPathRow } from '../src/graph/main-path';
+import { findMainPath } from '../src/graph/main-path';
+import type { MainPathRow } from '../src/graph/main-path';
 import type { WorkflowNode } from '../src/definition.schema';
 import { condition, edge, step } from './flow-helpers';
 

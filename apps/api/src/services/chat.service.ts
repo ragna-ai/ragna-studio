@@ -16,12 +16,8 @@ import {
   withCachedLastMessage,
   withDefaultProviderOptions,
 } from '@repo/ai';
-import {
-  estimateTokenCount,
-  getLanguageModel,
-  normalizeUsage,
-  type NormalizedUsage,
-} from '@repo/ai-core';
+import { estimateTokenCount, getLanguageModel, normalizeUsage } from '@repo/ai-core';
+import type { NormalizedUsage } from '@repo/ai-core';
 import type {
   Chat,
   ChatSearchMatchedChat,
@@ -60,7 +56,8 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '../exceptions';
-import { chatRunStore, startChatRun, type ChatRun } from './chat-run.service';
+import { chatRunStore, startChatRun } from './chat-run.service';
+import type { ChatRun } from './chat-run.service';
 import { toProblemDetails } from '../exceptions/problem-details';
 import { answerPendingApprovals, denyOpenApprovals } from './chat-approval.service';
 import { assertCanSpend } from './credit.service';

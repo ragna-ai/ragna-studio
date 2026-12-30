@@ -7,14 +7,17 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareReports } from './compare';
-import { createCachedEmbedder, type Embedder } from './embedding-cache';
+import { createCachedEmbedder } from './embedding-cache';
+import type { Embedder } from './embedding-cache';
 import { loadEvalInputs } from './corpus';
-import { RETRIEVE_LIMIT, type EvalInputs, type EvalReport } from './eval.types';
+import { RETRIEVE_LIMIT } from './eval.types';
+import type { EvalInputs, EvalReport } from './eval.types';
 import { formatComparison, formatMisses, formatSummaryTable } from './format-report';
 import { LEGACY_EMBEDDING_MODEL_ID, LEGACY_ENGINE_ID, createLegacyEngine } from './legacy-engine';
 import { buildReport, scoreQuestion } from './metrics';
 import { languagePairOf } from './spans';
-import { createTestDatabaseScope, type EvalScope } from './test-database-scope';
+import { createTestDatabaseScope } from './test-database-scope';
+import type { EvalScope } from './test-database-scope';
 
 interface EngineChoice {
   embeddingModelId: string;

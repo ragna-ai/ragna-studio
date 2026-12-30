@@ -1,10 +1,8 @@
 import { useIsMutating, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter } from 'vue';
-import {
-  autosaveMutationKey,
-  type AutosaveResource,
-} from '~/composables/autosave/autosave-queue';
+import { autosaveMutationKey } from '~/composables/autosave/autosave-queue';
+import type { AutosaveResource } from '~/composables/autosave/autosave-queue';
 
 /**
  * True once no autosave of this resource is running, and its detail query was

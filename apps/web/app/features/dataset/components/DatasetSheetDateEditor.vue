@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Imports
-import { parseDate, type DateValue } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import { ISO_DATE_PATTERN } from '~/features/dataset/utils/parseCellValue';
 
 // Emits

@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import { db } from '../db';
-import { insertOutboxJobs, type OutboxJob } from './job-outbox.repo';
+import { insertOutboxJobs } from './job-outbox.repo';
+import type { OutboxJob } from './job-outbox.repo';
 import type { KnowledgeBase, KnowledgeIndexVersion } from '../schema';
 import {
   agentKnowledgeBase,

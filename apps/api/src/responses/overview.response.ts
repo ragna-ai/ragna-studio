@@ -10,7 +10,8 @@ import type {
 } from '@repo/database';
 import type { WorkflowRunStatus } from '@repo/workflow';
 import type { OverviewSection, WorkspaceOverview } from '../services/overview.service';
-import { toAgentMarkDto, type AgentMarkDto } from './agent-mark.response';
+import { toAgentMarkDto } from './agent-mark.response';
+import type { AgentMarkDto } from './agent-mark.response';
 
 export interface OverviewTaskDto {
   id: string;

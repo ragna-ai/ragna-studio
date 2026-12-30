@@ -1,5 +1,6 @@
 import { db, sql } from '@repo/database';
-import { workspace, workspaceMember, type WorkspaceRole } from '@repo/database/schema';
+import { workspace, workspaceMember } from '@repo/database/schema';
+import type { WorkspaceRole } from '@repo/database/schema';
 import type { WorkspaceVisibility } from '@repo/database';
 import { seedAuthenticatedUser, seedOrganizationMember } from '@repo/testing';
 import { app } from '../../src/app';

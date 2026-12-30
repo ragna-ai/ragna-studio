@@ -1,5 +1,6 @@
 import { getConnectionById } from '@repo/database';
-import { getIntegration, type IntegrationId } from '../catalog';
+import { getIntegration } from '../catalog';
+import type { IntegrationId } from '../catalog';
 import {
   ConnectionIntegrationDisabledError,
   ConnectionNeedsReauthError,

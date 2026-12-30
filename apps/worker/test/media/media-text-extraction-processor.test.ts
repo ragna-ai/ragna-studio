@@ -8,10 +8,8 @@ import {
   truncateAllTables,
 } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import {
-  processMediaTextExtractionJob,
-  type MediaTextExtractionOptions,
-} from '../../src/processors/media-text-extraction.processor';
+import { processMediaTextExtractionJob } from '../../src/processors/media-text-extraction.processor';
+import type { MediaTextExtractionOptions } from '../../src/processors/media-text-extraction.processor';
 import { seedMedia } from '../support/media-fixtures';
 import { buildJob } from '../support/job';
 

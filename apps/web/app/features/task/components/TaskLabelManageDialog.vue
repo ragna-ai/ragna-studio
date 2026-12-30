@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { AGENT_MARK_TONES, type AgentMarkTone } from '@repo/ai/client';
+import { AGENT_MARK_TONES } from '@repo/ai/client';
+import type { AgentMarkTone } from '@repo/ai/client';
 import { useForm } from '@tanstack/vue-form';
 import { z } from 'zod';
 import TaskLabelToneTrigger from '~/features/task/components/TaskLabelToneTrigger.vue';

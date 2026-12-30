@@ -6,8 +6,8 @@ import {
   gmailDrafts,
   resetProviderMocks,
   vendorRequestsTo,
-  type VendorRequest,
 } from '@repo/testing';
+import type { VendorRequest } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
 import { seedConnectedGmailAccount } from '../support/email-fixtures';
@@ -23,7 +23,8 @@ import {
   runDraftAttachmentContract,
 } from './draft-attachment.scenarios';
 import { runDraftAttachmentRouteContract } from '../support/draft-attachment-route-contract';
-import { runMailContract, type SentMessageSummary } from '../support/mail-contract';
+import { runMailContract } from '../support/mail-contract';
+import type { SentMessageSummary } from '../support/mail-contract';
 
 const sendBodySchema = z.object({ raw: z.string() });
 const draftBodySchema = z.object({ message: sendBodySchema });

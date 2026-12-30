@@ -1,9 +1,5 @@
-import {
-  ConnectionNeedsReauthError,
-  getConnectionAccessToken,
-  type IntegrationId,
-  type ProviderId,
-} from '@repo/integrations';
+import { ConnectionNeedsReauthError, getConnectionAccessToken } from '@repo/integrations';
+import type { IntegrationId, ProviderId } from '@repo/integrations';
 import {
   expireConnectionAccessToken,
   providerHttp,

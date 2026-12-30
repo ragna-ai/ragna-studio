@@ -20,9 +20,8 @@ import {
   useRealMailProviders,
   vendorHttp,
   vendorRequestsTo,
-  type VendorEndpoint,
-  type VendorRequest,
 } from '@repo/testing';
+import type { VendorEndpoint, VendorRequest } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';

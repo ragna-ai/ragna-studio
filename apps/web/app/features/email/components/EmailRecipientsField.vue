@@ -17,10 +17,8 @@ import {
   commitRecipientText,
   pastedRecipientList,
 } from '~/features/email/lib/recipients/recipient-address';
-import {
-  participantNameOf,
-  type ParticipantNames,
-} from '~/features/email/lib/recipients/participant-names';
+import { participantNameOf } from '~/features/email/lib/recipients/participant-names';
+import type { ParticipantNames } from '~/features/email/lib/recipients/participant-names';
 
 // Props
 const props = defineProps<{

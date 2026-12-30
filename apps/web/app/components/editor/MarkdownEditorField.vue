@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import MarkdownEditorBox, {
-  type MarkdownEditorBoxProps,
-} from './MarkdownEditorBox.vue';
+import MarkdownEditorBox from './MarkdownEditorBox.vue';
+import type { MarkdownEditorBoxProps } from './MarkdownEditorBox.vue';
 import MarkdownEditorPanel from './MarkdownEditorPanel.vue';
 import {
   MARKDOWN_FIELD_VIEWS,

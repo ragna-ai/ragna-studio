@@ -1,4 +1,5 @@
-import { updateUser, type IUpdateUser } from '@repo/database';
+import { updateUser } from '@repo/database';
+import type { IUpdateUser } from '@repo/database';
 import type { User } from '@repo/database/schema';
 import { logError } from '@repo/logger';
 import { tryCatch } from '@repo/utils';

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { NuxtLinkLocale } from '#components';
 import SocialPostManyTable from '~/features/social/components/SocialPostManyTable.vue';
-import {
-  useDeleteSocialPost,
-  type SocialPost,
-} from '~/features/social/composables/useSocialPostApi';
+import { useDeleteSocialPost } from '~/features/social/composables/useSocialPostApi';
+import type { SocialPost } from '~/features/social/composables/useSocialPostApi';
 import useSocialPostList from '~/features/social/composables/useSocialPostList';
 
 // Composables

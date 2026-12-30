@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   chatInputActionFor,
   IGNORE_STOP_CLICKS_FOR_MS,
-  type ChatInputBusyState,
 } from '~/features/chat/lib/chat-input-action';
+import type { ChatInputBusyState } from '~/features/chat/lib/chat-input-action';
 
 const idle: ChatInputBusyState = { isBusy: false, msSinceBusy: Infinity };
 const running: ChatInputBusyState = { isBusy: true, msSinceBusy: 5_000 };

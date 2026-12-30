@@ -1,4 +1,5 @@
-import { toast as sonner, type ExternalToast } from 'vue-sonner';
+import { toast as sonner } from 'vue-sonner';
+import type { ExternalToast } from 'vue-sonner';
 
 type ToastMessage = Parameters<typeof sonner.success>[0];
 

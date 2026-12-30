@@ -8,12 +8,10 @@ import {
   createKeyedAutosave,
   defineAutosaveKeys,
   discardAllAutosaves,
-  type AutosaveKey,
 } from '~/composables/autosave/keyed-autosave';
-import {
-  createVersionedAutosave,
-  type VersionedAutosaveOptions,
-} from '~/composables/autosave/versioned-autosave';
+import type { AutosaveKey } from '~/composables/autosave/keyed-autosave';
+import { createVersionedAutosave } from '~/composables/autosave/versioned-autosave';
+import type { VersionedAutosaveOptions } from '~/composables/autosave/versioned-autosave';
 
 interface SentSave {
   value: string;

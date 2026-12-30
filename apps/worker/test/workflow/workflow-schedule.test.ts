@@ -16,8 +16,8 @@ import {
   seedOrganizationMember,
   truncateAllTables,
   upsertQueueJobSchedulerMock,
-  type SeededAuthenticatedUser,
 } from '@repo/testing';
+import type { SeededAuthenticatedUser } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { processWorkflowScheduleJob } from '../../src/processors/workflow-schedule.processor';
 import { reconcileSchedules } from '../../src/workflow/reconcile-schedules';

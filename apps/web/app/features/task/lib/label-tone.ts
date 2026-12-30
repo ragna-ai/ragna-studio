@@ -1,4 +1,5 @@
-import { AGENT_MARK_TONES, type AgentMarkTone } from '@repo/ai/client';
+import { AGENT_MARK_TONES } from '@repo/ai/client';
+import type { AgentMarkTone } from '@repo/ai/client';
 import type { TaskLabel } from '~/features/task/types';
 
 export const LABEL_TONE_HEX: Record<AgentMarkTone, string> = {

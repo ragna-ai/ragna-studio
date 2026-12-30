@@ -2,9 +2,8 @@
 import { storeToRefs } from 'pinia';
 import { toast } from '~/lib/toast';
 import DocumentCreateDialog from '~/features/document/components/DocumentCreateDialog.vue';
-import DocumentTable, {
-  type MoveDocumentPayload,
-} from '~/features/document/components/DocumentTable.vue';
+import DocumentTable from '~/features/document/components/DocumentTable.vue';
+import type { MoveDocumentPayload } from '~/features/document/components/DocumentTable.vue';
 import DocumentRenameDialog from '~/features/document/components/DocumentRenameDialog.vue';
 import FolderNameDialog from '~/features/document/components/FolderNameDialog.vue';
 import { ROOT_FOLDER_FILTER } from '~/features/document/composables/queryKeys';

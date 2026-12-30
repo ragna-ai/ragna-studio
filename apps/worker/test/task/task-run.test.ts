@@ -33,8 +33,8 @@ import {
   loadTask,
   seedFollowUpRun,
   seedQueuedTaskRun,
-  type SeededTaskRun,
 } from '../support/task-run-fixtures';
+import type { SeededTaskRun } from '../support/task-run-fixtures';
 
 const FINAL_ATTEMPT = { attempts: 3, attemptsMade: 2 };
 const FIRST_ATTEMPT = { attempts: 3, attemptsMade: 0 };

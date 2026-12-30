@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import {
-  AGENT_MARK_ICONS,
-  type AgentMarkIcon,
-  type AgentMarkTone,
-} from '@repo/ai/client';
+import { AGENT_MARK_ICONS } from '@repo/ai/client';
+import type { AgentMarkIcon, AgentMarkTone } from '@repo/ai/client';
 import { Button } from '~/components/ui/button';
 import {
   Tooltip,

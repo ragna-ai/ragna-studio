@@ -2,7 +2,8 @@ import type { StoredAgentToolGrant } from '@repo/database/schema';
 import { logger } from '@repo/logger';
 import type { ToolSet, UIMessageStreamWriter } from 'ai';
 import type { KnowledgeEngine, KnowledgeScope } from '@repo/knowledge';
-import { agentToolGrantSchema, type AgentToolGrant, type AgentToolId } from './agent-tool-catalog';
+import { agentToolGrantSchema } from './agent-tool-catalog';
+import type { AgentToolGrant, AgentToolId } from './agent-tool-catalog';
 import { cloudDriveToolDefinitions } from './cloud-drive.tools';
 import { datasetToolDefinitions } from './dataset.tools';
 import { documentToolDefinitions } from './document.tools';
@@ -14,7 +15,8 @@ import { taskToolDefinitions } from './task.tools';
 import { thinkToolDefinition } from './think.tool';
 import { videoGenToolDefinition } from './video-gen.tool';
 import { webBrowserToolDefinition } from './web-browser.tool';
-import { filterByAccess, toAgentTools, type AnyToolDefinition } from './tool-definition';
+import { filterByAccess, toAgentTools } from './tool-definition';
+import type { AnyToolDefinition } from './tool-definition';
 import { webSearchToolDefinition } from './web-search.tool';
 
 export interface AgentToolContext {

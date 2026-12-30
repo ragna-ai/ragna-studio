@@ -1,9 +1,5 @@
-import {
-  isReasoningUIPart,
-  isTextUIPart,
-  isToolUIPart,
-  type UIMessage,
-} from 'ai';
+import { isReasoningUIPart, isTextUIPart, isToolUIPart } from 'ai';
+import type { UIMessage } from 'ai';
 import { z } from 'zod';
 
 const stoppedMetadataSchema = z.object({ endedBy: z.literal('stop') });

@@ -6,11 +6,8 @@ import { AgentLockedError } from '../errors';
 import type { Agent, StoredAgentToolGrant } from '../schema';
 import { agent, task, taskComment, taskRun } from '../schema';
 import type { OutboxJob } from './job-outbox.repo';
-import {
-  createKnowledgeBaseForAgent,
-  deleteKnowledgeBaseOfAgent,
-  type KnowledgeFileRemoval,
-} from './knowledge-base.repo';
+import { createKnowledgeBaseForAgent, deleteKnowledgeBaseOfAgent } from './knowledge-base.repo';
+import type { KnowledgeFileRemoval } from './knowledge-base.repo';
 import type { ICreateAgent } from '../zod';
 
 export type { Agent, AgentReasoningEffort, AgentSettings, StoredAgentToolGrant } from '../schema';

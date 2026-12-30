@@ -1,4 +1,5 @@
-import { isToolUIPart, type UIMessage } from '@repo/ai';
+import { isToolUIPart } from '@repo/ai';
+import type { UIMessage } from '@repo/ai';
 import * as z from 'zod';
 import { BadRequestException } from '../exceptions';
 

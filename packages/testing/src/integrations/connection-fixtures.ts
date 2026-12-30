@@ -2,12 +2,12 @@ import {
   getIntegration,
   listIntegrationsForProvider,
   saveUserConnectionGrant,
-  type IntegrationDefinition,
-  type IntegrationId,
 } from '@repo/integrations';
+import type { IntegrationDefinition, IntegrationId } from '@repo/integrations';
 import type { IntegrationConnectionStatus, IntegrationProviderId } from '@repo/database';
 import { db, getConnectionById, getOrganizationIdByUserId, sql } from '@repo/database';
-import { integrationConnection, type IntegrationConnection } from '@repo/database/schema';
+import { integrationConnection } from '@repo/database/schema';
+import type { IntegrationConnection } from '@repo/database/schema';
 import { assertConnectedToTestDatabase } from '../db/db-guard';
 
 export const GMAIL_MODIFY_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';

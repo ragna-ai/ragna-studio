@@ -11,11 +11,8 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 import { expectProblem } from '../agent/agent-lock-fixtures';
-import {
-  seedOrganizationWithRoles,
-  type OrganizationWithRoles,
-  type SeededUser,
-} from '../workspace/workspace-access-fixtures';
+import { seedOrganizationWithRoles } from '../workspace/workspace-access-fixtures';
+import type { OrganizationWithRoles, SeededUser } from '../workspace/workspace-access-fixtures';
 
 const userAuthorSchema = z.strictObject({
   kind: z.literal('user'),

@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
-import { aiModel, type AiModel, type AiModelModality } from '../schema';
+import { aiModel } from '../schema';
+import type { AiModel, AiModelModality } from '../schema';
 import type { AiModelCreateSchema, AiModelUpdateSchema } from '../zod';
 
 export async function createAiModel(payload: AiModelCreateSchema): Promise<AiModel> {

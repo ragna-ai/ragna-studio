@@ -1,4 +1,5 @@
-import { DEFAULT_USER_LOCALE, userLocaleSchema, type UserLocale } from '@repo/utils';
+import { DEFAULT_USER_LOCALE, userLocaleSchema } from '@repo/utils';
+import type { UserLocale } from '@repo/utils';
 
 interface PickUserLocaleInput {
   /** Sent by the client at sign-in start, so untrusted: anything unsupported is ignored. */

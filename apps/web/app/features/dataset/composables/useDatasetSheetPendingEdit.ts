@@ -1,5 +1,6 @@
 import { useEventListener } from '@vueuse/core';
-import { ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
+import { ref, toValue, watch } from 'vue';
+import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { DatasetRow } from '~/features/dataset/types';
 
 export interface UseDatasetSheetPendingEditOptions {

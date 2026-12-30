@@ -1,5 +1,4 @@
 import {
-  type AnyPgColumn,
   foreignKey,
   index,
   integer,
@@ -10,7 +9,9 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { aiModel, type AiModel } from './aimodel.schema';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { aiModel } from './aimodel.schema';
+import type { AiModel } from './aimodel.schema';
 import { primaryIdColumn, timestamps } from './common.schema';
 import { dataset } from './dataset.schema';
 import { media } from './media.schema';

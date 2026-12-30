@@ -1,6 +1,9 @@
-import { Extension, type Editor, type Range } from '@tiptap/core';
-import Suggestion, { type SuggestionProps } from '@tiptap/suggestion';
-import { applyBlockType, type BlockType } from './commands';
+import { Extension } from '@tiptap/core';
+import type { Editor, Range } from '@tiptap/core';
+import Suggestion from '@tiptap/suggestion';
+import type { SuggestionProps } from '@tiptap/suggestion';
+import { applyBlockType } from './commands';
+import type { BlockType } from './commands';
 
 export type SlashCommandId = BlockType | 'horizontalRule' | 'table' | 'image';
 

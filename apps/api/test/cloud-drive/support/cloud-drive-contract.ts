@@ -3,12 +3,8 @@
 // Shared scenarios every cloud drive vendor must pass, run at provider level: the real adapter
 // resolved through resolveUserCloudDrive, against the vendor HTTP fake. Each vendor's contract
 // test file calls runCloudDriveContract once, then adds its vendor-only cases.
-import {
-  CloudDriveError,
-  resolveUserCloudDrive,
-  type CloudDriveErrorKind,
-  type CloudDriveProvider,
-} from '@repo/integrations/cloud-drive';
+import { CloudDriveError, resolveUserCloudDrive } from '@repo/integrations/cloud-drive';
+import type { CloudDriveErrorKind, CloudDriveProvider } from '@repo/integrations/cloud-drive';
 import type { CloudDriveIntegrationId } from '@repo/integrations';
 import { extractText } from '@repo/media';
 import {
@@ -22,10 +18,8 @@ import {
   truncateAllTables,
   vendorHttp,
   vendorRequestsTo,
-  type DriveFixtureFile,
-  type VendorEndpoint,
-  type VendorRequest,
 } from '@repo/testing';
+import type { DriveFixtureFile, VendorEndpoint, VendorRequest } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 const MAX_BYTES = 1024 * 1024;

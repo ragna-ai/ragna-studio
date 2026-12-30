@@ -9,17 +9,14 @@ import {
   TypeIcon,
 } from '@lucide/vue';
 import type { Header } from '@tanstack/vue-table';
-import DatasetSheetAddColumnPopover, {
-  type NewColumnInput,
-} from '~/features/dataset/components/DatasetSheetAddColumnPopover.vue';
+import DatasetSheetAddColumnPopover from '~/features/dataset/components/DatasetSheetAddColumnPopover.vue';
+import type { NewColumnInput } from '~/features/dataset/components/DatasetSheetAddColumnPopover.vue';
 import DatasetSheetCell from '~/features/dataset/components/DatasetSheetCell.vue';
 import DatasetSheetAddRow from '~/features/dataset/components/DatasetSheetAddRow.vue';
 import DatasetSheetRowMenu from '~/features/dataset/components/DatasetSheetRowMenu.vue';
 import DatasetSheetToolbar from '~/features/dataset/components/DatasetSheetToolbar.vue';
-import {
-  useDatasetSheet,
-  type SheetCell,
-} from '~/features/dataset/composables/useDatasetSheet';
+import { useDatasetSheet } from '~/features/dataset/composables/useDatasetSheet';
+import type { SheetCell } from '~/features/dataset/composables/useDatasetSheet';
 import { useDatasetSheetKeyboard } from '~/features/dataset/composables/useDatasetSheetKeyboard';
 import { useDatasetSheetPendingEdit } from '~/features/dataset/composables/useDatasetSheetPendingEdit';
 import type {
@@ -27,16 +24,14 @@ import type {
   DatasetColumnType,
   DatasetRow,
 } from '~/features/dataset/types';
-import {
-  ROW_NUMBER_COLUMN_ID,
-  type DatasetSheetFeatures,
-} from '~/features/dataset/utils/datasetSheetColumns';
+import { ROW_NUMBER_COLUMN_ID } from '~/features/dataset/utils/datasetSheetColumns';
+import type { DatasetSheetFeatures } from '~/features/dataset/utils/datasetSheetColumns';
 import {
   columnStyle,
   ADD_COLUMN_WIDTH_PX,
   pinnedClass,
-  type SheetColumn,
 } from '~/features/dataset/utils/datasetSheetLayout';
+import type { SheetColumn } from '~/features/dataset/utils/datasetSheetLayout';
 import { parseCellValue } from '~/features/dataset/utils/parseCellValue';
 import { cn } from '~/lib/utils';
 

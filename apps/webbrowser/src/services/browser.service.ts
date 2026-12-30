@@ -1,11 +1,7 @@
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
-import {
-  DEFAULT_INTERCEPT_RESOLUTION_PRIORITY,
-  type Browser,
-  type HTTPRequest,
-  type Page,
-} from 'puppeteer';
+import { DEFAULT_INTERCEPT_RESOLUTION_PRIORITY } from 'puppeteer';
+import type { Browser, HTTPRequest, Page } from 'puppeteer';
 import puppeteer from 'puppeteer-extra';
 import AdblockerPlugin from 'puppeteer-extra-plugin-adblocker';
 import anonymizeUaPlugin from 'puppeteer-extra-plugin-anonymize-ua';

@@ -1,5 +1,6 @@
 import { noop } from '@vueuse/core';
-import { useQueryClient, type UseQueryOptions } from '@tanstack/vue-query';
+import { useQueryClient } from '@tanstack/vue-query';
+import type { UseQueryOptions } from '@tanstack/vue-query';
 import { hasPendingAutosave } from '~/composables/autosave/autosave-queue';
 
 /**

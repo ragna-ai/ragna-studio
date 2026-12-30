@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
-import {
-  REPORTED_USAGE,
-  startFakeOpenAiServer,
-  type FakeOpenAiServer,
-} from './support/fake-openai-server';
+import { REPORTED_USAGE, startFakeOpenAiServer } from './support/fake-openai-server';
+import type { FakeOpenAiServer } from './support/fake-openai-server';
 import { runInOwnProcess } from './support/run-in-own-process';
 
 const SCRIPT = 'local-llm-run.ts';

@@ -24,8 +24,8 @@ import {
   startSocketServer,
   subscribe,
   textStart,
-  type SeededChat,
 } from '../chat/chat-socket-fixtures';
+import type { SeededChat } from '../chat/chat-socket-fixtures';
 import * as creditService from '../../src/services/credit.service';
 
 const usageEventSchema = z.looseObject({

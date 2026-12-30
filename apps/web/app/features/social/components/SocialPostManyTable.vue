@@ -3,8 +3,8 @@ import SocialPostMediaThumbnail from '~/features/social/components/SocialPostMed
 import {
   SOCIAL_POST_STATUS_TONE,
   usePrefetchSocialPost,
-  type SocialPost,
 } from '~/features/social/composables/useSocialPostApi';
+import type { SocialPost } from '~/features/social/composables/useSocialPostApi';
 
 interface Props {
   posts: SocialPost[];

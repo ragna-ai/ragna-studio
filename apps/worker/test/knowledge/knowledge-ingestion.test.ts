@@ -1,12 +1,9 @@
 import { db, deleteAgentById, sql } from '@repo/database';
 import { jobOutbox, knowledgeFile } from '@repo/database/schema';
-import {
-  ingestKnowledgeFile,
-  toKnowledgeRemoveJob,
-  type EngineDeps,
-  type KnowledgeEngine,
-} from '@repo/knowledge';
-import { createRagnaKnowledgeEngine, type Embedder } from '@repo/knowledge/engine/ragna';
+import { ingestKnowledgeFile, toKnowledgeRemoveJob } from '@repo/knowledge';
+import type { EngineDeps, KnowledgeEngine } from '@repo/knowledge';
+import { createRagnaKnowledgeEngine } from '@repo/knowledge/engine/ragna';
+import type { Embedder } from '@repo/knowledge/engine/ragna';
 import { createInMemoryKnowledgeEngine } from '@repo/knowledge/testing';
 import {
   buildCheckKnowledgeIngestProgressJob,

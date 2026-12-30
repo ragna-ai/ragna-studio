@@ -19,8 +19,8 @@ import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
 import {
   hasQuickFilters,
   NO_QUICK_FILTERS,
-  type EmailQuickFilters,
 } from '~/features/email/lib/threads/email-quick-filters';
+import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 
 // Props
 const props = defineProps<{

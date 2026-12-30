@@ -3,7 +3,8 @@ import { Hono } from 'hono';
 import { StatusCodes } from 'http-status-codes';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { singleUploadBodyLimit } from '../middlewares/bodyLimit';
-import { workspaceGuard, type WorkspaceGuardEnv } from '../middlewares/workspaceGuard';
+import { workspaceGuard } from '../middlewares/workspaceGuard';
+import type { WorkspaceGuardEnv } from '../middlewares/workspaceGuard';
 import {
   toAgentLockResponse,
   toAgentUsageResponse,
@@ -23,8 +24,8 @@ import {
   lockAgentForWorkspace,
   revokeAgentApprovalForWorkspace,
   unlockAgentForWorkspace,
-  type AgentLockViewer,
 } from '../services/agent-lock.service';
+import type { AgentLockViewer } from '../services/agent-lock.service';
 import { uploadAgentImage } from '../services/agent-image.service';
 import { BadRequestException } from '../exceptions';
 import {

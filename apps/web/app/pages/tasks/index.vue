@@ -10,7 +10,8 @@ import TaskListView from '~/features/task/components/TaskListView.vue';
 import { useGetTasks } from '~/features/task/composables/useTaskApi';
 import { useGetTaskLabels } from '~/features/task/composables/useTaskLabelApi';
 import { useWorkspaceScopeStore } from '~/features/workspace/stores/workspacescope.store';
-import { TASK_VIEWS, type TaskView } from '~/features/task/lib/task-views';
+import { TASK_VIEWS } from '~/features/task/lib/task-views';
+import type { TaskView } from '~/features/task/lib/task-views';
 import {
   hasActiveTaskRun,
   taskRunPollInterval,

@@ -6,8 +6,8 @@ import {
   imageProviderIdSchema,
   languageProviderIdSchema,
   videoProviderIdSchema,
-  type ProviderId,
 } from './provider-ids';
+import type { ProviderId } from './provider-ids';
 import { listMissingProviderEnvVars } from './provider-env-vars';
 import { getProviderRegistry } from './registry';
 

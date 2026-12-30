@@ -8,8 +8,8 @@ import {
   resetQueueMock,
   seedAuthenticatedUser,
   truncateAllTables,
-  type SoftwareAuthenticator,
 } from '@repo/testing';
+import type { SoftwareAuthenticator } from '@repo/testing';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';

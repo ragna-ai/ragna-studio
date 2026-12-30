@@ -8,7 +8,8 @@
 
 import { config } from '@repo/config';
 import { toPublicMediaUrl } from '@repo/storage';
-import { IMAGE_KINDS, type MediaKind } from '../types';
+import { IMAGE_KINDS } from '../types';
+import type { MediaKind } from '../types';
 
 /**
  * Chat-uploaded images land in the public images bucket, so the existing

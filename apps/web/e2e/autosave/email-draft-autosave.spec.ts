@@ -1,6 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test } from '../fixtures';
-import { ALPHA, BRAVO, stubMailbox, type StubThread } from './email-stub';
+import { ALPHA, BRAVO, stubMailbox } from './email-stub';
+import type { StubThread } from './email-stub';
 import {
   AUTOSAVE_DELAY_MS,
   AUTOSAVE_MAX_WAIT_MS,

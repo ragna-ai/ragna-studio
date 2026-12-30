@@ -6,7 +6,8 @@ import {
   recordMcpToolCall,
   touchMcpConnection,
 } from '@repo/database';
-import { executeTool, toolFailureSchema, type AnyToolDefinition } from '@repo/ai';
+import { executeTool, toolFailureSchema } from '@repo/ai';
+import type { AnyToolDefinition } from '@repo/ai';
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
 import type { CallToolResult } from '@modelcontextprotocol/server';

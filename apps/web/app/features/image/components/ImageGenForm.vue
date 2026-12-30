@@ -10,9 +10,11 @@ import {
   imageResolutions,
   useGenerateImages,
   useUploadImageReference,
-  type GeneratedImage,
-  type ImageReferenceInput,
-  type ReuseImageSettings,
+} from '~/features/image/composables/useImageGenApi';
+import type {
+  GeneratedImage,
+  ImageReferenceInput,
+  ReuseImageSettings,
 } from '~/features/image/composables/useImageGenApi';
 import { useImageGenSettingsStore } from '~/features/image/stores/imagegensettings.store';
 

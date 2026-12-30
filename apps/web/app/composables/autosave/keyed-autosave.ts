@@ -1,9 +1,9 @@
 import type { Ref } from 'vue';
-import {
-  createAutosaveQueue,
-  type Autosave,
-  type AutosaveOptions,
-  type AutosaveQueue,
+import { createAutosaveQueue } from '~/composables/autosave/autosave-queue';
+import type {
+  Autosave,
+  AutosaveOptions,
+  AutosaveQueue,
 } from '~/composables/autosave/autosave-queue';
 
 export interface RetryMessageActions {

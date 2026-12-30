@@ -7,10 +7,11 @@ import {
   ConnectionScopesMissingError,
   createIntegrationTokenGetter,
   getIntegration,
-  type ProviderId,
 } from '@repo/integrations';
+import type { ProviderId } from '@repo/integrations';
 import { logger } from '@repo/logger';
-import { createMailProvider, type MailIntegrationId, type MailProvider } from '@repo/mail/provider';
+import { createMailProvider } from '@repo/mail/provider';
+import type { MailIntegrationId, MailProvider } from '@repo/mail/provider';
 import { tryCatch } from '@repo/utils';
 import {
   BadRequestException,

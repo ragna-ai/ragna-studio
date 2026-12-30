@@ -1,19 +1,6 @@
 import { createPrimaryId } from '@repo/utils';
-import {
-  and,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  ne,
-  notExists,
-  sql,
-  type AnyColumn,
-  type SQL,
-} from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, notExists, sql } from 'drizzle-orm';
+import type { AnyColumn, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import {
   invitation,
@@ -27,8 +14,8 @@ import {
   user,
   workspace,
   WORKSPACE_VISIBILITY_PERSONAL,
-  type Workspace,
 } from '../schema';
+import type { Workspace } from '../schema';
 
 /** Stored name of the sign-up workspace. Users may rename it. */
 export const PERSONAL_WORKSPACE_NAME = 'Private';

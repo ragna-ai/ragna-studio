@@ -1,4 +1,5 @@
-import { Node, nodeInputRule, type JSONContent } from '@tiptap/core';
+import { Node, nodeInputRule } from '@tiptap/core';
+import type { JSONContent } from '@tiptap/core';
 
 /** How the step input is written in a template string. */
 export const TEMPLATE_INPUT_PLACEHOLDER = '{{input}}';

@@ -12,8 +12,8 @@ import {
   lockResponseSchema,
   seedLockTeam,
   versionSchema,
-  type LockTeam,
 } from './agent-lock-fixtures';
+import type { LockTeam } from './agent-lock-fixtures';
 
 const versionListSchema = z.strictObject({ versions: z.array(versionSchema) });
 

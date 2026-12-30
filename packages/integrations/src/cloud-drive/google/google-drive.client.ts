@@ -1,4 +1,5 @@
-import { createVendorClient, googleApi, VendorApiError, type VendorClient } from '../../http';
+import { createVendorClient, googleApi, VendorApiError } from '../../http';
+import type { VendorClient } from '../../http';
 import { CloudDriveError } from '../errors';
 import type { CloudDriveProviderOptions } from '../cloud-drive.types';
 

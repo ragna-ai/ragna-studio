@@ -1,5 +1,6 @@
 import { config } from '@repo/config';
-import nodemailer, { type Transporter } from 'nodemailer';
+import nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 
 let transporter: Transporter;
 

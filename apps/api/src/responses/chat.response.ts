@@ -6,7 +6,8 @@ import type {
   ChatSearchHit,
   ListedChat,
 } from '../services/chat.service';
-import { toAgentMarkDto, type AgentMarkDto, type AgentMarkSource } from './agent-mark.response';
+import { toAgentMarkDto } from './agent-mark.response';
+import type { AgentMarkDto, AgentMarkSource } from './agent-mark.response';
 
 export interface ChatAgentModelDto {
   id: string;

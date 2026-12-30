@@ -1,14 +1,13 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import {
-  CORPUS_LANGUAGES,
-  QUESTION_KINDS,
-  type CorpusDocument,
-  type CorpusLanguage,
-  type EvalInputs,
-  type EvalQuestion,
-  type QuestionKind,
+import { CORPUS_LANGUAGES, QUESTION_KINDS } from './eval.types';
+import type {
+  CorpusDocument,
+  CorpusLanguage,
+  EvalInputs,
+  EvalQuestion,
+  QuestionKind,
 } from './eval.types';
 import { assertEachSpanOccursOnce } from './spans';
 

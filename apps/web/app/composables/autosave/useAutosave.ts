@@ -1,21 +1,23 @@
 import { tryOnScopeDispose, useEventListener } from '@vueuse/core';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
-import {
-  isRetryableSaveError,
-  type Autosave,
-} from '~/composables/autosave/autosave-queue';
+import { isRetryableSaveError } from '~/composables/autosave/autosave-queue';
+import type { Autosave } from '~/composables/autosave/autosave-queue';
 import { showConflictMessage } from '~/composables/autosave/conflict-message';
 import {
   createKeyedAutosave,
   discardLeftBehindAutosave,
-  type KeyedAutosave,
-  type KeyedAutosaveOptions,
+} from '~/composables/autosave/keyed-autosave';
+import type {
+  KeyedAutosave,
+  KeyedAutosaveOptions,
 } from '~/composables/autosave/keyed-autosave';
 import {
   createVersionedAutosave,
   readEditConflict,
-  type VersionedAutosave,
-  type VersionedAutosaveOptions,
+} from '~/composables/autosave/versioned-autosave';
+import type {
+  VersionedAutosave,
+  VersionedAutosaveOptions,
 } from '~/composables/autosave/versioned-autosave';
 import { toErrorMessage } from '~/lib/api-error';
 import { toast } from '~/lib/toast';

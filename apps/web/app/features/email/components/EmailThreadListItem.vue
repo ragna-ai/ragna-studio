@@ -9,8 +9,8 @@ import {
   readToggleAction,
   starToggleAction,
   threadSender,
-  type ResultFolder,
 } from '~/features/email/lib/threads/email-display';
+import type { ResultFolder } from '~/features/email/lib/threads/email-display';
 import type {
   EmailCategory,
   EmailDraft,

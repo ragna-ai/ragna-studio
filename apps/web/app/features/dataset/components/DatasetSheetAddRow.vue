@@ -4,8 +4,8 @@ import { ROW_NUMBER_COLUMN_ID } from '~/features/dataset/utils/datasetSheetColum
 import {
   columnStyle,
   pinnedClass,
-  type SheetColumn,
 } from '~/features/dataset/utils/datasetSheetLayout';
+import type { SheetColumn } from '~/features/dataset/utils/datasetSheetLayout';
 import { cn } from '~/lib/utils';
 
 // Props

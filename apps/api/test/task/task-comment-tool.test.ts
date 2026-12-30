@@ -7,10 +7,8 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 import { expectProblem } from '../agent/agent-lock-fixtures';
-import {
-  seedOrganizationWithRoles,
-  type OrganizationWithRoles,
-} from '../workspace/workspace-access-fixtures';
+import { seedOrganizationWithRoles } from '../workspace/workspace-access-fixtures';
+import type { OrganizationWithRoles } from '../workspace/workspace-access-fixtures';
 
 const MAX_COMMENTS = 100;
 const PARALLEL_WRITERS = 50;

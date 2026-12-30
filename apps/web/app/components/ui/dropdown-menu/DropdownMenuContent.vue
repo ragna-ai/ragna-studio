@@ -11,11 +11,8 @@ import {
   useForwardPropsEmits,
 } from 'reka-ui';
 import { cn } from '@/lib/utils';
-import {
-  DROPDOWN_MENU_SIZE_KEY,
-  dropdownMenuContentSizeClasses,
-  type DropdownMenuSize,
-} from '.';
+import { DROPDOWN_MENU_SIZE_KEY, dropdownMenuContentSizeClasses } from '.';
+import type { DropdownMenuSize } from '.';
 
 defineOptions({
   inheritAttrs: false,

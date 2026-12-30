@@ -1,5 +1,6 @@
 import type { WorkflowEdge, WorkflowNode } from '../definition.schema';
-import { outgoingEdgesByNode, reachableFrom, type WorkflowGraph } from './adjacency';
+import { outgoingEdgesByNode, reachableFrom } from './adjacency';
+import type { WorkflowGraph } from './adjacency';
 
 export type FlowInsertTarget =
   | { kind: 'edge'; edgeId: string }

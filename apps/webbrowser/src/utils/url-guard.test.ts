@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { assertPublicUrl, isPublicIp, isPublicUrl, type HostResolver } from './url-guard';
+import { assertPublicUrl, isPublicIp, isPublicUrl } from './url-guard';
+import type { HostResolver } from './url-guard';
 
 const resolveTo =
   (...addresses: string[]): HostResolver =>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import {
-  AGENT_TOOL_CATALOG,
-  agentToolGrantSchema,
-  type AgentToolCatalogEntry,
-  type AgentToolGrant,
-  type AgentToolId,
-  type ToolAccess,
+import { AGENT_TOOL_CATALOG, agentToolGrantSchema } from '@repo/ai/client';
+import type {
+  AgentToolCatalogEntry,
+  AgentToolGrant,
+  AgentToolId,
+  ToolAccess,
 } from '@repo/ai/client';
 import { AGENT_TOOL_ICONS } from '~/features/agent/lib/agent-tool-icons';
 import { useGetIntegrationConnections } from '~/features/integrations/composables/useIntegrationApi';

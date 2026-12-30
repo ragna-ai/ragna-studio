@@ -1,5 +1,6 @@
 import { createMedia, db, getOrganizationIdByUserId, sql } from '@repo/database';
-import { organization, user, type Media } from '@repo/database/schema';
+import { organization, user } from '@repo/database/schema';
+import type { Media } from '@repo/database/schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,16 +1,6 @@
 import { alias } from 'drizzle-orm/pg-core';
-import {
-  and,
-  eq,
-  exists,
-  inArray,
-  isNotNull,
-  ne,
-  or,
-  sql,
-  type AnyColumn,
-  type SQL,
-} from 'drizzle-orm';
+import { and, eq, exists, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
+import type { AnyColumn, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import {
   organization,
@@ -23,9 +13,8 @@ import {
   WORKSPACE_VISIBILITY_ORGANIZATION,
   WORKSPACE_VISIBILITY_PERSONAL,
   WORKSPACE_VISIBILITY_RESTRICTED,
-  type Workspace,
-  type WorkspaceRole,
 } from '../schema';
+import type { Workspace, WorkspaceRole } from '../schema';
 import {
   ORGANIZATION_ADMIN_ROLE,
   ORGANIZATION_OWNER_ROLE,

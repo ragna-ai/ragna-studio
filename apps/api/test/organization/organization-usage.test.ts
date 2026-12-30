@@ -6,8 +6,8 @@ import {
   seedTokenPricedAiModel,
   settleTestUsage,
   truncateAllTables,
-  type SeededAuthenticatedUser,
 } from '@repo/testing';
+import type { SeededAuthenticatedUser } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';

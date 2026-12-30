@@ -23,7 +23,8 @@ import {
 } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { processEmailDraftJob } from '../../src/processors/email-draft.processor';
-import { seedAgent, seedMailUser, type SeededMailUser } from '../support/email-fixtures';
+import { seedAgent, seedMailUser } from '../support/email-fixtures';
+import type { SeededMailUser } from '../support/email-fixtures';
 import { seedReadyDocument } from '../support/generation-fixtures';
 import { buildJob } from '../support/job';
 

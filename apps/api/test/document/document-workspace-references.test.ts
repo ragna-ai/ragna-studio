@@ -1,4 +1,5 @@
-import { documentToolDefinitions, type ToolContext } from '@repo/ai';
+import { documentToolDefinitions } from '@repo/ai';
+import type { ToolContext } from '@repo/ai';
 import { seedAuthenticatedUser, seedTokenPricedAiModel, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';

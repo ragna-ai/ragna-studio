@@ -13,9 +13,8 @@ import {
   createRagnaKnowledgeEngine,
   getConfiguredEmbeddingProfile,
   runKnowledgeIndexSwitch,
-  type Embedder,
-  type EmbeddingProfile,
 } from '@repo/knowledge/engine/ragna';
+import type { Embedder, EmbeddingProfile } from '@repo/knowledge/engine/ragna';
 import {
   SWITCH_KNOWLEDGE_INDEX_ATTEMPTS,
   SWITCH_KNOWLEDGE_INDEX_JOB,

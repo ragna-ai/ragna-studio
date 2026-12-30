@@ -1,10 +1,8 @@
 import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
 import { useQuery } from '@tanstack/vue-query';
-import {
-  chatKeys,
-  type ChatHistoryResponse,
-} from '~/features/chat/composables/useChatApi';
+import { chatKeys } from '~/features/chat/composables/useChatApi';
+import type { ChatHistoryResponse } from '~/features/chat/composables/useChatApi';
 
 export default function useChatList() {
   const { $api } = useNuxtApp();

@@ -1,4 +1,5 @@
-import { createProfileEmbedder, type EmbeddingProfile } from '@repo/knowledge/engine/ragna';
+import { createProfileEmbedder } from '@repo/knowledge/engine/ragna';
+import type { EmbeddingProfile } from '@repo/knowledge/engine/ragna';
 import { lastCreatedModel, resetProviderMocks } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 

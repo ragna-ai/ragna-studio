@@ -29,13 +29,8 @@ import { throwIfForeignReference } from '../utils/foreign-reference';
 import { toKnowledgeRemoveJob } from '@repo/knowledge';
 import { relayOutbox } from '@repo/queue';
 import { deleteKnowledgeFilesForAgent } from './knowledge-file.service';
-import {
-  resolveAgentLockActions,
-  toAgentLock,
-  type AgentLock,
-  type AgentLockActions,
-  type AgentLockViewer,
-} from './agent-lock.service';
+import { resolveAgentLockActions, toAgentLock } from './agent-lock.service';
+import type { AgentLock, AgentLockActions, AgentLockViewer } from './agent-lock.service';
 import { getOwnedImageMedia } from './media.service';
 
 type AgentWithImageMedia = NonNullable<Awaited<ReturnType<typeof getAgentByIdAndWorkspaceId>>>;

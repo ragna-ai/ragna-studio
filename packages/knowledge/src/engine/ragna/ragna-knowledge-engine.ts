@@ -4,8 +4,8 @@ import {
   hybridSearchKnowledgeChunks,
   listFileIdsInKnowledgeIndexVersion,
   listKnowledgeChunksInRange,
-  type KnowledgePassageRow,
 } from '@repo/database';
+import type { KnowledgePassageRow } from '@repo/database';
 import type {
   IndexedFile,
   IngestInput,
@@ -16,11 +16,8 @@ import type {
   RetrieveInput,
 } from '../knowledge-engine.types';
 import type { Embedder } from './embedder';
-import {
-  createProfileEmbedder,
-  getConfiguredEmbeddingProfile,
-  type EmbeddingProfile,
-} from './embedding-profiles';
+import { createProfileEmbedder, getConfiguredEmbeddingProfile } from './embedding-profiles';
+import type { EmbeddingProfile } from './embedding-profiles';
 import { createFileIndexer } from './file-indexer';
 import { ensureIndexVersion } from './index-version';
 

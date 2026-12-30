@@ -1,7 +1,8 @@
 import { checkEnvConfiguredAiFeatures } from '@repo/ai-core';
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
-import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 describe('checking the chat title model at startup', () => {
   const warnLog = spyOn(logger, 'warn');

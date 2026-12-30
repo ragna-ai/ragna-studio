@@ -1,4 +1,5 @@
-import { Extension, type AnyExtension } from '@tiptap/core';
+import { Extension } from '@tiptap/core';
+import type { AnyExtension } from '@tiptap/core';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Image from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
@@ -11,8 +12,10 @@ import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
 import { LegacyMarks } from './legacy-marks';
-import { TemplateInput, type TemplateInputOptions } from './template-input';
-import { SlashCommand, type SlashCommandHandlers } from './slash-command';
+import { TemplateInput } from './template-input';
+import type { TemplateInputOptions } from './template-input';
+import { SlashCommand } from './slash-command';
+import type { SlashCommandHandlers } from './slash-command';
 
 export interface RichTextEditorKitOptions {
   placeholder?: string;

@@ -4,10 +4,8 @@ import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import EmailCategoryNewBox from '~/features/email/components/EmailCategoryNewBox.vue';
 import EmailCategoryRow from '~/features/email/components/EmailCategoryRow.vue';
 import { useGetEmailCategories } from '~/features/email/composables/useEmailCategoryApi';
-import {
-  categorySaveState,
-  type CategorySaveState,
-} from '~/features/email/lib/categories/category-save-state';
+import { categorySaveState } from '~/features/email/lib/categories/category-save-state';
+import type { CategorySaveState } from '~/features/email/lib/categories/category-save-state';
 
 // Emits
 const emit = defineEmits<{

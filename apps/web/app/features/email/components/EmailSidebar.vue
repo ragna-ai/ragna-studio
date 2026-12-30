@@ -8,10 +8,8 @@ import {
 } from '~/components/ui/tooltip';
 import EmailNavRow from '~/features/email/components/EmailNavRow.vue';
 import EmailSyncLine from '~/features/email/components/EmailSyncLine.vue';
-import {
-  MAIL_NAV_FOLDERS,
-  type MailNavFolderId,
-} from '~/features/email/lib/threads/email-folders';
+import { MAIL_NAV_FOLDERS } from '~/features/email/lib/threads/email-folders';
+import type { MailNavFolderId } from '~/features/email/lib/threads/email-folders';
 import type {
   EmailAccount,
   EmailCategory,

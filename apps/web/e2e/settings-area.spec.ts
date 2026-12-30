@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test } from './fixtures';
 
 const INTEGRATION_ERROR_QUERY_PARAM = 'integration_error';

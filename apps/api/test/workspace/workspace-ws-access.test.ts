@@ -9,8 +9,8 @@ import {
   insertWorkspace,
   insertWorkspaceMember,
   seedOrganizationWithRoles,
-  type SeededUser,
 } from './workspace-access-fixtures';
+import type { SeededUser } from './workspace-access-fixtures';
 
 // An open socket must lose a restricted workspace's chat the moment the user leaves the workspace.
 

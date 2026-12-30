@@ -6,8 +6,8 @@ import {
   datasetListRowsDefinition,
   datasetMoveRowDefinition,
   datasetUpdateRowDefinition,
-  type ToolContext,
 } from '@repo/ai';
+import type { ToolContext } from '@repo/ai';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';

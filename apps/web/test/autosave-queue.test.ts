@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import {
-  type AutosaveOptions,
   shouldRetrySave,
   autosaveRetryDelay,
   createAutosaveQueue,
   isRetryableSaveError,
 } from '~/composables/autosave/autosave-queue';
+import type { AutosaveOptions } from '~/composables/autosave/autosave-queue';
 
 interface ControlledSave {
   save: ReturnType<typeof vi.fn<(value: string) => Promise<unknown>>>;

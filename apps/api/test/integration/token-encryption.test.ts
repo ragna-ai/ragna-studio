@@ -11,7 +11,8 @@ import {
   seedGmailConnection,
   truncateAllTables,
 } from '@repo/testing';
-import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 const TEST_APP_KEY = config.getSecret('APP_KEY');
 

@@ -1,4 +1,5 @@
-import { documentToolDefinitions, type ToolContext } from '@repo/ai';
+import { documentToolDefinitions } from '@repo/ai';
+import type { ToolContext } from '@repo/ai';
 import { createDocument, getDocumentById } from '@repo/database';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';

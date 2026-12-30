@@ -22,8 +22,8 @@ import {
   expectProblem,
   seedLockTeam,
   usageSchema,
-  type LockTeam,
 } from './agent-lock-fixtures';
+import type { LockTeam } from './agent-lock-fixtures';
 
 async function seedLockedAgent(body: Record<string, unknown> = {}) {
   const team = await seedLockTeam();

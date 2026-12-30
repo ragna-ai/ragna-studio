@@ -2,10 +2,8 @@ import { getUserConnectionByProvider } from '@repo/database';
 import { getIntegration } from '../catalog';
 import { connectionServesIntegration } from '../oauth/scopes';
 import { createIntegrationTokenGetter } from '../services/integration-connection.service';
-import {
-  createLinkedinPublisher,
-  type LinkedinPublisherOptions,
-} from './linkedin/linkedin.publisher';
+import { createLinkedinPublisher } from './linkedin/linkedin.publisher';
+import type { LinkedinPublisherOptions } from './linkedin/linkedin.publisher';
 import type { ResolvedLinkedinPublisher } from './social.types';
 
 export * from './errors';

@@ -1,9 +1,9 @@
 import { toast } from '~/lib/toast';
 import {
-  type ChatAttachment,
   useDeleteChatAttachment,
   useUploadChatAttachments,
 } from '~/features/chat/composables/useChatApi';
+import type { ChatAttachment } from '~/features/chat/composables/useChatApi';
 import {
   CHAT_ATTACHMENT_MAX_FILE_BYTES,
   isAcceptedChatAttachment,

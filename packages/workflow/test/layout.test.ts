@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { layoutFlow, type FlowLayout } from '../src/graph/layout';
+import { layoutFlow } from '../src/graph/layout';
+import type { FlowLayout } from '../src/graph/layout';
 import type { WorkflowNode } from '../src/definition.schema';
 import { condition, edge, sizeOfStep, step } from './flow-helpers';
 

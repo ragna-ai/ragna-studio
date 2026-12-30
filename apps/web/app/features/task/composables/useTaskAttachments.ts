@@ -5,10 +5,10 @@ import {
   isImageFilename,
 } from '~/features/chat/lib/attachment-mime';
 import {
-  type TaskAttachment,
   useDeleteTaskAttachment,
   useUploadTaskAttachments,
 } from '~/features/task/composables/useTaskApi';
+import type { TaskAttachment } from '~/features/task/composables/useTaskApi';
 import { toErrorMessage } from '~/lib/api-error';
 import { createPrimaryId } from '~/lib/utils';
 

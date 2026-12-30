@@ -1,4 +1,5 @@
-import { expect, type APIRequestContext } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 import { test } from './fixtures';
 import { seedApprovedAgent } from './agent-helpers';
 import { z } from 'zod';

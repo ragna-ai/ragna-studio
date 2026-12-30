@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
 import EditConflictAlert from '~/components/EditConflictAlert.vue';
-import StatusSaveButton, {
-  type SaveStatus,
-} from '~/components/status/StatusSaveButton.vue';
+import StatusSaveButton from '~/components/status/StatusSaveButton.vue';
+import type { SaveStatus } from '~/components/status/StatusSaveButton.vue';
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useVersionedAutosave } from '~/composables/autosave/useAutosave';
 import { Button } from '~/components/ui/button';

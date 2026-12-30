@@ -1,13 +1,15 @@
 import {
   ABOUT_BLANK,
-  type EditConflictCurrent,
   PROBLEM_CONTENT_TYPE,
   PROBLEM_TITLES,
   problemTypeUri,
-  type workflowRuleSchema,
-  type ProblemDetails,
-  type ProblemError,
-  type ProblemType,
+} from '@repo/api-errors';
+import type {
+  EditConflictCurrent,
+  workflowRuleSchema,
+  ProblemDetails,
+  ProblemError,
+  ProblemType,
 } from '@repo/api-errors';
 import type { WorkflowGraphIssueCode } from '@repo/workflow';
 import { HTTPException } from 'hono/http-exception';

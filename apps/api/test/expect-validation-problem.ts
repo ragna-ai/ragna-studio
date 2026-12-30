@@ -1,9 +1,5 @@
-import {
-  problemDetailsSchema,
-  problemTypeUri,
-  validationRuleSchema,
-  type ProblemError,
-} from '@repo/api-errors';
+import { problemDetailsSchema, problemTypeUri, validationRuleSchema } from '@repo/api-errors';
+import type { ProblemError } from '@repo/api-errors';
 import { expect } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 

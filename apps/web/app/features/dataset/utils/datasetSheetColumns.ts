@@ -9,19 +9,16 @@ import {
   createSortedRowModel,
   rowSortingFeature,
   tableFeatures,
-  type ColumnDef,
-  type Row,
 } from '@tanstack/vue-table';
+import type { ColumnDef, Row } from '@tanstack/vue-table';
 import { z } from 'zod';
 import type {
   DatasetColumn,
   DatasetColumnType,
   DatasetRow,
 } from '~/features/dataset/types';
-import {
-  parseCellValue,
-  type ParsedCellValue,
-} from '~/features/dataset/utils/parseCellValue';
+import { parseCellValue } from '~/features/dataset/utils/parseCellValue';
+import type { ParsedCellValue } from '~/features/dataset/utils/parseCellValue';
 
 export const ROW_NUMBER_COLUMN_ID = '__row';
 

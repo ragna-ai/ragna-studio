@@ -4,10 +4,8 @@ import { media, taskAttachment } from '@repo/database/schema';
 import { truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
-import {
-  seedOrganizationWithRoles,
-  type OrganizationWithRoles,
-} from '../workspace/workspace-access-fixtures';
+import { seedOrganizationWithRoles } from '../workspace/workspace-access-fixtures';
+import type { OrganizationWithRoles } from '../workspace/workspace-access-fixtures';
 
 const READ_LIMIT = 100_000;
 

@@ -1,11 +1,6 @@
 import type { CellSelectionDirection } from '@tanstack/vue-table';
-import {
-  computed,
-  toValue,
-  type ComputedRef,
-  type MaybeRefOrGetter,
-  type Ref,
-} from 'vue';
+import { computed, toValue } from 'vue';
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 import type {
   SheetCell,
   UseDatasetSheetResult,

@@ -1,24 +1,15 @@
 import { useLocalStorage } from '@vueuse/core';
-import {
-  functionalUpdate,
-  useTable,
-  type ColumnFiltersState,
-  type ColumnSizingState,
-  type OnChangeFn,
-  type SortingState,
-  type ColumnVisibilityState,
-  type VueTable,
+import { functionalUpdate, useTable } from '@tanstack/vue-table';
+import type {
+  ColumnFiltersState,
+  ColumnSizingState,
+  OnChangeFn,
+  SortingState,
+  ColumnVisibilityState,
+  VueTable,
 } from '@tanstack/vue-table';
-import {
-  computed,
-  ref,
-  shallowRef,
-  toValue,
-  watch,
-  type ComputedRef,
-  type MaybeRefOrGetter,
-  type Ref,
-} from 'vue';
+import { computed, ref, shallowRef, toValue, watch } from 'vue';
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
 import { z } from 'zod';
 import type {
   Dataset,
@@ -30,8 +21,8 @@ import {
   datasetSheetFeatures,
   datasetSheetFilterSchema,
   ROW_NUMBER_COLUMN_ID,
-  type DatasetSheetFeatures,
 } from '~/features/dataset/utils/datasetSheetColumns';
+import type { DatasetSheetFeatures } from '~/features/dataset/utils/datasetSheetColumns';
 import { parseCellValue } from '~/features/dataset/utils/parseCellValue';
 
 export type DatasetSheetTable = VueTable<DatasetSheetFeatures, DatasetRow>;

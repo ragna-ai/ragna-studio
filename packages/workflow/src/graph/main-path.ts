@@ -1,5 +1,6 @@
 import type { WorkflowNode } from '../definition.schema';
-import { outgoingEdgesByNode, type WorkflowGraph } from './adjacency';
+import { outgoingEdgesByNode } from './adjacency';
+import type { WorkflowGraph } from './adjacency';
 
 type BranchHandle = 'true' | 'false';
 

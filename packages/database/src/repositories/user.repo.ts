@@ -1,7 +1,8 @@
 // src/repositories/user.repository.ts
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
-import { user, type User } from '../schema';
+import { user } from '../schema';
+import type { User } from '../schema';
 import type { IUpdateUser, UserCreateSchema } from '../zod';
 /**
  * Create a new user

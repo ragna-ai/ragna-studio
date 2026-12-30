@@ -1,6 +1,7 @@
 // file: validator-wrapper.ts
 
-import { validationRuleSchema, type ProblemError } from '@repo/api-errors';
+import { validationRuleSchema } from '@repo/api-errors';
+import type { ProblemError } from '@repo/api-errors';
 import { zValidator as zv } from '@hono/zod-validator';
 import type { ValidationTargets } from 'hono';
 import * as z from 'zod';

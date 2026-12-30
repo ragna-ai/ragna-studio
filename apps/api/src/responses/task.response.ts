@@ -6,7 +6,8 @@ import type {
   TaskWithBoardInfo,
   TaskWithDetails,
 } from '@repo/database';
-import { toTaskLabelDto, type TaskLabelDto } from './task-label.response';
+import { toTaskLabelDto } from './task-label.response';
+import type { TaskLabelDto } from './task-label.response';
 
 interface TaskDto {
   id: string;

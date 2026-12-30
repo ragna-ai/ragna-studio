@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { FlowInsertTarget } from '@repo/workflow';
-import {
-  ADD_STEP_OPTIONS,
-  type AddStepOption,
-} from '~/features/workflow/components/canvas/add-step-options';
+import { ADD_STEP_OPTIONS } from '~/features/workflow/components/canvas/add-step-options';
+import type { AddStepOption } from '~/features/workflow/components/canvas/add-step-options';
 import type { AddStepPayload } from '~/features/workflow/components/canvas/canvas-types';
 
 // Imports

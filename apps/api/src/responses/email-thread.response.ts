@@ -6,7 +6,8 @@ import type {
   EmailThreadPage,
   EmailThreadSummary,
 } from '../services/email.service';
-import { toEmailParticipantDto, type EmailParticipantDto } from './email-participant.response';
+import { toEmailParticipantDto } from './email-participant.response';
+import type { EmailParticipantDto } from './email-participant.response';
 
 export interface EmailThreadSummaryDto {
   id: string;

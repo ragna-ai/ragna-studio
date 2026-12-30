@@ -1,5 +1,6 @@
 import type { EmailDraft, EmailDraftAttachment } from '@repo/database';
-import { toEmailParticipantDto, type EmailParticipantDto } from './email-participant.response';
+import { toEmailParticipantDto } from './email-participant.response';
+import type { EmailParticipantDto } from './email-participant.response';
 
 export interface EmailDraftAttachmentDto {
   id: string;
