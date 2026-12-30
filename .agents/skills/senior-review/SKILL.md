@@ -5,8 +5,9 @@ argument-hint: '[proposal, #issue, #PR, branch or path]'
 disable-model-invocation: true
 ---
 
-Review the proposal from the perspective of a senior software engineer and software architect. Consider edge cases, and
-prefer one robust and scalable solution over a single fix.
+Review the proposal as a senior software engineer and software architect. As the engineer, look for the cases where it
+breaks. As the architect, check whether it fixes the cause in the right place and still holds as the product grows.
+Prefer one robust and scalable solution over a single fix.
 
 What to review: $ARGUMENTS
 
