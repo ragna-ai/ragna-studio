@@ -49,7 +49,18 @@ export interface CategoryRequest {
   body?: CreateEmailCategoryRequest | UpdateEmailCategoryRequest;
 }
 
+/** What a finished background sync changed. */
+export interface StubSyncResult {
+  syncState?: EmailAccount['syncState'];
+  threads?: EmailThreadSummary[];
+  details?: EmailThreadDetailResponse[];
+}
+
 export interface StubMailbox {
+  /** Later reads report a sync that ended just now. Only a sync without an error moves the sync time. */
+  finishSync: (result: StubSyncResult) => void;
+  /** Rejects every read of an opened conversation from now on. */
+  failThreadLoads: () => void;
   /** Every request that changes a category. Later reads report the change. */
   categoryRequests: CategoryRequest[];
   /** Rejects the next category change. */
@@ -266,6 +277,26 @@ export async function stubMailbox(
   let categorySaveFails = false;
   let categorySaveGate: Promise<void> | null = null;
   let categoryLoadFails = false;
+  let account = overrides.account ?? {};
+  let details = overrides.details ?? [];
+  let syncCount = 0;
+  let threadLoadsFail = false;
+
+  function finishSync(result: StubSyncResult) {
+    const syncState = result.syncState ?? 'idle';
+    account = { ...account, syncState };
+    if (syncState === 'idle') {
+      syncCount += 1;
+      const lastSyncedAt = new Date(Date.parse(NOW) + syncCount * 1000);
+      account = { ...account, lastSyncedAt: lastSyncedAt.toISOString() };
+    }
+    summaries = result.threads ?? summaries;
+    details = result.details ?? details;
+  }
+
+  function failThreadLoads() {
+    threadLoadsFail = true;
+  }
 
   function createGate() {
     let release!: () => void;
@@ -309,7 +340,7 @@ export async function stubMailbox(
         defaultAgentId,
         syncState: 'idle',
         lastSyncedAt: NOW,
-        ...overrides.account,
+        ...account,
       },
     });
   }
@@ -521,7 +552,7 @@ export async function stubMailbox(
   }
 
   function findDetail(threadId: string) {
-    return overrides.details?.find((detail) => detail.thread.id === threadId);
+    return details.find((detail) => detail.thread.id === threadId);
   }
 
   function listThreads(route: Route, query: URLSearchParams) {
@@ -607,6 +638,7 @@ export async function stubMailbox(
       return reply(route, { threads: found, nextPageToken: null });
     }
     if (resource === 'thread' && id) {
+      if (threadLoadsFail) return problem(route, 400, 'Bad Request');
       const detail = findDetail(id);
       if (detail) return reply(route, detail);
       const thread = threads.find((candidate) => candidate.threadId === id);
@@ -639,6 +671,8 @@ export async function stubMailbox(
   });
 
   return {
+    finishSync,
+    failThreadLoads,
     patches,
     changeAttachments,
     holdNextSave,

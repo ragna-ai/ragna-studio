@@ -7,7 +7,7 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import EmailNavRow from '~/features/email/components/EmailNavRow.vue';
-import EmailSyncLine from '~/features/email/components/EmailSyncLine.vue';
+import EmailSidebarFooter from '~/features/email/components/EmailSidebarFooter.vue';
 import { MAIL_NAV_FOLDERS } from '~/features/email/lib/threads/email-folders';
 import type { MailNavFolderId } from '~/features/email/lib/threads/email-folders';
 import type {
@@ -237,17 +237,10 @@ function selectNavFolder(id: MailNavFolderId) {
     </nav>
 
     <template #footer>
-      <div class="-mx-2 flex flex-col gap-1 border-t p-2">
-        <EmailSyncLine :account="props.account" :collapsed="props.collapsed" />
-        <ul>
-          <SidebarItem
-            to="/settings/mail"
-            icon="hugeicons:settings-01"
-            :label="t('email.sidebar.settings')"
-            :collapsed="props.collapsed"
-          />
-        </ul>
-      </div>
+      <EmailSidebarFooter
+        :account="props.account"
+        :collapsed="props.collapsed"
+      />
     </template>
   </SidebarShell>
 </template>

@@ -29,6 +29,7 @@ import {
   useGetAllDrafts,
   useGetEmailDraft,
 } from '~/features/email/composables/useEmailDraftApi';
+import { emailKeys } from '~/features/email/composables/useEmailKeys';
 import { useSearchEmail } from '~/features/email/composables/useEmailSearchApi';
 import { useGetEmailThreads } from '~/features/email/composables/useEmailThreadApi';
 import { useEmailThreadSelection } from '~/features/email/composables/useEmailThreadSelection';
@@ -40,6 +41,7 @@ import {
 import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 import { firstQueryValue } from '~/lib/route-query';
 import type {
+  EmailAccountStatusResponse,
   EmailDraft,
   EmailFolder,
   EmailThreadListFilters,
@@ -141,39 +143,40 @@ const isAwaitingFirstSync = computed(
       account.value.syncState === 'syncing'),
 );
 
-// A failed sync (manual or cron) gets its own toast - this is the single
-// place that observes the syncing -> settled transition regardless of
-// trigger source, so it's the one spot that needs to surface it. Doesn't
-// also invalidate threads here: a *fast* sync can finish between two poll
-// ticks and never get caught mid-'syncing' at all (same gap
-// email-account-sync-poll.ts's lastSyncedAt check exists for), so thread
-// invalidation is driven by the lastSyncedAt watcher below instead, which
-// catches every completed sync regardless of whether 'syncing' was ever
-// observed. A failed sync doesn't move lastSyncedAt, which is exactly why
-// the error toast still needs this syncState-based watcher.
-watch(
-  () => account.value?.syncState,
-  (syncState, previousSyncState) => {
-    if (previousSyncState === 'syncing' && syncState === 'error') {
-      toast.error(t('email.sync.syncFailed'));
-    }
-  },
-);
+// Only a sync the user started reports its failure here. The sidebar shows the
+// state of background syncs, which would repeat the toast every few minutes.
+watch(isManualAccountSyncActive, (isActive) => {
+  if (isActive) return;
+  // Read from the cache: `account` can still hold the state before the last poll.
+  const latest = queryClient.getQueryData<EmailAccountStatusResponse>(
+    emailKeys.account(),
+  );
+  if (latest?.account?.syncState === 'error') {
+    toast.error(t('email.sync.syncFailed'));
+  }
+});
 
-// New mail may have landed whenever lastSyncedAt actually advances -
-// covers cron syncs and every manual sync (slow or fast), all in one
-// place, without needing to know anything about syncState timing.
+// lastSyncedAt moves after every completed sync, started by the worker or the
+// user, so this is the one place that refreshes what a sync can change.
 watch(
   () => account.value?.lastSyncedAt,
   (lastSyncedAt, previousLastSyncedAt) => {
-    // `previousLastSyncedAt === undefined` is the initial account-data
-    // arrival (nothing to invalidate yet, not a completed sync).
+    // `undefined` is the first load of the account, not a completed sync.
     if (
       previousLastSyncedAt === undefined ||
       lastSyncedAt === previousLastSyncedAt
     )
       return;
-    queryClient.invalidateQueries({ queryKey: ['email', 'threads'] });
+    // The drafts of the open conversation are left out: a refresh could close the composer.
+    const syncedQueryKeys = [
+      ['email', 'threads'],
+      ['email', 'thread'],
+      emailKeys.allDrafts(),
+    ];
+    for (const queryKey of syncedQueryKeys) {
+      // Cancelling would drop a "load more" that is still loading.
+      queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false });
+    }
   },
 );
 

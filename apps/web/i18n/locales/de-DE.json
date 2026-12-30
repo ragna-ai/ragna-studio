@@ -2128,7 +2128,7 @@
       "categories": "Kategorien",
       "labels": "Labels",
       "settings": "Mail-Einstellungen",
-      "syncNow": "Jetzt synchronisieren"
+      "checkNewMail": "Neue E-Mails abrufen"
     },
     "folder": {
       "inbox": "Posteingang",
