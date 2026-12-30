@@ -1,9 +1,14 @@
 import { expect, type Page } from '@playwright/test';
-import type { EmailThreadSummary } from '../app/features/email/types';
+import type {
+  EmailThreadDetailResponse,
+  EmailThreadSummary,
+} from '../app/features/email/types';
 import {
   ALPHA,
   BRAVO,
   stubMailbox,
+  type StubThread,
+  toDetail,
   toDraft,
   toSummary,
 } from './autosave/email-stub';
@@ -44,6 +49,32 @@ function searchField(page: Page) {
 
 function filterButton(page: Page) {
   return page.getByRole('button', { name: 'Filter', exact: true });
+}
+
+function unreadDetail(thread: StubThread): EmailThreadDetailResponse {
+  const detail = toDetail(thread);
+  return {
+    thread: { ...detail.thread, isUnread: true },
+    messages: detail.messages.map((message) => ({
+      ...message,
+      isUnread: true,
+    })),
+  };
+}
+
+/** Opens the conversation and waits until it was marked as read. */
+async function openUnreadThread(page: Page, subject: string) {
+  const markedRead = page.waitForResponse((response) =>
+    response.url().endsWith('/read'),
+  );
+  await rowButton(page, subject).click();
+  await markedRead;
+}
+
+async function setUnreadFilterAgain(page: Page) {
+  await filterButton(page).click();
+  await page.getByRole('checkbox', { name: 'Unread' }).click();
+  await page.keyboard.press('Escape');
 }
 
 async function openMail(page: Page, path = '/mail') {
@@ -160,6 +191,55 @@ test.describe('mail list', () => {
     await expect(
       page.getByRole('button', { name: 'Remove Unread' }),
     ).toHaveCount(0);
+  });
+
+  test('drops an opened thread once the unread filter is set again', async ({
+    page,
+  }) => {
+    await stubMailbox(page, {
+      threads: [
+        { ...toSummary(ALPHA), isUnread: true },
+        { ...toSummary(BRAVO), isUnread: false },
+      ],
+      details: [unreadDetail(ALPHA)],
+    });
+    await openMail(page, '/mail?unread=1');
+
+    await openUnreadThread(page, ALPHA.subject);
+    await expect(row(page, ALPHA.subject)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove Unread' }).click();
+    await expect(row(page, BRAVO.subject)).toBeVisible();
+    await setUnreadFilterAgain(page);
+
+    await expect(row(page, ALPHA.subject)).toHaveCount(0);
+    await expect(page.getByText('No emails match these filters')).toBeVisible();
+  });
+
+  test('drops an opened thread after more threads were loaded', async ({
+    page,
+  }) => {
+    const unread = ['second', 'third', 'fourth'].map((id) =>
+      buildThread(id, { isUnread: true, snippet: id }),
+    );
+    await stubMailbox(page, {
+      threads: [{ ...toSummary(ALPHA), isUnread: true }, ...unread],
+      details: [unreadDetail(ALPHA)],
+      threadsPerPage: 2,
+    });
+    await openMail(page, '/mail?unread=1');
+
+    await openUnreadThread(page, ALPHA.subject);
+    await page.getByRole('button', { name: 'Load more' }).click();
+    await expect(row(page, 'Subject fourth')).toBeVisible();
+    await expect(row(page, ALPHA.subject)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove Unread' }).click();
+    await expect(row(page, 'Subject fourth')).toHaveCount(0);
+    await setUnreadFilterAgain(page);
+
+    await expect(row(page, ALPHA.subject)).toHaveCount(0);
+    await expect(row(page, 'Subject second')).toBeVisible();
   });
 
   test('searches all mail and brings the filters back afterwards', async ({
