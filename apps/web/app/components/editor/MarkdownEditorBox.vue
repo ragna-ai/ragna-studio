@@ -12,16 +12,13 @@ export interface MarkdownEditorBoxProps {
   profile?: 'document' | 'prompt';
   placeholder?: string;
   invalid?: boolean;
-  /** Text stays selectable and scrollable, but can't be edited. */
   readonly?: boolean;
-  /** Shows the character count. No count without it. */
   maxLength?: number;
   showExpand?: boolean;
   class?: HTMLAttributes['class'];
   rootClass?: HTMLAttributes['class'];
   ariaLabelledby?: string;
   ariaLabel?: string;
-  /** Shows `{{input}}` as a chip with this text. */
   inputLabel?: string;
 }
 
@@ -103,7 +100,7 @@ watch([() => props.inputLabel, controller.editor], ([label, editor]) => {
   }
 });
 
-// The hidden editor still receives raw edits; read-only keeps its slash menu from opening.
+// Read-only also keeps the hidden editor's slash menu from opening.
 watch(
   [() => props.view, () => props.readonly, controller.editor],
   ([view, readonly, editor]) => {

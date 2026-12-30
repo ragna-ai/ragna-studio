@@ -41,7 +41,7 @@ export async function upsertMemory({
   return memory;
 }
 
-/** Same as `upsertMemory`, for a user's edit: refused on a locked agent. The agent's own tool uses `upsertMemory`. */
+/** For a user's edit, refused on a locked agent. The agent's own tool uses `upsertMemory`. */
 export async function upsertMemoryWhileUnlocked({
   agentId,
   content,

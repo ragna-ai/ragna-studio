@@ -1,8 +1,3 @@
-// packages/mail/src/provider/gmail/gmail.client.ts
-//
-// Gmail REST API v1 on the shared vendor client, which owns auth, retries and error mapping.
-// Callers interpret a 404 where it's meaningful (e.g. `users.history.list` on an expired cursor).
-
 import {
   createVendorClient,
   googleApi,
@@ -20,7 +15,6 @@ export function createGmailClient(options: MailProviderOptions): VendorClient {
   });
 }
 
-/** For a Gmail response that is missing something the mail contract needs. */
 export function gmailResponseError(detail: string): VendorApiError {
   return new VendorApiError({ vendor: GMAIL_API.name, status: 502, detail });
 }

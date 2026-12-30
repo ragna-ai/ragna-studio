@@ -5,13 +5,13 @@ import { getOAuthCallbackUrl } from './callback-url';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
-/** Everything that differs between providers. The grant logic lives in createOAuthProvider. */
+/** Everything that differs between providers. */
 export interface OAuthProviderSpec {
   isConfigured(): boolean;
   issuer: string;
   authorizationEndpoint: string;
   tokenEndpoint: string;
-  /** Left out where the provider has no revoke endpoint. */
+  /** Absent without a revoke endpoint. */
   revocationEndpoint?: string;
   clientId: string;
   clientSecret: string;
@@ -20,7 +20,6 @@ export interface OAuthProviderSpec {
   identityScopes: string[];
   extraAuthorizeParams?: Record<string, string>;
   profileUrl: string;
-  /** Parses the provider's profile response into the shared profile shape. */
   profileSchema: z.ZodType<ExternalAccountProfile, unknown>;
 }
 
@@ -50,11 +49,7 @@ const tokenBodySchema = z.object({
   scope: z.string().optional(),
 });
 
-/**
- * Hook for the token endpoints. Identity comes from each provider's profile endpoint, so the
- * ID token is dropped (its issuer varies with the Microsoft tenant). LinkedIn's refresh
- * response has no token_type, which oauth4webapi requires.
- */
+/** The ID token is dropped (its issuer varies by Microsoft tenant). LinkedIn's refresh lacks token_type, which oauth4webapi requires. */
 async function normalizeTokenResponse(
   url: string,
   options: oauth.CustomFetchOptions<'POST', URLSearchParams>,
@@ -87,7 +82,7 @@ function safeJson(text: string): unknown {
   }
 }
 
-/** True when the provider says the grant is gone for good, so retrying cannot help. */
+/** The grant is gone for good, so retrying can't help. */
 export function isGrantRejectedError(error: unknown): boolean {
   return (
     error instanceof oauth.ResponseBodyError &&

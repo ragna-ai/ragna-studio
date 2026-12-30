@@ -108,12 +108,12 @@ export function seedWorkflowRun(params: SeedWorkflowRunParams): Promise<Workflow
 export interface SeedPricedAgentParams {
   userId: string;
   workspaceId: string;
-  /** Fund the user's organization so the credit gate lets agent nodes run. */
+  /** So the credit gate lets agent nodes run. */
   funded?: boolean;
   toolGrants?: AgentToolGrant[];
 }
 
-/** Seeds an agent on a token-priced model, and by default funds the organization. */
+/** Funds the organization by default. */
 export async function seedPricedAgent(params: SeedPricedAgentParams): Promise<string> {
   const { aiModelId } = await seedTokenPricedAiModel();
   if (params.funded !== false) {

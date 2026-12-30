@@ -18,7 +18,7 @@ export interface AgentSettings {
   reasoning?: AgentReasoningEffort | null;
 }
 
-/** What `AgentMark` needs besides the agent's id. Unset fields fall back to the id-derived look. */
+/** Unset fields fall back to the id-derived look. */
 export interface AgentMarkFields {
   icon?: string | null;
   tone?: string | null;
@@ -35,7 +35,6 @@ export interface AgentLockApproval {
   approvedAt: string;
 }
 
-/** The agent's current locked version. `null` on the agent means unlocked. */
 export interface AgentLock {
   versionId: string;
   versionNumber: number;
@@ -44,7 +43,7 @@ export interface AgentLock {
   approval: AgentLockApproval | null;
 }
 
-/** What the signed-in user may do to the agent's lock. The API decides, the web only renders. */
+/** The API decides, the web only renders. */
 export interface AgentLockActions {
   canLock: boolean;
   canUnlock: boolean;
@@ -77,7 +76,6 @@ export interface AgentUsage {
 export interface Agent extends AgentMarkFields {
   id: string;
   userId: string | null;
-  /** Every agent lives in exactly one workspace. */
   workspaceId: string;
   aiModelId: string;
   name: string;
@@ -87,12 +85,8 @@ export interface Agent extends AgentMarkFields {
   toolGrants?: AgentToolGrant[];
   settings?: AgentSettings | null;
   aiModel?: AgentAiModelRef;
-  /**
-   * Soft pin: the dataset injected into this
-   * agent's system prompt when the `datasets` tool is enabled.
-   */
+  /** Soft pin, injected into the system prompt when the `datasets` tool is enabled. */
   defaultDatasetId?: string | null;
-  /** The uploaded image behind `imageUrl`; saved with the agent. */
   imageMediaId?: string | null;
   lock?: AgentLock | null;
   /** Only on the agent detail. */
@@ -121,12 +115,7 @@ export interface AgentManyResponse {
   };
 }
 
-/**
- * workspaceId is never part of the body: it comes from the path
- * (`/workspace/:workspaceId/agent`). The client knows whether it is
- * creating or editing, so create and update are separate requests instead
- * of one upsert.
- */
+/** workspaceId comes from the path, never the body. */
 export type CreateAgentRequest = Omit<
   Agent,
   | 'id'
@@ -141,7 +130,7 @@ export type CreateAgentRequest = Omit<
 export type UpdateAgentRequest = Partial<CreateAgentRequest> &
   Pick<Agent, 'icon' | 'tone' | 'imageMediaId'>;
 
-/** The mark as the agent form edits it. `imageUrl` is only for the preview; it is never sent. A picked file previews through a local object URL until the agent is saved. */
+/** `imageUrl` is only for the preview and never sent. */
 export interface AgentMarkValue {
   icon: AgentMarkIcon | null;
   tone: AgentMarkTone | null;
@@ -182,10 +171,7 @@ export interface AgentContextDocument {
   updatedAt: string;
 }
 
-/**
- * The mode the agent's prompt pipeline picks based on total ready extracted
- * text vs. injectionThreshold.
- */
+/** Picked by total ready extracted text against injectionThreshold. */
 export type AgentContextDocumentMode = 'inject' | 'retrieval';
 
 export interface AgentContextDocumentSummary {

@@ -43,10 +43,7 @@ const { isOverDropZone } = useDropZone(dropZoneRef, {
 });
 
 // Computed
-// Excludes attachments this session already uploaded (still shown via
-// `items` as pending/done chips) so the same attachment never renders twice
-// while `useGetTaskAttachments`'s post-upload invalidation is still
-// refetching.
+// Skips this session's uploads, already shown as chips, so nothing renders twice.
 const persistedAttachments = computed(() => {
   const finishedIds = new Set(
     finishedAttachments.value.map((attachment) => attachment.id),

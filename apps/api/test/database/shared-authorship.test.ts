@@ -18,7 +18,7 @@ import {
 } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
-// Hard-deleting a member keeps the work they authored and drops their chats.
+// Hard delete keeps authored work and drops chats.
 
 beforeEach(async () => {
   await truncateAllTables();

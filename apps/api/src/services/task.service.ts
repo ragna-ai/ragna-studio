@@ -24,15 +24,9 @@ import {
 } from '../exceptions';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 
-// Every function below runs after the workspace guard has verified the
-// caller owns `:workspaceId`; access is scoped
-// by workspaceId, never userId.
+// Access is scoped by workspaceId, never userId.
 
-/**
- * Loads one task and converts a missing row into a 404. Shared by the GET
- * handler and every business rule below that needs to inspect the current
- * task (reminder/parent checks), so a bad id 404s consistently everywhere.
- */
+/** 404 for a missing row. */
 async function getTaskOrThrow({
   workspaceId,
   taskId,
@@ -58,8 +52,7 @@ async function getTaskOrThrow({
   return taskRecord;
 }
 
-// One-level subtask rule: a task that already
-// has a parent cannot itself become a parent. Shared by create and PATCH.
+// One-level subtask rule.
 async function assertParentIsTopLevel({
   workspaceId,
   parentTaskId,
@@ -80,10 +73,7 @@ async function assertParentIsTopLevel({
   }
 }
 
-/**
- * [GET] /workspace/:workspaceId/task
- * Not paginated: a board needs every card.
- */
+/** Not paginated: a board needs every card. */
 export async function listTasksForWorkspace({
   workspaceId,
   status,
@@ -107,9 +97,6 @@ export async function listTasksForWorkspace({
   return tasks;
 }
 
-/**
- * [GET] /workspace/:workspaceId/task/:taskId
- */
 export async function getTask({
   workspaceId,
   taskId,
@@ -120,11 +107,7 @@ export async function getTask({
   return getTaskOrThrow({ workspaceId, taskId });
 }
 
-/**
- * [POST] /workspace/:workspaceId/task
- * Human-created: sets createdByUserId. Server assigns `number` and appends
- * to the bottom of the target column (handled inside the repo).
- */
+/** The server assigns `number` and appends to the column bottom. */
 export async function createTaskForUser({
   workspaceId,
   userId,
@@ -197,9 +180,7 @@ type UpdateTaskFields = {
   assignedAgentId?: string | null;
 };
 
-// Reminder rule: remindDaysBeforeDue can only be
-// (re)armed if the task ends up with a due date. If this request doesn't
-// touch dueDate, the existing task must already have one.
+// A reminder needs the task to end up with a due date.
 async function assertReminderHasDueDate({
   workspaceId,
   taskId,
@@ -221,8 +202,7 @@ async function assertReminderHasDueDate({
   }
 }
 
-// Parent rule: a task with subtasks cannot
-// become a subtask itself, on top of the same one-level check create uses.
+// A task with subtasks can't become a subtask.
 async function assertParentTaskChangeIsValid({
   workspaceId,
   taskId,
@@ -244,12 +224,7 @@ async function assertParentTaskChangeIsValid({
   await assertParentIsTopLevel({ workspaceId, parentTaskId: fields.parentTaskId });
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/task/:taskId
- * Partial update. Only forwards the keys the caller actually sent: the repo
- * tells "sent null" apart from "not sent" via key presence, which is how
- * clearing dueDate/parentTaskId and the reminder re-arm logic work.
- */
+/** Forward only sent keys: the repo tells "sent null" from "not sent". */
 export async function updateTaskForUser({
   workspaceId,
   taskId,
@@ -288,17 +263,12 @@ export async function updateTaskForUser({
   return result.task;
 }
 
-// The repo throws a plain Error (no typed error class) when `afterTaskId`
-// isn't in the target workspace/status column; matched by message since
-// that's the only signal it gives us.
+// The repo throws a plain Error, so match by message.
 function isInvalidAfterTaskIdError(error: Error): boolean {
   return error.message.includes('afterTaskId does not belong to the target');
 }
 
-/**
- * [POST] /workspace/:workspaceId/task/:taskId/move
- * Server computes the new sortOrder from the target column's neighbors.
- */
+/** The server computes the sortOrder. */
 export async function moveTaskForUser({
   workspaceId,
   taskId,
@@ -333,10 +303,7 @@ export async function moveTaskForUser({
   return result.task;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/task/:taskId
- * Subtasks survive as top-level tasks (FK set-null), nothing else to do here.
- */
+/** Subtasks survive (FK set null). */
 export async function deleteTaskForUser({
   workspaceId,
   taskId,

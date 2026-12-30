@@ -31,24 +31,13 @@ import {
   MAX_UPLOAD_FILE_MB,
 } from '../utils/upload-limits';
 
-// TASK ATTACHMENTS
-//
-// Straight port of media.service.ts's chat-attachment orchestration onto
-// tasks. Text is not extracted inline: extractable files are stored as
-// 'pending' and the worker fills in their text after upload.
+// Text is not extracted inline: the worker does it after upload.
 
-// Task attachments accept every media kind the platform knows, same as chat.
 const TASK_ATTACHMENT_ACCEPTED_KINDS: readonly MediaKind[] = [...IMAGE_KINDS, ...DOCUMENT_KINDS];
-
-// UPLOAD
 
 type TaskAttachmentValidation = SniffedMedia | { error: string };
 
-/**
- * Validates one uploaded task attachment: size, non-empty, and type by
- * content sniffing (never the client-sent `file.type`), mirroring
- * media.service.ts's `validateChatAttachmentFile`.
- */
+/** Type is sniffed from content, never the client's `file.type`. */
 function validateTaskAttachmentFile({
   filename,
   fileSize,
@@ -83,11 +72,7 @@ interface ValidatedTaskAttachmentFile {
   sniffed: SniffedMedia;
 }
 
-/**
- * Stores one validated file via @repo/media's `storeMedia`, which uploads it
- * to the right bucket/key for its kind and creates its media row. Extractable
- * kinds start as 'pending' for the worker.
- */
+/** Extractable kinds start as 'pending' for the worker. */
 async function storeTaskAttachmentFile({
   workspaceId,
   file,
@@ -109,7 +94,7 @@ async function storeTaskAttachmentFile({
   });
 }
 
-/** Queues text extraction for the pending files in one bulk add. A failure is only logged: the worker sweep retries pending rows. */
+/** A failure only logs: the worker sweep retries pending rows. */
 async function enqueueMediaTextExtractions(mediaRows: Media[]): Promise<void> {
   const pendingMediaIds = mediaRows
     .filter((mediaRow) => mediaRow.textExtractionStatus === 'pending')
@@ -131,8 +116,6 @@ async function enqueueMediaTextExtractions(mediaRows: Media[]): Promise<void> {
   }
 }
 
-/** Loads a task scoped to its workspace, throwing 404 if it doesn't exist
- * there. Mirrors media.service.ts's `loadOwnedChat`. */
 async function loadOwnedTask({
   workspaceId,
   taskId,
@@ -156,18 +139,13 @@ async function loadOwnedTask({
   return taskRecord;
 }
 
-/** Like `loadOwnedTask`, for writes: an agent run reads the attachments, so they are locked with the task. */
+/** An agent run reads the attachments, so they are locked with the task. */
 async function loadTaskOpenForEdit(scope: { workspaceId: string; taskId: string }): Promise<void> {
   const taskRecord = await loadOwnedTask(scope);
   if (taskRecord.activeRun) throw new TaskRunActiveException();
 }
 
-/**
- * [POST] /workspace/:workspaceId/task/:taskId/attachments
- * Validates, stores, and links one or more files to a task. Validation is
- * all-or-nothing: the first invalid file rejects the whole batch and
- * nothing is stored (mirrors uploadChatAttachments).
- */
+/** All-or-nothing: one invalid file rejects the batch. */
 export async function uploadTaskAttachments({
   workspaceId,
   taskId,
@@ -187,8 +165,7 @@ export async function uploadTaskAttachments({
     throw new BadRequestException(`At most ${MAX_FILES_PER_UPLOAD_REQUEST} files per request`);
   }
 
-  // Validate every file before touching R2 or the database: the first
-  // failure rejects the whole batch and nothing has been stored yet.
+  // Validate every file before storing any.
   const validatedFiles: ValidatedTaskAttachmentFile[] = [];
   for (const file of files) {
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -235,11 +212,6 @@ export async function uploadTaskAttachments({
   return created;
 }
 
-/**
- * [GET] /workspace/:workspaceId/task/:taskId/attachments
- * Lists a task's attachments, oldest first (same ordering as
- * getTaskAttachmentsByTaskId).
- */
 export async function listTaskAttachments({
   workspaceId,
   taskId,
@@ -259,12 +231,7 @@ export async function listTaskAttachments({
   return attachments;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/task/:taskId/attachments/:attachmentId
- * Detaches a file from a task and deletes the underlying media once
- * unreferenced. Verifies the attachment belongs to the task and the media
- * to the workspace before touching anything.
- */
+/** Checks attachment-to-task and media-to-workspace first. */
 export async function removeTaskAttachment({
   workspaceId,
   taskId,

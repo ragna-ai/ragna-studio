@@ -35,9 +35,8 @@ import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
 // Imports
 
 interface Props {
-  /** Read-only canvas of the run view: no "+", step status badges instead of issue icons. */
+  /** The run view: no "+", step status badges instead of issue icons. */
   readonly?: boolean;
-  /** Validation issues per node id; the run view passes none. */
   nodeIssues?: ReadonlyMap<string, WorkflowFieldIssue[]>;
   selectedNodeId?: string | null;
   /** The Sheet covers the right part of the canvas; affects fit and pan. */
@@ -117,7 +116,6 @@ const selectedBox = computed<CanvasBox | null>(() => {
 const layoutKey = computed(() => JSON.stringify(layout.value.positions));
 
 // Composables
-// Created here so the viewport helpers below can drive the flow that <Canvas> renders.
 const flow = setupVueFlow();
 const flowState = useVueFlowStore();
 const { fit, revealSelection } = useCanvasViewport({
@@ -182,8 +180,7 @@ function writePositionsBack() {
   );
 }
 
-// Vue Flow types every `node-<type>` slot with a generic NodeProps; only workflow
-// nodes reach these slots, so this narrows them back for the typed child.
+// Vue Flow types slots with generic NodeProps, but only workflow nodes reach these.
 function toWorkflowNodeProps(
   nodeProps: NodeProps,
 ): NodeProps<Node<WorkflowNodeData, WorkflowNodeType>> {

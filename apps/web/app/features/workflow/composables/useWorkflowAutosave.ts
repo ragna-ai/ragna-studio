@@ -7,10 +7,7 @@ import {
 import { autosaveKeys } from '~/composables/autosave/autosave-keys';
 import { useAutosave } from '~/composables/autosave/useAutosave';
 
-/**
- * The steps and connections only. Node positions are left out: the canvas
- * lays steps out on its own, so a moved step is no change.
- */
+/** Node positions are left out: the canvas lays steps out on its own. */
 function definitionKey(definition: WorkflowDefinition): string {
   return JSON.stringify({
     nodes: definition.nodes.map((node) => ({ ...node, position: undefined })),
@@ -20,21 +17,17 @@ function definitionKey(definition: WorkflowDefinition): string {
 
 interface WorkflowAutosaveHandlers {
   getItemName: () => string;
-  /** Puts steps that were left unsaved back on the canvas. */
   applyRestored: (definition: WorkflowDefinition) => void;
 }
 
-/**
- * Saves the definition of one workflow after every change. `blocked` means
- * the draft has changes the API would reject, so nothing is sent.
- */
+/** `blocked` means the API would reject the draft, so nothing is sent. */
 export function useWorkflowAutosave(
   workflowId: MaybeRefOrGetter<string>,
   definition: MaybeRefOrGetter<WorkflowDefinition>,
   canSave: MaybeRefOrGetter<boolean>,
   { getItemName, applyRestored }: WorkflowAutosaveHandlers,
 ): Autosave {
-  // The workflow's workspace, also for a retry after the user switched to another one.
+  // Also used for a retry after the user switched to another workspace.
   const workflowWorkspaceId = useActiveWorkspaceId().value;
   const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);
 

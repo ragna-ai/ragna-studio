@@ -69,7 +69,6 @@ async function loadFile(fileId: string) {
   return file;
 }
 
-/** An engine whose calls are counted, so a test can tell whether the engine was reached. */
 function countingEngine(overrides: Partial<KnowledgeEngine> = {}) {
   const inMemory = createInMemoryKnowledgeEngine();
   const calls = { startIngest: 0 };

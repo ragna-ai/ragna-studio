@@ -1,5 +1,4 @@
-// Hard deletes after the 30 day recovery window. R2 objects go before the rows that point at
-// them, so a failed R2 cleanup keeps the rows and the next run retries.
+// R2 objects go before their rows, so a failed cleanup is retried.
 import {
   deleteOrganizationById,
   deleteUsersByIds,
@@ -14,7 +13,7 @@ import { logger } from '@repo/logger';
 import { deleteWorkspaceMediaObjects } from '@repo/media';
 
 const RECOVERY_WINDOW_DAYS = 30;
-/** Per kind (organizations, users) and per run; the rest follow on later runs. */
+/** Per kind and run. */
 export const PURGE_BATCH_SIZE = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,13 +23,7 @@ export interface PurgeExpiredDeletionsSummary {
   failures: number;
 }
 
-/**
- * Deletes an organization for good: its integration connections (revoked at the provider first),
- * R2 objects of every workspace, the non-owner users, the organization row (cascading workspaces,
- * members, invitations, credit account), then the owner.
- * Revoking comes first so a failing R2 cleanup never keeps a provider grant alive.
- * Throws when R2 cleanup is incomplete, before any other row is touched.
- */
+/** Revoke first, so a failing R2 cleanup never keeps a grant alive. Throws before deleting other rows. */
 export async function purgeOrganization({
   organizationId,
 }: {
@@ -53,10 +46,7 @@ export async function purgeOrganization({
   await deleteUsersByIds({ userIds: organizationMemberUsers.ownerUserIds });
 }
 
-/**
- * Deletes a removed user for good. Their personal workspace's R2 objects go first, since the
- * workspace rows cascade with the user. Throws when R2 cleanup is incomplete, before any row is touched.
- */
+/** R2 first, since the workspace rows cascade with the user. */
 async function purgeUser({ userId }: { userId: string }): Promise<void> {
   const personalWorkspaceId = await getPersonalWorkspaceIdByUserId({ userId });
   if (personalWorkspaceId) {
@@ -69,10 +59,7 @@ async function purgeUser({ userId }: { userId: string }): Promise<void> {
   await deleteUsersByIds({ userIds: [userId] });
 }
 
-/**
- * Purges organizations and users soft-deleted more than 30 days ago.
- * Every item runs on its own: one failure is logged and counted, the rest continue.
- */
+/** One failure doesn't stop the rest. */
 export async function purgeExpiredDeletions({
   now = new Date(),
   batchSize = PURGE_BATCH_SIZE,

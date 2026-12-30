@@ -1,6 +1,6 @@
 import type { EmailParticipant } from '~/features/email/types';
 
-/** Display names by lower-cased address. */
+/** By lower-cased address. */
 export type ParticipantNames = ReadonlyMap<string, string>;
 
 export function collectParticipantNames(

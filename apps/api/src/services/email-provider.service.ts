@@ -1,5 +1,3 @@
-// apps/api/src/services/email-provider.service.ts
-
 import { getEmailAccountByUserId, getUserConnectionById } from '@repo/database';
 import {
   ConnectionNeedsReauthError,
@@ -46,7 +44,7 @@ function toMailboxConnectionException(error: unknown, integrationId: MailIntegra
   return new InternalServerErrorException(`Failed to get a valid ${providerName} access token`);
 }
 
-/** The token is resolved once per request, so a rejected connection fails before any mail call. */
+/** Token resolved once per request, so a rejected connection fails before any mail call. */
 async function buildMailProvider(
   connectionId: string,
   integrationId: MailIntegrationId,
@@ -86,7 +84,6 @@ export interface MailConnectionRequest {
   connectionId: string;
 }
 
-/** Connect path: no email_accounts row exists yet, so the connection comes from the request body. */
 export async function getMailProviderForConnectRequest({
   userId,
   integrationId,

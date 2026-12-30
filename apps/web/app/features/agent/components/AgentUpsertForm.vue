@@ -38,7 +38,6 @@ import type {
 import AiModelSelector from '~/features/aimodel/components/AiModelSelector.vue';
 
 type UpsertAgentProps = {
-  /** Present only when editing: an existing agent's id. Absent means create. */
   id?: string;
   aiModelId?: string;
   name?: string;
@@ -52,9 +51,7 @@ type UpsertAgentProps = {
   lockActions?: AgentLockActionsState;
 } & AgentMarkFields & { imageMediaId?: string | null };
 
-// Slider position when temperature is unset. 0 doubles as the "disabled"
-// position: Anthropic is deprecating the parameter, so an agent with no
-// stored temperature (or one dragged back to 0) sends nothing to the model.
+// 0 means disabled: an unset temperature sends nothing to the model.
 const DISABLED_TEMPERATURE = 0;
 
 const TAB_BY_FIELD: Record<string, string> = {
@@ -71,10 +68,7 @@ const TAB_BY_FIELD: Record<string, string> = {
   context: 'context',
 };
 
-// shadcn's Select can't use an empty string or null as an item value, so
-// "unset" (provider default, nothing sent) needs its own sentinel, mapped
-// back to null on change. Distinct from the 'none' option, which is sent to
-// the provider to explicitly turn reasoning off.
+// Unset sentinel, since Select rejects empty values. 'none' instead turns reasoning off.
 const REASONING_DEFAULT = 'default';
 
 // Props
@@ -299,8 +293,7 @@ function saveMemoryIfChanged(agentId: string) {
 }
 
 // Hooks
-// Load the memory once: later refetches (e.g. after save) must not
-// clobber edits the user is currently making.
+// Load the memory once: later refetches must not clobber edits in progress.
 watch(
   () => memoryData.value?.memory.content,
   (content) => {
@@ -310,8 +303,7 @@ watch(
   },
   { immediate: true },
 );
-// After Save the refetched agent carries the stored image URL: swap out the local preview.
-// Skipped while the form holds a different, unsaved image.
+// Swaps the local preview for the stored URL, unless another unsaved image was picked.
 watch(
   () => props.imageUrl,
   (imageUrl) => {
@@ -376,7 +368,6 @@ watch(hasAdvancedError, (hasError) => {
       :tabs="siderBarTabs"
       :error-tabs="tabsWithErrors"
     >
-      <!-- Persona -->
       <template #persona>
         <AgentSettingsSectionTitle
           :title="t('agent.upsert.tabs.persona')"
@@ -485,7 +476,6 @@ watch(hasAdvancedError, (hasError) => {
           </template>
         </form.Field>
       </template>
-      <!-- Model -->
       <template #model>
         <AgentSettingsSectionTitle
           :title="t('agent.upsert.tabs.model')"
@@ -656,7 +646,6 @@ watch(hasAdvancedError, (hasError) => {
           </Collapsible>
         </div>
       </template>
-      <!-- Tools -->
       <template #tools>
         <AgentSettingsSectionTitle
           :title="t('agent.upsert.tabs.tools')"
@@ -682,7 +671,6 @@ watch(hasAdvancedError, (hasError) => {
           </template>
         </form.Field>
       </template>
-      <!-- Context -->
       <template #context>
         <AgentSettingsSectionTitle
           :title="t('agent.upsert.tabs.context')"
@@ -733,7 +721,6 @@ watch(hasAdvancedError, (hasError) => {
           </template>
         </form.Field>
       </template>
-      <!-- Memory -->
       <template #memory>
         <AgentSettingsSectionTitle
           :title="t('agent.upsert.tabs.memory')"

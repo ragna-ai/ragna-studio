@@ -11,7 +11,7 @@ const clientApprovalsSchema = z.object({
   ),
 });
 
-/** Approval ids the client answered, with its decision. Everything else it sent is dropped. */
+/** Everything else the client sent is dropped. */
 function readClientDecisions(clientMessage: unknown): Map<string, boolean> {
   const decisions = new Map<string, boolean>();
   const parsed = clientApprovalsSchema.safeParse(clientMessage);
@@ -29,13 +29,7 @@ function hasPendingApproval(message: UIMessage): boolean {
   return message.parts.some((part) => isToolUIPart(part) && part.state === 'approval-requested');
 }
 
-/**
- * Applies the client's decisions to the approvals the server stored as pending on the
- * last assistant message, then refuses to continue while any approval is still open.
- * Only the decision is taken from the client: tool input and signature stay as
- * persisted, and an id the server did not issue changes nothing.
- * Mutates the last message of `history`, which is the caller's own copy.
- */
+/** Only the decision is taken from the client; input and signature stay as persisted. Mutates `history`. */
 export function answerPendingApprovals(history: UIMessage[], clientMessage: unknown): void {
   const last = history.at(-1);
   if (last?.role !== 'assistant') return;
@@ -57,11 +51,7 @@ export function answerPendingApprovals(history: UIMessage[], clientMessage: unkn
   }
 }
 
-/**
- * A new user message while approvals are open means the user passed on them.
- * Marks each as denied so the model sees a denial and nothing is written.
- * Returns the messages it changed, for the caller to persist.
- */
+/** A new message while approvals are open denies them, so nothing is written. */
 export function denyOpenApprovals(history: UIMessage[]): UIMessage[] {
   const changed: UIMessage[] = [];
   for (const message of history) {

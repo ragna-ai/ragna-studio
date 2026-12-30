@@ -1,4 +1,3 @@
-// packages/media-transform/src/services/resize.service.ts
 import sharp from 'sharp';
 
 export interface ResizeImageToSquareWebpParams {
@@ -6,7 +5,7 @@ export interface ResizeImageToSquareWebpParams {
   size: number;
 }
 
-/** Center-cropped square, lossless WebP. */
+/** Center-cropped, lossless. */
 export async function resizeImageToSquareWebp({
   buffer,
   size,

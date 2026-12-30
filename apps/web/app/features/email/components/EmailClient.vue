@@ -46,15 +46,7 @@ import {
   type EmailThreadSummary,
 } from '~/features/email/types';
 
-// Feature container for /mail (Vue best-practices: route view stays thin,
-// composition lives here): owns the connect gate, filters/search state, and
-// the three panes, delegating rendering to EmailSidebar/EmailThreadList/
-// EmailThreadView. app/pages/mail/[[threadId]].vue (one route record for
-// both /mail and /mail/:threadId, so opening a thread updates this
-// component's prop instead of unmounting/remounting it - that page-boundary
-// remount used to reset EmailThreadList's scroll position on every open) and
-// app/pages/mail/draft/[draftId].vue just forward their route param in here -
-// `threadId` and `draftId` are mutually exclusive.
+// One route record for /mail and /mail/:threadId, so opening a thread doesn't remount and reset the list scroll.
 const props = defineProps<{ threadId?: string; draftId?: string }>();
 
 // Composables
@@ -70,12 +62,9 @@ useIntegrationErrorToast();
 const { mutateAsync: createDraft, isPending: isCreatingDraft } =
   useCreateEmailDraft();
 
-// Finish the connect/reconnect flow on return from the OAuth provider
-// (useEmailConnectFlow.ts). Both finish*() calls already toast their own
-// error; mutateAsync still rejects afterwards, so this catches and swallows
-// it instead of leaving an unhandled rejection.
+// finish*() toasts its own error but still rejects, so swallow it.
 onMounted(async () => {
-  // A failed return from the provider carries integration_error and has nothing to finish.
+  // A failed return from the provider has nothing to finish.
   if (returnedWithError) return;
 
   try {
@@ -97,11 +86,11 @@ onMounted(async () => {
       await finishReconnect(reconnectProvider);
     }
   } catch {
-    // Already toasted by useEmailConnectFlow.ts's own mutation onError.
+    // Already toasted by the mutation's onError.
   }
 });
 
-// Nav (240) + narrowest list (352) + narrowest reading pane (600) is 1192, less the main panel's 2px border.
+// Nav 240 + list 352 + reading pane 600, less the main panel's 2px border.
 const NAV_OPEN_MIN_WIDTH = 1190;
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -113,7 +102,6 @@ const mailRoot = useTemplateRef<HTMLDivElement>('mailRoot');
 const { width: mailWidth } = useElementSize(mailRoot);
 
 // Watchers
-// Reads the field when it fires, so a pending call can't bring back a cleared search.
 const applySearch = useDebounceFn(() => {
   searchQuery.value = searchText.value.trim();
 }, SEARCH_DEBOUNCE_MS);
@@ -122,18 +110,18 @@ watch(searchText, applySearch);
 // Computed
 const isConnected = computed(() => accountData.value?.connected === true);
 const account = computed(() => accountData.value?.account ?? null);
-// Hidden while the sync after a reconnect runs, so it never contradicts the footer's "Syncing…".
+// Hidden during the sync after a reconnect, so it never contradicts "Syncing…".
 const needsReconnect = computed(
   () =>
     account.value?.syncState === 'reauth_required' &&
     !isManualAccountSyncActive.value,
 );
 const isSearching = computed(() => searchQuery.value.length > 0);
-// Width 0 means not measured yet.
+// 0 means not measured yet.
 const isNavNarrow = computed(
   () => mailWidth.value > 0 && mailWidth.value < NAV_OPEN_MIN_WIDTH,
 );
-// Connect queues the first sync; until it lands, an empty inbox means "not loaded yet", not "no mail".
+// Until the first sync lands, an empty inbox means not loaded yet, not "no mail".
 const isAwaitingFirstSync = computed(
   () =>
     account.value?.lastSyncedAt === null &&
@@ -141,16 +129,7 @@ const isAwaitingFirstSync = computed(
       account.value.syncState === 'syncing'),
 );
 
-// A failed sync (manual or cron) gets its own toast - this is the single
-// place that observes the syncing -> settled transition regardless of
-// trigger source, so it's the one spot that needs to surface it. Doesn't
-// also invalidate threads here: a *fast* sync can finish between two poll
-// ticks and never get caught mid-'syncing' at all (same gap
-// email-account-sync-poll.ts's lastSyncedAt check exists for), so thread
-// invalidation is driven by the lastSyncedAt watcher below instead, which
-// catches every completed sync regardless of whether 'syncing' was ever
-// observed. A failed sync doesn't move lastSyncedAt, which is exactly why
-// the error toast still needs this syncState-based watcher.
+// Only for the error toast: a fast sync may never be seen as 'syncing', so lastSyncedAt drives invalidation.
 watch(
   () => account.value?.syncState,
   (syncState, previousSyncState) => {
@@ -160,14 +139,10 @@ watch(
   },
 );
 
-// New mail may have landed whenever lastSyncedAt actually advances -
-// covers cron syncs and every manual sync (slow or fast), all in one
-// place, without needing to know anything about syncState timing.
 watch(
   () => account.value?.lastSyncedAt,
   (lastSyncedAt, previousLastSyncedAt) => {
-    // `previousLastSyncedAt === undefined` is the initial account-data
-    // arrival (nothing to invalidate yet, not a completed sync).
+    // `undefined` is the first account load, not a completed sync.
     if (
       previousLastSyncedAt === undefined ||
       lastSyncedAt === previousLastSyncedAt
@@ -187,12 +162,7 @@ const starredOnly = computed(
 const dateFrom = computed(() => firstQueryValue(route.query.dateFrom));
 const dateTo = computed(() => firstQueryValue(route.query.dateTo));
 
-// Drafts is a client-only pseudo-folder: `?folder=drafts` selects it exactly
-// like any other folder (same query-param mechanism, same list +
-// reading-pane layout, no navigation to a different page), but it isn't part
-// of the server-validated `EmailFolder`/emailFolderEnum, so it never reaches
-// `filters.folder` - the thread-list query is skipped entirely while active
-// and the row data comes from `useGetAllDrafts` instead.
+// Client-only pseudo-folder, not in emailFolderEnum, so it never reaches `filters.folder`.
 const isDraftsView = computed(
   () =>
     folderQuery.value === 'drafts' &&
@@ -220,14 +190,10 @@ const selection = useEmailThreadSelection(filters);
 const threadsQuery = useGetEmailThreads(filters, () => !isDraftsView.value);
 const searchResult = useSearchEmail(searchQuery);
 const categoriesQuery = useGetEmailCategories();
-// Always fetched (not just in drafts view): also drives the sidebar count and
-// the per-thread "Draft" indicator badge in every other folder.
+// Always fetched: it drives the sidebar count and the per-thread "Draft" badge.
 const allDraftsQuery = useGetAllDrafts();
 
-// `/mail/draft/:draftId` (new mail, no thread below it). Only
-// fetches once a draftId is actually being viewed; a 404 (draft already
-// sent/discarded elsewhere) surfaces as `standaloneDraftQuery.isError`,
-// rendered as a "not found" message rather than an error toast.
+// A 404 means already sent or discarded elsewhere, shown as "not found".
 const isDraftRoute = computed(() => !!props.draftId);
 const standaloneDraftId = computed(() => props.draftId ?? null);
 const standaloneDraftQuery = useGetEmailDraft(standaloneDraftId);
@@ -244,10 +210,7 @@ const listThreadIds = computed(() =>
   listThreads.value.map((thread) => thread.id),
 );
 
-// Read-only label filters, derived from whatever labels appear on the
-// currently loaded threads (there is no label-listing endpoint). Gmail's
-// system labels are excluded since folders/starred/unread already cover
-// them; Outlook's labelIds are category display names, so all of them show.
+// There is no label-listing endpoint. Gmail system labels are excluded since folders cover them.
 const GMAIL_SYSTEM_LABEL_DENYLIST = new Set([
   'INBOX',
   'SENT',
@@ -284,7 +247,6 @@ const waitingAgentDraftCount = computed(
     ).length,
 );
 const hasAgentDrafts = computed(() => waitingAgentDraftCount.value > 0);
-// A first sync, a loading list and an empty list leave nothing to open.
 const hasConversationToChoose = computed(() => {
   if (isAwaitingFirstSync.value) return false;
   if (isDraftsView.value) return allDrafts.value.length > 0;
@@ -296,9 +258,7 @@ function pushFilterQuery(query: Record<string, string>) {
   router.push({ path: '/mail', query });
 }
 
-// unread/starred/dateFrom/dateTo AND on top of whichever folder/category/
-// label is selected, so every navigation (which replaces the whole query)
-// has to re-include them explicitly, applying any override.
+// Every navigation replaces the whole query, so the quick filters are re-included here.
 function buildFilterQuery(
   selection: Record<string, string>,
   overrides: Partial<EmailQuickFilters> = {},
@@ -354,7 +314,6 @@ function openThread(id: string) {
   router.push({ path: `/mail/${id}`, query: route.query });
 }
 
-/** A draft with a thread opens the thread view (EmailDraftPanel renders inline there, same as today); a threadless ('new') draft opens its own standalone route. */
 function openDraft(draft: EmailDraft) {
   const path = draft.threadId
     ? `/mail/${draft.threadId}`
@@ -366,13 +325,7 @@ function loadMoreThreads() {
   if (threadsQuery.hasNextPage.value) threadsQuery.fetchNextPage();
 }
 
-// Compose creates the local draft row up front,
-// then routes to its own page - EmailDraftPanel is the
-// only surface that ever renders it, there's no more modal to open here. A
-// `kind: 'new'` draft carries no `threadId`, so it can never hit the
-// one-active-draft-per-thread 409; the catch here only stops a failed
-// create (already toasted by the mutation's onError) from also surfacing as
-// an unhandled promise rejection.
+// The mutation's onError toasts, so the catch only handles the rejection.
 async function handleCompose() {
   try {
     const { draft } = await createDraft({ kind: 'new' });
@@ -395,7 +348,6 @@ async function handleCompose() {
       :integration-id="account.integrationId"
     />
     <div ref="mailRoot" class="flex min-h-0 flex-1">
-      <!-- Sidebar -->
       <EmailSidebar
         v-if="account"
         :account="account"
@@ -452,7 +404,6 @@ async function handleCompose() {
           :filters="filters"
           @change="changeQuickFilters"
         />
-        <!-- Drafts pseudo-folder list -->
         <EmailDraftList
           v-if="isDraftsView"
           :drafts="allDrafts"
@@ -461,7 +412,6 @@ async function handleCompose() {
           :is-loading="allDraftsQuery.isLoading.value"
           @open="openDraft"
         />
-        <!-- Thread list -->
         <EmailThreadList
           v-else-if="account"
           :account="account"
@@ -489,7 +439,6 @@ async function handleCompose() {
           @clear-search="clearSearch"
         />
       </div>
-      <!-- Reading pane -->
       <div class="flex min-w-0 grow basis-150 flex-col">
         <EmailThreadView
           v-if="props.threadId"
@@ -498,7 +447,6 @@ async function handleCompose() {
         />
         <template v-else>
           <div class="h-topbar shrink-0 border-b" />
-          <!-- Draft view if draft-only route -->
           <div
             v-if="isDraftRoute"
             class="flex min-h-0 flex-1 flex-col px-8 py-6"

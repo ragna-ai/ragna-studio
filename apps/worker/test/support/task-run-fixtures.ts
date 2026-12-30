@@ -17,12 +17,12 @@ export interface SeedTaskRunParams {
   toolGrants?: AgentToolGrant[];
   taskDescription?: string;
   dueDate?: Date;
-  /** Starting balance in micro-credits. */
+  /** In micro-credits. */
   balanceMicroCredits?: bigint;
-  /** Who starts the run. Defaults to the seeded user. */
+  /** Defaults to the seeded user. */
   startedByUserId?: string;
   user?: SeededAuthenticatedUser;
-  /** Ready knowledge files that exist when the agent is approved, so the version records them. */
+  /** So the approved version records them. */
   knowledgeFilesAtApproval?: KnowledgeFileSeed[];
 }
 
@@ -42,7 +42,7 @@ export interface SeededTaskRun {
 
 export const DEFAULT_TEST_BALANCE_MICRO_CREDITS = 100_000_000n;
 
-/** A queued run of a task assigned to an approved agent, as the API leaves it before the worker picks it up. */
+/** As the API leaves it before pickup. */
 export async function seedQueuedTaskRun(params: SeedTaskRunParams = {}): Promise<SeededTaskRun> {
   const user = params.user ?? (await seedAuthenticatedUser());
   const { workspaceId } = user;
@@ -104,7 +104,7 @@ export async function seedQueuedTaskRun(params: SeedTaskRunParams = {}): Promise
   };
 }
 
-/** Creates another queued run for the task after the first one has ended. */
+/** After the first one has ended. */
 export async function seedFollowUpRun(seeded: SeededTaskRun): Promise<string> {
   const created = await createTaskRun({
     workspaceId: seeded.workspaceId,
@@ -147,7 +147,6 @@ export interface AddReadyKnowledgeFileInput extends KnowledgeFileSeed {
   agentId: string;
 }
 
-/** A ready file in the agent's knowledge base. Returns its id. */
 export async function addReadyKnowledgeFile({
   workspaceId,
   agentId,

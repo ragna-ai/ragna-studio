@@ -51,7 +51,6 @@ async function handleDisconnect() {
   disconnect();
 }
 
-// EmailClient.vue is the one place that finishes the reconnect on return (MAIL_RECONNECT_CALLBACK_PARAM).
 function handleReconnect() {
   startReconnect(props.account.integrationId, '/mail');
 }

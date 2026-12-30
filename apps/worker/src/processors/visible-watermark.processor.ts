@@ -17,7 +17,7 @@ import {
 } from '../services/visible-watermark.service';
 import type { WatermarkTransforms } from '../services/visible-watermark.service';
 
-// Video labeling re-encodes the whole clip with ffmpeg, so the lock is stretched like gen-video's.
+// ffmpeg re-encodes the whole clip, so stretch the lock.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export function registerVisibleWatermarkJobProcessor(): QueueWorker {

@@ -1,7 +1,4 @@
-// packages/testing/src/mail/vendors/vendor-drafts.fixture.ts
-//
-// The drafts the vendor fakes hold, so a test can read back what is on the mailbox draft
-// after any number of writes. Each vendor's routes encode them in that vendor's wire format.
+// Lets a test read back the mailbox draft.
 
 export interface VendorDraftAttachment {
   filename: string;
@@ -9,9 +6,9 @@ export interface VendorDraftAttachment {
   content: Buffer;
   contentId?: string;
   inline?: boolean;
-  /** Outlook only: an attached email or cloud file link, neither of which has content to read. */
+  /** Outlook only: neither an attached email nor a cloud link has content. */
   kind?: 'file' | 'item' | 'reference';
-  /** Gmail only: the part carries its content itself and has no attachment id. */
+  /** Gmail only: the part has no attachment id. */
   contentInPart?: boolean;
 }
 
@@ -32,10 +29,9 @@ export interface SeedVendorDraftParams {
 }
 
 export interface VendorDraftStore {
-  /** Creates or replaces a draft, the way an edit in the mailbox itself would. */
   seed(draftId: string, params?: SeedVendorDraftParams): VendorDraft;
   find(draftId: string): VendorDraft | undefined;
-  /** The given id while it is free, else a numbered one. */
+  /** Numbered when taken. */
   freeId(baseId: string): string;
   delete(draftId: string): void;
   ids(): string[];

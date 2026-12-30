@@ -6,18 +6,9 @@ import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
 export type GenImageStatus = 'pending' | 'processing' | 'completed' | 'failed';
-/**
- * Kept as local literal unions rather than imported from @repo/ai (which
- * depends on @repo/database, so the reverse import would cycle), same
- * reasoning as genvideo.schema.ts's GenVideoAspectRatio/GenVideoResolution.
- * Structurally identical to imagen.service.ts's own AspectRatio/
- * ImageResolution aliases, so a row read off this column needs no cast to
- * satisfy that package's function signatures.
- */
+/** Local unions: importing from @repo/ai would cycle. */
 export type GenImageAspectRatio = '1:1' | '4:3' | '16:9';
 export type GenImageResolution = '1K' | '2K';
-
-// GENERATED IMAGE
 
 export const genImage = pgTable(
   'gen_images',
@@ -28,13 +19,9 @@ export const genImage = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
     status: text('status').notNull().$type<GenImageStatus>().default('pending'),
-    // The generated output's media row.
-    // Null until the worker uploads the output and mints it.
-    // No onDelete
-    // action, same as chat_attachment.media_id: the DB refuses to delete a
-    // media row while a gen image still points at it.
+    // No onDelete: the DB refuses to delete referenced media.
     mediaId: text('media_id').references(() => media.id),
-    // Set on failure, cleared on a retry (mirrors gen_videos.error).
+    // Cleared on retry.
     error: text('error'),
     prompt: text('prompt').notNull(),
     provider: text('provider').notNull(),
@@ -43,8 +30,7 @@ export const genImage = pgTable(
     resolution: text('resolution').$type<GenImageResolution>(),
     seed: integer('seed'),
     negativePrompt: text('negative_prompt'),
-    // EU AI Act Art. 50(4) visible-disclosure toggle:
-    // whether the "AI generated" badge was burned into this output.
+    // EU AI Act Art. 50(4): whether the "AI generated" badge was burned in.
     visibleWatermark: boolean('visible_watermark').notNull().default(false),
     ...timestamps,
   },
@@ -58,16 +44,9 @@ export const genImage = pgTable(
 export type GenImage = typeof genImage.$inferSelect;
 export type NewGenImage = typeof genImage.$inferInsert;
 
-// GEN IMAGE REFERENCE
-
 export type GenImageReferenceOrigin = 'upload' | 'genImage';
 
-/**
- * One row per input reference image used to generate a gen_images row.
- * Replaces the old
- * reference_images jsonb column: jsonb can't hold a real FK, and refcount
- * (countMediaReferences in media.repo.ts) must be able to see these links.
- */
+/** A real FK, so media refcounting can see these links. */
 export const genImageReference = pgTable(
   'gen_image_reference',
   {
@@ -75,13 +54,11 @@ export const genImageReference = pgTable(
     genImageId: text('gen_image_id')
       .notNull()
       .references(() => genImage.id, { onDelete: 'cascade' }),
-    // No onDelete action, same reasoning as genImage.mediaId above.
     mediaId: text('media_id')
       .notNull()
       .references(() => media.id),
     origin: text('origin').notNull().$type<GenImageReferenceOrigin>(),
-    // Preserves reference order (the old jsonb column was an ordered array);
-    // 0-based, meaningful to the image providers (imagen.service.ts).
+    // 0-based; order matters to the image providers.
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,
   },
@@ -96,10 +73,7 @@ export type NewGenImageReference = typeof genImageReference.$inferInsert;
 
 export type GenImageReferenceWithMedia = GenImageReference & { media: Media };
 export type GenImageWithMedia = GenImage & {
-  /**
-   * Nullable like gen_videos' media relation: no object exists yet for a
-   * pending/processing/failed row.
-   */
+  /** No media yet for a pending, processing or failed row. */
   media: Media | null;
   references: GenImageReferenceWithMedia[];
 };

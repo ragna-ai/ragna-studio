@@ -9,7 +9,7 @@ import type { Folder } from '~/features/document/types';
 
 // Props
 interface Props {
-  /** Renames this folder. Creates a new folder when omitted. */
+  /** Creates a new folder when omitted. */
   folder?: Folder;
 }
 const props = defineProps<Props>();

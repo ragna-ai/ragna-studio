@@ -21,7 +21,6 @@ const provider = computed(() => MAILBOX_DISPLAY_NAME[props.integrationId]);
   <Banner variant="warning">
     {{ t('email.sync.reconnectBanner', { provider }) }}
     <template #action>
-      <!-- The banner's gap is 8; the button sits 12 from the text. -->
       <Button
         type="button"
         variant="outline"

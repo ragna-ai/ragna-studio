@@ -8,11 +8,7 @@ interface WorkerFixtures {
   workerAccounts: WorkerStorageStatePaths;
 }
 
-/**
- * `test` for every spec. Each worker seeds its own owner, member and workspace
- * once, so workers never see each other's data. Pages and `request` run as
- * the worker's owner.
- */
+/** Each worker seeds its own data, so workers never see each other's. */
 export const test = base.extend<object, WorkerFixtures>({
   workerAccounts: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright requires a destructured first argument

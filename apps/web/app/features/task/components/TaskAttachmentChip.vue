@@ -30,10 +30,7 @@ const isImage = computed(() => isImageMediaType(props.attachment.mediaType));
 const fileTypeIcon = computed(() =>
   getFileTypeIconName(props.attachment.filename),
 );
-// Document attachments carry a relative, env-independent API download path
-// (`/workspace/:id/media/:id/download`); image attachments already carry an
-// absolute CDN url. Same resolution as ChatMessage.vue's
-// resolveAttachmentHref.
+// Document paths are relative API paths, image URLs are already absolute.
 const downloadHref = computed(() =>
   props.attachment.url.startsWith('/')
     ? `${apiBaseUrl}${props.attachment.url}`

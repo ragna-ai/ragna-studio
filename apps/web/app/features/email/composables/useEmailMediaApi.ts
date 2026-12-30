@@ -2,13 +2,7 @@ import { useQuery } from '@tanstack/vue-query';
 import type { MediaListResponse } from '~/features/email/types';
 import { usePersonalWorkspace } from '~/features/workspace/composables/usePersonalWorkspace';
 
-/**
- * [GET] /workspace/:workspaceId/media - lists the private workspace's media
- * library for the compose "attach from library" picker (media-team
- * addition, no pagination yet: workspace libraries are small). Not part of
- * `emailKeys` since it isn't email-account-scoped, it's workspace-scoped
- * like the rest of the media feature.
- */
+/** No pagination yet: workspace libraries are small. */
 export function useGetWorkspaceMedia(options: {
   enabled: MaybeRefOrGetter<boolean>;
 }) {

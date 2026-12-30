@@ -34,10 +34,7 @@ function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-/**
- * Today's pipeline behind the engine port, in memory: same chunker, same embeddings, cosine ranking.
- * Deleted together with the old code.
- */
+/** The old pipeline behind the engine port; deleted with the old code. */
 export function createLegacyEngine(embedder: Embedder): KnowledgeEngine {
   const passagesByFile = new Map<EngineFileRef, StoredPassage[]>();
 

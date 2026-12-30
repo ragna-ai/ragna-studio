@@ -47,10 +47,7 @@ type ImageGenInput = z.infer<typeof imageGenInputSchema>;
 
 const generatedAgentImageSchema = z.strictObject({ id: z.string(), imgUrl: z.string() });
 
-// The pending key is the poll-cap fallback: the chat path waited up to POLL_TIMEOUT_MS and
-// the batch still hadn't settled, so the ids are handed back instead of a
-// URL the model doesn't have yet, the same degrade-to-pending shape the
-// video tool always returns. Exactly one of `images` and `pending` is present.
+// `pending` holds the ids when the poll cap was hit. Exactly one of `images` and `pending` is set.
 const imageGenOutputSchema = z
   .strictObject({
     images: z.array(generatedAgentImageSchema).optional(),
@@ -68,10 +65,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Chat-path poll cap: a
-// batch normally settles in a few seconds, so 1s steps keep the poll
-// responsive without hammering the DB, and 60s is far above a realistic
-// batch's ceiling before degrading to the pending-ids fallback.
+// Batches settle in seconds, so 60s is far above a realistic ceiling.
 const POLL_INTERVAL_MS = 1000;
 const POLL_TIMEOUT_MS = 60_000;
 
@@ -79,12 +73,7 @@ function isSettled(status: string): boolean {
   return status === 'completed' || status === 'failed';
 }
 
-/**
- * Polls gen_images rows by status until every row in the batch reaches a
- * terminal state or the cap is hit, reading the same rows the web grid polls:
- * no QueueEvents, no
- * awaited job, just the pending-row model videogen already ships.
- */
+/** Polls rows instead of awaiting the job. */
 async function pollGenImagesUntilSettled(genImageIds: string[]) {
   const deadline = Date.now() + POLL_TIMEOUT_MS;
 
@@ -104,10 +93,7 @@ async function pollGenImagesUntilSettled(genImageIds: string[]) {
 function toGeneratedAgentImages(
   rows: { id: string; media: { storageKey: string } | null }[],
 ): GeneratedAgentImage[] {
-  // Defensive filter, not an expected branch: a 'completed' row always has
-  // its media set by runGenImages before the status flips
-  // (imagen.service.ts), so this only ever drops rows in the (unreachable in
-  // practice) case where that invariant doesn't hold.
+  // Unreachable in practice: completed rows always have media.
   return rows.flatMap((row) => {
     if (!row.media) return [];
     const imgUrl = toPublicMediaUrl(row.media.storageKey);
@@ -115,13 +101,7 @@ function toGeneratedAgentImages(
   });
 }
 
-// runsInWorker (already inside the worker: workflow executors) inserts the
-// batch and runs it inline, no queue hop. Otherwise (chat, running in the
-// API process) the request side enqueues the batch onto the worker and this
-// polls the rows until they settle or the cap is hit:
-// the one deviation from
-// videogen's tool, since inline images are this tool's whole point and a
-// batch only takes seconds, not minutes.
+// Outside the worker the batch is queued and polled.
 async function generateAgentImages({
   input,
   userId,
@@ -154,9 +134,7 @@ async function generateAgentImages({
     return { images: toGeneratedAgentImages(settled) };
   }
 
-  // Cap reached with the batch still pending/processing: degrade to
-  // videogen's pending-ids behavior, the images will show up in the library
-  // once the worker finishes.
+  // The images show up in the library once the worker finishes.
   return { pending: { ids: genImageIds } };
 }
 
@@ -189,8 +167,7 @@ export function imageGenToolDefinition({
     outputSchema: imageGenOutputSchema,
     access: 'write',
     uiEvent: (input) => ({ type: 'data-imageGen', data: { prompt: input.prompt } }),
-    // seed/negativePrompt pass straight through: this tool never sees ai_models.capabilities,
-    // so the underlying calls drop either field for a model that doesn't support it.
+    // The underlying calls drop either field for a model that doesn't support it.
     execute: (input, { userId, workspaceId }) =>
       generateAgentImages({ input, userId, workspaceId, runsInWorker }),
   };

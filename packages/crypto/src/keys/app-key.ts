@@ -4,7 +4,7 @@ import { AppKeyMissingError, InvalidAppKeyError } from '../errors';
 
 const KEY_PREFIX = 'base64:';
 const KEY_BYTES = 32;
-// A new use of APP_KEY derives its own key with a new label, never the raw APP_KEY.
+// Derive a new key with its own label for each new use, never use raw APP_KEY.
 const SECRETS_AT_REST_LABEL = 'ragna/secrets-at-rest/v1';
 const TOOL_APPROVAL_LABEL = 'ragna/tool-approval/v1';
 
@@ -42,7 +42,6 @@ function deriveSecretsAtRestKey(appKey: Buffer): Buffer {
   return deriveKey(appKey, SECRETS_AT_REST_LABEL);
 }
 
-/** A new random key in the format APP_KEY expects. */
 export function generateAppKey(): string {
   return `${KEY_PREFIX}${randomBytes(KEY_BYTES).toString('base64')}`;
 }
@@ -55,7 +54,7 @@ export type AppKeyStatus = 'missing' | 'valid' | 'invalid';
 
 export interface AppKeyCheck {
   appKey: AppKeyStatus;
-  /** 1-based positions of the APP_PREVIOUS_KEYS entries that are not a valid key. */
+  /** 1-based positions of invalid APP_PREVIOUS_KEYS entries. */
   invalidPreviousKeyPositions: number[];
 }
 
@@ -64,7 +63,7 @@ function getAppKeyStatus(raw: string): AppKeyStatus {
   return isWellFormedKey(raw) ? 'valid' : 'invalid';
 }
 
-/** Checks the configured keys without throwing, so startup can report every problem at once. */
+/** Doesn't throw, so startup can report every problem at once. */
 export function checkAppKeys(): AppKeyCheck {
   const appKey = getAppKeyStatus(config.getSecret('APP_KEY'));
   const invalidPreviousKeyPositions = listPreviousKeys().flatMap((previous, index) =>
@@ -73,7 +72,6 @@ export function checkAppKeys(): AppKeyCheck {
   return { appKey, invalidPreviousKeyPositions };
 }
 
-/** The key new secrets are written with. */
 export function getCurrentKey(): Buffer {
   const raw = config.getSecret('APP_KEY');
   if (!raw) {
@@ -82,17 +80,14 @@ export function getCurrentKey(): Buffer {
   return deriveSecretsAtRestKey(parseKey(raw));
 }
 
-/**
- * Keys that only read secrets written before a rotation. A malformed entry is skipped, so it
- * can't block secrets the other keys can read; startup reports it.
- */
+/** A malformed entry is skipped so it can't block the other keys. */
 export function getPreviousKeys(): Buffer[] {
   return listPreviousKeys()
     .filter(isWellFormedKey)
     .map((raw) => deriveSecretsAtRestKey(parseKey(raw)));
 }
 
-/** Signs the tool approvals the server issues, so a client cannot forge one. */
+/** Signs server-issued tool approvals so a client can't forge one. */
 export function getToolApprovalSecret(): Buffer {
   const raw = config.getSecret('APP_KEY');
   if (!raw) {

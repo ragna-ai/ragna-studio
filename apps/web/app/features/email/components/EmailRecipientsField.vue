@@ -25,17 +25,13 @@ import {
 // Props
 const props = defineProps<{
   label: string;
-  /** Shown on a chip instead of its address. */
   names: ParticipantNames;
   placeholder?: string;
-  /** Native `autofocus`, passed through to the underlying input - used by EmailDraftPanel.vue to focus recipients on a fresh forward/new-message draft. */
   autofocus?: boolean;
 }>();
 
-// Model: recipient email addresses, one TagsInput tag per address.
 const model = defineModel<string[]>({ default: () => [] });
 
-/** What is typed but not a tag yet. */
 const text = defineModel<string>('text', { default: '' });
 
 // Refs
@@ -52,7 +48,7 @@ function chipLabel(address: string): string {
   return participantNameOf(props.names, address) ?? address;
 }
 
-/** Turns the text into tags. False when part of it is no address and stays in the input. */
+/** False when part of it is no address and stays in the input. */
 function commit(typed: string = text.value): boolean {
   const { recipients, rest } = commitRecipientText(model.value, typed);
   if (recipients !== model.value) model.value = recipients;
@@ -83,7 +79,7 @@ function handleInput(event: Event) {
   if (isComma && !event.isComposing && !isInQuote) commit(typed);
 }
 
-// Default-preventing Enter also stops TagsInput from adding the raw text as a tag.
+// preventDefault on Enter also stops TagsInput from adding the raw text as a tag.
 function handleEnter(event: KeyboardEvent) {
   if (!(event.target instanceof HTMLInputElement) || event.isComposing) return;
   if (event.target.value.trim() === '') return;

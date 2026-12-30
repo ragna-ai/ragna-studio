@@ -40,10 +40,7 @@ function handleOpenChange(open: boolean) {
 
 async function downloadImage() {
   const image = props.image;
-  // imgUrl is undefined for a pending/processing/failed row;
-  // the grid only ever
-  // opens this dialog for a completed image, but the prop type allows any
-  // status, so this guards the download call itself too.
+  // The prop type allows any status, but only a completed image has an `imgUrl`.
   if (!image || !image.imgUrl || isDownloading.value) return;
 
   isDownloading.value = true;
@@ -63,10 +60,7 @@ function reuseSettings() {
   const image = props.image;
   if (!image) return;
 
-  // Reference images don't round-trip from this response: 'upload' entries
-  // only carry a display URL (no storage key to resubmit), and 'genImage'
-  // entries would need a lookup back to their source row. Everything else
-  // reuses cleanly, so only that subset is emitted.
+  // Reference images can't be resubmitted from this response, so they are left out.
   emit('reuse', {
     provider: image.provider,
     model: image.model,

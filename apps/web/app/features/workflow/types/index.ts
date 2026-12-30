@@ -12,10 +12,7 @@ export interface Workflow {
   description?: string | null;
   definition: WorkflowDefinition;
   publishedDefinition: WorkflowDefinition | null;
-  /**
-   * Denormalized from the published trigger config; null when unpublished or
-   * manual-triggered. See @repo/workflow's getScheduleFromDefinition.
-   */
+  /** From the published trigger config; null when unpublished or manual. */
   scheduleCron: string | null;
   scheduleTimezone: string | null;
   /** True when the schedule has a cron but its author can no longer run it. */
@@ -28,7 +25,7 @@ export interface WorkflowResponse {
   workflow: Workflow;
 }
 
-/** A row of the list: the API leaves the draft definition out. */
+/** The API leaves the draft definition out. */
 export type WorkflowListItem = Omit<Workflow, 'definition'>;
 
 export interface WorkflowManyResponse {
@@ -55,10 +52,7 @@ export interface WorkflowRunStep {
   status: WorkflowStepStatus;
   input: string | null;
   output: string | null;
-  /**
-   * Only populated for agent and team nodes (they run an AI SDK agent loop);
-   * every other step leaves it null.
-   */
+  /** Only set for agent and team nodes. */
   trace: WorkflowAgentTraceStep[] | null;
   error: string | null;
   startedAt: string | null;
@@ -90,7 +84,7 @@ export interface WorkflowRunManyResponse {
   runs: WorkflowRunListItem[];
 }
 
-/** Body shape the API returns on a 400 from POST .../workflow/:workflowId/publish. */
+/** Body of a 400 from POST .../workflow/:workflowId/publish. */
 export interface WorkflowValidationErrorBody {
   error: string;
   errors: string[];

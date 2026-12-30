@@ -48,16 +48,7 @@ function taskBasePath(workspaceId: WorkspaceId): string {
   return `/workspace/${toValue(workspaceId)}/task`;
 }
 
-/**
- * Invalidates every list query variant (any filter combo) without also
- * matching a detail query, unlike `invalidateQueries({ queryKey:
- * taskKeys.all(...) })` (a 2-element key, `['tasks', workspaceId]`, which
- * partial-matches BOTH list and detail keys since they're both longer keys
- * sharing that prefix). A predicate is needed rather than a longer key
- * prefix because `taskKeys.list(workspaceId, {})` would bake in literal
- * `undefined`s for the filter slots, which only partial-matches a list
- * query whose filters are ALSO all `undefined` — not the filtered ones.
- */
+/** A predicate, since the `all` key prefix would also match detail queries. */
 export function invalidateTaskLists(
   queryClient: QueryClient,
   workspaceId: WorkspaceId,
@@ -71,11 +62,7 @@ export function invalidateTaskLists(
   });
 }
 
-/**
- * Backs both the board and the list view:
- * one shared query per filter set, so switching views never refetches
- * differently. Not paginated: a board needs every card.
- */
+/** Not paginated: a board needs every card. */
 export function useGetTasks(
   filters: TaskListFilterRefs = {},
   options: QueryOptionOverrides<TaskListResponse> = {},
@@ -148,20 +135,7 @@ interface UpdateTaskVariables extends UpdateTaskRequest {
   taskId: string;
 }
 
-/**
- * No success toast here: callers representing a deliberate action pass their
- * own `onSuccess` to `mutate()`.
- *
- * PATCH returns a bare `Task` row (no `labels`/`assignedAgent`/`subtasks`
- * join, unlike the document PATCH endpoint), so the detail cache is patched
- * directly with the response instead of refetched: invalidating both the
- * broad `taskKeys.all` and the specific detail key here used to fire two
- * overlapping refetches for the same query, and TanStack Query cancels the
- * first when the second lands (the "canceled request" + flicker). Only
- * `labelIds`/`assignedAgentId` changes actually need a fresh join (label
- * objects, agent name), so those are the only case that still triggers one
- * (not two) detail refetch.
- */
+/** PATCH returns a bare row, so patch the detail cache. Only label or agent changes refetch it, once. */
 export function useUpdateTask() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -190,8 +164,6 @@ export function useUpdateTask() {
         });
       }
 
-      // The board/list view renders labels, priority, due date, and
-      // assignee inline too.
       return invalidateTaskLists(queryClient, workspaceId);
     },
     onError: (error) => {
@@ -201,7 +173,7 @@ export function useUpdateTask() {
 }
 
 type AutosaveTaskVariables = {
-  /** The workspace the task belongs to, fixed when the save is queued. */
+  /** Fixed when the save is queued. */
   workspaceId: string;
   taskId: string;
 } & (
@@ -209,12 +181,10 @@ type AutosaveTaskVariables = {
   | { description: string; expectedDescriptionVersion?: number }
 );
 
-/** One text of a task with its version. */
 type VersionedTaskText =
   | { title: string; titleVersion: number | undefined }
   | { description: string; descriptionVersion: number | undefined };
 
-/** Writes a text and its version into the detail cache, so a reopened task starts from them. */
 export function useCacheTaskText() {
   const queryClient = useQueryClient();
   return (workspaceId: string, taskId: string, text: VersionedTaskText) =>
@@ -225,13 +195,7 @@ export function useCacheTaskText() {
     );
 }
 
-/**
- * Saves the title or description of the open task. Writes the sent text into
- * the detail cache at once, so reopening the task during a save shows the
- * latest edits, and refetches nothing. The list shows the title, so a title
- * save also refreshes the lists. Failures are retried and reported by
- * `useAutosave`, not toasted here.
- */
+/** Writes the sent text to the cache and refetches no detail. `useAutosave` reports failures. */
 export function useAutosaveTask(taskId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
@@ -281,7 +245,7 @@ export function useAutosaveTask(taskId: MaybeRef<string>) {
   });
 }
 
-/** Makes the next visit read the task from the server, not from unsaved text in the cache. */
+/** Makes the next visit read the server, not unsaved text in the cache. */
 export function useRemoveCachedTask() {
   const queryClient = useQueryClient();
   return (workspaceId: string, taskId: string) =>
@@ -295,14 +259,7 @@ interface MoveTaskVariables extends MoveTaskRequest {
   taskId: string;
 }
 
-/**
- * No optimistic patch for the *board*: it owns its own local column arrays
- * (vue-draggable-plus already moves the card visually before this fires)
- * and rolls them back itself via the per-call `onError` passed to
- * `mutate()`. This mutation persists the drop, patches the *detail* cache
- * directly from the response (see onSuccess), and reconciles list queries
- * on settle either way.
- */
+/** No optimistic patch: the board moves the card itself and rolls back via `onError`. */
 export function useMoveTask() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -315,10 +272,7 @@ export function useMoveTask() {
         body,
       }),
     onSuccess: (response, { taskId }) => {
-      // Move only ever changes status/sortOrder, no joined data, so the
-      // detail cache (if this task's own page happens to be open, e.g. it
-      // was moved via its status select) is patched directly instead of
-      // refetched, same reasoning as useUpdateTask above.
+      // Move only changes status and sortOrder, so patch the detail cache instead of refetching.
       queryClient.setQueryData<TaskDetailResponse>(
         taskKeys.detail(workspaceId, taskId),
         (previous) =>
@@ -331,13 +285,7 @@ export function useMoveTask() {
       toast.error(toErrorMessage(error, t('task.toast.moveFailed')));
     },
     onSettled: () =>
-      // Board/list reconciliation after both success and error/rollback:
-      // the board owns its own local column state for the optimistic drag,
-      // this is the server-truth resync.
-      // Returned so the mutation stays pending until the refetch lands, not
-      // just until the invalidation is queued (same fix as useMoveDatasetRow
-      // in the dataset composable) — otherwise a fast second drag reads a
-      // stale pre-move `props.tasks` array.
+      // Returned so it stays pending until the refetch, or a fast second drag reads stale `props.tasks`.
       invalidateTaskLists(queryClient, workspaceId),
   });
 }
@@ -369,12 +317,7 @@ function taskAttachmentsBasePath(
   return `${taskBasePath(workspaceId)}/${toValue(taskId)}/attachments`;
 }
 
-/**
- * One uploaded file, as returned by the task attachments endpoint. Same
- * shape as ~/features/chat/composables/useChatApi.ts's ChatAttachment: `url`
- * is a public CDN url for images and an authenticated API download path for
- * documents.
- */
+/** `url` is a public CDN url for images, an authenticated API path for documents. */
 export interface TaskAttachment {
   id: string;
   mediaId: string;
@@ -418,12 +361,7 @@ export interface UploadTaskAttachmentsVariables {
   files: File[];
 }
 
-/**
- * Error handling is left to the caller
- * (~/features/task/composables/useTaskAttachments.ts): it renders a
- * per-item retry/dismiss state instead of a toast, so a generic `onError`
- * here would double-report the same failure.
- */
+/** No `onError`: the caller renders per-item failure state. */
 export function useUploadTaskAttachments() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -457,10 +395,7 @@ export interface DeleteTaskAttachmentVariables {
   attachmentId: string;
 }
 
-/**
- * Also left to the caller to report, for the same reason as the upload
- * mutation above.
- */
+/** The caller reports errors. */
 export function useDeleteTaskAttachment() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

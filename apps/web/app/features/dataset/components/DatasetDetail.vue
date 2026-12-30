@@ -26,24 +26,17 @@ interface Props {
 
 const props = defineProps<Props>();
 
-// The "Columns" and settings toggle buttons live in the page's own header,
-// alongside the breadcrumb (which has to render before `dataset` has
-// loaded), so their open state is owned by the page and passed down here.
+// Owned by the page, since its header renders before the dataset has loaded.
 const columnManagerOpen = defineModel<boolean>('columnManagerOpen', {
   required: true,
 });
 const settingsOpen = defineModel<boolean>('settingsOpen', { required: true });
 
-// The row panel, by contrast, is only ever opened from inside the grid (the
-// expand button on a row), so its selection lives here, next to the grid it
-// belongs to — same split as WorkflowEditor's local `selectedNodeId`.
 const selectedRowId = ref<string | null>(null);
 const selectedRow = computed(
   () => props.rows.find((row) => row.id === selectedRowId.value) ?? null,
 );
 
-// A row disappearing from under the panel (deleted elsewhere, e.g. a
-// concurrent edit) closes it gracefully instead of showing a stale/blank form.
 watch(
   () => props.rows,
   (rows) => {
@@ -58,10 +51,6 @@ watch(
 
 // Composables
 const { t } = useI18n();
-// A stable computed ref (not a plain getter) so vue-query's queryKey/queryFn
-// reactivity tracking works the same way it does for every other detail
-// composable in this app (see useGetWorkflow/useGetDataset). The dataset
-// already carries its own workspaceId, so there's no need for a separate prop.
 const datasetId = computed(() => props.dataset.id);
 const { mutateAsync: updateDataset, isPending: isUpdatingDataset } =
   useUpdateDataset();
@@ -78,7 +67,6 @@ async function handleSaveColumns(columns: DatasetColumn[]) {
   columnManagerOpen.value = false;
 }
 
-// A cleared description is persisted as null, not an empty string.
 async function handleSaveSettings(value: DatasetSettingsValue) {
   await updateDataset({
     datasetId: props.dataset.id,
@@ -106,8 +94,6 @@ async function handleAddRow() {
   return row.id;
 }
 
-// Shared by both the grid's inline cells and the row panel's fields: same
-// mutation, same partial-update semantics.
 async function handleUpdateCell(
   rowId: string,
   columnId: string,
@@ -116,8 +102,6 @@ async function handleUpdateCell(
   await updateRow({ rowId, data: { [columnId]: value } });
 }
 
-// The expand button is a toggle: clicking it on the already-open row closes
-// the panel; on any other row it switches the panel to that row.
 function handleExpandRow(rowId: string) {
   if (selectedRowId.value === rowId) {
     selectedRowId.value = null;
@@ -126,8 +110,6 @@ function handleExpandRow(rowId: string) {
   selectedRowId.value = rowId;
 }
 
-// Moving up means "place this row after the one two positions above it"
-// (or at the top, once fewer than two rows separate it from the top).
 function handleMoveRowUp(rowId: string) {
   const index = props.rows.findIndex((row) => row.id === rowId);
   if (index <= 0) {
@@ -137,7 +119,6 @@ function handleMoveRowUp(rowId: string) {
   moveRow({ rowId, afterRowId });
 }
 
-// Moving down means "place this row after the one currently below it".
 function handleMoveRowDown(rowId: string) {
   const index = props.rows.findIndex((row) => row.id === rowId);
   if (index === -1 || index >= props.rows.length - 1) {

@@ -77,7 +77,7 @@ export interface WorkspaceAccess {
 }
 
 export interface WorkspaceAccessWithOrganizationRole extends WorkspaceAccess {
-  /** The user's raw organization role (comma-separated), for rank checks above the workspace roles. */
+  /** Comma-separated, for rank checks above workspace roles. */
   organizationRole: string;
 }
 
@@ -85,15 +85,10 @@ const accessMember = alias(organizationMember, 'access_member');
 const accessOrganization = alias(organization, 'access_organization');
 const accessWorkspaceMember = alias(workspaceMember, 'access_workspace_member');
 
-/** The user to check: a literal id, or a column/expression of the surrounding query. */
+/** A literal id, or a column of the surrounding query. */
 export type WorkspaceAccessUser = string | AnyColumn | SQL;
 
-/**
- * Correlated scalar subquery: the user's workspace role in the surrounding query's `workspaces`
- * row, or NULL when they have no access. The one place the visibility rules live.
- * Drizzle drops column qualifiers in single-table selects, so a query that selects this
- * must join another table to keep the correlation.
- */
+/** The one place the visibility rules live. The query must join another table: single-table selects lose column qualifiers. */
 export function workspaceRoleSql({
   userId,
 }: {
@@ -124,12 +119,10 @@ export function workspaceRoleSql({
   )`;
 }
 
-/** Filters a query on `workspaces` to the rows the user can open. */
 export function workspaceAccessCondition({ userId }: { userId: WorkspaceAccessUser }): SQL {
   return isNotNull(workspaceRoleSql({ userId }));
 }
 
-/** Returns the workspace and the user's role in it, or null when the user cannot open it. */
 export async function getWorkspaceAccess({
   workspaceId,
   userId,
@@ -170,7 +163,7 @@ export interface WorkspaceUserRoles {
   organizationRole: string | null;
 }
 
-/** The roles of several users in one workspace, in one query. Users without access get a null role. */
+/** Users without access get a null role. */
 export async function getWorkspaceUserRoles({
   workspaceId,
   userIds,
@@ -198,11 +191,7 @@ export async function getWorkspaceUserRoles({
     .where(eq(workspace.id, workspaceId));
 }
 
-/**
- * Workspaces for the switcher: organization ones, the user's personal one, and restricted ones
- * where the user is a workspace member. Organization owners and admins can open every restricted
- * workspace but do not get them listed here.
- */
+/** Organization owners and admins don't get every restricted workspace listed. */
 export async function listAccessibleWorkspaces({
   userId,
 }: {
@@ -252,10 +241,7 @@ export async function updateWorkspace({
   return updatedWorkspace ?? null;
 }
 
-/**
- * Resources scoped to the workspace cascade-delete with it.
- * Returns null when `id` is not in `organizationId`.
- */
+/** Null when `id` is not in `organizationId`. */
 export async function deleteWorkspaceById({
   id,
   organizationId,

@@ -23,10 +23,6 @@ export const genVideoController = new Hono()
   .basePath('/workspace/:workspaceId/gen-video')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/gen-video
-   * List the workspace's generated videos, paginated, newest first by default.
-   */
   .get('/', validGenVideoListQuery, async (c) => {
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
@@ -40,12 +36,7 @@ export const genVideoController = new Hono()
 
     return c.json(toGenVideoListResponse(genVideoList));
   })
-  /**
-   * [POST] /workspace/:workspaceId/gen-video
-   * Requests a video generation from a prompt, optionally animating a
-   * first-frame image. Returns the pending row immediately; a worker job
-   * renders the clip.
-   */
+  /** Returns the pending row; a worker renders the clip. */
   .post('/', validGenerateVideoBody, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');
@@ -59,11 +50,7 @@ export const genVideoController = new Hono()
 
     return c.json(toGenVideoResponse(genVideo), StatusCodes.CREATED);
   })
-  /**
-   * [POST] /workspace/:workspaceId/gen-video/frame-upload
-   * Uploads a first-frame image ahead of an image-to-video request.
-   * Multipart upload: a `file` field. PNG/JPEG/WEBP only, 10 MB cap.
-   */
+  /** PNG/JPEG/WEBP only, 10 MB cap. */
   .post('/frame-upload', singleUploadBodyLimit, async (c) => {
     const workspace = c.get('workspace');
 
@@ -78,12 +65,7 @@ export const genVideoController = new Hono()
 
     return c.json(toUploadedImageInputResponse(frameImage), StatusCodes.CREATED);
   })
-  /**
-   * [POST] /workspace/:workspaceId/gen-video/:genVideoId/enhance
-   * Re-renders a completed BFL draft at full quality as a new pending row.
-   * One enhance per draft; a failed enhance may
-   * be retried.
-   */
+  /** One enhance per draft; a failed one may be retried. */
   .post('/:genVideoId/enhance', validGenVideoIdParam, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');
@@ -97,9 +79,6 @@ export const genVideoController = new Hono()
 
     return c.json(toGenVideoResponse(genVideo), StatusCodes.CREATED);
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/gen-video/:genVideoId
-   */
   .delete('/:genVideoId', validGenVideoIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');

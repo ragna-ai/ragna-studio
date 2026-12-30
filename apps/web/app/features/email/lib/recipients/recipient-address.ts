@@ -11,7 +11,6 @@ const NAMED_RECIPIENT_PATTERN = /^(?:"(?:\\.|[^"\\])*"|[^"<>]*)\s*<([^<>]*)>$/;
 export interface RecipientCommit {
   /** The given array itself when nothing was added. */
   recipients: string[];
-  /** The entries that are no address, to stay in the input. */
   rest: string;
 }
 
@@ -22,7 +21,7 @@ export interface RecipientPaste {
   pasted: string;
 }
 
-/** Whether the API takes this text as a recipient, ignoring surrounding spaces. */
+/** Surrounding spaces are ignored. */
 export function isRecipientAddress(value: string): boolean {
   return recipientAddressSchema.safeParse(value.trim()).success;
 }
@@ -37,7 +36,7 @@ function addressOf(entry: string): string {
   return (named?.[1] ?? entry).trim();
 }
 
-/** Adds every address in the text once and hands back what isn't one. */
+/** Adds each address only once. */
 export function commitRecipientText(
   recipients: string[],
   text: string,
@@ -62,7 +61,7 @@ export function commitRecipientText(
   };
 }
 
-/** The input's new text when a list of recipients is pasted, null to leave the paste alone. */
+/** Null leaves the paste alone. */
 export function pastedRecipientList({
   text,
   selectionStart,

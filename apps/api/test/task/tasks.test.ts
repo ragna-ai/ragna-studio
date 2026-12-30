@@ -13,11 +13,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD + the documented business rules for
-// /workspace/:workspaceId/task.
-// Auth/authorization are covered exhaustively in
-// test/auth/; this file only checks the task feature's own behavior.
-
 const taskShape = {
   id: z.string(),
   workspaceId: z.string(),
@@ -73,7 +68,7 @@ const taskListResponseSchema = z.strictObject({ tasks: z.array(boardTaskSchema) 
 const taskResponseSchema = z.strictObject({ task: taskSchema });
 const taskDetailResponseSchema = z.strictObject({ task: detailTaskSchema });
 
-/** A task with a label, a subtask, an assigned agent and a queued run, so no nested field is empty. */
+/** So no nested field is empty. */
 async function seedTaskWithRelations() {
   const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
   const { aiModelId } = await seedTokenPricedAiModel();

@@ -35,7 +35,7 @@ function groupKeyFor(lastMessageAt: string, now: Date): ChatHistoryGroupKey {
   return 'earlier';
 }
 
-/** Groups chats (newest first) by local day; empty groups are left out. */
+/** Expects chats newest first. */
 export function groupChatsByRecency<T extends { lastMessageAt: string }>(
   chats: T[],
   now: Date = new Date(),

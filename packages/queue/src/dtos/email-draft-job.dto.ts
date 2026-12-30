@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 
-/**
- * Enqueued by email-classify (auto-draft) or the manual "Draft with AI"
- * endpoint. `agentId` overrides the
- * account's default agent for manual triggers; omitted for the auto path.
- */
+/** `agentId` overrides the default agent and is omitted on the auto path. */
 export const emailDraftJobSchema = z.object({
   accountId: primaryIdSchema,
   threadId: primaryIdSchema,

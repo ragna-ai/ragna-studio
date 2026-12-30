@@ -27,7 +27,7 @@ const documentResponseSchema = z.strictObject({
   }),
 });
 
-/** A new document, seen by a client that loaded it at version 1. */
+/** Loaded by a client at version 1. */
 async function seedDocument() {
   const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
   const documentId = await createDocument(cookieHeader, workspaceId);
@@ -134,7 +134,7 @@ describe('PATCH /workspace/:workspaceId/document/:documentId with an expected ve
 
   test('answers with the saved text and version when another save lands right after', async () => {
     const { documentId, save, read } = await seedDocument();
-    // Only the read after the write joins this table, so that read waits for the lock.
+    // Only the read after the write joins this table, so only it waits.
     const readGate = holdLock(sql`lock table folders in access exclusive mode`);
     await readGate.applied;
     const response = save({ content: 'My edit', expectedContentVersion: 1 });

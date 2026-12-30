@@ -19,7 +19,7 @@ interface AgentActor extends AgentScope {
   userId: string;
 }
 
-/** Statuses of a task that still waits for work: an unlock changes what these tasks run with. */
+/** An unlock changes what these tasks run with. */
 const OPEN_TASK_STATUSES = ['backlog', 'todo', 'in_progress', 'in_review'] as const;
 
 export type LockAgentResult =
@@ -39,7 +39,7 @@ interface KnowledgeFiles {
   allReady: boolean;
 }
 
-/** Takes the row lock that every lock, approve and knowledge file write queues behind. */
+/** Every lock, approve and knowledge file write queues behind this row lock. */
 async function selectAgentForUpdate(
   tx: AgentTransaction,
   { agentId, workspaceId }: AgentScope,
@@ -84,7 +84,7 @@ interface InsertVersionParams {
   approved: boolean;
 }
 
-/** Inserts the next version of the agent and points the agent at it. The caller holds the agent row lock. */
+/** The caller holds the agent row lock. */
 async function insertVersionAndLock(
   tx: AgentTransaction,
   { agentRow, userId, config, knowledgeDocumentIds, approved }: InsertVersionParams,
@@ -118,7 +118,6 @@ async function insertVersionAndLock(
   return insertedVersion;
 }
 
-/** Freezes the agent's current configuration as its next version. */
 export async function lockAgent({
   agentId,
   workspaceId,
@@ -143,10 +142,7 @@ export async function lockAgent({
   });
 }
 
-/**
- * Approves the agent for unattended runs. An unlocked agent is locked in the same step. A
- * revoked version keeps its history: its configuration goes into a new, approved version.
- */
+/** An unlocked agent is locked in the same step. A revoked version keeps its history; a new version gets approved. */
 export async function approveAgent({
   agentId,
   workspaceId,
@@ -189,7 +185,6 @@ export async function approveAgent({
   });
 }
 
-/** Records the revoke on the agent's current version. Null when it has no live approval. */
 export async function revokeAgentApproval({
   agentId,
   workspaceId,
@@ -216,7 +211,6 @@ export async function revokeAgentApproval({
   return revokedVersion ?? null;
 }
 
-/** Records the unlock on the agent's current version and makes the agent editable again. */
 export async function unlockAgent({
   agentId,
   workspaceId,
@@ -249,7 +243,6 @@ export async function unlockAgent({
   });
 }
 
-/** Versions of an agent, newest first, with the names of the users in their history. */
 export async function listAgentVersions({ agentId, workspaceId }: AgentScope) {
   return db.query.agentVersion.findMany({
     where: { agentId, workspaceId },
@@ -276,7 +269,6 @@ export interface AgentUsage {
   assignedTaskCount: number;
 }
 
-/** Live counts of the work an unlock touches, in one query. */
 export async function getAgentUsage({ agentId, workspaceId }: AgentScope): Promise<AgentUsage> {
   const openTasks = and(
     eq(task.workspaceId, workspaceId),
@@ -299,7 +291,7 @@ export async function getAgentUsage({ agentId, workspaceId }: AgentScope): Promi
   return usage ?? { workflowCount: 0, assignedTaskCount: 0 };
 }
 
-/** The agent's current version, only while it carries a live approval. */
+/** Null without a live approval. */
 export async function getApprovedAgentVersion({
   agentId,
   workspaceId,
@@ -326,7 +318,7 @@ export async function getApprovedAgentVersion({
   return row?.version ?? null;
 }
 
-/** The versions with these ids, in one query. Unknown ids are simply absent. */
+/** Unknown ids are absent. */
 export async function listAgentVersionsByIds({
   versionIds,
 }: {

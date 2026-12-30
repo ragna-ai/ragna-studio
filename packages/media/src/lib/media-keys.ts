@@ -1,20 +1,10 @@
-// packages/media/src/lib/media-keys.ts
-//
-// Media-scoped storage placement (only @repo/media knows which bucket a kind
-// belongs in). No chatId in any
-// key: deletion is row-driven (media.service.ts), and a library file isn't
-// owned by one chat. `ownerId` is whichever owner FK is set on the media
-// row (a workspace id in v1).
+// No chatId in keys: deletion is row-driven. `ownerId` is the row's owner FK.
 
 import { config } from '@repo/config';
 import { toPublicMediaUrl } from '@repo/storage';
 import { IMAGE_KINDS, type MediaKind } from '../types';
 
-/**
- * Chat-uploaded images land in the public images bucket, so the existing
- * CDN convention (toPublicMediaUrl) can render and fetch
- * them.
- */
+/** Public bucket, so the CDN URL works. */
 export function getChatUploadImageKey({
   ownerId,
   mediaId,
@@ -35,7 +25,7 @@ export function toChatUploadImageUrl({
   return toPublicMediaUrl(getChatUploadImageKey({ ownerId, mediaId }));
 }
 
-/** A distinct key per processed version, so a CDN never serves the original under the same URL. */
+/** A new key per version, so the CDN never serves the original. */
 export function getAgentImageKey({
   ownerId,
   mediaId,
@@ -46,11 +36,7 @@ export function getAgentImageKey({
   return `${ownerId}/images/agent-images/${mediaId}.webp`;
 }
 
-/**
- * Everything else (pdf, docx, pptx, xlsx, csv, txt, md) goes to the private
- * documents bucket. No public URL: consumers stream it through their own
- * authenticated download route.
- */
+/** Private bucket: served through authenticated routes only. */
 export function getMediaDocumentKey({
   ownerId,
   mediaId,
@@ -66,11 +52,6 @@ export interface MediaStoragePlacement {
   storageKey: string;
 }
 
-/**
- * The one place that decides which bucket a kind belongs in
- * (unified-media-prd.md decision 1). Used by media.service.ts's
- * `storeMedia`.
- */
 export function resolveMediaStoragePlacement({
   ownerId,
   mediaId,

@@ -1,5 +1,3 @@
-// apps/api/src/services/email.service.ts
-
 import type {
   Agent,
   EmailAccount,
@@ -56,11 +54,7 @@ import {
 } from '@repo/database';
 import { unbindConnectionIntegration } from '@repo/integrations';
 import { logger } from '@repo/logger';
-// `email_message_bodies.textBody` is the LLM-facing canonical text (plain-
-// text part preferred, else markdown from HTML), same convention
-// apps/worker/src/mail/message-body.ts uses for the classify/sync
-// lazy-persist path. Both persistence paths below must stay byte-for-byte
-// consistent with that worker helper.
+// Canonical LLM text. Must stay identical to apps/worker's message-body.ts.
 import {
   buildReplyQuoteHtml,
   htmlToText,
@@ -103,14 +97,10 @@ import {
 } from '../exceptions';
 import { getMailProviderForConnectRequest, getMailProviderForUser } from './email-provider.service';
 
-// Attachment bytes (and metadata) are never persisted,
-// so a compose request's fresh uploads
-// go straight into the outgoing mail without ever touching R2/@repo/media.
-const MAX_TOTAL_ATTACHMENT_BYTES = 25 * 1024 * 1024; // the provider's own cap, same for Gmail and Outlook
+// Fresh uploads go straight into the mail, never into R2.
+const MAX_TOTAL_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 const TERMINAL_DRAFT_STATUSES: ReadonlySet<EmailDraftStatus> = new Set(['sent', 'discarded']);
-
-// --- Account ----------------------------------------------------------
 
 async function loadEmailAccount({ userId }: { userId: string }): Promise<EmailAccount> {
   const { error, data: account } = await tryCatch(() => getEmailAccountByUserId({ userId }));
@@ -159,9 +149,6 @@ function toAccountStatus(account: EmailAccount | null): EmailAccountStatus {
   };
 }
 
-/**
- * [GET] /email/account
- */
 export async function getEmailAccountStatus({
   userId,
 }: {
@@ -188,9 +175,7 @@ export async function getEmailAccountStatus({
   return status;
 }
 
-// Superhuman-style default set: natural
-// language descriptions the classifier prompt can use as-is. Every seeded
-// category starts with autoDraft off; the user opts in per category.
+// Descriptions go into the classifier prompt as-is. autoDraft starts off.
 const DEFAULT_EMAIL_CATEGORIES: ReadonlyArray<{
   name: string;
   description: string;
@@ -223,7 +208,6 @@ const DEFAULT_EMAIL_CATEGORIES: ReadonlyArray<{
   },
 ];
 
-/** [POST] /email/account/connect */
 export async function connectEmailAccount({
   userId,
   integrationId,
@@ -283,8 +267,7 @@ export async function connectEmailAccount({
   );
 
   if (categoriesError !== null) {
-    // Not fatal: the account is connected either way, the user can add
-    // categories by hand from email settings if the seed failed.
+    // Not fatal: categories can be added by hand.
     logger.error('Failed to seed default email categories', categoriesError);
   }
 
@@ -299,7 +282,7 @@ export async function connectEmailAccount({
   return account;
 }
 
-/** [POST] /email/account/disconnect. Deletes the mailbox (threads, messages and the rest cascade) and turns its integration off on the connection. The connection goes too when nothing else uses it. */
+/** Messages cascade. The connection goes too when nothing else uses it. */
 export async function disconnectEmailAccount({ userId }: { userId: string }): Promise<void> {
   const account = await loadEmailAccount({ userId });
 
@@ -317,16 +300,7 @@ export async function disconnectEmailAccount({ userId }: { userId: string }): Pr
   }
 }
 
-/**
- * [POST] /email/account/sync
- * Manual "Sync now". Enqueues the exact same job the sync cron would, with
- * the same jobId convention (accountId) so this dedupes against an
- * already-queued/running cron sync instead of stacking a second one
- * (apps/worker/src/crons/email-sync.cron.ts: "adding a job with an id
- * that's already waiting/active is a no-op"). No forced full resync - the
- * worker reads the stored cursor same as always. Returns the account's
- * current syncState so the client can show "already syncing" immediately.
- */
+/** Same jobId as the cron, so it dedupes against a queued or running sync. */
 export async function syncEmailAccountNowForUser({
   userId,
 }: {
@@ -348,9 +322,6 @@ export async function syncEmailAccountNowForUser({
   return toAccountStatus(account).account;
 }
 
-/**
- * [PATCH] /email/account/settings
- */
 export async function updateEmailAccountSettingsForUser({
   userId,
   defaultAgentId,
@@ -376,7 +347,7 @@ export async function updateEmailAccountSettingsForUser({
   return updated;
 }
 
-// Mail lives in the user's private workspace: a draft agent from anywhere else is a foreign reference.
+// Mail lives in the private workspace, so other agents are foreign references.
 async function assertPrivateWorkspaceAgent({
   userId,
   agentId,
@@ -400,11 +371,6 @@ async function assertPrivateWorkspaceAgent({
   return agent;
 }
 
-// --- Categories ---------------------------------------------------------
-
-/**
- * [GET] /email/category
- */
 export async function listEmailCategoriesForUser({
   userId,
 }: {
@@ -424,9 +390,6 @@ export async function listEmailCategoriesForUser({
   return categories;
 }
 
-/**
- * [POST] /email/category
- */
 export async function createEmailCategoryForUser({
   userId,
   name,
@@ -468,9 +431,6 @@ export async function createEmailCategoryForUser({
   return category;
 }
 
-/**
- * [PATCH] /email/category/:categoryId
- */
 export async function updateEmailCategoryForUser({
   userId,
   categoryId,
@@ -515,11 +475,7 @@ export async function updateEmailCategoryForUser({
   return updated;
 }
 
-/**
- * [DELETE] /email/category/:categoryId
- * Messages classified into this category keep their row; categoryId just
- * turns null (FK onDelete: 'set null', email.schema.ts).
- */
+/** Messages keep their row; categoryId turns null. */
 export async function deleteEmailCategoryForUser({
   userId,
   categoryId,
@@ -545,11 +501,6 @@ export async function deleteEmailCategoryForUser({
   await tryCatch(() => deleteEmailCategory({ id: categoryId, accountId: account.id }));
 }
 
-// --- Auto-draft senders ---------------------------------------------------
-
-/**
- * [GET] /email/auto-draft-sender
- */
 export async function listAutoDraftSendersForUser({
   userId,
 }: {
@@ -569,9 +520,6 @@ export async function listAutoDraftSendersForUser({
   return senders;
 }
 
-/**
- * [POST] /email/auto-draft-sender
- */
 export async function addAutoDraftSenderForUser({
   userId,
   senderEmail,
@@ -601,12 +549,7 @@ export async function addAutoDraftSenderForUser({
   return sender;
 }
 
-/**
- * [DELETE] /email/auto-draft-sender/:senderId
- * email-auto-draft-sender.repo.ts has no get-by-id lookup, only a list and
- * a scoped delete; the list (small, per-account) doubles as the existence
- * check so a bad id still 404s instead of silently no-op'ing.
- */
+/** No get-by-id lookup, so the list doubles as the 404 check. */
 export async function removeAutoDraftSenderForUser({
   userId,
   senderId,
@@ -632,8 +575,6 @@ export async function removeAutoDraftSenderForUser({
   await tryCatch(() => removeEmailAutoDraftSender({ id: senderId, accountId: account.id }));
 }
 
-// --- Threads / messages ---------------------------------------------------
-
 export type EmailFolder = 'inbox' | 'archived' | 'trashed' | 'starred' | 'sent';
 
 interface FolderThreadFilter {
@@ -642,7 +583,7 @@ interface FolderThreadFilter {
   isStarred?: boolean;
 }
 
-// `default` excludes trash/spam/draft too, same as inbox/archived; "trashed" is the one view that doesn't.
+// "trashed" is the only view that includes trash.
 function resolveFolderFilter(folder: EmailFolder | undefined): FolderThreadFilter {
   switch (folder) {
     case 'inbox':
@@ -666,18 +607,10 @@ export interface EmailThreadSummary {
   snippet: string | null;
   lastMessageAt: Date | null;
   participants: EmailParticipant[];
-  /**
-   * Union of every message's labelIds in the thread, for the label chips in
-   * the list view.
-   */
   labelIds: string[];
   categoryId: string | null;
   isUnread: boolean;
-  /**
-   * Any message in the thread is starred - same "any" semantics as
-   * isUnread - so the web star toggle reads correctly in every folder, not
-   * just the starred one.
-   */
+  /** Any starred message, so the star toggle works in every folder. */
   isStarred: boolean;
   messageCount: number;
 }
@@ -698,14 +631,7 @@ function hydrateThreadSummary({
   const labelIds = Array.from(new Set(messages.flatMap((message) => message.labelIds)));
   const isUnread = messages.some((message) => message.isUnread);
   const isStarred = messages.some((message) => message.isStarred);
-  // Most recent *classified* message's category represents the thread in
-  // the list/detail views; classification runs per-message but a thread
-  // reads as "one card". Scanning back from the newest message (rather than
-  // just reading .at(-1)) matters because the newest message is often one
-  // the classifier never touches, e.g. the account's own SENT reply
-  // (isNonClassifiableMessage, apps/worker/src/mail/email-sync.service.ts) -
-  // that message's categoryId is permanently null, which would otherwise
-  // hide an earlier message's real classification.
+  // Newest classified message wins: sent replies are never classified.
   const categoryId =
     messages.findLast((message) => message.categoryId !== null)?.categoryId ?? null;
 
@@ -738,7 +664,7 @@ export interface EmailThreadPage {
   hasMore: boolean;
 }
 
-/** [GET] /email/thread. No total-count query on the repo side, so pagination fetches one extra row to derive `hasMore`. */
+/** Fetches one extra row for `hasMore`. */
 export async function listEmailThreadsForUser({
   userId,
   categoryId,
@@ -831,7 +757,7 @@ export interface EmailThreadDetail {
   messages: EmailMessageDetail[];
 }
 
-/** [GET] /email/thread/:threadId. A missing body is live-fetched and persisted; a thread with no gaps never calls the provider. */
+/** Only missing bodies are fetched from the provider. */
 export async function getEmailThreadDetailForUser({
   userId,
   threadId,
@@ -894,19 +820,12 @@ export async function getEmailThreadDetailForUser({
     }
   }
 
-  // Deliberately a pure read: GET must stay idempotent.
-  // Marking a thread read on open was tried and reverted - it made this
-  // endpoint mutate state on an incidental refetch, silently undoing an
-  // explicit "mark unread". Marking read is the client's job, through the
-  // existing POST /email/thread/:threadId/read.
+  // A pure read on purpose: marking read on GET would undo an explicit "mark unread".
   const threadSummary = hydrateThreadSummary({ thread, messages });
 
   return {
     thread: threadSummary,
-    // A text-only message (no HTML part at all) has a null htmlBody here,
-    // not just an unsynced one - fall back to textToHtml the same way
-    // resolveMessageHtmlForQuote does, so the reading pane (which only
-    // renders `html`) still shows something instead of a blank iframe.
+    // Text-only messages have no HTML, and the reading pane only renders HTML.
     messages: messages.map((message) => {
       const text = textByMessageId.get(message.id) ?? null;
       const html = htmlByMessageId.get(message.id) ?? (text ? textToHtml(text) : null);
@@ -974,7 +893,6 @@ async function requireOwnedMessage({
   return message;
 }
 
-// Used by the search fallback for a thread id we haven't indexed yet.
 async function persistFetchedThread({
   accountId,
   mailThread,
@@ -1069,14 +987,12 @@ function uniqueParticipants(messages: ProviderMailMessage[]): EmailParticipant[]
   return Array.from(byEmail.values());
 }
 
-// --- Search -----------------------------------------------------------
-
 export interface EmailSearchPage {
   threads: EmailThreadSummary[];
   nextPageToken: string | null;
 }
 
-/** [GET] /email/search. Proxies the provider's native search syntax, hydrating results against the local index. */
+/** Uses the provider's native search syntax. */
 export async function searchEmailForUser({
   userId,
   query,
@@ -1105,8 +1021,7 @@ export async function searchEmailForUser({
   return { threads, nextPageToken: result.nextPageToken };
 }
 
-// Indexed threads and their messages load in two queries for the whole page.
-// Only threads missing from the index are live-fetched, one provider call each, a few at a time.
+// Only unindexed threads are fetched live, a few at a time.
 async function hydrateSearchThreads({
   account,
   provider,
@@ -1161,7 +1076,7 @@ async function hydrateSearchThreads({
 // Graph allows 4 concurrent requests per mailbox.
 const SEARCH_LIVE_FETCH_CONCURRENCY = 4;
 
-// A thread whose live fetch or persist fails is logged and left out, so one failure doesn't fail the page.
+// One failure doesn't fail the page.
 async function liveFetchSearchThreads({
   account,
   provider,
@@ -1196,8 +1111,6 @@ async function liveFetchSearchThreads({
   });
   return summaries;
 }
-
-// --- Mailbox actions --------------------------------------------------
 
 type MailboxAction = (
   provider: MailProvider,
@@ -1241,13 +1154,7 @@ async function applyMessageAction({
   return updated ?? message;
 }
 
-// Shared by applyThreadAction (every message on a thread) and
-// getEmailThreadDetailForUser's best-effort mark-as-read-on-open (only the
-// messages that are actually unread): applies
-// `action` to each message via the provider, then persists whatever the
-// provider actually reports back. Any single message's failure (provider
-// call or the local persist) is logged and that message falls back to its
-// last-known row instead of failing the whole batch.
+// A failed message falls back to its last-known row instead of failing the batch.
 async function applyActionToMessages({
   provider,
   messages,
@@ -1310,7 +1217,6 @@ async function applyThreadAction({
   return applyActionToMessages({ provider, messages, action });
 }
 
-/** [POST] /email/message/:messageId/archive */
 export function setMessageArchivedForUser(params: {
   userId: string;
   messageId: string;
@@ -1323,7 +1229,6 @@ export function setMessageArchivedForUser(params: {
   });
 }
 
-/** [POST] /email/message/:messageId/trash */
 export function setMessageTrashedForUser(params: {
   userId: string;
   messageId: string;
@@ -1336,7 +1241,6 @@ export function setMessageTrashedForUser(params: {
   });
 }
 
-/** [POST] /email/message/:messageId/star */
 export function setMessageStarredForUser(params: {
   userId: string;
   messageId: string;
@@ -1349,7 +1253,6 @@ export function setMessageStarredForUser(params: {
   });
 }
 
-/** [POST] /email/message/:messageId/read */
 export function setMessageReadForUser(params: {
   userId: string;
   messageId: string;
@@ -1362,7 +1265,6 @@ export function setMessageReadForUser(params: {
   });
 }
 
-/** [POST] /email/thread/:threadId/archive - loops the thread's message ids. */
 export function setThreadArchivedForUser(params: {
   userId: string;
   threadId: string;
@@ -1375,7 +1277,6 @@ export function setThreadArchivedForUser(params: {
   });
 }
 
-/** [POST] /email/thread/:threadId/trash - loops the thread's message ids. */
 export function setThreadTrashedForUser(params: {
   userId: string;
   threadId: string;
@@ -1393,14 +1294,7 @@ export interface BulkTrashThreadResult {
   ok: boolean;
 }
 
-/**
- * [POST] /email/thread/bulk/trash
- * Loops the requested thread ids, trashing each one through the same
- * per-thread path as `setThreadTrashedForUser`. Every id is wrapped in its
- * own `tryCatch` so one bad id (not found, provider error) doesn't reject
- * the whole batch - same tolerant, log-and-continue precedent as
- * `applyActionToMessages`.
- */
+/** One bad id doesn't reject the batch. */
 export async function bulkSetThreadsTrashedForUser({
   userId,
   threadIds,
@@ -1424,7 +1318,6 @@ export async function bulkSetThreadsTrashedForUser({
   );
 }
 
-/** [POST] /email/thread/:threadId/star - loops the thread's message ids. */
 export function setThreadStarredForUser(params: {
   userId: string;
   threadId: string;
@@ -1437,7 +1330,6 @@ export function setThreadStarredForUser(params: {
   });
 }
 
-/** [POST] /email/thread/:threadId/read - loops the thread's message ids. */
 export function setThreadReadForUser(params: { userId: string; threadId: string; read: boolean }) {
   return applyThreadAction({
     userId: params.userId,
@@ -1445,8 +1337,6 @@ export function setThreadReadForUser(params: { userId: string; threadId: string;
     action: (provider, id) => provider.setRead(id, params.read),
   });
 }
-
-// --- Compose / send --------------------------------------------------
 
 function toMailAddress(email: string): MailAddress {
   return { address: email };
@@ -1478,9 +1368,7 @@ async function resolveThreading({
     throw new BadRequestException('replyToMessageId does not belong to threadId');
   }
 
-  // The RFC822 Message-ID header and References chain aren't stored on the
-  // index row (only the provider's own message id is), so threading needs
-  // one live metadata fetch at send time.
+  // Message-ID and References aren't stored, so fetch them live.
   const { error, data: fullMessage } = await tryCatch(() =>
     provider.fetchMessage(message.providerMessageId, 'full'),
   );
@@ -1534,7 +1422,7 @@ async function resolveAttachments({
   return attachments;
 }
 
-// Runs once on everything that goes out. `keptBytes` are attachments already on the mailbox draft.
+// `keptBytes` are attachments already on the mailbox draft.
 function assertAttachmentsWithinBudget(
   attachments: MailAttachmentInput[],
   keptBytes: number = 0,
@@ -1548,7 +1436,7 @@ function assertAttachmentsWithinBudget(
   }
 }
 
-// One query for all ids. Any id outside the private workspace rejects the whole request.
+// Any id outside the private workspace rejects the request.
 async function loadPrivateWorkspaceMedia({
   userId,
   mediaIds,
@@ -1591,12 +1479,7 @@ async function downloadMediaAttachment(media: Media): Promise<MailAttachmentInpu
   return { filename: media.filename, mimeType: media.mimeType, content: object.buffer };
 }
 
-// Marks every non-terminal draft on `threadId` that replies to
-// `replyToMessageId` as sent, so the review UI stops offering it once the
-// user has actually sent that reply (by hand or by sending the draft
-// itself). email-draft.repo.ts has no "find by replyToMessageId" query, so
-// this filters the thread's (already small) draft list in memory instead of
-// asking for a new repo function.
+// Filtered in memory: a thread has few drafts.
 async function markMatchingDraftsSent({
   accountId,
   threadId,
@@ -1630,19 +1513,14 @@ export interface SendEmailInput {
   subject: string;
   html?: string;
   text?: string;
-  /** Local `email_threads.id` / `email_messages.id`; both required together for a reply. */
+  /** Local ids; both required for a reply. */
   threadId?: string;
   replyToMessageId?: string;
   mediaIds?: string[];
   files?: File[];
-  /** Local `email_drafts.id`, marked `sent` once the send succeeds. */
+  /** Marked `sent` once the send succeeds. */
   draftId?: string;
-  /**
-   * Final edited markdown for `draftId`, if the caller sent one (the user
-   * may have edited the draft in the editor right before sending). Persisted
-   * alongside the `sent` status update; the draft's own `content` column
-   * otherwise keeps whatever the draft agent last wrote.
-   */
+  /** The final edit made right before sending. */
   draftContent?: string;
 }
 
@@ -1714,7 +1592,7 @@ function buildOutgoingMessage({
   };
 }
 
-// What a sent mail changes locally: its own draft, and other drafts answering the same message.
+// Its own draft and other drafts answering the same message.
 async function recordSentEmail({
   accountId,
   draftId,
@@ -1728,20 +1606,13 @@ async function recordSentEmail({
   draftId?: string;
   draftContent?: string;
   text?: string;
-  /** The vendor deletes a draft it sends, so its id no longer resolves. */
+  /** The vendor deletes a sent draft, so its id no longer resolves. */
   consumedProviderDraft?: boolean;
   threadId?: string;
   replyToMessageId?: string;
 }): Promise<void> {
   if (draftId) {
-    // One round trip for every field: updateEmailDraft treats an omitted
-    // key as "leave untouched" (email-draft.repo.ts), so content is only
-    // overwritten when the caller actually sent an edited version.
-    // `text` is written alongside `content` here too - the two must never
-    // drift: prefer the
-    // client's own `text` (its Tiptap `getText()`, sent alongside the same
-    // edited `content`), falling back to the shared stripper only if a
-    // caller sent `draftContent` without a paired `text`.
+    // `content` and `text` must never drift.
     await tryCatch(() =>
       updateEmailDraft({
         id: draftId,
@@ -1760,13 +1631,7 @@ async function recordSentEmail({
   }
 }
 
-/**
- * [POST] /email/send
- * Handles both new mail and replies: `input.thread` (resolved by
- * `resolveThreading`) is what tells the provider to thread the message.
- * The sent message is never hand-inserted into the local index; it lands
- * there via the next sync.
- */
+/** The sent message reaches the local index through the next sync. */
 export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail> {
   const {
     userId,
@@ -1812,19 +1677,7 @@ export async function sendEmailForUser(input: SendEmailInput): Promise<SentEmail
   return { messageId: result.messageId, threadId: result.threadId };
 }
 
-// --- Drafts -------------------------------------------------------------
-
-/**
- * Thrown by createEmailDraftForUser when the thread already has a
- * non-terminal draft.
- * Not an HTTPException: the 409 response carries the
- * existing draft itself in its JSON body (same `{ draft }` envelope a
- * successful create returns, so the client can read its `kind` and decide
- * whether to offer a replace), not just a message, so the controller
- * catches this and builds that response itself rather than going through
- * the generic HTTPException -> `{ code, error }` path (apps/api/src/app.ts's
- * onError).
- */
+/** Not an HTTPException: the controller returns the existing draft in the 409 body. */
 export class ActiveDraftConflictError extends Error {
   constructor(public readonly draft: EmailDraft) {
     super('Thread already has an active draft');
@@ -1860,7 +1713,7 @@ async function insertEmailDraft(values: NewEmailDraft): Promise<EmailDraft> {
   return draft;
 }
 
-// Metadata only; content is re-fetched from the provider when the entry is written (loadPendingAttachments).
+// Content is fetched when the entry is written.
 async function resolveForwardAttachments({
   provider,
   message,
@@ -1890,16 +1743,7 @@ async function resolveForwardAttachments({
   }));
 }
 
-// The message being replied to/forwarded may not have its HTML body
-// persisted yet (sync persists bodies lazily, the same gap
-// getEmailThreadDetailForUser fills for the thread view): fetch it live
-// and persist it when that happens, instead of quoting an empty body. A
-// message that turns out to have no HTML part at all (a plain-text-only
-// email, `htmlBody`/`body.html` genuinely null rather than just unpersisted)
-// falls back to `textToHtml`, not a markdown renderer: `toCanonicalText`
-// prefers the plain-text MIME part, so this fallback almost always holds
-// genuine plain text, and running a sender's own `#`/`-`/`>` characters
-// through a markdown parser would misread them as syntax.
+// Bodies are persisted lazily, so fetch if missing. Plain text goes through `textToHtml`, not markdown.
 async function resolveMessageHtmlForQuote({
   provider,
   message,
@@ -1922,9 +1766,7 @@ async function resolveMessageHtmlForQuote({
     throw new InternalServerErrorException('Failed to load the message being replied to');
   }
 
-  // toCanonicalText returns null only for a genuinely empty body (no html,
-  // no text); the quote then degrades to an empty quoted block rather than
-  // failing the draft creation.
+  // Null only for an empty body, which quotes as empty.
   const text = toCanonicalText(liveMessage.body) ?? '';
 
   await tryCatch(() =>
@@ -1943,16 +1785,7 @@ export interface ReplyDraftQuote {
   quotedText: string;
 }
 
-// Server-side quoting (the API used to never append quotes server-side - that was
-// right when a send was assembled in the browser, but a draft is now a
-// persisted server object, so the quote has to be in the row at creation.
-// Reuses the client's own helper
-// so there is
-// still exactly one implementation of the quote format, shared with
-// apps/worker's AI draft push. `quotedText` is derived from the same HTML via
-// `htmlToText` so the two can never drift relative to each other. The quote
-// lives in its own `quotedHtml`/`quotedText` columns, separate from the
-// user's own `content`/`text`.
+// The draft is a server object, so the quote is stored at creation.
 async function buildReplyDraftQuote({
   provider,
   message,
@@ -1976,7 +1809,7 @@ interface ReplyRecipients {
   cc: EmailParticipant[];
 }
 
-/** Everyone on the message except the user, each address once. */
+/** Without the user, each address once. */
 function resolveReplyAllRecipients({
   message,
   ownEmail,
@@ -2007,19 +1840,7 @@ function resolveReplyAllRecipients({
   return { to: [message.from], cc: takeNew([...(message.to ?? []), ...(message.cc ?? [])]) };
 }
 
-/**
- * [POST] /email/draft
- * Creates the local row for one of the four compose entry points.
- * `new` seeds nothing;
- * `reply` seeds `to` from the replied-to message's sender, or with `replyAll`
- * both lists from `resolveReplyAllRecipients`; `forward` leaves `to` empty and
- * seeds the forwarded message's attachment metadata. Both `reply` and `forward`
- * start `content`/`text` empty (the user's own reply text, typed later) and seed
- * `quotedHtml`/`quotedText` with the quoted source message via
- * `buildReplyDraftQuote`.
- * `reply`/`forward` 409 (`ActiveDraftConflictError`) when the thread already
- * has a non-terminal draft instead of opening a second one.
- */
+/** 409 when the thread already has a non-terminal draft. */
 export async function createEmailDraftForUser({
   userId,
   kind,
@@ -2102,11 +1923,6 @@ export async function createEmailDraftForUser({
   });
 }
 
-/**
- * [GET] /email/draft?threadId=...
- * `threadId` present -> that thread's drafts; absent -> every non-terminal
- * draft on the account, the Drafts folder.
- */
 export async function listEmailDraftsForUser({
   userId,
   threadId,
@@ -2143,11 +1959,6 @@ export async function listEmailDraftsForUser({
   return drafts;
 }
 
-/**
- * [GET] /email/draft/:draftId
- * A single draft by id, e.g. for the panel to re-fetch its own draft
- * directly instead of filtering the account-wide list client-side.
- */
 export async function getEmailDraftForUser({
   userId,
   draftId,
@@ -2159,14 +1970,8 @@ export async function getEmailDraftForUser({
   return requireOwnedDraft({ accountId: account.id, draftId });
 }
 
-// Both in-flight and review-ready drafts, across every thread on the
-// account: this is the account-wide "review inbox", not
-// just a status poll for jobs still running.
 const REVIEWABLE_DRAFT_STATUSES: EmailDraftStatus[] = ['generating', 'ready'];
 
-/**
- * [GET] /email/draft/pending
- */
 export async function listPendingEmailDraftsForUser({
   userId,
 }: {
@@ -2216,9 +2021,6 @@ function toMailAddressFromParticipant(participant: EmailParticipant): MailAddres
   return { name: participant.name ?? undefined, address: participant.email };
 }
 
-// --- Draft write-back -----------------------------------------------------
-
-/** An entry that is not on the mailbox draft yet: its content comes from the source message. */
 type PendingDraftAttachment = EmailDraftAttachment & { providerMessageId: string };
 
 type DraftAttachmentLists = Pick<EmailDraft, 'attachments' | 'removedAttachments'>;
@@ -2253,7 +2055,7 @@ async function loadPendingAttachment({
   };
 }
 
-// Nothing is stored on our side; bytes are re-fetched from the provider when they are needed.
+// Bytes are never stored on our side.
 function loadPendingAttachments({
   provider,
   draft,
@@ -2268,7 +2070,7 @@ function loadPendingAttachments({
   );
 }
 
-/** The message as the stored draft has it, without attachments. */
+/** Without attachments. */
 async function buildDraftMailInput({
   provider,
   account,
@@ -2278,10 +2080,7 @@ async function buildDraftMailInput({
   account: EmailAccount;
   draft: EmailDraft;
 }): Promise<SendMailInput> {
-  // Every push for a reply/forward draft re-supplies threading, dropping it
-  // on one save detaches the draft from its thread. Falls back to
-  // untreaded once replyToMessageId turns null (source message purged),
-  // same fallback sendEmailDraftForUser already used for the final send.
+  // Dropping threading on one save detaches the draft. Unthreaded once the source message is purged.
   const thread =
     draft.threadId && draft.replyToMessageId
       ? await resolveThreading({
@@ -2292,12 +2091,6 @@ async function buildDraftMailInput({
         })
       : undefined;
 
-  // `content`/`text` are the user's own typed reply; `quotedHtml`/
-  // `quotedText` are the read-only quoted history rendered separately in the
-  // compose UI. The two are
-  // rejoined here, at the edge, into the single `html`/`text` MIME parts the
-  // provider actually sends - `joinDraftContentWithQuote` is the one shared
-  // implementation of that join, also used by apps/worker's write-back.
   const { html, text } = joinDraftContentWithQuote({
     content: draft.content,
     text: draft.text,
@@ -2316,10 +2109,7 @@ async function buildDraftMailInput({
   };
 }
 
-/**
- * The removed entries with each never-written one replaced by the file a lost write left on the
- * mailbox draft, or dropped when there is none: it must not take out another file.
- */
+/** A never-written entry must not take out another file. */
 function locateRemovedAttachments(
   { attachments, removedAttachments }: DraftAttachmentLists,
   onMailboxDraft: MailAttachmentMeta[],
@@ -2332,7 +2122,7 @@ function locateRemovedAttachments(
   return removedAttachments.flatMap((entry) => {
     if (!isPendingAttachment(entry)) return [entry];
 
-    // Name and type only: Outlook reports another size for a copy than for its source.
+    // Name and type only: Outlook reports another size for a copy.
     const index = unaccounted.findIndex(
       (meta) => meta.filename === entry.filename && meta.mimeType === entry.mimeType,
     );
@@ -2359,7 +2149,7 @@ async function loadMailboxAttachments({
   return body.attachments;
 }
 
-// The stored list was never compared with the mailbox draft, so a stored change may already be on it.
+// The stored change may already be on the mailbox draft.
 async function compareWithMailboxDraft({
   provider,
   providerDraftId,
@@ -2380,22 +2170,21 @@ async function compareWithMailboxDraft({
   return { ...draft, attachments, removedAttachments };
 }
 
-/** Uploaded and library files, which go on the mailbox draft only to be sent. */
 interface SendOnlyFiles {
   files: MailAttachmentInput[];
-  /** What the mailbox draft held before the send attempt. */
+  /** Before the send attempt. */
   attachmentsBefore: MailAttachmentMeta[];
 }
 
 const NO_SEND_ONLY_FILES: SendOnlyFiles = { files: [], attachmentsBefore: [] };
 
-// An upload can carry parameters such as `;charset=utf-8`, which the mailbox doesn't report.
+// The mailbox doesn't report parameters such as `;charset=utf-8`.
 function toBaseMimeType(mimeType: string): string {
   const [baseType = mimeType] = mimeType.split(';');
   return baseType.trim().toLowerCase();
 }
 
-/** Which of the attachments on the mailbox draft are the files this send attempt added. */
+/** The files this send attempt added. */
 function findSendOnlyAttachments(
   onMailboxDraft: MailAttachmentMeta[],
   { files, attachmentsBefore }: SendOnlyFiles,
@@ -2403,7 +2192,7 @@ function findSendOnlyAttachments(
   const added = excludeDraftAttachments(onMailboxDraft, attachmentsBefore);
 
   return files.flatMap((file) => {
-    // Added files come after forwarded ones, so a forwarded file of the same name stays.
+    // Added files come last, so a forwarded file of the same name stays.
     const index = added.findLastIndex(
       (meta) =>
         meta.filename === file.filename &&
@@ -2413,10 +2202,7 @@ function findSendOnlyAttachments(
   });
 }
 
-/**
- * Writes the draft to the mailbox, keeping the attachments that are there, and stores the list
- * the mailbox draft has afterwards. The one write-back for autosave and send.
- */
+/** The one write-back for autosave and send. */
 async function writeDraftToMailbox({
   provider,
   draft,
@@ -2452,7 +2238,7 @@ async function writeDraftToMailbox({
       })
     : await provider.createDraft(input);
 
-  // Left out of the stored list: they are gone with a send, and taken off again after a failed one.
+  // They are gone after a send, and removed again after a failed one.
   const sendOnlyAttachments = new Set(findSendOnlyAttachments(written.body.attachments, sendOnly));
   const attachments = mergeDraftAttachments(
     current,
@@ -2472,7 +2258,7 @@ async function writeDraftToMailbox({
   return updated ?? draft;
 }
 
-// A response can get lost after the vendor did the write, so the next write reads the draft first.
+// A response can be lost after the write, so the next write reads the draft first.
 async function markAttachmentsUnsynced(draft: EmailDraft): Promise<EmailDraft> {
   const { error, data: updated } = await tryCatch(() =>
     updateEmailDraft({ id: draft.id, accountId: draft.accountId, attachmentsSyncedAt: null }),
@@ -2485,7 +2271,7 @@ async function markAttachmentsUnsynced(draft: EmailDraft): Promise<EmailDraft> {
   return updated ?? draft;
 }
 
-// An abandoned compose click must not leave anything in the user's real mailbox.
+// An abandoned compose must not leave anything in the real mailbox.
 function isDraftEmpty(draft: EmailDraft): boolean {
   return (
     draft.to.length === 0 &&
@@ -2497,7 +2283,7 @@ function isDraftEmpty(draft: EmailDraft): boolean {
   );
 }
 
-// Best-effort: a transient provider failure is logged, not thrown, so the already-succeeded autosave doesn't fail.
+// A provider failure must not fail the autosave.
 async function pushDraftToProvider({
   userId,
   account,
@@ -2521,7 +2307,7 @@ async function pushDraftToProvider({
   return pushed;
 }
 
-// An attachment-free draft writes back on every call; once it carries attachments, only `flush` (explicit) triggers one.
+// With attachments, only `flush` triggers a write-back.
 async function pushDraftToProviderIfDue({
   userId,
   account,
@@ -2542,10 +2328,10 @@ async function pushDraftToProviderIfDue({
   return pushDraftToProvider({ userId, account, draft });
 }
 
-// The client repeats every removed id on each save, so ids that are not listed are skipped.
+// The client repeats removed ids on each save, so unknown ids are skipped.
 function removeDraftAttachments(draft: EmailDraft, removedIds: string[]): DraftAttachmentLists {
   const ids = new Set(removedIds);
-  // An entry that was never written can only be on the mailbox draft if a write got no answer.
+  // A never-written entry is on the draft only if a write got no answer.
   const mayBeWritten = draft.providerDraftId !== null && draft.attachmentsSyncedAt === null;
   const removedFromMailboxDraft = draft.attachments.filter(
     (attachment) => ids.has(attachment.id) && (!isPendingAttachment(attachment) || mayBeWritten),
@@ -2557,7 +2343,7 @@ function removeDraftAttachments(draft: EmailDraft, removedIds: string[]): DraftA
   };
 }
 
-/** [PATCH] /email/draft/:draftId, the autosave endpoint. `flush` is control-only, never persisted on the row. */
+/** `flush` is never persisted. */
 export async function updateEmailDraftForUser({
   userId,
   draftId,
@@ -2612,7 +2398,7 @@ export async function updateEmailDraftForUser({
   return pushDraftToProviderIfDue({ userId, account, draft: updated, flush: flush === true });
 }
 
-// A 404 (already gone - sent or discarded elsewhere) counts as success.
+// Already gone counts as success.
 async function deleteProviderDraftTolerating404({
   userId,
   providerDraftId,
@@ -2631,9 +2417,6 @@ async function deleteProviderDraftTolerating404({
   }
 }
 
-/**
- * [POST] /email/draft/:draftId/discard
- */
 export async function discardEmailDraftForUser({
   userId,
   draftId,
@@ -2669,7 +2452,7 @@ export async function discardEmailDraftForUser({
   return updated;
 }
 
-// Best effort, after a failed send: a retry would otherwise find the files there and add them again.
+// So a retry doesn't add the files twice.
 async function removeSendOnlyFiles({
   provider,
   providerDraftId,
@@ -2690,13 +2473,13 @@ async function removeSendOnlyFiles({
     await provider.updateDraft(providerDraftId, { ...message, removeAttachments: leftovers });
   });
 
-  // A draft that is gone has nothing to clean up.
+  // A gone draft has nothing to clean up.
   if (error !== null && !isMailNotFoundError(error)) {
     logger.error(`Failed to remove the added files from draft ${providerDraftId}`, error);
   }
 }
 
-// Writes the request's final content first, since the panel's debounced write-back may be stale.
+// The panel's debounced write-back may be stale.
 async function sendMailboxDraft({
   provider,
   providerDraftId,
@@ -2750,7 +2533,6 @@ async function sendMailboxDraft({
   return result;
 }
 
-// A draft that never reached the mailbox is sent as a plain message.
 async function sendUnwrittenDraft({
   provider,
   draft,
@@ -2778,7 +2560,7 @@ interface SentParts {
   text?: string;
 }
 
-// The request carries only the user's own text. A part it left out stays left out.
+// A part the request left out stays left out.
 function joinSentPartsWithQuote({
   draft,
   html,
@@ -2801,7 +2583,7 @@ function joinSentPartsWithQuote({
   };
 }
 
-/** [POST] /email/draft/:draftId/send. Threads from the draft's own threadId/replyToMessageId, not the request's. */
+/** Threads from the draft, not the request. */
 export async function sendEmailDraftForUser({
   userId,
   draftId,
@@ -2823,7 +2605,7 @@ export async function sendEmailDraftForUser({
   subject: string;
   html?: string;
   text?: string;
-  /** Final edited markdown, if the user changed the draft in the editor before sending. */
+  /** The final edit, if any. */
   content?: string;
   mediaIds?: string[];
   files?: File[];
@@ -2838,10 +2620,7 @@ export async function sendEmailDraftForUser({
   assertSendableEmailRequest({ to, html, text });
 
   const provider = await getMailProviderForUser({ userId });
-  // replyToMessageId turns null once its source message is purged
-  // (email.schema.ts); when that happens the draft survives but can no
-  // longer be sent as a threaded reply, so it falls back to a new thread.
-  // `new`-kind drafts have a null threadId too, same fallback applies.
+  // Without a source message or thread, send as a new thread.
   const threadId = draft.threadId && draft.replyToMessageId ? draft.threadId : undefined;
   const replyToMessageId = draft.replyToMessageId ?? undefined;
   const thread = threadId
@@ -2881,12 +2660,7 @@ export async function sendEmailDraftForUser({
   return { messageId: result.messageId, threadId: result.threadId };
 }
 
-/**
- * [POST] /email/draft/trigger
- * Manual "Draft with AI": enqueues the same job the auto-draft path uses,
- * with an optional agent override. The worker owns creating/updating the
- * `email_drafts` row; this endpoint only acknowledges the request.
- */
+/** Only enqueues; the worker owns the draft row. */
 export async function triggerEmailDraftForUser({
   userId,
   threadId,
@@ -2928,14 +2702,7 @@ export async function triggerEmailDraftForUser({
   }
 }
 
-// --- Attachments --------------------------------------------------------
-
-/**
- * [GET] /email/message/:messageId/attachments
- * Attachment metadata is never persisted,
- * so the list itself - not just the download - is
- * resolved live.
- */
+/** Attachment metadata is never persisted. */
 export async function listEmailMessageAttachmentsForUser({
   userId,
   messageId,
@@ -2965,7 +2732,7 @@ export interface EmailAttachmentDownload {
   data: Buffer;
 }
 
-/** Keyed on `partId` (stable), not the provider's `attachmentId` (not guaranteed stable across message changes). */
+/** `partId` is stable, `attachmentId` is not. */
 export async function downloadEmailAttachmentForUser({
   userId,
   messageId,

@@ -9,10 +9,10 @@ import { agentImageMediaWith } from './agent.repo';
 
 export type { Chat, ChatMessage } from '../schema';
 
-/** The title a chat is created with, and the one a generated title may replace. */
+/** A generated title may only replace this one. */
 export const DEFAULT_CHAT_TITLE = 'Chat';
 
-/** Chats are private to their author, so every accessor is scoped by both. */
+/** Chats are private to their author, so accessors are scoped by both. */
 export interface ChatScope {
   userId: string;
   workspaceId: string;
@@ -22,7 +22,7 @@ function chatScopeFilter({ chatId, userId, workspaceId }: ChatScope & { chatId: 
   return and(eq(chat.id, chatId), eq(chat.userId, userId), eq(chat.workspaceId, workspaceId));
 }
 
-/** Creates a chat for an agent of the workspace in one statement. Null when the agent is not found there. */
+/** Null when the agent is not in the workspace. */
 export async function createChat(payload: ICreateChat): Promise<Chat | null> {
   const [createdChat] = await db
     .insert(chat)
@@ -44,10 +44,7 @@ export async function createChat(payload: ICreateChat): Promise<Chat | null> {
   return createdChat ?? null;
 }
 
-/**
- * WS layer only (runChatStream, the subscribe authorizer): the socket has no
- * workspace id, so the chat's own workspace is read back from the row.
- */
+/** For the WS layer, which has no workspace id. */
 export async function getChatByIdForUser(payload: { chatId: string; userId: string }) {
   const chatRecord = await db.query.chat.findFirst({
     columns: {
@@ -74,8 +71,7 @@ export async function getChatByIdForUser(payload: { chatId: string; userId: stri
           metadata: true,
           createdAt: true,
         },
-        // Rows within a turn can share createdAt (second precision); the
-        // time-ordered uuidv7 id breaks the tie.
+        // createdAt has second precision, so the uuidv7 id breaks ties.
         orderBy: (c, { asc }) => [asc(c.createdAt), asc(c.id)],
       },
     },
@@ -117,8 +113,7 @@ export async function getChatById(payload: ChatScope & { chatId: string }) {
           metadata: true,
           createdAt: true,
         },
-        // Rows within a turn can share createdAt (second precision); the
-        // time-ordered uuidv7 id breaks the tie.
+        // createdAt has second precision, so the uuidv7 id breaks ties.
         orderBy: (c, { asc }) => [asc(c.createdAt), asc(c.id)],
       },
     },
@@ -167,7 +162,6 @@ export async function getChats({
           },
         },
       },
-      // Sidebar provenance badge ("forked from {title}").
       forkedFromChat: {
         columns: { title: true },
       },
@@ -175,7 +169,6 @@ export async function getChats({
     where: { userId, workspaceId },
     limit,
     offset,
-    // Pagination contract: sort by last message, id as tiebreak.
     orderBy: (t, { desc, asc }) =>
       sort === 'asc' ? [asc(t.lastMessageAt), asc(t.id)] : [desc(t.lastMessageAt), desc(t.id)],
   });
@@ -201,7 +194,7 @@ export async function updateChatTitle({
   return updatedChat ?? null;
 }
 
-/** Saves a generated title unless the chat was renamed meanwhile. Null when it was. */
+/** Null when the chat was renamed meanwhile. */
 export async function setGeneratedChatTitle({
   chatId,
   userId,
@@ -222,7 +215,7 @@ export async function setGeneratedChatTitle({
   return updatedChat ?? null;
 }
 
-/** Returns false when the chat doesn't exist or isn't the caller's. */
+/** False when the chat doesn't exist or isn't the caller's. */
 export async function deleteChat(payload: ChatScope & { chatId: string }): Promise<boolean> {
   const deletedChats = await db
     .delete(chat)
@@ -231,8 +224,6 @@ export async function deleteChat(payload: ChatScope & { chatId: string }): Promi
 
   return deletedChats.length > 0;
 }
-
-// CHAT MESSAGES
 
 export async function createChatMessage(payload: ICreateChatMessage): Promise<ChatMessage> {
   const { chatId, role, parts, metadata } = payload;
@@ -263,7 +254,7 @@ export async function createChatMessages(payload: ICreateChatMessage[]): Promise
   return createdChatMessages;
 }
 
-/** Saves the messages and marks their chats as active now, atomically. Throws ChatMessageConflictError when an id belongs to another chat. */
+/** Atomic. Throws when a message id belongs to another chat. */
 export async function upsertChatMessages(payload: IUpsertChatMessage[]): Promise<ChatMessage[]> {
   const chatIds = [...new Set(payload.map((message) => message.chatId))];
 
@@ -295,33 +286,18 @@ export async function upsertChatMessages(payload: IUpsertChatMessage[]): Promise
   return upsertedChatMessages;
 }
 
-// CHAT SEARCH
-//
-// pg_trgm substring search across a workspace's chats: a chat matches by
-// title (backed by chat_title_trgm_idx) or by having at least one message
-// whose text content matches. No tsvector, no LLM: plain LIKE/ILIKE
-// containment, case sensitivity toggled by the caller.
+// pg_trgm substring search over chat titles and message text.
 
 function toSearchPattern(query: string): string {
   return `%${query}%`;
 }
 
-// LIKE/ILIKE is a SQL keyword, not a bindable value, so it's injected as
-// raw SQL text via sql.raw rather than a parameter. Safe here: the only
-// inputs are the two literal keywords below, never caller-supplied text.
+// Raw SQL is safe: only the two literal keywords, never caller text.
 function matchOperator(caseSensitive: boolean) {
   return sql.raw(caseSensitive ? 'LIKE' : 'ILIKE');
 }
 
-/**
- * Shared CTE (`ranked_chat_matches`) behind both `getChatSearchMatchCount`
- * and `getChatSearchMatches`: one chat_id per matching chat, with the most
- * recent match timestamp (`matched_at`, either a matching message's
- * `created_at` or the chat's own `updated_at` for title-only matches) and
- * whether the title itself matched. Scoped to the author's chats in `workspaceId` throughout, so
- * the message-content half only ever unpacks one workspace's `parts` jsonb,
- * not the whole table (chat_workspaceId_idx backs that join).
- */
+/** Scoped to one author and workspace, so only their message jsonb is unpacked. */
 function chatSearchRankedMatchesCte(
   { userId, workspaceId }: ChatScope,
   pattern: string,
@@ -432,11 +408,6 @@ export interface ChatSearchMatchedChat {
   };
 }
 
-/**
- * Paginated, distinct list of the author's chats in a workspace matching `query` by title
- * or message content, most-recently-matching first. Pairs with
- * `getChatSearchMatchCount` for the response's `totalCount`.
- */
 export async function getChatSearchMatchedChats({
   userId,
   workspaceId,
@@ -478,8 +449,7 @@ export async function getChatSearchMatchedChats({
   });
   const chatById = new Map(chatRecords.map((chatRecord) => [chatRecord.id, chatRecord]));
 
-  // `id IN (...)` doesn't preserve order, so re-apply the match ranking
-  // (most recent match first) computed by getChatSearchMatches.
+  // `IN (...)` doesn't keep order, so re-apply the ranking.
   return matches
     .map((match) => {
       const chatRecord = chatById.get(match.chatId);
@@ -510,24 +480,15 @@ export async function getChatSearchMatchedChats({
     .filter((matchedChat): matchedChat is ChatSearchMatchedChat => matchedChat !== null);
 }
 
-// Characters of context kept on each side of the match when building a
-// Google-style snippet.
 const SEARCH_SNIPPET_CONTEXT_CHARS = 60;
 
-/**
- * Slices a fixed-size window of `text` around the first occurrence of
- * `query` (case-insensitive unless `caseSensitive`, matching how the row
- * was found in SQL), marking the match with `<mark>` tags for the frontend
- * to render as highlighting. No `ts_headline`: that's a tsvector-only
- * feature, not available for this trgm approach.
- */
+/** Highlights by hand: `ts_headline` only works with tsvector. */
 function buildHighlightedSnippet(text: string, query: string, caseSensitive: boolean): string {
   const matchIndex = caseSensitive
     ? text.indexOf(query)
     : text.toLowerCase().indexOf(query.toLowerCase());
   if (matchIndex === -1) {
-    // Defensive fallback only: every row reaching this function was already
-    // matched by the same LIKE/ILIKE pattern in SQL.
+    // Defensive: SQL already matched every row.
     return text.slice(0, SEARCH_SNIPPET_CONTEXT_CHARS * 2);
   }
 
@@ -554,12 +515,7 @@ export interface ChatSearchChatMessageSnippet extends ChatSearchMessageSnippet {
   chatId: string;
 }
 
-/**
- * For each chat in `chatIds`, up to `limit` messages whose text content
- * matches `query`, most recent first, each collapsed to one highlighted
- * snippet (a message with several matching text parts only contributes its
- * first match). One query for all chats; chats without matches yield no rows.
- */
+/** One query for all chats. Only the first matching part per message. */
 export async function getChatSearchMessageSnippetsForChats({
   userId,
   chatIds,
@@ -622,13 +578,7 @@ export async function getChatSearchMessageSnippetsForChats({
   }));
 }
 
-// BRANCHING
-
-/**
- * Copy-on-branch, not a shared message tree: the new chat gets its own rows
- * (new ids/timestamps) for every message up to and including the cutoff, so
- * it is fully independent of the source chat from the moment it's created.
- */
+/** The new chat gets copies of the messages, so it is independent of the source. */
 export async function branchChat({
   chatId,
   userId,
@@ -646,8 +596,7 @@ export async function branchChat({
       return null;
     }
 
-    // Rows within a turn can share createdAt (second precision); the
-    // time-ordered uuidv7 id breaks the tie, same as the read paths above.
+    // createdAt has second precision, so the uuidv7 id breaks ties.
     const allMessages = await tx.query.chatMessage.findMany({
       where: { chatId },
       orderBy: (m, { asc }) => [asc(m.createdAt), asc(m.id)],
@@ -687,12 +636,7 @@ export async function branchChat({
       })),
     );
 
-    // Attachments aren't linked to a specific message (chat_attachments is
-    // keyed by chatId only), so there's no exact per-message filter. Files
-    // are uploaded before the message that references them is sent, so
-    // "uploaded at or before the cutoff message" reliably captures every
-    // attachment the copied messages can reference, without parsing the
-    // UIMessage parts JSON to look for file references.
+    // Attachments have no message id, but are uploaded before the referencing message, so cut off by upload time.
     const attachmentsToCopy = await tx
       .select()
       .from(chatAttachment)

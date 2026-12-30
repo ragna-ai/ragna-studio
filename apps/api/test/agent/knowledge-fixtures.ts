@@ -32,11 +32,10 @@ export interface AddKnowledgeFileInput {
   name: string;
   markdown: string;
   status?: KnowledgeFileStatus;
-  /** What the prompt sees as the file's size. Defaults to the Markdown itself. */
+  /** What the prompt sees as the file's size. */
   extractedText?: string;
 }
 
-/** A file row plus its passages in the engine, as ingestion leaves them. */
 export async function addKnowledgeFile({
   agent,
   engine,
@@ -86,10 +85,9 @@ export async function setKnowledgeFileStatus(
     .where(sql`${knowledgeFile.id} = ${fileId}`);
 }
 
-/** Enough text to push an agent past the threshold where documents are searched, not injected. */
+/** Enough to push an agent into search mode. */
 export const SEARCH_MODE_TEXT = 'x'.repeat(31_000);
 
-/** A document of three sections, each long enough to be its own passage. */
 export function threeSectionMarkdown(topic: string): string {
   const filler = (word: string) => `${word} `.repeat(150).trim();
   return [

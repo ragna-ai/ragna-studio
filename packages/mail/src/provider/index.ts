@@ -1,5 +1,3 @@
-// packages/mail/src/provider/index.ts
-
 export * from './mail-provider';
 export * from './errors';
 export * from './draft-attachments';

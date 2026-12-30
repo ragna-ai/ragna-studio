@@ -34,7 +34,7 @@ function requireManager(callerWorkspaceRole: WorkspaceRole): void {
   if (callerWorkspaceRole !== WORKSPACE_MANAGER_ROLE) throw new ForbiddenException();
 }
 
-/** Organization workspaces are open to every org member, so only manager rows carry meaning. */
+/** Organization workspaces are open to all members, so only manager rows mean anything. */
 function requireRoleAllowedFor(workspace: Workspace, workspaceRole: WorkspaceRole): void {
   if (
     workspace.visibility === WORKSPACE_VISIBILITY_ORGANIZATION &&
@@ -56,7 +56,6 @@ async function requireWorkspaceMember({
   return member;
 }
 
-/** [GET] /workspace/:workspaceId/members */
 export async function listMembersOfWorkspace({
   workspace,
 }: {
@@ -66,7 +65,7 @@ export async function listMembersOfWorkspace({
   return listWorkspaceMembers({ workspaceId: workspace.id });
 }
 
-/** [POST] /workspace/:workspaceId/members. Workspace managers only. */
+/** Workspace managers only. */
 export async function addMemberToWorkspace({
   workspace,
   callerWorkspaceRole,
@@ -98,7 +97,7 @@ export async function addMemberToWorkspace({
   return requireWorkspaceMember({ workspaceId: workspace.id, userId });
 }
 
-/** [PATCH] /workspace/:workspaceId/members/:userId. Workspace managers only. */
+/** Workspace managers only. */
 export async function changeWorkspaceMemberRole({
   workspace,
   callerWorkspaceRole,
@@ -122,7 +121,7 @@ export async function changeWorkspaceMemberRole({
   return requireWorkspaceMember({ workspaceId: workspace.id, userId });
 }
 
-/** [DELETE] /workspace/:workspaceId/members/:userId. Workspace managers, or the member leaving. */
+/** Managers, or the member leaving. */
 export async function removeWorkspaceMember({
   workspace,
   callerWorkspaceRole,

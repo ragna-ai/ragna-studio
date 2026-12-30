@@ -48,7 +48,6 @@ function discardAnswered(page: Page) {
   );
 }
 
-/** Changes only the query of the open address, as browser history would. */
 async function changeQuery(page: Page, path: string) {
   await page.evaluate((nextPath) => {
     history.pushState(history.state, '', nextPath);

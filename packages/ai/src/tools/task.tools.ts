@@ -28,19 +28,7 @@ import { failOnForeignReference } from './foreign-reference-failure';
 import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-definition';
 import { optionalNonEmptyString } from './zod-helpers';
 
-// Workspace-scoped: a task always belongs to a workspace (the workspace is
-// the board), and every chat (and therefore every tool
-// call) always has one. Tasks created via these tools inherit the chat's
-// workspace and are marked as agent-created.
-//
-// Every schema below is a flat top-level z.object: Anthropic's tool
-// `input_schema` requires a top-level `type: "object"`, and a top-level
-// union (e.g. z.discriminatedUnion) compiles to `anyOf` with no `type`,
-// which the API rejects. Nullable fields (e.g. `dueDate`) are fine, they
-// stay inside a flat object and let the model explicitly clear a value
-// versus omitting it, mirroring the repo's key-presence update semantics.
-//
-// No delete tool: the Canceled status covers abandonment.
+// Flat z.object only: Anthropic's input_schema needs a top-level "type": "object".
 
 const TASK_STATUSES = [
   'backlog',
@@ -63,9 +51,8 @@ function toTaskDisplayId(taskNumber: number): string {
 }
 
 export interface TaskToolDefinitionsOptions {
-  /** Marks the tasks the create tool makes as agent-created. */
   agentId: string;
-  /** True while the agent works a task run: the create tool then refuses. */
+  /** The create tool refuses while this is set. */
   inTaskRun?: boolean;
 }
 
@@ -220,9 +207,7 @@ function toTaskBrief(taskRecord: Task): TaskBrief {
 
 type LabelResolution = { labelIds: string[] } | ToolFailure<'invalid_input'>;
 
-// Agents attach existing labels only, never create them.
-// Unknown names come back as a tool failure listing what's
-// actually available, so the model can retry with a valid name.
+// Agents attach existing labels only. Unknown names fail with the available ones so the model can retry.
 async function resolveLabelIds({
   workspaceId,
   labelNames,
@@ -255,9 +240,7 @@ async function resolveLabelIds({
 
 type ParentFailure = ToolFailure<'not_found' | 'invalid_input'>;
 
-// One-level subtask rule: a task with a
-// `parentTaskId` of its own is rejected as a parent. Shared by createTask
-// and updateTask. Returns null when the parent is valid.
+// One level of subtasks only.
 async function findParentTaskFailure({
   parentTaskId,
   workspaceId,
@@ -286,8 +269,6 @@ async function findParentTaskFailure({
   return null;
 }
 
-// listTasks
-
 const listTasksInputSchema = z.object({
   status: z
     .enum(TASK_STATUSES)
@@ -312,8 +293,6 @@ const listTasksDefinition: ToolDefinition<
     return { tasks: tasks.map(toTaskSummary) };
   },
 };
-
-// readTask
 
 const readTaskInputSchema = z.object({
   id: z.string().describe('The id of the task to read.'),
@@ -342,8 +321,6 @@ const readTaskDefinition: ToolDefinition<
   },
 };
 
-// readTaskAttachment
-
 const readTaskAttachmentInputSchema = z.object({
   taskId: z.string().describe('The id of the task the file is attached to.'),
   attachmentId: z.string().describe("The attachment id from the task's attachments list."),
@@ -365,7 +342,7 @@ interface ReadableAttachmentMedia {
   extractedText: string | null;
 }
 
-/** Why an attachment's text can't be returned right now, or null when it can. */
+/** Null when the text can be returned. */
 function describeUnreadableAttachment(
   media: ReadableAttachmentMedia,
 ): ToolFailure<ReadTaskAttachmentFailureStatus> | null {
@@ -435,8 +412,6 @@ const readTaskAttachmentDefinition: ToolDefinition<
   },
 };
 
-// createTask
-
 const createTaskInputSchema = z.object({
   title: z.string().min(1).max(255).describe('The task title.'),
   description: z
@@ -500,7 +475,7 @@ function createTaskDefinition({
           return INVALID_DUE_DATE;
         }
 
-        // Ignore a reminder offset without a real due date instead of erroring.
+        // A reminder offset without a due date is ignored.
         const remindDaysBeforeDue = input.dueDate ? input.remindDaysBeforeDue : undefined;
 
         if (input.parentTaskId) {
@@ -544,11 +519,7 @@ function createTaskDefinition({
   };
 }
 
-// updateTask
-
-// Mirrors the repo's own `UpdateTaskFields` shape (task.repo.ts), which isn't
-// exported. `status`/`sortOrder` are deliberately absent: the repo excludes
-// them too, moving a task is `moveTask`'s job, not this tool's.
+// `status` and `sortOrder` are absent: moving a task is `moveTask`'s job.
 interface TaskUpdateFields {
   title?: string;
   description?: string;
@@ -697,8 +668,6 @@ const updateTaskDefinition: ToolDefinition<
     }),
 };
 
-// moveTask
-
 const moveTaskInputSchema = z.object({
   id: z.string().describe('The id of the task to move.'),
   status: z.enum(TASK_STATUSES).describe('The destination status column.'),
@@ -708,12 +677,7 @@ const moveTaskInputSchema = z.object({
     .describe('Where to place the task within the destination column.'),
 });
 
-// Bottom is "after the column's current last card"; top is "no afterTaskId",
-// matching moveTask's own convention (task.repo.ts). The moving task itself
-// is excluded from the candidates: if it's already the last card in the
-// destination column, it would otherwise resolve as its own anchor, and the
-// repo's moveTask rejects an afterTaskId that doesn't belong to the column
-// once it excludes the task being moved.
+// The moving task is excluded: the repo rejects it as its own anchor.
 async function resolveAfterTaskId({
   taskId,
   workspaceId,
@@ -756,8 +720,6 @@ const moveTaskDefinition: ToolDefinition<
   },
 };
 
-// addTaskComment
-
 const addTaskCommentInputSchema = z.object({
   taskId: z.string().describe('The id of the task to comment on.'),
   body: z
@@ -780,7 +742,6 @@ const TASK_COMMENT_LIMIT_REACHED: ToolFailure<'limit_reached'> = {
   message: `The task already holds the maximum of ${MAX_COMMENTS_PER_TASK} comments. No comment was added.`,
 };
 
-/** The task run an `addTaskComment` call belongs to. */
 export interface TaskRunBinding {
   taskId: string;
   taskRunId: string;
@@ -800,7 +761,7 @@ const NOTES_EXHAUSTED_FAILURE: ToolFailure<'notes_exhausted'> = {
 
 interface AddTaskCommentOptions {
   agentId: string;
-  /** Set for a task run: comments go to that task only, are tagged with the run and are capped. */
+  /** Set for a task run: comments are bound to that task and capped. */
   run?: TaskRunBinding;
 }
 
@@ -856,8 +817,6 @@ function addTaskCommentDefinition({
   };
 }
 
-// finishTaskRun
-
 export const FINISH_TASK_RUN_TOOL_NAME = 'finishTaskRun';
 
 export const finishTaskRunInputSchema = z.object({
@@ -880,7 +839,7 @@ const finishTaskRunOutputSchema = z.strictObject({
   summary: z.string(),
 });
 
-/** Ends the run. The runner reads the call, writes the result comment and moves the task. */
+/** The runner reads this call, writes the result comment and moves the task. */
 const finishTaskRunDefinition: ToolDefinition<
   typeof finishTaskRunInputSchema,
   typeof finishTaskRunOutputSchema
@@ -898,7 +857,6 @@ export interface TaskRunToolDefinitionsOptions extends TaskRunBinding {
   agentId: string;
 }
 
-/** The tools only a task run has: comments bound to the run, and the call that ends it. */
 export function taskRunToolDefinitions({
   agentId,
   taskId,
@@ -910,7 +868,6 @@ export function taskRunToolDefinitions({
   ];
 }
 
-/** The task tools of one agent. */
 export function taskToolDefinitions(options: TaskToolDefinitionsOptions): AnyToolDefinition[] {
   return [
     listTasksDefinition,

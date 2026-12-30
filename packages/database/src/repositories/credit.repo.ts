@@ -33,14 +33,7 @@ export interface CreditSettlement {
   balanceAfterMicroCredits: bigint;
 }
 
-// Mirrors NormalizedUsage from packages/ai/src/usage.ts, duplicated rather
-// than imported: @repo/database must not depend on @repo/ai's AI-SDK types.
-// The field names match exactly by
-// convention. Call sites must map the fields EXPLICITLY (see chat.service.ts),
-// not spread `...normalizeUsage(...)`: normalizeUsage also returns
-// noCacheInputTokens, which is display-only and deliberately absent here, and
-// a spread would forward it (and any future extra field) silently since TS
-// excess-property checks never apply to spread properties.
+// Mirrors NormalizedUsage, duplicated so this package doesn't depend on @repo/ai. Map fields explicitly: a spread would forward extra ones.
 interface NormalizedUsageFields {
   billableInputTokens: number;
   billableOutputTokens: number;
@@ -61,7 +54,7 @@ export interface SettleCreditUsageParams extends NormalizedUsageFields {
   refId: string | null;
   durationMs: number | null;
   idempotencyKey: string;
-  /** Defaults to 'measured'. 'estimated' marks counts the provider didn't report. */
+  /** 'estimated' marks counts the provider didn't report. */
   usageSource?: CreditUsageSource;
 }
 
@@ -73,19 +66,7 @@ export interface GrantCreditsParams {
   idempotencyKey: string;
 }
 
-/**
- * Pre-flight gate.
- *
- * `workspaceId` is a LOCATOR for the billing entity, not a billing scope.
- * Credit accounts are never per-workspace: one user's workspaces all draw
- * from one balance. This answers "who pays for work done here", by
- * resolving workspace -> owner -> account and reading the balance in one
- * join.
- *
- * Returns a result, never throws for business reasons. `null` means the
- * billing entity has no credit account, which the caller treats as
- * "no credits".
- */
+/** Credit accounts are shared by all of an owner's workspaces; `workspaceId` only finds the account. Null means no account, so no credits. */
 export async function resolveCreditSpendState({
   workspaceId,
 }: {
@@ -111,11 +92,7 @@ export async function resolveCreditSpendState({
   };
 }
 
-/**
- * The same state as `resolveCreditSpendState`, for the user-global
- * `/credit/balance` and `/credit/usage` routes, which have no workspace in
- * scope. A direct single-table read on the organization's account.
- */
+/** Same state for routes without a workspace. */
 export async function getCreditSpendStateForOrganization({
   organizationId,
 }: {
@@ -140,19 +117,13 @@ export async function getCreditSpendStateForOrganization({
   };
 }
 
-/**
- * Post-flight settlement. One transaction. Idempotent on `idempotencyKey`;
- * `null` means this run was already settled.
- */
+/** Idempotent on `idempotencyKey`; null means already settled. */
 export async function settleCreditUsage(
   params: SettleCreditUsageParams,
 ): Promise<CreditSettlement | null> {
   try {
     return await db.transaction(async (tx) => {
-      // Read inside the transaction, not accepted from the caller: the
-      // snapshot written to `unitPrices` is then guaranteed to be the row
-      // the charge was computed from, and no call site can pass stale or
-      // hand-rolled prices.
+      // Read in the transaction so the `unitPrices` snapshot matches the row the charge used.
       const aiModelRow = await tx.query.aiModel.findFirst({
         where: { id: params.aiModelId },
         columns: { provider: true, model: true, displayName: true, pricing: true },
@@ -163,10 +134,7 @@ export async function settleCreditUsage(
       }
 
       const { pricing } = aiModelRow;
-      // Fails closed, matching the `capabilities` convention.
-      // The gate should have refused the
-      // run before it started on a model with no chargeable pricing;
-      // getting here means pricing changed mid-run, a configuration bug.
+      // Fails closed: the gate should have refused, so pricing changed mid-run.
       if (!pricing || pricing.kind !== 'token') {
         throw new Error(
           `settleCreditUsage: ai model ${params.aiModelId} has no chargeable "token" pricing`,
@@ -181,11 +149,7 @@ export async function settleCreditUsage(
         cacheWriteTokens: params.cacheWriteTokens,
       });
 
-      // Unconditional debit: v1 permits the balance to go negative.
-      // The `UPDATE ... RETURNING`
-      // serialises concurrent settlements on the same account at the row
-      // level, so `balanceAfter` stays consistent even with several chats
-      // streaming at once.
+      // The balance may go negative. The row lock keeps `balanceAfter` consistent across concurrent settlements.
       const [debited] = await tx
         .update(creditAccount)
         .set({
@@ -232,11 +196,7 @@ export async function settleCreditUsage(
         throw new Error('settleCreditUsage: failed to insert usage event');
       }
 
-      // A unique violation here means this callId was already settled (a
-      // retried job, a reconnect). Thrown rather than swallowed with
-      // ON CONFLICT DO NOTHING, so the whole transaction, including the
-      // debit and the usage event above, rolls back atomically: nothing is
-      // charged twice and no orphaned usage event is left behind.
+      // Not ON CONFLICT DO NOTHING: throwing rolls back the debit and usage event, so nothing is charged twice.
       await tx.insert(creditLedger).values({
         creditAccountId: params.creditAccountId,
         amountMicroCredits: -charge.chargedMicroCredits,
@@ -261,11 +221,7 @@ export async function settleCreditUsage(
   }
 }
 
-/**
- * Resolves an organization's credit account, creating one (zero balance) if
- * this is its first grant. The only account-creation path in the system:
- * resolveCreditSpendState (the gate) must never create one lazily on a read.
- */
+/** The only account-creation path: the credit gate must never create one on read. */
 export async function getOrCreateCreditAccountByOrganizationId({
   organizationId,
 }: {
@@ -276,8 +232,7 @@ export async function getOrCreateCreditAccountByOrganizationId({
     .values({ organizationId })
     .onConflictDoUpdate({
       target: creditAccount.organizationId,
-      // No-op set: onConflictDoUpdate requires a `set`, and this table has
-      // nothing to change on an existing account.
+      // No-op: onConflictDoUpdate requires a `set`.
       set: { updatedAt: new Date() },
     })
     .returning();
@@ -289,7 +244,6 @@ export async function getOrCreateCreditAccountByOrganizationId({
   return account;
 }
 
-/** Manual grant / adjustment. */
 export async function grantCredits({
   creditAccountId,
   amountMicroCredits,
@@ -322,8 +276,7 @@ export async function grantCredits({
       });
     });
   } catch (error) {
-    // Same double-application guard as settleCreditUsage: a retried grant
-    // with the same idempotencyKey is a no-op, not an error.
+    // A retried grant with the same idempotencyKey is a no-op.
     if (isIdempotencyKeyConflict(error)) {
       return;
     }
@@ -331,10 +284,7 @@ export async function grantCredits({
   }
 }
 
-/**
- * History endpoint. No join: `modelDisplayName` etc. are denormalised onto
- * the row precisely so this never has to reach into `ai_models`.
- */
+/** Model names are denormalised on the row, so no join. */
 export async function listCreditUsageEvents({
   creditAccountId,
   limit,
@@ -363,14 +313,13 @@ export async function countCreditUsageEvents({
 }
 
 export interface CreditUsageByUser {
-  /** Null once the author's account is hard-deleted (a former member). */
+  /** Null once the author's account is hard-deleted. */
   userId: string | null;
   userName: string | null;
   eventCount: number;
   chargedMicroCredits: bigint;
 }
 
-/** One query for the whole organization: usage events grouped by who ran them. */
 export async function listCreditUsageByUser({
   organizationId,
 }: {
@@ -401,25 +350,7 @@ interface ChargeBreakdown {
   markupBps: number;
 }
 
-/**
- * Pure domain math next to the write that needs it, the established pattern
- * here (fractional-indexing ranks live in task.repo.ts, not a separate
- * package). Module-private; exported only so a unit test can exercise the
- * rounding directly.
- *
- * The charge formula:
- *   costNanoUsd = billableInput * nanoUsdPerInputToken
- *               + billableOutput * nanoUsdPerOutputToken
- *   chargedMicroCredits = ceilDiv(costNanoUsd * markupBps, 10_000n)
- * `actualCostNanoUsd` is the real, cache-discounted platform cost: recorded
- * for margin analytics, never charged. `uncachedInput` is derived as
- * billableInputTokens - cacheReadTokens - cacheWriteTokens rather than taken
- * as a separate field from NormalizedUsage: that guarantees
- * uncachedInput + cacheRead + cacheWrite === billableInput by construction,
- * so the margin breakdown can never disagree with what the user was
- * charged, whereas an unpopulated provider-supplied field would silently
- * read as zero.
- */
+/** Uncached input is derived, not provider-reported, so the margin breakdown always matches what was billed. */
 export function computeCharge({
   pricing,
   billableInputTokens,
@@ -448,8 +379,7 @@ export function computeCharge({
   const cacheRead = BigInt(cacheReadTokens);
   const cacheWrite = BigInt(cacheWriteTokens);
 
-  // What the user is charged: list price as if nothing were cached. Both
-  // multiplications are exact; ceilDiv is the only rounding in the system.
+  // Users pay list price as if nothing were cached.
   const costNanoUsd = billableInput * nanoUsdPerInputToken + billableOutput * nanoUsdPerOutputToken;
   const chargedMicroCredits = ceilDiv(costNanoUsd * BigInt(markupBps), 10_000n);
 
@@ -463,15 +393,10 @@ export function computeCharge({
   return { costNanoUsd, actualCostNanoUsd, chargedMicroCredits, markupBps };
 }
 
-/**
- * Rounds up, always in the platform's favour. Module-private; exported only
- * for tests.
- */
+/** Rounds up, in the platform's favour. */
 export function ceilDiv(a: bigint, b: bigint): bigint {
   return (a + b - 1n) / b;
 }
 
-// A unique violation on `credit_ledger.idempotency_key` is how
-// settleCreditUsage/grantCredits detect "already applied" without a
-// preceding read-then-check race.
+// Detects "already applied" without a read-then-check race.
 const isIdempotencyKeyConflict = isUniqueViolationError;

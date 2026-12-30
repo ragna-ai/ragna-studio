@@ -13,18 +13,16 @@ export interface SoftwareAuthenticatorOptions {
   rpID: string;
 }
 
-/** The part of the server's creation options the authenticator answers to. */
 export interface CreationOptions {
   challenge: string;
   user: { id: string };
 }
 
-/** The part of the server's request options the authenticator answers to. */
 export interface RequestOptions {
   challenge: string;
 }
 
-/** A passkey authenticator in plain code, so tests can run the full ceremony without a browser. */
+/** Runs the passkey ceremony without a browser. */
 export interface SoftwareAuthenticator {
   credentialID: string;
   register: (options: CreationOptions) => RegistrationResponseJSON;

@@ -2,10 +2,6 @@ export const DEFAULT_LIST_PAGE_SIZE = 25;
 
 export type PaginationPageItem = number | 'ellipsis';
 
-/**
- * Page numbers to show: first, last, the current page and its two neighbours.
- * Every gap collapses into one ellipsis.
- */
 export function getPaginationPages(
   currentPage: number,
   totalPages: number,

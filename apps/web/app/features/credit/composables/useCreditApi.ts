@@ -5,11 +5,7 @@ import type {
   CreditUsageManyResponse,
 } from '~/features/credit/types';
 
-/**
- * Credits belong to the user's account, not a workspace,
- * so these routes are user-global and the query keys carry no
- * workspaceId, unlike every other use<Resource>Api.ts in this app.
- */
+/** Credits belong to the user, not a workspace, so no workspaceId. */
 export const creditKeys = {
   balance: () => ['credits', 'balance'] as const,
   usage: (
@@ -19,12 +15,7 @@ export const creditKeys = {
   ) => ['credits', 'usage', page, limit, sort] as const,
 };
 
-/**
- * The user's credit balance, for the user menu: fetched once per session,
- * refetched after a chat turn ends.
- * `staleTime: Infinity` is what makes it "once per session": Vue Query never
- * refetches this on its own, only `useInvalidateCreditBalance()` does.
- */
+/** `staleTime: Infinity`: only `useInvalidateCreditBalance()` refetches it. */
 export function useGetCreditBalance(
   options: QueryOptionOverrides<CreditBalanceResponse> = {},
 ) {
@@ -41,14 +32,12 @@ export function useGetCreditBalance(
   });
 }
 
-/** Forces the next read of the balance to refetch, e.g. after a chat turn ends. */
 export function useInvalidateCreditBalance() {
   const queryClient = useQueryClient();
   return () =>
     queryClient.invalidateQueries({ queryKey: creditKeys.balance() });
 }
 
-/** Paginated history of what the user's account has spent credits on. */
 export function useGetCreditUsage(
   page: MaybeRefOrGetter<number>,
   limit: MaybeRefOrGetter<number>,
@@ -68,7 +57,7 @@ export function useGetCreditUsage(
         },
         signal,
       }),
-    placeholderData: (prev: CreditUsageManyResponse | undefined) => prev, // keep previous results while refetching
+    placeholderData: (prev: CreditUsageManyResponse | undefined) => prev,
     ...options,
   });
 }

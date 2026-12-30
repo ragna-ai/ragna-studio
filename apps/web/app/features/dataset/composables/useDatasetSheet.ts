@@ -113,10 +113,6 @@ function pickKnownColumnIds<T>(
   );
 }
 
-/**
- * Drops sort, filter, visibility and sizing entries for deleted columns, and
- * filters built for a column type the column no longer has.
- */
 function pruneView(view: StoredView, columns: DatasetColumn[]): StoredView {
   const typeByColumnId = new Map(columns.map((c) => [c.id, c.type]));
   const columnIds = new Set(typeByColumnId.keys());
@@ -138,7 +134,7 @@ function toDraftText(value: string | number | null | undefined): string {
   return value === null || value === undefined ? '' : String(value);
 }
 
-/** Maps editor text to the value saved for the column, or `undefined` if it is unusable. */
+/** `undefined` if the text is unusable. */
 function draftToCellValue(
   column: DatasetColumn,
   draft: string,
@@ -158,7 +154,7 @@ export function useDatasetSheet(
 ): UseDatasetSheetResult {
   const datasetColumns = computed(() => toValue(options.dataset).columns);
 
-  // Rows edited or added while a filter is active stay visible until the filters change.
+  // Rows edited or added under a filter stay visible until the filters change.
   const keptRowIds = shallowRef<ReadonlySet<string>>(new Set());
 
   function keepRowVisible(rowId: string) {
@@ -184,7 +180,7 @@ export function useDatasetSheet(
     { immediate: true },
   );
 
-  // A fresh array makes the table re-run its filters against the updated kept set.
+  // A fresh array makes the table re-run its filters.
   const tableData = computed(() => {
     void keptRowIds.value;
     return toValue(options.rows).slice();

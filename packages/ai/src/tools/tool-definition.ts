@@ -19,26 +19,21 @@ export interface ToolAnnotations {
   idempotentHint?: boolean;
 }
 
-/** An expected outcome the model can act on, returned instead of the tool's normal output. */
 export interface ToolFailure<Status extends string = string> {
   status: Status;
-  /** Short, model-facing and actionable. Never contains a token or internal error text. */
+  /** Never contains a token or internal error text. */
   message: string;
 }
 
-/**
- * Recognizes a `ToolFailure` in a tool's output. Strict, so a success output that happens to carry
- * a `status` field is never taken for a failure.
- */
+/** Strict, so a success output with a `status` field isn't taken for a failure. */
 export const toolFailureSchema = z.strictObject({ status: z.string(), message: z.string() });
 
-/** A transient chat data part announcing a tool call, for UI that reacts before the result. */
+/** Transient: announces a tool call before its result. */
 export interface ToolUiEvent {
   type: `data-${string}`;
   data: unknown;
 }
 
-/** What a tool's `execute` returns: its declared output, or an expected failure. */
 export type ToolOutput<OutputSchema extends z.ZodObject, FailureStatus extends string = never> =
   | z.infer<OutputSchema>
   | ToolFailure<FailureStatus>;
@@ -51,11 +46,11 @@ export interface ToolDefinition<
   name: string;
   description: string;
   inputSchema: InputSchema;
-  /** The shape of a successful output. JSON types only: MCP advertises it as JSON Schema. */
+  /** JSON types only: MCP advertises it as JSON Schema. */
   outputSchema: OutputSchema;
   access: ToolAccess;
   annotations?: ToolAnnotations;
-  /** Method syntax: bivariant params let differently-schemaed definitions share one list type. */
+  /** Method syntax: bivariant params let differently typed definitions share one list type. */
   uiEvent?(input: z.infer<InputSchema>): ToolUiEvent;
   execute(
     input: z.infer<InputSchema>,
@@ -63,13 +58,11 @@ export interface ToolDefinition<
   ): Promise<ToolOutput<OutputSchema, FailureStatus>>;
 }
 
-/** Any tool definition, for lists and adapters that don't need the precise types. */
 export type AnyToolDefinition = ToolDefinition<z.ZodObject, z.ZodObject, string>;
 
-/** Fields that identify the caller in the log line of a failed call, e.g. `agentId`. */
 export type ToolLogFields = Readonly<Record<string, string>>;
 
-/** Thrown in place of any error a tool's `execute` throws, so its text never reaches a client. */
+/** Replaces any thrown error so its text never reaches a client. */
 export class ToolExecutionError extends Error {
   constructor(toolName: string) {
     super(`The ${toolName} tool failed unexpectedly. Continue without it or try again later.`);
@@ -77,7 +70,7 @@ export class ToolExecutionError extends Error {
   }
 }
 
-/** `read` keeps read definitions, `write` keeps all. */
+/** `write` keeps all definitions. */
 export function filterByAccess<Definition extends { access: ToolAccess }>(
   definitions: readonly Definition[],
   access: ToolAccess,
@@ -85,10 +78,7 @@ export function filterByAccess<Definition extends { access: ToolAccess }>(
   return definitions.filter((definition) => access === 'write' || definition.access === 'read');
 }
 
-/**
- * Runs one tool call and returns its output parsed against the declared schema (or a failure).
- * Logs a thrown error or a schema mismatch and replaces it with a `ToolExecutionError`.
- */
+/** Thrown errors and schema mismatches are logged and replaced with `ToolExecutionError`. */
 export async function executeTool<
   InputSchema extends z.ZodObject,
   OutputSchema extends z.ZodObject,
@@ -122,18 +112,16 @@ export async function executeTool<
     logFailure(parsed.error.issues);
     throw new ToolExecutionError(definition.name);
   }
-  // The parsed value is the declared output or a failure, as `execute` promised.
   return parsed.data as ToolOutput<OutputSchema, FailureStatus>;
 }
 
 export interface AgentToolsOptions {
   toolContext: ToolContext;
-  /** Receives each definition's `uiEvent`. Absent where no chat UI listens, e.g. workflows. */
+  /** Absent where no chat UI listens. */
   writer?: UIMessageStreamWriter;
   logFields?: ToolLogFields;
 }
 
-/** The AI SDK adapter: one AI SDK tool per definition, run through `executeTool`. */
 export function toAgentTools(
   definitions: readonly AnyToolDefinition[],
   { toolContext, writer, logFields }: AgentToolsOptions,

@@ -15,19 +15,9 @@ import { MAX_FILES_PER_UPLOAD_REQUEST } from '../../src/utils/upload-limits';
 import { agentResponseSchema } from '../agent/agent-schemas';
 import { chatAttachmentUploadResponseSchema, chatResponseSchema } from '../chat/chat-schemas';
 
-// Chat attachment upload/delete.
-// Auth/authorization for /workspace/:workspaceId/*
-// in general are covered exhaustively in test/auth/ and
-// test/workspace/workspace-authorization.test.ts; this file checks the
-// feature's own behavior, including the media.service.ts-level "chat
-// belongs to this workspace" check, which is distinct from workspaceGuard
-// (that only checks the workspaceId itself). Every route goes through the
-// faked storage upload/download (@repo/testing's storage-provider.mock.ts);
-// extraction itself (@repo/media's extractText) is real and unmocked (pure,
-// local, no network), so tier-2 text storage is exercised for real too.
+// Also covers the chat-belongs-to-workspace check, beyond workspaceGuard.
 
-// Smallest possible valid 1x1 transparent PNG (67 bytes) — a real fixture
-// file rather than a mock.
+// Smallest valid 1x1 PNG.
 const ONE_PX_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
@@ -39,9 +29,7 @@ function csvFile(name = 'data.csv', content = 'name,age\nAda,36\nGrace,85\n'): F
   return new File([content], name, { type: 'text/csv' });
 }
 
-// A real one-slide .pptx (generated with pptxgenjs), not a hand-rolled zip:
-// anydoc's toMarkdownBytes parses the actual OOXML package, so the fixture
-// needs to be one.
+// A real .pptx, since anydoc parses the OOXML package.
 const PPTX_FIXTURE_PATH = join(import.meta.dir, 'fixtures', 'sample.pptx');
 
 function pptxFile(name = 'slides.pptx'): File {
@@ -103,8 +91,7 @@ async function uploadAttachments(
   const json = await response.json();
   return {
     status: response.status,
-    // A rejected upload returns the plain error envelope, not
-    // `{ attachments }`, so this only parses the shape on success.
+    // Rejected uploads return an error envelope, so parse only on success.
     attachments: response.ok ? chatAttachmentUploadResponseSchema.parse(json).attachments : [],
   };
 }
@@ -129,8 +116,7 @@ describe('POST /workspace/:workspaceId/chat/:chatId/attachments', () => {
     expect(attachment?.filename).toBe('pixel.png');
     expect(attachment?.mediaType).toBe('image/png');
     expect(attachment?.size).toBe(file.size);
-    // Images resolve to the public CDN URL (@repo/media's
-    // toChatUploadImageUrl), never the private download route.
+    // Images get the public CDN URL.
     expect(attachment?.url).toBe(
       `https://media.test/${workspaceId}/images/chat-uploads/${attachment?.mediaId}`,
     );
@@ -150,12 +136,10 @@ describe('POST /workspace/:workspaceId/chat/:chatId/attachments', () => {
     expect(attachment?.filename).toBe('data.csv');
     expect(attachment?.mediaType).toBe('text/csv');
     expect(attachment?.size).toBe(file.size);
-    // Documents have no public URL; only the private download route.
+    // Documents only have the private download route.
     expect(attachment?.url).toBe(`/workspace/${workspaceId}/media/${attachment?.mediaId}/download`);
 
-    // @repo/media's extractText runs csv through anydoc now, not a raw
-    // passthrough (unified-media-prd.md, decision 3), so the stored text is
-    // a GitHub-flavored markdown table rather than the original csv bytes.
+    // csv is extracted as a markdown table.
     const mediaRow = await getMediaById({ id: attachment!.mediaId });
     expect(mediaRow?.extractedText).toContain('| Ada | 36 |');
     expect(mediaRow?.extractedText).toContain('| Grace | 85 |');
@@ -175,7 +159,7 @@ describe('POST /workspace/:workspaceId/chat/:chatId/attachments', () => {
     expect(attachment?.mediaType).toBe(
       'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     );
-    // Documents have no public URL; only the private download route.
+    // Documents only have the private download route.
     expect(attachment?.url).toBe(`/workspace/${workspaceId}/media/${attachment?.mediaId}/download`);
 
     const mediaRow = await getMediaById({ id: attachment!.mediaId });
@@ -304,9 +288,7 @@ describe('DELETE /workspace/:workspaceId/chat/:chatId/attachments/:attachmentId'
     const otherChatId = await createChat(cookieHeader, workspaceId, agentId);
     const { attachments } = await uploadAttachments(cookieHeader, workspaceId, chatId, [csvFile()]);
     const attachment = attachments[0]!;
-    // v1 has no natural flow to attach the same media to two chats; fabricate
-    // a second reference directly to exercise deleteMediaIfUnreferenced's
-    // "still referenced" branch.
+    // A second reference to hit the "still referenced" branch.
     await createChatAttachment({ chatId: otherChatId, mediaId: attachment.mediaId });
 
     const response = await app.request(

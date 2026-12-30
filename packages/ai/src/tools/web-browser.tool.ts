@@ -14,21 +14,20 @@ const webBrowserInputSchema = z.object({
     .describe('The valid HTTPS URL of the website to visit.'),
 });
 
-// `truncated` defaults to false for a webbrowser service from before it reported the flag.
+// Defaults to false for an older webbrowser service that didn't report it.
 const scrapeResponseSchema = z.object({
   body: z.string(),
   truncated: z.boolean().optional().default(false),
 });
 
-// Matches the webbrowser service's response when its scrape queue is full.
+// The webbrowser service answers this when its scrape queue is full.
 const BROWSER_BUSY_STATUS = 503;
 const SCRAPE_TIMEOUT_MS = 30_000;
 
-/** What a successful page visit returns to the model. */
 export const webBrowserOutputSchema = z.strictObject({
   meta: z.null(),
   body: z.string(),
-  /** True when the page was longer than the browser's limit and got cut off. */
+  /** The page exceeded the browser's limit and was cut off. */
   truncated: z.boolean(),
 });
 

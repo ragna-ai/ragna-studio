@@ -20,21 +20,16 @@ import {
 import type { QueueOptions } from 'bullmq';
 import { getOrCreateQueue } from '../services/bullmq.service';
 
-// Queues whose jobs use a custom jobId (email accounts, media ids): re-adding a job whose id
-// still exists in Redis, complete or failed, is a no-op, so a kept failed job wedges every retry.
+// With a custom jobId, a re-add is a no-op while the old job exists, so a kept failed job wedges retries.
 const dedupedJobQueueOpts: Omit<QueueOptions, 'connection'> = {
   defaultJobOptions: { removeOnComplete: true, removeOnFail: true },
 };
 
-// A retry repeats the whole run, so the worker only lets BullMQ retry one that has not written yet.
+// A retry repeats the whole run, so only runs that haven't written yet are retried.
 const taskRunQueueOpts: Omit<QueueOptions, 'connection'> = {
   defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 30_000 } },
 };
 
-/**
- * Factory for creating or retrieving queues. Use the returned queue to add jobs, e.g.:
- *   queue.workflow().add('my-job', { foo: 'bar' });
- */
 export const queue = {
   email: () => getOrCreateQueue({ name: EMAILS_QUEUE }),
   onboarding: () => getOrCreateQueue({ name: ONBOARDINGS_QUEUE }),

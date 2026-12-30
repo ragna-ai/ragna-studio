@@ -27,9 +27,6 @@ const { t } = useI18n();
 const { formatDate } = useDateTimeFormat();
 
 // Computed
-// Grouped by status in the fixed column order, each group's rows already
-// arrive sorted by sortOrder from the shared list query.
-// No drag-and-drop here, reordering happens on the board.
 const groups = computed(() =>
   STATUS_COLUMNS.map((status) => ({
     status,

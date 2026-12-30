@@ -4,7 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { stubToolExecutionOptions } from '../stub-tool-execution-options';
 
-// The webbrowser service is external to the API, so its HTTP responses are faked at `fetch`.
+// The webbrowser service is external, so fake `fetch`.
 
 const fetchSpy = spyOn(globalThis, 'fetch');
 

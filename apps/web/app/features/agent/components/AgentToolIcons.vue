@@ -11,7 +11,6 @@ import { getAgentToolIcon } from '~/features/agent/lib/agent-tool-icons';
 interface AgentToolIconsProps {
   toolIds: string[];
   max?: number;
-  /** Slots are buttons that emit `select`; otherwise they only show tooltips. */
   interactive?: boolean;
 }
 

@@ -1,6 +1,6 @@
 import { expect } from 'bun:test';
 
-/** The env is complete and in production mode, so no `.env` value of the machine gets in. */
+/** Production mode with a complete env, so no local `.env` value gets in. */
 export async function runInOwnProcess(
   script: string,
   args: string[],

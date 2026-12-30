@@ -6,8 +6,7 @@ import type { DocumentExport, ExportFile } from './types';
 
 const PDF_CONTENT_TYPE = 'application/pdf';
 
-// A4 portrait content width at the default 40pt margins (595.28 - 2*40),
-// used to size the horizontal-rule line.
+// A4 width minus the 40pt margins.
 const CONTENT_WIDTH = 515;
 
 const HEADING_FONT_SIZES: Record<number, number> = { 1: 20, 2: 17, 3: 15, 4: 13, 5: 12, 6: 11 };
@@ -29,12 +28,7 @@ function spanToTextRun(span: InlineSpan) {
   };
 }
 
-// Deliberately not typed as `PdfContent` (a broad union that includes
-// non-object members like `string`): spreading that union elsewhere (e.g.
-// `{ ...spansToContent(...), bold: true }` for a bold table header cell)
-// would otherwise fail with "Spread types may only be created from object
-// types". This concrete shape is still assignable to `PdfContent` wherever
-// it's used.
+// Not typed as `PdfContent`, whose non-object members would break spreading the result.
 function spansToContent(spans: InlineSpan[]) {
   return { text: spans.map(spanToTextRun) };
 }
@@ -67,8 +61,6 @@ function blockquoteToContent(token: Tokens.Blockquote): PdfContent {
   };
 }
 
-// A list item's own text lives in its `text`/`paragraph` content tokens; a
-// nested list lives in a `list` token alongside them.
 function listItemToContent(item: Tokens.ListItem): PdfContent {
   const nestedLists = item.tokens.filter((token): token is Tokens.List => token.type === 'list');
   const ownSpans = item.tokens
@@ -84,8 +76,7 @@ function listItemToContent(item: Tokens.ListItem): PdfContent {
     return ownContent;
   }
 
-  // Nesting a `ul`/`ol` inside an item's content is how pdfmake indents it
-  // under its parent item.
+  // pdfmake indents a list nested inside an item's content.
   return { stack: [ownContent, ...nestedLists.map((nested) => listToContent(nested))] };
 }
 
@@ -125,8 +116,6 @@ function tableToContent(table: Tokens.Table): PdfContent {
   };
 }
 
-// Walks one block-level token into pdfmake content. Unsupported tokens
-// degrade to their raw markdown text.
 function blockToContent(rawToken: Token): PdfContent {
   const token = asMarkedToken(rawToken);
 
@@ -167,14 +156,6 @@ function toDocumentPdfDefinition({ title, markdown }: DocumentExport): PdfDocume
   };
 }
 
-/**
- * `pdfmake` writer for documents:
- * title, then a block-by-block rendering of
- * the parsed markdown (headings, paragraphs with bold/italic/inline code,
- * nested lists, blockquotes, code blocks, horizontal rules, colored links,
- * and GFM tables). An empty document still exports a title-only file
- * (decision 3).
- */
 export async function toDocumentPdf(input: DocumentExport): Promise<ExportFile> {
   const createdPdf = pdfMake.createPdf(toDocumentPdfDefinition(input));
   const bytes = await createdPdf.getBuffer();

@@ -9,7 +9,6 @@ const modelsResponseSchema = z.object({
 });
 const agentResponseSchema = z.object({ agent: z.object({ id: z.string() }) });
 
-/** An agent that may run unattended, so it can work on a task. */
 export async function seedApprovedAgent(
   request: APIRequestContext,
   name: string,

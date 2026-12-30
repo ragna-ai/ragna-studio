@@ -1,5 +1,3 @@
-// packages/mail/src/content/index.ts
-
 export * from './html-to-markdown';
 export * from './html-to-text';
 export * from './markdown-to-html';

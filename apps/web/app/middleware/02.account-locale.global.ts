@@ -1,9 +1,6 @@
 import { patchUserLocale } from '~/features/user/composables/useUserProfileApi';
 
-/**
- * Runs after 01.auth.global.ts, so the session is known. Awaiting setLocale
- * here makes the very first render use the account language.
- */
+/** Awaited, so the very first render uses the account language. Runs after the auth middleware. */
 export default defineNuxtRouteMiddleware(async () => {
   const session = useAuthSession();
   const syncedUserId = useState<string | null>(

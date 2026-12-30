@@ -39,15 +39,10 @@ export const usageSchema = z.strictObject({
 export interface LockTeam {
   workspaceId: string;
   aiModelId: string;
-  /** Organization owner: the highest rank. */
   owner: SeededUser;
-  /** Organization admin: above every workspace manager. */
   admin: SeededUser;
-  /** A second organization admin, for the same-rank cases. */
   otherAdmin: SeededUser;
-  /** Workspace manager without any organization role. */
   manager: SeededUser;
-  /** Plain workspace editors. */
   editor: SeededUser;
   otherEditor: SeededUser;
 }
@@ -104,7 +99,6 @@ export async function createAgent(
   return agentResponseSchema.parse(await response.json()).agent.id;
 }
 
-/** Requests against one agent's lock routes, as the given user. */
 export function agentRoutes({ workspaceId, agentId }: { workspaceId: string; agentId: string }) {
   const base = `/workspace/${workspaceId}/agent/${agentId}`;
   return {

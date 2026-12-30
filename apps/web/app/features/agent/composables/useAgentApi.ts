@@ -73,7 +73,6 @@ export function useGetAgent(
   });
 }
 
-/** Returns a function that warms the cache with an agent's detail. */
 export function usePrefetchAgent() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -87,10 +86,7 @@ export function usePrefetchAgent() {
   };
 }
 
-/**
- * Unpaginated agent list for pickers (e.g. the workflow agent-node config).
- * Lists the active workspace unless `workspaceId` is given.
- */
+/** Lists the active workspace unless `workspaceId` is given. */
 export function useGetAllAgents(
   options: QueryOptionOverrides<AgentManyResponse> = {},
   workspaceId: WorkspaceId = useActiveWorkspaceId(),
@@ -155,17 +151,11 @@ export function useUpdateAgent() {
   });
 }
 
-/**
- * Client-side mirror of the API's agent image limits
- * (apps/api/src/services/agent-image.service.ts).
- */
-export const AGENT_IMAGE_MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
+/** Mirrors the API's agent image limits. */
+export const AGENT_IMAGE_MAX_FILE_BYTES = 2 * 1024 * 1024;
 export const AGENT_IMAGE_ACCEPT = 'image/png,image/jpeg';
 
-/**
- * Uploads an image for an agent's mark. The agent only references it once the
- * form is saved with the returned `mediaId`.
- */
+/** The agent only references it once the form is saved with the returned `mediaId`. */
 export function useUploadAgentImage() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -256,18 +246,12 @@ export function useDeleteAgent() {
   });
 }
 
-/**
- * Client-side mirror of the API's limits
- * (apps/api/src/services/agent-context-document.service.ts), so invalid attachments
- * are rejected before a request is even sent.
- */
+/** Mirrors the API's limits. */
 export const AGENT_CONTEXT_DOCUMENT_MAX_FILES = 25;
-export const AGENT_CONTEXT_DOCUMENT_MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const AGENT_CONTEXT_DOCUMENT_MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const AGENT_CONTEXT_DOCUMENT_ACCEPT =
   '.pdf,.docx,.pptx,.xlsx,.csv,.txt,.md';
 
-// While any listed document is still 'pending' or 'ingesting', poll for its
-// terminal status. 'failed' is terminal and doesn't poll.
 const AGENT_CONTEXT_DOCUMENT_POLL_INTERVAL_MS = 2000;
 
 function contextDocumentBasePath(

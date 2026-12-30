@@ -9,9 +9,7 @@ export type IntegrationProviderId = 'google' | 'microsoft' | 'linkedin';
 export type IntegrationId = 'gmail' | 'outlook-mail' | 'linkedin-posting' | 'google-drive';
 export type IntegrationConnectionStatus = 'active' | 'needs_reauth';
 
-// INTEGRATION CONNECTION
-
-/** An external account a feature acts with. Tokens are encrypted envelopes. */
+/** Tokens are encrypted envelopes. */
 export const integrationConnection = pgTable(
   'integration_connections',
   {
@@ -57,7 +55,7 @@ export const integrationConnection = pgTable(
       'integrationConnection_single_owner_check',
       sql`num_nonnulls(${table.userId}, ${table.workspaceId}) = 1`,
     ),
-    // The `enc:v1:` prefix is the envelope prefix of @repo/crypto.
+    // The envelope prefix of @repo/crypto.
     check(
       'integrationConnection_token_envelope_check',
       sql`(${table.accessToken} IS NULL OR ${table.accessToken} LIKE 'enc:v1:%') AND (${table.refreshToken} IS NULL OR ${table.refreshToken} LIKE 'enc:v1:%')`,
@@ -68,9 +66,7 @@ export const integrationConnection = pgTable(
 export type IntegrationConnection = typeof integrationConnection.$inferSelect;
 export type NewIntegrationConnection = typeof integrationConnection.$inferInsert;
 
-// INTEGRATION OAUTH STATE
-
-/** One row per started authorization, consumed once by the callback. */
+/** Consumed once by the callback. */
 export const integrationOauthState = pgTable(
   'integration_oauth_states',
   {

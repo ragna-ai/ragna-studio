@@ -103,10 +103,7 @@ export interface FlagConnectionNeedsReauthParams {
   reason: string;
 }
 
-/**
- * Flags a connection the vendor rejected and notifies its owner, once per change. Unlike
- * `markConnectionNeedsReauth` in `@repo/database`, which only writes the row, it also notifies.
- */
+/** Notifies the owner once per change. */
 export async function flagConnectionNeedsReauth({
   connectionId,
   reason,
@@ -120,10 +117,7 @@ export interface GetConnectionAccessTokenParams {
   connectionId: string;
 }
 
-/**
- * The only way to get a provider token. Refreshes under a lock shared by API and worker.
- * Throws ConnectionNeedsReauthError once the provider rejects the grant.
- */
+/** Refreshes under a lock shared by API and worker. */
 export async function getConnectionAccessToken({
   connectionId,
 }: GetConnectionAccessTokenParams): Promise<string> {

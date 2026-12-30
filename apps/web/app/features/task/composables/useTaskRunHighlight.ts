@@ -1,6 +1,5 @@
 const HIGHLIGHT_DURATION_MS = 2000;
 
-/** Marks a run in the history for a moment; the run item scrolls itself into view. */
 export function useTaskRunHighlight() {
   const highlightedRunId = useState<string | null>(
     'task-run-highlight',

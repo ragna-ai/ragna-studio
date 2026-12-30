@@ -23,13 +23,7 @@ export async function createGenVideoRecord(record: NewGenVideo): Promise<GenVide
   return created;
 }
 
-/**
- * Workspace-scoped list, newest first by default. Access is gated by the
- * workspace guard upstream, so this doesn't
- * filter by userId. Joins the output and first-frame media rows (both
- * nullable: the pending/processing lifecycle means no object exists yet),
- * so callers never need a second round trip to resolve a storage key.
- */
+/** No userId filter: the workspace guard gates access. */
 export async function getGenVideosByWorkspaceId({
   workspaceId,
   limit,
@@ -50,7 +44,6 @@ export async function getGenVideosByWorkspaceId({
   });
 }
 
-/** Matches the filters of getGenVideosByWorkspaceId exactly, for pagination meta. */
 export async function getGenVideoCountByWorkspaceId({
   workspaceId,
 }: {
@@ -59,12 +52,7 @@ export async function getGenVideoCountByWorkspaceId({
   return db.$count(genVideo, eq(genVideo.workspaceId, workspaceId));
 }
 
-/**
- * Plain lookup by id, no ownership scoping. Used by the gen-video worker and
- * the awaited inline workflow path, both of which only ever receive a
- * trusted genVideoId (their own job data or a row they just created). Joined
- * the same way as getGenVideosByWorkspaceId, for the same reason.
- */
+/** No scoping: callers only pass trusted ids. */
 export async function getGenVideoById({ id }: { id: string }): Promise<GenVideoWithMedia | null> {
   const found = await db.query.genVideo.findFirst({
     where: { id },
@@ -74,12 +62,7 @@ export async function getGenVideoById({ id }: { id: string }): Promise<GenVideoW
   return found ?? null;
 }
 
-/**
- * One-enhance-per-draft check: a
- * pending/processing/completed enhance already covers the draft, only a
- * failed one may be retried, so failed rows are excluded here rather than
- * left for the caller to filter.
- */
+/** Failed enhances are excluded so they can be retried. */
 export async function getEnhanceForGenVideo({
   parentGenVideoId,
 }: {
@@ -92,11 +75,7 @@ export async function getEnhanceForGenVideo({
   return found ?? null;
 }
 
-/**
- * Workspace-scoped delete-and-return: the service needs the deleted row's
- * mediaId/frameMediaId afterward to refcount-delete their media,
- * so this stays unjoined.
- */
+/** Returns the deleted row so its media can be refcounted. */
 export async function deleteGenVideoByIdAndWorkspaceId({
   id,
   workspaceId,
@@ -112,10 +91,7 @@ export async function deleteGenVideoByIdAndWorkspaceId({
   return deleted ?? null;
 }
 
-// visibleWatermark included:
-// the completion update flips it from "requested" to "actually applied"
-// when the watermark attempt failed, so runGenVideo (@repo/ai) needs to set
-// it alongside status/mediaId/draftCacheKey on the same call.
+// A failed watermark attempt flips visibleWatermark back on completion.
 type UpdateGenVideoFields = Partial<
   Pick<NewGenVideo, 'mediaId' | 'error' | 'draftCacheKey' | 'visibleWatermark'>
 >;

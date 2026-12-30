@@ -1,10 +1,4 @@
-// packages/testing/src/mocks/ai-sdk-provider.mock.ts
-//
-// Fakes the provider factories `@repo/ai-core` calls (createAnthropic, createGoogleGenerativeAI,
-// createVertex, createOpenAI, createMistral, createOpenAICompatible, createBlackForestLabs) so they return the AI SDK's own V4 mock
-// models. `generateText`, `generateImage`, `embedMany` and `generateVideo`
-// stay real. Their `doGenerate`/`doEmbed` are exported mocks: use
-// `mockImplementationOnce` for failure paths, `scriptModelOutput` for text.
+// `generateText` and friends stay real. Use `scriptModelOutput` or `mockImplementationOnce`.
 import { simulateReadableStream } from 'ai';
 import { mock } from 'bun:test';
 import {
@@ -38,7 +32,7 @@ export interface CreatedModel {
 }
 
 export interface ScriptedModelOutput {
-  /** Plain text, or a JSON string for structured output. */
+  /** Plain text, or JSON for structured output. */
   text?: string;
   toolCalls?: { toolName: string; input: unknown }[];
   inputTokens?: number;
@@ -84,7 +78,7 @@ function defaultLanguageGenerate(
   return Promise.resolve(toLanguageResult(scriptedOutputs.shift() ?? { text: DEFAULT_TEXT }));
 }
 
-/** Text and tool-call outputs only; other content types are dropped. */
+/** Other content types are dropped. */
 function toStreamParts(result: LanguageGenerateResult): LanguageStreamPart[] {
   const contentParts = result.content.flatMap((part, index): LanguageStreamPart[] => {
     if (part.type === 'text') {
@@ -106,7 +100,7 @@ function toStreamParts(result: LanguageGenerateResult): LanguageStreamPart[] {
   ];
 }
 
-/** Streams whatever `languageModelGenerateMock` would return, so scripting works for both paths. */
+/** Streams what `languageModelGenerateMock` returns. */
 async function defaultLanguageStream(
   options: Parameters<LanguageStreamFn>[0],
 ): Promise<LanguageStreamResult> {
@@ -156,7 +150,6 @@ export const imageModelGenerateMock = mock(defaultImageGenerate);
 export const videoModelGenerateMock = mock(defaultVideoGenerate);
 export const embeddingModelEmbedMock = mock(defaultEmbed);
 
-/** Queues one language-model response. Responses are consumed in call order. */
 export function scriptModelOutput(output: ScriptedModelOutput): void {
   scriptedOutputs.push(output);
 }

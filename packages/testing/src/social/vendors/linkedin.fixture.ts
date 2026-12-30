@@ -1,7 +1,3 @@
-// packages/testing/src/social/vendors/linkedin.fixture.ts
-//
-// Trimmed LinkedIn versioned REST payloads (images, posts), ids and people replaced.
-
 export const LINKEDIN_UPLOAD_HOST = 'www.linkedin.com';
 export const LINKEDIN_POST_ID = 'urn:li:share:7261234567890123456';
 

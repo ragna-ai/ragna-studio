@@ -3,9 +3,7 @@ import { agent } from './agent.schema';
 import { primaryIdColumn, timestamps } from './common.schema';
 import { workspace } from './workspace.schema';
 
-// KNOWLEDGE BASE
-
-/** A set of files an agent can search. Every agent has exactly one today. */
+/** Every agent has exactly one today. */
 export const knowledgeBase = pgTable(
   'knowledge_bases',
   {
@@ -25,12 +23,7 @@ export const knowledgeBase = pgTable(
 export type KnowledgeBase = typeof knowledgeBase.$inferSelect;
 export type NewKnowledgeBase = typeof knowledgeBase.$inferInsert;
 
-// AGENT KNOWLEDGE BASE
-
-/**
- * Links an agent to its knowledge base. Both unique constraints enforce one knowledge base per
- * agent and one agent per knowledge base. Sharing drops the second, several per agent the first.
- */
+/** The unique constraints enforce one-to-one. */
 export const agentKnowledgeBase = pgTable(
   'agent_knowledge_bases',
   {

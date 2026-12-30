@@ -1,6 +1,5 @@
 import type { AgentToolId } from '@repo/ai/client';
 
-/** Hugeicons name per agent tool id, shared by the agent settings and the chat. */
 export const AGENT_TOOL_ICONS = {
   think: 'hugeicons:ai-brain-01',
   memory: 'hugeicons:notebook-02',

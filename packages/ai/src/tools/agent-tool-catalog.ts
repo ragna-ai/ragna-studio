@@ -23,7 +23,6 @@ export const BUILTIN_AGENT_TOOL_IDS = [
 ] as const;
 export type BuiltinAgentToolId = (typeof BUILTIN_AGENT_TOOL_IDS)[number];
 
-/** Integration categories whose integrations are agent tools. */
 const AGENT_TOOL_INTEGRATION_CATEGORIES = ['cloud-drive'] as const;
 type AgentToolIntegrationCategory = (typeof AGENT_TOOL_INTEGRATION_CATEGORIES)[number];
 

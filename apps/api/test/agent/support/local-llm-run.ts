@@ -1,4 +1,4 @@
-// Runs in its own process: the test preload fakes the provider adapter, which would hide what is sent.
+// Own process: the test preload fakes the provider adapter.
 import { generateText, Output, streamText, z } from '@repo/ai';
 import { getEmbeddingModel, getLanguageModel } from '@repo/ai-core';
 import { config } from '@repo/config';

@@ -54,9 +54,7 @@ async function resolveMembers(
   );
 }
 
-// delegate_to_<slug>, slug from the member's agent name. A numeric suffix
-// breaks collisions, since the same agent can be a member twice with
-// different roles.
+// A suffix breaks collisions, as one agent can be a member twice.
 function slugifyAgentName(name: string): string {
   return name
     .toLowerCase()
@@ -80,11 +78,9 @@ function assignToolNames(members: ResolvedMember[]): string[] {
   });
 }
 
-// Appended to the lead's own instructions: the member roster and the
-// delegation protocol.
+// Roster and delegation protocol.
 function buildTeamBriefing(members: ResolvedMember[]): string {
-  // The role may be empty (draft save allows it); the name alone still
-  // gives the lead something to route by.
+  // The role may be empty.
   const roster = members
     .map((member) => (member.role ? `- ${member.name}: ${member.role}` : `- ${member.name}`))
     .join('\n');
@@ -103,21 +99,7 @@ function buildTeamBriefing(members: ResolvedMember[]): string {
   ].join('\n');
 }
 
-// One delegate tool per member. Running a member reuses the same
-// referenced-agent path as the agent node (full toolset, stepCountIs(15)),
-// including its credit gate and settlement. Each call's duration, usage, and
-// member tool calls (kept flat, not a nested trace) are recorded by
-// toolCallId so they can be attached to the lead's own trace once the
-// lead's loop finishes; the same toolCallId also makes this call's charge
-// unique among the node's other delegate calls.
-//
-// A member's `runReferencedAgent` call can throw InsufficientCreditsError or
-// ModelNotChargeableError from its own gate. Left alone, the AI SDK turns
-// that into a 'tool-error' content part and the lead's loop just keeps
-// going, degrading the run instead of failing it. So the error is also
-// stashed via `onCreditError` and `abortController` is aborted, which stops
-// the lead's own generateText call; the tool still rethrows so the failed
-// delegate call is visible in the trace either way.
+// A gate error would only become a 'tool-error' and degrade the run, so it also aborts the lead.
 function buildDelegateTools(
   members: ResolvedMember[],
   toolNames: string[],
@@ -177,19 +159,10 @@ type LeadSetup = {
   instructions: string;
   ownTools: ToolSet;
   modelSettings: ReturnType<typeof toModelSettings>;
-  /**
-   * Carried alongside `model` (rather than re-derived from it) so the lead's
-   * own generateText call can be settled the same way runReferencedAgent
-   * settles a member call: settleWorkflowUsage needs the model id and
-   * provider string as plain values, not baked into the SDK's model object.
-   */
+  /** Plain values, needed to settle the lead's call. */
   aiModelId: string;
   provider: string;
-  /**
-   * The lead's model pricing, so the lead's own gate call can refuse an
-   * unpriced model before generateText runs,
-   * same reasoning as `aiModelId`/`provider` above.
-   */
+  /** For the lead's own gate. */
   pricing: AiModelPricing | null;
 };
 
@@ -218,19 +191,12 @@ async function resolveLead(
   return {
     model: getLanguageModel({ provider: lead.aiModel.provider, model: lead.aiModel.model }),
     instructions: `${instructions}\n\n${briefing}`,
-    // The lead keeps its own configured toolset next to the delegate tools,
-    // so it can e.g. read its pinned dataset to plan and route work instead
-    // of delegating reads to members that lack access.
+    // So the lead can read its own data to plan.
     ownTools: buildAgentToolset(lead.toolGrants, {
       userId: ctx.userId,
       agentId: leadAgentId,
       workspaceId: ctx.workspaceId,
-      // Workflows already run inside the worker process and need the
-      // video/images to exist before downstream steps run, so the video-gen
-      // tool awaits the render inline instead of the chat fire-and-forget
-      // path, and the image-gen tool
-      // calls the generation service directly instead of going through the
-      // queue-awaiting facade.
+      // Downstream steps need the media, so tools render inline.
       runsInWorker: true,
       knowledgeScope,
     }),
@@ -253,17 +219,11 @@ export const executeTeam: Executor = async (node, ctx) => {
   const { model, instructions, ownTools, modelSettings, aiModelId, provider, pricing } =
     await resolveLead(leadAgentId, ctx, briefing);
 
-  // Gate the lead's own call once its model (and pricing) is known. Each
-  // member's delegate call gets its own independent gate inside
-  // runReferencedAgent; this one covers the lead's own generateText call
-  // below, which is a separate spend.
+  // The lead's call is a separate spend with its own gate.
   const spendState = await gateCreditSpend({ workspaceId: ctx.workspaceId, pricing });
 
   const delegateCallMetaByToolCallId = new Map<string, DelegateCallMeta>();
-  // Aborts the lead's own generateText loop the moment a delegate call hits
-  // its credit gate mid-run, so the run fails with a distinguishable reason
-  // instead of the lead looping over failing delegates and burning more of
-  // the user's balance (see buildDelegateTools above).
+  // Stops the lead looping over failing delegates and burning balance.
   const abortController = new AbortController();
   let creditError: InsufficientCreditsError | ModelNotChargeableError | undefined;
   const delegateTools = buildDelegateTools(
@@ -286,12 +246,9 @@ export const executeTeam: Executor = async (node, ctx) => {
       instructions: withCachedInstructions(instructions),
       prompt,
       providerOptions: withDefaultProviderOptions(),
-      // No collision risk: delegate tool names all carry the delegate_to_
-      // prefix, which no agent tool id uses.
+      // The delegate_to_ prefix prevents collisions.
       tools: { ...ownTools, ...delegateTools },
-      // Worst case is large (12 lead steps, each fanning out to members that
-      // each get their own 15-step budget); acceptable for now, quotas come
-      // later with billing.
+      // Worst case is large; quotas come with billing.
       stopWhen: stepCountIs(12),
       abortSignal: abortController.signal,
       onStepFinish: logTraceStepDebug('team lead', delegateCallMetaByToolCallId),
@@ -300,13 +257,7 @@ export const executeTeam: Executor = async (node, ctx) => {
       reasoning: modelSettings.reasoning,
     });
   } catch (error) {
-    // A credit error aborts the signal above, which makes generateText
-    // reject; surface the original credit error rather than an AbortError so
-    // the run step's message is distinguishable.
-    // Any other rejection (no credit error captured) is rethrown
-    // as-is. Either way, settleWorkflowUsage below is never reached, so the
-    // lead's aborted partial run is not settled: v1 charges nothing for
-    // aborted/failed runs.
+    // Surface the credit error, not an AbortError. Aborted runs are not charged.
     throw creditError ?? error;
   }
 
@@ -320,9 +271,7 @@ export const executeTeam: Executor = async (node, ctx) => {
     feature: 'team',
     runId: ctx.runId,
     nodeId: node.id,
-    // Distinguishes the lead's own charge from its members' delegate calls
-    // under the same runId/nodeId; a fixed literal is safe here since it
-    // can never collide with an AI SDK toolCallId.
+    // Never collides with a toolCallId.
     callId: 'lead',
     durationMs: Date.now() - startedAt,
   });

@@ -1,9 +1,6 @@
-// Client-side mirror of the API's accepted chat attachment types and size
-// limit, so an obviously invalid
-// file never has to make a round trip. The server re-validates by content
-// sniffing regardless.
+// Mirrors the API's accepted types and size limit. The server re-checks by content sniffing.
 
-export const CHAT_ATTACHMENT_MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const CHAT_ATTACHMENT_MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 const CHAT_ATTACHMENT_ACCEPT_EXTENSIONS = [
   '.png',
@@ -26,7 +23,6 @@ const CHAT_ATTACHMENT_IMAGE_EXTENSIONS = [
   '.webp',
 ] as const;
 
-/** Passed straight to the hidden file input's `accept` attribute. */
 export const CHAT_ATTACHMENT_ACCEPT =
   CHAT_ATTACHMENT_ACCEPT_EXTENSIONS.join(',');
 
@@ -35,11 +31,7 @@ function getFileExtension(filename: string): string {
   return dotIndex === -1 ? '' : filename.slice(dotIndex).toLowerCase();
 }
 
-/**
- * Extension-based, not `file.type`-based: browsers report inconsistent or
- * empty MIME types for docx/xlsx/md across operating systems, while the
- * extension is reliable enough for this "immediate feedback" pre-filter.
- */
+/** Extension-based: browsers report unreliable MIME types for docx, xlsx and md. */
 export function isAcceptedChatAttachment(filename: string): boolean {
   return (CHAT_ATTACHMENT_ACCEPT_EXTENSIONS as readonly string[]).includes(
     getFileExtension(filename),
@@ -56,10 +48,6 @@ export function isImageMediaType(mediaType: string): boolean {
   return mediaType.startsWith('image/');
 }
 
-// vscode-icons file-type icons, keyed by extension. Covers exactly the
-// document kinds this repo's attachments accept;
-// images never reach this map since they render as an actual thumbnail
-// instead of a file-type icon.
 const FILE_TYPE_ICON_BY_EXTENSION: Record<string, string> = {
   '.pdf': 'vscode-icons:file-type-pdf2',
   '.docx': 'vscode-icons:file-type-word',

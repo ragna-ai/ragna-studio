@@ -11,10 +11,7 @@ interface ChatMessageFramePayload {
   chatRunId: string;
 }
 
-/**
- * Thrown for an `error` frame. The whole frame payload sits on `data`, the
- * same place ofetch puts a response body, so `parseProblem` reads both.
- */
+/** The payload sits on `data` like an ofetch body, so `parseProblem` reads both. */
 export class ChatStreamError extends Error {
   readonly data: unknown;
 
@@ -24,7 +21,7 @@ export class ChatStreamError extends Error {
   }
 }
 
-/** Where a frame sits in its chat run. Protocol errors carry neither field. */
+/** Protocol errors carry neither field. */
 const runPositionSchema = z.object({
   chatRunId: z.string().optional(),
   seq: z.number().int().optional(),
@@ -50,44 +47,30 @@ type ReconnectToStreamOptions = Parameters<
 
 export interface WebSocketChatTransportOptions {
   onSubscribedChange?: (isSubscribed: boolean) => void;
-  /** The server no longer holds the run, or frames went missing: reload the saved messages. */
+  /** The server dropped the run or frames went missing: reload the saved messages. */
   onRunLost?: () => void;
-  /** A resume check found no running chat run for the chat. */
   onNoRunToResume?: () => void;
 }
 
 interface ChatRunHandle {
-  /** The chat run id once known, `null` when a resume check found no running run. */
+  /** `null` when a resume check found no running run. */
   foundChatRunId: Promise<string | null>;
   stream: ReadableStream<UIMessageChunk>;
-  /** Settles on the server's `subscribed` frame. Rejects when the run fails first. */
+  /** Rejects when the run fails first. */
   acknowledged: Promise<void>;
-  /** The `message` frame is on the wire: later subscribes ask for a replay of the run. */
+  /** Later subscribes ask for a replay of the run. */
   markMessageSent: () => void;
-  /** Ends the stream locally and rejects `acknowledged` when still pending. */
+  /** Also rejects `acknowledged` if still pending. */
   abort: () => void;
 }
 
 interface FollowChatRunOptions {
   channel: string;
-  /** `null` finds the running chat run of the channel first, to resume it. */
+  /** `null` finds the channel's running chat run first, to resume it. */
   chatRunId: string | null;
 }
 
-/**
- * `ChatTransport` that streams `useChat` over the shared WebSocket channel
- * `chat:<chatId>` instead of an HTTP POST.
- *
- * `useChat` passes its own internal chat-instance id into `sendMessages`
- * (a `generateId()` result, since `ChatConversation.vue` never passes an
- * explicit `id` to `useChat`) — that id is unrelated to the app's actual
- * chat id. This transport is constructed with a `getChatId` callback that
- * reads the real id from the component instead of trusting that field.
- *
- * Every reply is a chat run with its own id. Run frames carry a sequence
- * number, so a reconnect can resume from the last frame seen and frames of
- * other runs or already seen positions are dropped.
- */
+/** `useChat`'s chat id is unrelated to ours, hence `getChatId`. Sequence numbers let a reconnect resume. */
 export class WebSocketChatTransport implements ChatTransport<UIMessage> {
   /** A resumed run is replayed from its first frame. */
   readonly resumeStreamIsReplay = true;
@@ -108,9 +91,7 @@ export class WebSocketChatTransport implements ChatTransport<UIMessage> {
       );
     }
 
-    // The server rebuilds the rest of the conversation from its own
-    // persisted history, so only the newest message needs to go over the
-    // wire.
+    // The server rebuilds history itself, so only the newest message is sent.
     const message = messages.at(-1);
     if (!message) {
       throw new Error('WebSocketChatTransport: no message to send');
@@ -122,13 +103,10 @@ export class WebSocketChatTransport implements ChatTransport<UIMessage> {
     const run = this.followChatRun({ channel, chatRunId });
     this.abortRunOnSignal(abortSignal, channel, chatRunId, run);
 
-    // Wait for the server to ack the subscribe before sending the message,
-    // so the `message` frame is never dropped for an unauthorized/unknown
-    // channel.
+    // Wait for the subscribe ack, or the `message` frame is dropped for an unauthorized channel.
     await run.acknowledged;
 
-    // A queued message is flushed after the resubscribe, so the run starts
-    // after that subscribe and needs no replay.
+    // A queued message goes out after the resubscribe, so it needs no replay.
     const outcome = send({
       channel,
       type: 'message',
@@ -172,16 +150,7 @@ export class WebSocketChatTransport implements ChatTransport<UIMessage> {
     if (abortSignal?.aborted) onAbort();
   }
 
-  /**
-   * Streams the frames of one chat run. A subscribe asks for a replay after
-   * the last seen `seq` once the server holds the run (its `message` was
-   * sent, or the run was found by a resume check): a replay request for a run
-   * it has never seen is answered with `gone`.
-   *
-   * Without a `chatRunId` the first `subscribed` tells which run is running.
-   * A second subscribe on the same channel then asks for the full replay, and
-   * frames before its `subscribed` are ignored: the replay contains them.
-   */
+  /** Only ask to replay a run the server holds, else it answers `gone`. Without a `chatRunId`, subscribe once to learn it. */
   private followChatRun({
     channel,
     chatRunId: knownChatRunId,
@@ -204,8 +173,7 @@ export class WebSocketChatTransport implements ChatTransport<UIMessage> {
       : 'finding-run';
     let lastSeq = -1;
     let isRunKnown = false;
-    // Guards against acting twice on the stream (e.g. a `done` frame racing
-    // an in-flight `abort`) once either side has already terminated it.
+    // Guards against a `done` frame racing an in-flight `abort`.
     let finished = false;
     let settleAck: ((error?: Error) => void) | null = null;
     let unsubscribe: (() => void) | null = null;

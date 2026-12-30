@@ -25,15 +25,7 @@ const { t } = useI18n();
 const { mutate: syncAccount, isPending: isSyncPending } = useSyncEmailAccount();
 
 // Computed
-// Three independent reasons the button should show "busy", covering the
-// whole job lifetime rather than just the (often shorter) window where the
-// cached syncState literally reads 'syncing':
-// - `syncState === 'syncing'`: a cron-triggered sync already in flight.
-// - `isSyncPending`: the POST /email/account/sync request itself.
-// - `isManualAccountSyncActive`: from trigger success until the account
-//   query has *observed* the job settle (or the 60s hard-stop), covering
-//   the enqueue -> worker-picks-it-up gap and fast syncs that finish
-//   between two poll ticks (email-account-sync-poll.ts).
+// Spans the whole sync job, since `syncState` reads 'syncing' only for part of it.
 const isSyncing = computed(
   () =>
     props.account.syncState === 'syncing' ||
@@ -48,7 +40,7 @@ const status = useEmailSyncStatus(
   () => syncState.value,
   () => props.account.lastSyncedAt,
 );
-// The rail shows no text, so the button's name carries the status and what a click does.
+// The rail shows no text, so the button's name carries the status and the click action.
 const railButtonLabel = computed(() =>
   isSyncing.value
     ? status.value.label

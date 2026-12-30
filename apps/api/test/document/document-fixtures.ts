@@ -70,7 +70,6 @@ export interface ForeignWorkspaceCase {
   setup: () => Promise<ForeignWorkspaceSetup>;
 }
 
-/** The caller acts in workspace A. Workspace B belongs to someone else or is another workspace. */
 export interface ForeignWorkspaceSetup {
   cookieHeader: string;
   workspaceId: string;
@@ -112,7 +111,6 @@ export interface InaccessibleWorkspaceCase {
   setup: () => Promise<InaccessibleWorkspaceSetup>;
 }
 
-/** The caller has no access to the workspace, but its owner has. */
 export interface InaccessibleWorkspaceSetup {
   cookieHeader: string;
   workspaceId: string;

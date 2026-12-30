@@ -6,7 +6,7 @@ import { runInOwnProcess } from '../agent/support/run-in-own-process';
 
 const SIGN_IN_SCRIPT = resolve(import.meta.dir, 'support/sign-in-run.ts');
 
-// An unknown provider: the request is counted and then ends without a database or a vendor.
+// Counted by the limiter, then ends without a database or vendor.
 const COUNTED = StatusCodes.NOT_FOUND;
 const LIMITED = StatusCodes.TOO_MANY_REQUESTS;
 
@@ -15,14 +15,13 @@ const SECOND_IP = '203.0.113.2';
 
 const resultSchema = z.strictObject({ statuses: z.array(z.number()) });
 
-/** Sends one sign-in request per header set, all to the same process, and returns the statuses. */
 async function signIn(
   requestHeaders: Record<string, string>[],
   env: Record<string, string> = {},
 ): Promise<number[]> {
   const result = await runInOwnProcess(SIGN_IN_SCRIPT, [JSON.stringify(requestHeaders)], {
     BETTER_AUTH_SECRET: 'a-secret-that-only-this-test-process-uses',
-    // Pinned: outside production the root .env is loaded for every variable that isn't set.
+    // Outside production the root .env fills unset variables.
     TRUSTED_CLIENT_IP_HEADER: '',
     LOG_LEVEL: 'error',
     ...env,
@@ -30,7 +29,7 @@ async function signIn(
   return resultSchema.parse(result).statuses;
 }
 
-/** Sign-in paths allow three requests per window, so the fourth one of a client is limited. */
+/** Three requests per window, so the fourth is limited. */
 function fourTimes(headers: Record<string, string>): Record<string, string>[] {
   return [headers, headers, headers, headers];
 }

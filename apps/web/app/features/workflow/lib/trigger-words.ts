@@ -11,7 +11,6 @@ export const WEEKDAY_DISPLAY_ORDER: readonly CronWeekday[] = [
   1, 2, 3, 4, 5, 6, 0,
 ];
 
-/** A trigger in words: "When you click Run", "Every Monday at 09:00", "Custom schedule". */
 export function describeTrigger(
   config: TriggerConfig,
   translate: TranslateWords,

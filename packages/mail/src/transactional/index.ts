@@ -21,7 +21,7 @@ type ContentRegistry = {
   [Id in TransactionalEmailId]: LocalizedContent<VariablesById[Id]>;
 };
 
-/** A new email id without content here fails type-check. */
+/** A new email id without content fails type-check. */
 const contentRegistry: ContentRegistry = {
   welcome: welcomeContent,
   invitation: invitationContent,

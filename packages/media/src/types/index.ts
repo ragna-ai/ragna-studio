@@ -1,11 +1,3 @@
-// packages/media/src/types/index.ts
-
-/**
- * The single type vocabulary for every file the platform stores.
- * Renamed from the
- * old chat-only `ChatMediaKind`: agent context documents and chat
- * attachments now share it, and `pptx` joins as a new supported kind.
- */
 export type MediaKind =
   | 'png'
   | 'jpeg'
@@ -18,12 +10,7 @@ export type MediaKind =
   | 'txt'
   | 'md';
 
-/**
- * Two exported kind sets instead of a second "category" concept
- * (unified-media-prd.md, Goals). Consumers accept sets, not hand-maintained
- * lists: chat attachments accept both, agent context documents accept
- * DOCUMENT_KINDS only.
- */
+/** Consumers accept sets, not hand-kept lists. */
 export const IMAGE_KINDS: readonly MediaKind[] = ['png', 'jpeg', 'webp'];
 
 export const DOCUMENT_KINDS: readonly MediaKind[] = [

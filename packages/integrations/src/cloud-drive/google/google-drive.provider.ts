@@ -19,7 +19,7 @@ import { parseDriveFile, parseDriveFileList } from './google-drive.parse';
 const ITEM_FIELDS = 'id,name,mimeType,size,modifiedTime,webViewLink';
 const PAGE_SIZE = '50';
 
-/** Native Google types can't be downloaded; they are exported to a readable format. */
+/** Native Google types can't be downloaded, only exported. */
 const EXPORT_MIME_TYPES: Readonly<Record<string, string>> = {
   'application/vnd.google-apps.document': 'text/markdown',
   'application/vnd.google-apps.spreadsheet': 'text/csv',

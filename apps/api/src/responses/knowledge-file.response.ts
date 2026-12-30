@@ -44,7 +44,7 @@ function toCountedKnowledgeFileDto(
     errorMessage: file.errorMessage,
     createdAt: file.createdAt,
     updatedAt: file.updatedAt,
-    // Never `extractedText` (up to 500k chars) or `storageKey` (internal), only the text's length.
+    // Never `extractedText` (large) or `storageKey` (internal).
     charCount,
   };
 }

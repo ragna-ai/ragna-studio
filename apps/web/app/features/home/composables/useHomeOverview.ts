@@ -6,13 +6,6 @@ export function homeOverviewKey(
   return `home-overview-${workspaceId}`;
 }
 
-/**
- * Single aggregated fetch backing all four home overview cards:
- * one round trip, one loading state instead of
- * four separate card-level queries. Keyed by workspace id so switching
- * workspaces in the switcher refetches instead of showing stale data from
- * the previous one.
- */
 export function useHomeOverview() {
   const workspaceId = useActiveWorkspaceId();
 
@@ -21,8 +14,7 @@ export function useHomeOverview() {
     {
       key: () => homeOverviewKey(workspaceId.value),
       watch: [workspaceId],
-      // No workspace selected yet (store still hydrating): skip the request
-      // instead of firing one against ".../workspace/undefined/overview".
+      // The store may still be hydrating, so there is no workspace id yet.
       enabled: () => !!workspaceId.value,
     },
   );

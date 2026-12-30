@@ -1,6 +1,5 @@
 import type { AnyFieldApi } from '@tanstack/vue-form';
 
-/** Errors show once the field was left or a submit was attempted, never while typing first. */
 export function isFieldErrorVisible(
   field: AnyFieldApi,
   submissionAttempts: number,

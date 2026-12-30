@@ -9,35 +9,19 @@ export interface DatasetColumn {
   id: string;
   name: string;
   type: DatasetColumnType;
-  /**
-   * Only meaningful for `type: 'select'`. Values a row's data may hold for
-   * this column.
-   */
   options?: string[];
 }
 
-/**
- * 'user' = created via the grid, 'agent' = created by a tool call
- * (datasetCreate), 'mcp' = created by an MCP client.
- * Purely a UI badge; ownership/access is unaffected.
- */
+/** UI badge only, access is unaffected. */
 export type DatasetOrigin = 'user' | 'agent' | 'mcp';
 
-/**
- * Keyed by column id (not name), so renaming a column never breaks data
- * already stored in a row.
- */
+/** Keyed by column id, so renaming a column keeps the data. */
 export type DatasetRowData = Record<string, string | number | null>;
 
-/**
- * Who last wrote a row's data: the grid shows a badge
- * on 'mcp' rows. Set on create, update and move.
- */
+/** The grid badges 'mcp' rows. */
 export type DatasetRowWriter = 'user' | 'agent' | 'mcp';
 
 const emptyColumns: DatasetColumn[] = [];
-
-// DATASET
 
 export const dataset = pgTable(
   'datasets',
@@ -63,8 +47,6 @@ export const dataset = pgTable(
 export type Dataset = typeof dataset.$inferSelect;
 export type NewDataset = typeof dataset.$inferInsert;
 
-// DATASET ROW
-
 export const datasetRow = pgTable(
   'dataset_rows',
   {
@@ -72,17 +54,9 @@ export const datasetRow = pgTable(
     datasetId: text('dataset_id')
       .notNull()
       .references(() => dataset.id, { onDelete: 'cascade' }),
-    // Row-level semantics, not just bookkeeping: createdAt/updatedAt answer
-    // "when was this task added / last touched"; a soft delete via
-    // deletedAt means a removed row can never be resurrected or
-    // double-processed by an agent (see dataset.repo.ts read paths).
+    // Soft delete, so an agent can never reprocess a removed row.
     data: jsonb('data').notNull().$type<DatasetRowData>().default({}),
-    // Fractional-index rank (same pattern as task.sortOrder): assigned once,
-    // atomically, at creation time under a dataset-row lock (see
-    // `createDatasetRow`), so row order reflects true creation order even
-    // when several rows are created concurrently (e.g. an agent appending a
-    // multi-step plan in one turn). createdAt can't be used for this: rows
-    // created concurrently can commit out of the order they were requested.
+    // Fractional-index rank assigned under a lock: createdAt can commit out of request order.
     sortOrder: text('sort_order').notNull(),
     writtenBy: text('written_by').notNull().$type<DatasetRowWriter>().default('user'),
     ...timestamps,

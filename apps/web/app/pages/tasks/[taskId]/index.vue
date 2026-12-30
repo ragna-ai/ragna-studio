@@ -68,7 +68,7 @@ const removeCachedTask = useRemoveCachedTask();
 const cacheText = useCacheTaskText();
 const openInWorkspace = useOpenInWorkspace();
 
-// Fixed for the title autosave: a late retry must not follow the route or the workspace switcher.
+// Fixed for the title autosave: a late retry must not follow the route or workspace switcher.
 const openedTaskId = taskId.value;
 let openedTaskWorkspaceId = workspaceId.value;
 
@@ -85,7 +85,6 @@ const {
   loadCurrent: loadCurrentTitle,
   acceptStored: acceptStoredTitle,
 } = useVersionedAutosave({
-  // The task is read below. Its version is taken over together with the title.
   baseVersion: undefined,
   autosaveKey: autosaveKeys.taskTitle(openedTaskId),
   getItemName: () => title.value,
@@ -124,8 +123,7 @@ const saveStatus = computed<SaveStatus>(() => {
 const labels = computed(() => labelsData.value?.taskLabels ?? []);
 const isLocked = computed(() => !!task.value?.activeRun);
 
-// Reads from the `title` ref (not `task.value.title`) so the trail stays live
-// with the h1 while a save is still pending.
+// From the `title` ref, so the trail stays live while a save is pending.
 const crumbs = computed<PageCrumb[]>(() => [
   { label: t('task.list.title'), to: '/tasks' },
   {
@@ -261,10 +259,6 @@ async function handleDelete() {
               {{ t('task.detail.backToParent') }}
             </NuxtLinkLocale>
 
-            <!-- The page's one semantic h1 wraps the editable input (same
-               pattern as components/InlineNameField.vue), so the title
-               keeps proper heading structure in the document outline while
-               still behaving as a plain in-place text field. -->
             <h1 class="text-2xl font-semibold">
               <input
                 ref="titleInputRef"

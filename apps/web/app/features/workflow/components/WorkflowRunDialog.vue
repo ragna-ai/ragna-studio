@@ -8,7 +8,7 @@ import type { Workflow } from '~/features/workflow/types';
 interface Props {
   workflow: Workflow;
   hasUnpublishedChanges: boolean;
-  /** Saves and publishes the draft. Resolves false when that did not happen. */
+  /** Resolves false when publishing did not happen. */
   publishDraft: () => Promise<boolean>;
 }
 

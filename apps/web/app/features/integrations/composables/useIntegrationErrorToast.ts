@@ -11,7 +11,6 @@ const KNOWN_ERROR_CODES = [
   'email_mismatch',
 ] as const;
 
-/** Shows the error the OAuth callback appended to the return URL, then removes it from the URL. */
 export function useIntegrationErrorToast() {
   const { t } = useI18n();
   const route = useRoute();

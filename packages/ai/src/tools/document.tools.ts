@@ -1,10 +1,4 @@
-// Workspace-scoped: a document always belongs to a workspace, and every
-// chat (and therefore every tool call) always has one.
-//
-// Every schema below is a flat top-level z.object: Anthropic's tool
-// `input_schema` requires a top-level `type: "object"`, and a top-level
-// union (e.g. z.discriminatedUnion) compiles to `anyOf` with no `type`,
-// which the API rejects.
+// Flat z.object only: Anthropic's input_schema needs a top-level "type": "object".
 
 import type { DocumentListRow } from '@repo/database';
 import {
@@ -20,7 +14,6 @@ import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-defi
 import { optionalNonEmptyString } from './zod-helpers';
 
 export interface DocumentToolDefinitionsOptions {
-  /** Marks the documents the create tool makes as agent-created. */
   agentId: string;
 }
 
@@ -45,8 +38,6 @@ const DOCUMENT_NOT_FOUND: ToolFailure<'not_found'> = {
   message: 'Document not found.',
 };
 
-// list_documents
-
 const listDocumentsInputSchema = z.object({});
 
 const listDocumentsOutputSchema = z.strictObject({ documents: z.array(documentSummarySchema) });
@@ -69,8 +60,6 @@ const listDocumentsDefinition: ToolDefinition<
     return { documents: documents.map(toDocumentSummary) };
   },
 };
-
-// read_document
 
 const readDocumentInputSchema = z.object({
   documentId: z.string().describe('The id of the document to read.'),
@@ -96,8 +85,6 @@ const readDocumentDefinition: ToolDefinition<
     return { title: documentRecord.title, content: documentRecord.content };
   },
 };
-
-// create_document
 
 const createDocumentInputSchema = z.object({
   title: z.string().min(1).max(255).describe('The document title.'),
@@ -137,8 +124,6 @@ function createDocumentDefinition({
   };
 }
 
-// edit_document
-
 const editDocumentInputSchema = z.object({
   documentId: z.string().describe('The id of the document to edit.'),
   action: z
@@ -170,8 +155,7 @@ function appendText(content: string, text: string): TextEdit {
   return { content: content.length === 0 ? text : `${content}\n\n${text}` };
 }
 
-// Requires a unique match, the same guard the Anthropic `str_replace` memory
-// tool uses: it forces the model to quote enough context to be unambiguous.
+// A unique match forces the model to quote unambiguous context.
 function replaceText(content: string, oldText: string, newText: string): TextEdit {
   const occurrences = countOccurrences(content, oldText);
 
@@ -231,10 +215,7 @@ const EDIT_CONFLICT: ToolFailure<'conflict'> = {
     'The document kept changing while it was edited. Nothing was changed. Read the document again, then retry the edit.',
 };
 
-/**
- * One read-modify-write of the stored text. `outdated` means someone else saved between the read
- * and the write, so nothing was written.
- */
+/** `outdated` means someone else saved in between, so nothing was written. */
 async function tryEditDocument(
   input: z.infer<typeof editDocumentInputSchema>,
   workspaceId: string,
@@ -293,7 +274,6 @@ const editDocumentDefinition: ToolDefinition<
   },
 };
 
-/** The document tools of one agent. */
 export function documentToolDefinitions(
   options: DocumentToolDefinitionsOptions,
 ): AnyToolDefinition[] {

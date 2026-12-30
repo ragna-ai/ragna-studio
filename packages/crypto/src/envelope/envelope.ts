@@ -10,10 +10,7 @@ export function isEncryptedSecret(value: string): boolean {
   return value.startsWith(ENVELOPE_PREFIX);
 }
 
-/**
- * `context` names where the secret is stored. It is authenticated, not stored: decrypting with
- * another context fails, so a secret copied to another row or column is unreadable.
- */
+/** `context` names where the secret is stored and is authenticated, so a copy to another row or column can't be decrypted. */
 export interface EncryptSecretParams {
   plaintext: string;
   context: string;
@@ -50,7 +47,7 @@ function decryptWithKey({ envelope, context }: DecryptSecretParams, key: Buffer)
   ]).toString('utf8');
 }
 
-/** Tries `APP_KEY`, then `APP_PREVIOUS_KEYS`. The GCM tag rejects a wrong key or context. */
+/** The GCM tag rejects a wrong key or context. */
 export function decryptSecret(params: DecryptSecretParams): string {
   if (!isEncryptedSecret(params.envelope)) {
     throw new Error('Not a secret envelope');

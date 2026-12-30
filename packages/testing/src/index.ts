@@ -1,5 +1,3 @@
-// packages/testing/src/index.ts
-
 export * from './ai-model/ai-model-fixtures';
 export * from './auth/auth-seed';
 export * from './auth/session-fixtures';

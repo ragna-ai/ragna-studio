@@ -25,10 +25,8 @@ export async function listUserNotifications({
   page?: number;
   limit?: number;
 }): Promise<NotificationList> {
-  // Calculate offset for pagination ((page number - 1) * page size)
   const offset = page && limit ? (page - 1) * limit : undefined;
 
-  // Get unread count and fail gracefully
   const { data: unreadCount } = await tryCatch(() => getUnreadNotificationCount({ userId }));
 
   const { error, data: notifications } = await tryCatch(() =>

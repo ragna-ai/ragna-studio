@@ -1,29 +1,4 @@
-// packages/testing/src/mocks/queue-provider.mock.ts
-//
-// Mocks `@repo/queue`'s Redis-touching surface. Every apps/api call into it
-// is fire-and-forget from the test's point of view (enqueue a job, sync a
-// job scheduler); nothing in apps/api's own tests reads a job back off a
-// real queue, so there's no reason to touch the shared docker Redis dev
-// worker also consumes from. Without this, `bun test` would add real jobs
-// to `workflows-queue`, `gen-images-queue`, etc. on the same Redis instance
-// the local dev worker polls, either piling up unprocessed jobs there or
-// having the dev worker actually try (and fail) to process rows that only
-// exist in `studio_test`.
-//
-// `@repo/queue` stays external (not bundled) in `@repo/ai`'s tsdown output
-// (`packages/ai/dist/index.mjs` imports it as a real `from "@repo/queue"`
-// specifier), the same way the `ai` npm package stays external underneath
-// it. So the registration below, re-applied from apps/api's own resolution
-// context by `apps/api/test/preload.ts`, also covers `@repo/ai`'s own
-// `queue.genImages()/.genVideo().add(...)` calls (imagen/videogen
-// services), resolved through apps/api's own node_modules tree, not just
-// apps/api's direct `@repo/queue` imports (workflow, knowledge-ingestion).
-//
-// Constants and DTOs stay real via the spread below: they're pure, no I/O.
-//
-// apps/worker's suite keeps the queue mocked too: it asserts what each
-// register call hands `createWorker` / `addCronJob`, and calls handlers
-// directly instead of running a real BullMQ worker.
+// Without this, tests would add jobs to the Redis the dev worker polls.
 import * as queuePackage from '@repo/queue';
 import { mock } from 'bun:test';
 
@@ -42,7 +17,7 @@ export const queueAddMock =
     defaultQueueAddImpl,
   );
 
-/** Calls to `queue.*.add` for one job name; seeding a user also enqueues a welcome email. */
+/** Seeding a user also enqueues a welcome email. */
 export function enqueuedJobs(jobName: string) {
   return queueAddMock.mock.calls.filter(([name]) => name === jobName);
 }
@@ -59,7 +34,7 @@ function defaultQueueAddBulkImpl(jobs: FakeBulkJob[]) {
 
 export const queueAddBulkMock = mock(defaultQueueAddBulkImpl);
 
-/** BullMQ's answer for a job id it doesn't know. Tests set other states per job id. */
+/** BullMQ's answer for an unknown job id. */
 const UNKNOWN_JOB_STATE = 'unknown';
 
 export const queueGetJobStateMock = mock((_jobId: string) => Promise.resolve(UNKNOWN_JOB_STATE));
@@ -116,14 +91,7 @@ export function resetQueueMock(): void {
   getQueueJobSchedulersMock.mockClear();
 }
 
-// Overrides for the real @repo/queue exports we replace below. Named
-// explicitly (rather than left to inference) so TS never has to expand and
-// print @repo/queue's own bullmq-typed exports (Queue, Job, FlowProducer,
-// ...): packages/testing doesn't depend on bullmq directly, and those types
-// live in a nested copy under packages/queue/node_modules that TS can't name
-// via a portable import from here (TS2883). Referencing `typeof queuePackage`
-// below reuses the existing `@repo/queue` import instead of triggering that
-// expansion.
+// Named explicitly, else TS can't name the bullmq types (TS2883).
 type QueueMockOverrides = {
   queue: {
     email: () => ReturnType<typeof fakeQueue>;
@@ -152,13 +120,7 @@ type QueueMockOverrides = {
   relayOutbox: typeof queuePackage.relayOutbox;
 };
 
-/**
- * Exported so apps/api's test preload can re-register it from the app's own
- * resolution context, the same way linkedin-provider.mock.ts's
- * `linkedinModuleMock` does: under injectWorkspacePackages, this file runs
- * from a frozen copy in node_modules/.pnpm/, where '@repo/queue' resolves
- * to a different path than the one apps/api (and @repo/ai) import.
- */
+/** Exported so the app can re-register it: the injected copy of this package resolves `@repo/queue` to another path. */
 export const queueModuleMock: Omit<typeof queuePackage, keyof QueueMockOverrides> &
   QueueMockOverrides = {
   ...queuePackage,

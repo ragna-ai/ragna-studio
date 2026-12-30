@@ -4,7 +4,6 @@ import type {
   EmailThreadSummary,
 } from '~/features/email/types';
 
-/** "Jane Doe" if a display name is known, else the bare address. */
 export function formatParticipant(participant: EmailParticipant): string {
   return participant.name?.trim() || participant.email;
 }
@@ -17,14 +16,12 @@ export function formatParticipantList(
   return formatParticipant(firstParticipant);
 }
 
-/** Every name, comma separated. Empty without participants. */
 export function formatAllParticipants(
   participants: EmailParticipant[],
 ): string {
   return participants.map(formatParticipant).join(', ');
 }
 
-/** Up to two initials for an avatar fallback, from a name or an email's local part. */
 export function participantInitials(participant: EmailParticipant): string {
   const source =
     participant.name?.trim() || participant.email.split('@')[0] || '?';
@@ -35,13 +32,11 @@ export function participantInitials(participant: EmailParticipant): string {
 }
 
 export interface ThreadSender {
-  /** Empty when the thread has no participants. */
   name: string;
   /** The account's own address took part next to someone else. */
   includesMe: boolean;
 }
 
-/** Who a thread row is from: the first participant who isn't the account itself, if there is one. */
 export function threadSender(
   participants: EmailParticipant[],
   ownEmail: string,
@@ -58,7 +53,7 @@ export function threadSender(
 
 export type ResultFolder = 'trashed' | 'spam' | 'sent' | 'archived';
 
-/** The folder of a search result outside the inbox, only when it is certain. */
+/** Only when it is certain. */
 export function resultFolder(
   thread: EmailThreadSummary,
   integrationId: EmailIntegrationId,
@@ -79,7 +74,6 @@ export interface ThreadToggleAction {
   icon: `hugeicons:${string}`;
 }
 
-/** The read toggle, named after what it does next. */
 export function readToggleAction(isUnread: boolean): ThreadToggleAction {
   return isUnread
     ? {
@@ -92,7 +86,6 @@ export function readToggleAction(isUnread: boolean): ThreadToggleAction {
       };
 }
 
-/** The star toggle, named after what it does next. */
 export function starToggleAction(isStarred: boolean): ThreadToggleAction {
   return {
     labelKey: isStarred
@@ -102,10 +95,9 @@ export function starToggleAction(isStarred: boolean): ThreadToggleAction {
   };
 }
 
-/** The button that opens a list row. The 32px on the left are the gutter for the unread dot and the checkbox. */
+/** The 32px on the left are the gutter for the unread dot and the checkbox. */
 export const MAIL_ROW_BUTTON_CLASS =
   'flex w-full min-w-0 flex-col pt-3 pr-4 pb-2.75 pl-8 text-left outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring';
 
-/** The frame of a draft, also of the one an agent is still writing. */
 export const MAIL_DRAFT_PANEL_CLASS =
   'flex min-h-0 flex-col overflow-hidden rounded-lg border bg-background';

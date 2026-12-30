@@ -1,8 +1,3 @@
-// apps/api/test/cloud-drive/support/cloud-drive-contract.ts
-//
-// Shared scenarios every cloud drive vendor must pass, run at provider level: the real adapter
-// resolved through resolveUserCloudDrive, against the vendor HTTP fake. Each vendor's contract
-// test file calls runCloudDriveContract once, then adds its vendor-only cases.
 import {
   CloudDriveError,
   resolveUserCloudDrive,
@@ -33,11 +28,9 @@ const MAX_BYTES = 1024 * 1024;
 export interface CloudDriveContractVendor {
   name: string;
   integrationId: CloudDriveIntegrationId;
-  /** Seeds the user's connection with this drive enabled and its scopes granted. */
+  /** With the drive enabled and scopes granted. */
   seedConnection: (params: { userId: string }) => Promise<unknown>;
-  /** Asserts the search call asked the vendor for everything the user can reach. */
   assertSearchRequest: (request: VendorRequest, query: string) => void;
-  /** Answers that mean "slow down" in the vendor's own format, besides a plain 429. */
   rateLimitedBodies: Array<{ status: number; body: unknown }>;
 }
 
@@ -50,16 +43,12 @@ export interface CloudDriveContractFixtures {
   image: DriveFixtureFile;
   sharedFile: DriveFixtureFile;
   form: DriveFixtureFile;
-  /** A plain text file the connection may update. */
   notes: DriveFixtureFile;
-  /** A text file the vendor refuses writes to. */
   readOnlyFile: DriveFixtureFile;
-  /** The id the fake gives every created file. */
   createdFileId: string;
   largeFile: DriveFixtureFile;
   missingId: string;
   searchQuery: string;
-  /** What the fake lists in the root, in order, and how many fit on a page. */
   rootChildren: readonly DriveFixtureFile[];
   pageSize: number;
 }

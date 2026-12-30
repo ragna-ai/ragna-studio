@@ -17,13 +17,12 @@ interface LockMutationOptions {
   path: LockPath;
   method: 'POST' | 'DELETE';
   query?: Record<string, string>;
-  /** Also refresh the workspace's tasks: the action stops their agent runs. */
+  /** Set when the action stops the workspace's agent runs. */
   refreshesTasks?: boolean;
   successMessage: string;
   failureMessage: string;
 }
 
-/** Shared by the four lock mutations: they differ only in path, method and messages. */
 function useAgentLockMutation(options: LockMutationOptions) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -69,7 +68,6 @@ export function useUnlockAgent() {
   });
 }
 
-/** Cancels the agent's active task runs, then unlocks it. */
 export function useUnlockAgentStoppingRuns() {
   const { t } = useI18n();
   return useAgentLockMutation({
@@ -123,7 +121,7 @@ export function useGetAgentVersions(
   });
 }
 
-/** Live counts for the unlock dialog: read each time it opens, never cached. */
+/** Read each time the dialog opens, never cached. */
 export function useGetAgentUsage(
   agentId: MaybeRefOrGetter<string>,
   enabled: MaybeRefOrGetter<boolean>,

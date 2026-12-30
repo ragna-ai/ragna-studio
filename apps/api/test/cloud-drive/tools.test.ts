@@ -33,7 +33,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
 import { stubToolExecutionOptions } from '../stub-tool-execution-options';
 
-// The Google Drive HTTP API is faked, so the real adapter, parsing and error mapping run.
+// Only HTTP is faked, so the real adapter runs.
 
 const READ_TOOL_NAMES = ['googleDriveListFolder', 'googleDriveReadFile', 'googleDriveSearch'];
 const WRITE_TOOL_NAMES = ['googleDriveCreateFile', 'googleDriveUpdateFile'];

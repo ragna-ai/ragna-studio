@@ -5,12 +5,10 @@ import {
 } from '~/features/workflow/composables/useWorkflowApi';
 
 export interface LatestRunStep {
-  /** This node's step in the workflow's latest run; undefined when there is no run or the step didn't run. */
   step: ComputedRef<WorkflowRunStep | undefined>;
   isLoading: ComputedRef<boolean>;
 }
 
-/** The latest run of a workflow, narrowed to one node's step. */
 export function useLatestRunStep(
   workflowId: MaybeRefOrGetter<string>,
   nodeId: MaybeRefOrGetter<string>,

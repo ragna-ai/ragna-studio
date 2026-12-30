@@ -27,13 +27,7 @@ export interface DatasetListMeta {
   totalCount: number;
 }
 
-/**
- * Loads a dataset, scoped to the workspace it must belong to. This is the
- * access check for every dataset endpoint below: the workspace guard already
- * confirmed the caller owns `workspaceId`, so finding the dataset by
- * `(datasetId, workspaceId)` is sufficient. Throws 404 if it doesn't exist in
- * that workspace.
- */
+/** The access check for every dataset endpoint: 404 outside the workspace. */
 async function loadOwnedDataset({
   workspaceId,
   datasetId,
@@ -57,10 +51,6 @@ async function loadOwnedDataset({
   return datasetRecord;
 }
 
-/**
- * [GET] /workspace/:workspaceId/dataset
- * Paginated list of a workspace's datasets, newest first by default.
- */
 export async function listDatasets({
   workspaceId,
   page = 1,
@@ -95,9 +85,6 @@ export async function listDatasets({
   return { datasets, meta: { totalCount } };
 }
 
-/**
- * [POST] /workspace/:workspaceId/dataset
- */
 export async function createDatasetForUser({
   workspaceId,
   userId,
@@ -123,9 +110,6 @@ export async function createDatasetForUser({
   return createdDataset;
 }
 
-/**
- * [GET] /workspace/:workspaceId/dataset/:datasetId
- */
 export async function getDataset({
   workspaceId,
   datasetId,
@@ -135,8 +119,6 @@ export async function getDataset({
 }): Promise<Dataset> {
   return loadOwnedDataset({ workspaceId, datasetId });
 }
-
-// EXPORT
 
 export type DatasetExportFormat = 'csv' | 'xlsx' | 'pdf' | 'md';
 
@@ -163,34 +145,24 @@ const DATASET_EXPORT_FILE_EXTENSION: Record<DatasetExportFormat, string> = {
   md: 'md',
 };
 
-// Excel/filesystem-safe: lowercase, ASCII, hyphen-separated, no leading or
-// trailing hyphens. Falls back to a generic name if a dataset's name
-// sanitizes down to nothing (e.g. it's entirely emoji or punctuation).
+// Falls back to a generic name when nothing is left.
 function slugifyDatasetName(name: string): string {
   const slug = name
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '') // strip diacritics left behind by NFKD
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
   return slug.length > 0 ? slug : 'dataset';
 }
 
-// `<dataset-name-slug>-<yyyy-mm-dd>.<ext>`.
 function toDatasetExportFilename(datasetName: string, format: DatasetExportFormat): string {
   const exportDate = new Date().toISOString().slice(0, 10);
   return `${slugifyDatasetName(datasetName)}-${exportDate}.${DATASET_EXPORT_FILE_EXTENSION[format]}`;
 }
 
-/**
- * Maps a dataset and its rows to the format-agnostic `TabularExport` input:
- * the package knows
- * formats, not datasets. Headers are column names, cell values are resolved
- * by column id (not name, matching the row's own storage key), rows follow
- * grid order (`getDatasetRows` already orders by `sortOrder` and excludes
- * soft-deleted rows), and there's no `createdAt`/`updatedAt`.
- */
+/** Cell values are resolved by column id, not name. */
 function toTabularExport(datasetRecord: Dataset, rows: DatasetRow[]): TabularExport {
   return {
     title: datasetRecord.name,
@@ -199,14 +171,7 @@ function toTabularExport(datasetRecord: Dataset, rows: DatasetRow[]): TabularExp
   };
 }
 
-/**
- * [GET] /workspace/:workspaceId/dataset/:datasetId/export
- * Generation is synchronous in the request:
- * datasets are bounded by MAX_ROWS_PER_DATASET/
- * MAX_COLUMNS_PER_DATASET, well inside a request budget. An empty dataset
- * still produces a file (open question 2): the writers handle a header-only
- * CSV/xlsx and a "no rows" note in the PDF.
- */
+/** Synchronous: datasets are size-capped. */
 export async function exportDataset({
   workspaceId,
   datasetId,
@@ -232,9 +197,6 @@ export async function exportDataset({
   return { bytes, contentType, filename: toDatasetExportFilename(datasetRecord.name, format) };
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/dataset/:datasetId
- */
 export async function updateDatasetForUser({
   workspaceId,
   datasetId,
@@ -262,10 +224,6 @@ export async function updateDatasetForUser({
   return updatedDataset;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/dataset/:datasetId
- * Deletes the dataset and its rows (cascade).
- */
 export async function deleteDataset({
   workspaceId,
   datasetId,
@@ -283,12 +241,7 @@ export async function deleteDataset({
   }
 }
 
-/**
- * [GET] /workspace/:workspaceId/dataset/:datasetId/row
- * All (non-deleted) rows of a dataset, oldest first. Rows are naturally
- * bounded per dataset (MAX_ROWS_PER_DATASET, see @repo/database), so this is
- * unpaginated.
- */
+/** Unpaginated: rows are bounded by MAX_ROWS_PER_DATASET. */
 export async function listDatasetRows({
   workspaceId,
   datasetId,
@@ -308,12 +261,7 @@ export async function listDatasetRows({
   return rows;
 }
 
-/**
- * [POST] /workspace/:workspaceId/dataset/:datasetId/row
- * `createDatasetRow` is shared with the agent tool family in `@repo/ai`,
- * which re-checks the dataset by (datasetId, workspaceId). Any workspace
- * member may append rows.
- */
+/** Any workspace member may append rows. */
 export async function createDatasetRowForUser({
   workspaceId,
   datasetId,
@@ -337,9 +285,6 @@ export async function createDatasetRowForUser({
   return createdRow;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
- */
 export async function updateDatasetRowForUser({
   workspaceId,
   datasetId,
@@ -378,10 +323,7 @@ export async function updateDatasetRowForUser({
   return updatedRow;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
- * Soft delete: the row is hidden from all reads but not physically removed.
- */
+/** Soft delete. */
 export async function deleteDatasetRow({
   workspaceId,
   datasetId,
@@ -414,9 +356,7 @@ export async function deleteDatasetRow({
   }
 }
 
-// The repo throws a plain Error (no typed error class) for these two cases;
-// matched by message since that's the only signal it gives us (mirrors
-// isInvalidAfterTaskIdError in task.service.ts).
+// The repo throws a plain Error, so match by message.
 function isRowNotFoundError(error: Error): boolean {
   return error.message === 'Dataset row not found';
 }
@@ -425,10 +365,7 @@ function isInvalidAfterRowIdError(error: Error): boolean {
   return error.message.includes('afterRowId does not belong to this dataset');
 }
 
-/**
- * [POST] /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move
- * Server computes the new sortOrder from the dataset's row order.
- */
+/** The server computes the sortOrder. */
 export async function moveDatasetRowForUser({
   workspaceId,
   datasetId,

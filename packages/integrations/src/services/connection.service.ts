@@ -46,14 +46,11 @@ export interface SaveUserConnectionGrantParams {
   userId: string;
   integration: IntegrationDefinition;
   profile: ExternalAccountProfile;
-  /** Plaintext tokens as the provider returned them. They are encrypted here. */
+  /** Plaintext, encrypted here. */
   tokens: TokenSet;
 }
 
-/**
- * Stores the user's connection for the provider. The refresh token and scopes of the same
- * external account survive a grant that does not repeat them.
- */
+/** A grant that omits the refresh token or scopes keeps the old ones of the same account. */
 export async function saveUserConnectionGrant({
   organizationId,
   userId,
@@ -96,7 +93,7 @@ export async function saveUserConnectionGrant({
   });
 }
 
-/** The refresh token revokes the whole grant, so it is preferred over the access token. */
+/** Revoking the refresh token revokes the whole grant. */
 function readRevocableToken(connection: IntegrationConnection): string | null {
   if (connection.refreshToken) {
     return decryptConnectionToken({
@@ -115,7 +112,7 @@ function readRevocableToken(connection: IntegrationConnection): string | null {
   return null;
 }
 
-/** Asks the provider to drop the grant. A failure is logged: the row is deleted regardless. */
+/** A failure only logs: the row is deleted regardless. */
 async function revokeGrantAtProvider(connection: IntegrationConnection): Promise<void> {
   const { error } = await tryCatch(async () => {
     const token = readRevocableToken(connection);
@@ -131,14 +128,12 @@ export async function removeConnection(connection: IntegrationConnection): Promi
   await deleteConnectionById({ id: connection.id });
 }
 
-/** Offboarding: revokes every connection of the user at its provider, then deletes them. */
 export async function removeUserConnections({ userId }: { userId: string }): Promise<void> {
   const connections = await listUserConnections({ userId });
   await Promise.all(connections.map(revokeGrantAtProvider));
   await deleteUserConnections({ userId });
 }
 
-/** Organization purge: revokes every connection of the organization at its provider, then deletes them. */
 export async function removeOrganizationConnections({
   organizationId,
 }: {
@@ -154,7 +149,7 @@ export interface UnbindConnectionIntegrationParams {
   integrationId: IntegrationId;
 }
 
-/** Turns one integration off on a connection. Removes the connection when nothing is left. */
+/** Removes the connection when nothing is left. */
 export async function unbindConnectionIntegration({
   connectionId,
   integrationId,

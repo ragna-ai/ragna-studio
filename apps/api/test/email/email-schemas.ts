@@ -1,7 +1,5 @@
 import * as z from 'zod';
 
-// Strict response schemas of the /email routes, written out by hand so a changed body fails here.
-
 const timestampShape = {
   createdAt: z.string(),
   updatedAt: z.string(),

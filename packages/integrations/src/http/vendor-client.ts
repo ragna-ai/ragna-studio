@@ -4,37 +4,34 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_RETRIES = 3;
 const INITIAL_RETRY_DELAY_MS = 500;
 const MAX_RETRY_DELAY_MS = 8_000;
-/** A longer `Retry-After` fails the call instead of holding a request or job that long. */
+/** A longer `Retry-After` fails the call instead of holding the request or job. */
 const MAX_RETRY_AFTER_MS = 30_000;
 
 export type VendorHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-/** What differs between vendor APIs. Everything else about a call is shared. */
 export interface VendorApi {
   name: string;
   baseUrl: string;
-  /** Reads the vendor's machine-readable error code from an error response body. */
   parseErrorCode: (body: string) => string | undefined;
-  /** Error codes the vendor sends instead of 429 when a caller is rate limited. */
+  /** Codes sent instead of 429 when rate limited. */
   rateLimitCodes?: readonly string[];
 }
 
 export interface VendorClientOptions {
-  /** Called before every attempt, so a retry after a 401 can pick up a refreshed token. */
+  /** Called before every attempt, so a retry after a 401 gets a refreshed token. */
   getAccessToken: () => Promise<string>;
-  /** Sent on every authorized request, on top of the JSON content type. */
+  /** On top of the JSON content type. */
   headers?: Readonly<Record<string, string>>;
-  /** Waits between retries. Tests pass a recorder instead of a timer. */
   sleep?: (ms: number) => Promise<void>;
 }
 
 export interface VendorRetryOptions {
-  /** True when repeating the call can't duplicate an effect, so a POST or PATCH may retry on 5xx and 401. */
+  /** Allows retrying a POST or PATCH on 5xx and 401. */
   idempotent?: boolean;
 }
 
 export interface VendorTimeoutOptions {
-  /** Positive integer, in milliseconds. Defaults to 30 s. */
+  /** Milliseconds. Defaults to 30 s. */
   timeoutMs?: number;
 }
 
@@ -47,16 +44,14 @@ export interface VendorRawRequestOptions extends VendorRetryOptions, VendorTimeo
   method: VendorHttpMethod;
   body?: RequestInit['body'];
   headers?: Readonly<Record<string, string>>;
-  /** False for pre-authenticated URLs (upload sessions) that reject an Authorization header. */
+  /** False for pre-authenticated upload URLs that reject an Authorization header. */
   authorize: boolean;
 }
 
 export interface VendorClient {
-  /** JSON request to a path under the API base URL, or to an absolute URL the vendor returned. */
   request<T>(path: string, options?: VendorRequestOptions): Promise<T>;
-  /** Same as `request`, for endpoints that reply with an empty body. */
+  /** For endpoints that reply with an empty body. */
   requestVoid(path: string, options?: VendorRequestOptions): Promise<void>;
-  /** Returns the successful raw response, for callers that read headers or status themselves. */
   requestRaw(path: string, options: VendorRawRequestOptions): Promise<Response>;
 }
 
@@ -153,7 +148,7 @@ class HttpVendorClient implements VendorClient {
       async () => {
         const response = await this.fetchAuthorizedJson(path, options);
         const body: unknown = await response.json();
-        // Wire types follow the vendor's documented shape; the adapters' parse step reads them defensively.
+        // Not validated here, so adapters parse it defensively.
         return body as T;
       },
       this.sleep,
@@ -207,7 +202,7 @@ class HttpVendorClient implements VendorClient {
   }
 }
 
-/** One client per connection and request or job: it holds that connection's token getter. */
+/** One per connection and request or job, as it holds the token getter. */
 export function createVendorClient(api: VendorApi, options: VendorClientOptions): VendorClient {
   return new HttpVendorClient(api, options);
 }

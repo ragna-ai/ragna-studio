@@ -47,14 +47,10 @@ import { randomUUID } from 'node:crypto';
 import * as z from 'zod';
 import { toUnlabeledPrefix } from './unlabeled-storage-key.service';
 
-/** Veo on Vertex and BFL flux-3-video. */
 export const videoGenProviders = videoProviderIdSchema.options;
 export type VideoGenProvider = (typeof videoGenProviders)[number];
 
-/**
- * Union of Veo's ratios and BFL's ratios. Which ones a given provider
- * actually accepts lives in videoGenCapabilities below, not in this list.
- */
+/** Each provider accepts only some of these, see videoGenCapabilities. */
 export const videoGenAspectRatios = [
   '21:9',
   '2:1',
@@ -76,12 +72,6 @@ export interface VideoGenCapability {
   supportsDraft: boolean;
 }
 
-/**
- * Per-provider constraints driving both the service-level enforcement below
- * and the form. Veo and BFL disagree on
- * nearly every axis, so this replaces v1's flat videoGenDurations constant
- * instead of trying to widen it to fit both.
- */
 export const videoGenCapabilities: Record<VideoGenProvider, VideoGenCapability> = {
   'google-vertex': {
     aspectRatios: ['16:9', '9:16'],
@@ -97,8 +87,6 @@ export const videoGenCapabilities: Record<VideoGenProvider, VideoGenCapability> 
   },
   bfl: {
     aspectRatios: ['21:9', '2:1', '16:9', '4:3', '1:1', '3:4', '9:16', 'auto'],
-    // Both resolution tiers are available at every ratio (verified SDK
-    // facts).
     resolutionsByAspectRatio: {
       '21:9': ['720p', '1080p'],
       '2:1': ['720p', '1080p'],
@@ -124,12 +112,6 @@ function resolveCapability(provider: string): VideoGenCapability {
   throw new Error(`Unsupported video provider: ${provider}`);
 }
 
-/**
- * workspaceId is not part of the request body schema: the HTTP endpoint
- * takes it from the route (`/workspace/:workspaceId/gen-video`), and the
- * chat agent's video tool takes it from the chat. Both pass it separately
- * into requestGenVideo/createGenVideoRecord below.
- */
 export const generateVideoSchema = z.object({
   prompt: z.string().min(1).max(5000),
   provider: z.enum(videoGenProviders).optional(),
@@ -141,18 +123,13 @@ export const generateVideoSchema = z.object({
   seed: z.number().int().optional(),
   negativePrompt: z.string().max(5000).optional(),
   draft: z.boolean().optional(),
-  // EU AI Act Art. 50(4) visible-disclosure toggle.
-  // Default off; applied by the visible-watermark job after the raw render is stored.
-  // Enhance rows copy it from the parent draft (requestEnhanceGenVideo).
+  // EU AI Act Art. 50(4) visible disclosure. Enhance rows copy it from the parent draft.
   visibleWatermark: z.boolean().optional(),
 });
 
 export type GenerateVideoInput = z.infer<typeof generateVideoSchema>;
 
-// Rejects a request against the resolved provider's capability map (decision
-// 5): the user picked these values explicitly in the form, so an
-// unsupported combination is an error at request time, never a silent
-// coercion.
+// The user picked these values, so an unsupported combination is an error, never silently coerced.
 function assertCapabilities(
   capability: VideoGenCapability,
   provider: string,
@@ -184,10 +161,6 @@ function assertCapabilities(
   }
 }
 
-// Same ownership split as social_post_media (social-post.schema.ts): a
-// 'genImage' frame references a gen_images object's existing media row (no
-// copy), an 'upload' frame's media row was already created for its own
-// object under <userId>/videos/frames/.
 type FrameInput = { frameOrigin: 'upload' | 'genImage'; frameMediaId: string };
 
 type CreateGenVideoParams = GenerateVideoInput &
@@ -205,9 +178,6 @@ export type GenVideoDto = {
   createdAt: Date;
 };
 
-// media is only ever set for a completed row; both call sites below hand in
-// a just-created pending row or a just-failed row, neither of which has one
-// yet, so the default keeps videoUrl undefined for them.
 function toGenVideoDto(record: GenVideo, media: Media | null = null): GenVideoDto {
   return {
     id: record.id,
@@ -222,11 +192,6 @@ function toGenVideoDto(record: GenVideo, media: Media | null = null): GenVideoDt
   };
 }
 
-/**
- * Resolves the provider/model for a video generation request: the caller's
- * explicit choice, or the default-by-modality model when none is given (the
- * chat tool and a bare form submission never pick a model themselves).
- */
 async function resolveVideoModel({
   provider,
   model,
@@ -250,11 +215,7 @@ async function resolveVideoModel({
   return { provider: defaultModel.provider, model: defaultModel.model };
 }
 
-/**
- * Inserts a pending gen_videos row. Exported standalone (not just used by
- * requestGenVideo below) for the awaited workflow path: workflow executors
- * call this, then `runGenVideo` inline, with no queue hop.
- */
+/** Exported for workflow executors, which run the generation inline. */
 export async function createGenVideoRecord(params: CreateGenVideoParams): Promise<GenVideo> {
   const {
     userId,
@@ -297,13 +258,6 @@ export async function createGenVideoRecord(params: CreateGenVideoParams): Promis
   });
 }
 
-/**
- * Enqueues the gen-video job for an already-inserted row, or marks it failed
- * if queueing itself fails (e.g. Redis is down), mirroring
- * knowledge-file.service.ts's enqueue failure handling. Shared by
- * requestGenVideo and requestEnhanceGenVideo below: both create a row up
- * front and hand off to the same queue and processor.
- */
 async function enqueueGenVideoJob(record: GenVideo): Promise<GenVideoDto> {
   const { error } = await tryCatch(() =>
     queue.genVideo().add(GEN_VIDEO_JOB, genVideoJobSchema.parse({ genVideoId: record.id })),
@@ -324,27 +278,13 @@ async function enqueueGenVideoJob(record: GenVideo): Promise<GenVideoDto> {
   return toGenVideoDto(failed);
 }
 
-/**
- * Request side (API + chat tool): inserts
- * the pending row and enqueues the gen-video job, then returns immediately.
- * The worker (gen-video.processor.ts) does the slow part.
- */
 export async function requestGenVideo(params: CreateGenVideoParams): Promise<GenVideoDto> {
   const record = await createGenVideoRecord(params);
 
   return enqueueGenVideoJob(record);
 }
 
-/**
- * Enhance side: turns a
- * completed BFL draft into a new pending row that re-renders it at full
- * quality. Validates the parent is a completed BFL draft with a persisted
- * bundle in the caller's workspace, applies the one-enhance-per-draft check,
- * then copies the parent's prompt/settings/provider/model onto a new row
- * (BFL ignores them in draft_enhance mode; the copy exists so the grid,
- * preview dialog, and notifications render without a parent lookup) and
- * enqueues the same job. Enqueue-failure handling mirrors requestGenVideo.
- */
+/** One enhance per draft. BFL ignores the copied prompt and settings; the copy only serves the UI. */
 export async function requestEnhanceGenVideo({
   genVideoId,
   userId,
@@ -387,10 +327,7 @@ export async function requestEnhanceGenVideo({
     duration: parent.duration,
     generateAudio: parent.generateAudio,
     seed: parent.seed,
-    // Critical:
-    // the badge is burned into what we store, never sent
-    // to BFL, so a draft's badge can't survive into the replayed enhance
-    // bundle. Copying the flag here makes the enhanced render get its own badge.
+    // The badge is never sent to BFL, so the enhanced render needs its own.
     visibleWatermark: parent.visibleWatermark,
     frameOrigin: parent.frameOrigin,
     frameMediaId: parent.frameMediaId,
@@ -415,8 +352,7 @@ function requireAuthorId(record: Pick<GenVideoWithMedia, 'id' | 'userId'>): stri
   return record.userId;
 }
 
-// Every generation route funnels its output through here. A labeled render is
-// stored under an internal key, the visible-watermark job moves it to its final key.
+// A labeled render goes under an internal key until the watermark job moves it.
 async function uploadGeneratedVideo(
   record: Pick<GenVideoWithMedia, 'id' | 'userId' | 'visibleWatermark'>,
   video: { uint8Array: Uint8Array; mediaType?: string },
@@ -437,12 +373,7 @@ async function uploadGeneratedVideo(
   return { storageKey: key, size: buffer.byteLength };
 }
 
-/**
- * Persists a completed draft's `.bin` bundle to R2:
- * the `draftCache` URL BFL returns is time-limited, so it is
- * downloaded right away rather than depending on it staying valid until the
- * user clicks Enhance.
- */
+/** BFL's draft bundle URL expires, so download it right away. */
 async function persistDraftCache(
   userId: string,
   providerMetadata: GenerateVideoResult['providerMetadata'],
@@ -473,10 +404,6 @@ async function persistDraftCache(
   return key;
 }
 
-/**
- * The result of the run side's provider call: the uploaded mp4's location and
- * size, and the draft bundle's key when the row is a draft (null otherwise).
- */
 export interface GenerateAndUploadVideoResult {
   storageKey: string;
   size: number;
@@ -498,12 +425,7 @@ async function downloadFrameImage(
   return [{ image: buffer, frameType: 'first_frame' }];
 }
 
-/**
- * BFL standard and draft renders: resolution and
- * aspect ratio go through providerOptions.blackForestLabs, draft: true only
- * when the row is a draft. No seed, no negative prompt: assertCapabilities
- * already rejected them for this provider at request time.
- */
+/** No seed or negative prompt: BFL rejects them at request time. */
 async function generateBflVideo(record: GenVideoWithMedia): Promise<GenerateAndUploadVideoResult> {
   const frameImages = await downloadFrameImage(record);
   const aspectRatio = record.aspectRatio ?? '16:9';
@@ -536,13 +458,7 @@ async function generateBflVideo(record: GenVideoWithMedia): Promise<GenerateAndU
   return { storageKey, size, draftCacheKey };
 }
 
-/**
- * BFL enhance: replays the parent
- * draft's bundle at full quality. Prompt, duration, resolution, audio, and
- * keyframes are all ignored by BFL in draft_enhance mode, so the call only
- * carries the model and the base64 bundle; `prompt` is still passed because
- * the SDK's top-level call shape requires it.
- */
+/** BFL ignores everything but the bundle, `prompt` is only there because the SDK requires it. */
 async function generateEnhanceVideo(
   record: GenVideoWithMedia,
 ): Promise<GenerateAndUploadVideoResult> {
@@ -576,9 +492,6 @@ async function generateEnhanceVideo(
   return { storageKey, size, draftCacheKey: null };
 }
 
-/**
- * Veo on Vertex.
- */
 async function generateVertexVideo(
   record: GenVideoWithMedia,
 ): Promise<GenerateAndUploadVideoResult> {
@@ -595,10 +508,7 @@ async function generateVertexVideo(
     generateAudio: record.generateAudio,
     seed: record.seed ?? undefined,
     frameImages,
-    // A retried Veo call re-renders the whole clip, several minutes and a
-    // full generation cost for what BullMQ already treats as a hard
-    // failure (no job retries), so the
-    // SDK's own retry loop is turned off here too.
+    // A retry would re-render the whole clip at full cost.
     maxRetries: 0,
     providerOptions: vertexVideoOptions(record.negativePrompt),
   });
@@ -614,15 +524,6 @@ async function generateVertexVideo(
   return { storageKey, size, draftCacheKey: null };
 }
 
-/**
- * Runs the actual generation for one row and uploads the mp4, branching on
- * the row: an enhance row
- * (parentGenVideoId set) always replays its parent's bundle, a BFL row goes
- * through the draft/standard path, everything else is Veo. Returns the
- * storage key, byte size, and draft cache key (null unless this row is a
- * draft) on success; `runGenVideo` below is what records the failure on the
- * row and the draft cache key on success.
- */
 async function generateAndUploadVideo(
   record: GenVideoWithMedia,
 ): Promise<GenerateAndUploadVideoResult> {
@@ -647,13 +548,9 @@ export interface CompleteGenVideoParams {
   visibleWatermark: boolean;
 }
 
-/** The completed row travels with its freshly created media row (for the video URL). */
 export type RunGenVideoResult = GenVideo & { media: Media | null };
 
-/**
- * Creates the media row and flips the row to completed. `visibleWatermark` is
- * the actual outcome, not the request.
- */
+/** `visibleWatermark` is the actual outcome, not the request. */
 export async function completeGenVideo({
   record,
   storageKey,
@@ -709,12 +606,7 @@ async function enqueueVisibleWatermarkForVideo(
   await queue.visibleWatermark().add(APPLY_VISIBLE_WATERMARK_JOB, data, { attempts: 3 });
 }
 
-/**
- * Run side: loads the row, flips it to processing, generates and uploads the
- * video. Without the label the row completes here. With it, the row stays
- * processing and the visible-watermark job completes it. Any failure flips the
- * row to failed and rethrows. Notifications are sent by the processors, never here.
- */
+/** With a label, the row stays processing until the watermark job completes it. Notifications are the processors' job. */
 export async function runGenVideo({
   genVideoId,
 }: {

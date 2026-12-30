@@ -23,7 +23,6 @@ export function useGetAgentTemplates() {
   });
 }
 
-/** Creates an agent in the active workspace from a template. Callers may also write the result into their own cache. */
 export function useCreateAgentFromTemplate() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

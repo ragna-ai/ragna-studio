@@ -8,7 +8,6 @@ import {
 
 interface ListSearchProps {
   placeholder: string;
-  /** Turns the search icon into a button that emits `submit`, like Enter. */
   submitOnIconClick?: boolean;
 }
 

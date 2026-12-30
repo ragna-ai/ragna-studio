@@ -1,11 +1,11 @@
-// Runs in its own process: the test preload fakes the provider adapter, which would hide what is sent.
+// Own process: the test preload fakes the provider adapter.
 import { generateImage, generateText } from '@repo/ai';
 import { getEmbeddingModel, getImageModel, getLanguageModel, getVideoModel } from '@repo/ai-core';
 
 const [kind, provider = '', model = '', text = ''] = process.argv.slice(2);
 const request = { provider, model };
 
-/** Video and embedding models are called directly: `@repo/ai` has no function for them. */
+/** `@repo/ai` has no function for these. */
 async function callModel(): Promise<unknown> {
   if (kind === 'language') {
     return generateText({ model: getLanguageModel(request), prompt: text, maxRetries: 0 });

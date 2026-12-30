@@ -1,8 +1,4 @@
-// packages/testing/src/cloud-drive/vendors/google-drive.routes.ts
-//
-// Google Drive v3 answers for the shared test drive. Payloads follow files.list / files.get /
-// files.export, ids and people replaced. Every route matches under /drive/v3 so other
-// googleapis.com paths still fall through to "no route" and throw.
+// Every route matches under /drive/v3 only, so other paths throw "no route".
 import {
   vendorJson,
   vendorRoute,

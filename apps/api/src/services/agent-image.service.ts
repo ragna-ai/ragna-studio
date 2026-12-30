@@ -17,12 +17,7 @@ export interface UploadedAgentImage {
   mediaId: string;
 }
 
-/**
- * [POST] /workspace/:workspaceId/agent/image-upload
- * Stores the image as a workspace media row and queues the worker to scale it to the mark size.
- * The original is served until then. The row stays unreferenced until an agent saves it, so an
- * abandoned upload falls to the media sweep.
- */
+/** The row stays unreferenced until an agent saves it, so the media sweep collects abandoned uploads. */
 export async function uploadAgentImage({
   workspaceId,
   file,
@@ -61,7 +56,7 @@ export async function uploadAgentImage({
   return { mediaId: mediaRow.id };
 }
 
-/** A failed enqueue only leaves the original image in place, so it is logged, not thrown. */
+/** A failed enqueue only leaves the original image in place. */
 async function enqueueAgentImageResize(mediaId: string): Promise<void> {
   const { error } = await tryCatch(() =>
     queue.agentImage().add(PROCESS_AGENT_IMAGE_JOB, processAgentImageJobSchema.parse({ mediaId })),

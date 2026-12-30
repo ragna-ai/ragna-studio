@@ -54,11 +54,10 @@ const readKnowledgeInputSchema = z.object({
 
 export interface KnowledgeToolOptions {
   scope: KnowledgeScope;
-  /** Defaults to the installation's engine. Tests pass an in-memory one. */
   engine?: KnowledgeEngine;
 }
 
-/** Keeps passages until their text passes the cap, so one call never floods the context. */
+/** Capped so one call never floods the context. */
 function toKnowledgeOutput(passages: KnowledgeSearchPassage[], message?: string): KnowledgeOutput {
   const kept: KnowledgeSearchPassage[] = [];
   let characters = 0;

@@ -33,7 +33,6 @@ export function createCloudDriveProvider({
 export interface ResolveUserCloudDriveParams {
   userId: string;
   integrationId: CloudDriveIntegrationId;
-  /** Waits between vendor retries. Tests pass a recorder. */
   sleep?: CloudDriveProviderOptions['sleep'];
 }
 

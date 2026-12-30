@@ -1,9 +1,9 @@
-/** The stored text that rejected a save which was based on another version of it. */
+/** The stored text that rejected an outdated save. */
 export interface TextConflict {
   field: 'content' | 'title' | 'description';
   text: string;
   version: number;
-  /** False when the stored text can no longer be edited, so no save can replace it. */
+  /** False when the stored text can no longer be edited. */
   isReplaceable: boolean;
 }
 
@@ -16,7 +16,7 @@ export interface TextSave {
   expectedVersion: number | undefined;
 }
 
-/** A sent text that is already stored is no conflict: the answer to an earlier save got lost. */
+/** Already stored text is no conflict: an earlier save's response got lost. */
 export function isOutdatedSave({
   storedText,
   storedVersion,

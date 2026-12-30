@@ -60,7 +60,7 @@ async function seedPublishedRuns(
   return { workflowId, runIds };
 }
 
-/** No worker runs in e2e, so the run response gets the status and steps a worker would have written. */
+/** No worker runs in e2e, so the response gets what a worker would have written. */
 async function stubRunState(page: Page, status: 'failed' | 'running') {
   const agentStatus = status === 'failed' ? 'failed' : 'running';
   await page.route(/\/workflow\/[^/]+\/run\/[^/]+$/, async (route) => {

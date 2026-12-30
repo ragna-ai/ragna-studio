@@ -24,11 +24,7 @@ export const documentController = new Hono()
   .basePath('/workspace/:workspaceId/document')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/document
-   * List a workspace's documents, most recently updated first.
-   * `?folderId=root` narrows to unfiled documents, `?folderId=<id>` to one folder.
-   */
+  /** `?folderId=root` narrows to unfiled documents. */
   .get('/', validDocumentListQuery, async (c) => {
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
@@ -37,10 +33,6 @@ export const documentController = new Hono()
 
     return c.json(toDocumentListResponse(documents));
   })
-  /**
-   * [POST] /workspace/:workspaceId/document
-   * Create a document. Human-created: sets createdByUserId.
-   */
   .post('/', validCreateDocumentBody, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');
@@ -56,9 +48,6 @@ export const documentController = new Hono()
 
     return c.json(toDocumentResponse(document), StatusCodes.CREATED);
   })
-  /**
-   * [GET] /workspace/:workspaceId/document/:documentId
-   */
   .get('/:documentId', validDocumentIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -70,12 +59,7 @@ export const documentController = new Hono()
 
     return c.json(toDocumentResponse(document));
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/document/:documentId
-   * Updates title/content/folderId. Also doubles as the autosave endpoint
-   * (debounced client-side). With `expectedContentVersion`, an outdated save
-   * answers 409 edit-conflict.
-   */
+  /** Also the autosave endpoint. */
   .patch('/:documentId', validDocumentIdParam, validUpdateDocumentBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -92,9 +76,6 @@ export const documentController = new Hono()
 
     return c.json(toDocumentResponse(document));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/document/:documentId
-   */
   .delete('/:documentId', validDocumentIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -106,10 +87,6 @@ export const documentController = new Hono()
 
     return c.body(null, StatusCodes.NO_CONTENT);
   })
-  /**
-   * [GET] /workspace/:workspaceId/document/:documentId/export
-   * Downloads the document as Markdown, plain text, PDF, or Word (docx).
-   */
   .get('/:documentId/export', validDocumentIdParam, validDocumentExportQuery, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');

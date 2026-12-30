@@ -1,7 +1,6 @@
 import { toast } from '~/lib/toast';
 
 export interface ConflictMessage {
-  /** Identifies the autosave. */
   autosaveId: string;
   /** Autosaves of one record share one message. */
   recordId: string;
@@ -9,14 +8,12 @@ export interface ConflictMessage {
   itemName: string | undefined;
   actionLabel: string;
   open: () => void;
-  /** The user closed the message. */
   giveUp: () => void;
 }
 
 /** By record id: the autosaves each open message stands for. */
 const messages = new Map<string, Map<string, () => void>>();
 
-/** Shows that a record the user left was not saved. Returns how to remove this autosave from it. */
 export function showConflictMessage({
   autosaveId,
   recordId,
@@ -34,7 +31,7 @@ export function showConflictMessage({
     description: itemName,
     action: {
       label: actionLabel,
-      // Stays until the opened form takes the text over, so it can't get lost on the way.
+      // Stays until the opened form takes the text over, so it can't get lost.
       onClick: (event) => {
         event.preventDefault();
         open();

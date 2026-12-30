@@ -13,10 +13,7 @@ function toRfc5987Value(filename: string): string {
   );
 }
 
-/**
- * Builds an RFC 6266 `attachment` Content-Disposition value that is safe for
- * any filename: an ASCII `filename` fallback plus an RFC 5987 `filename*`.
- */
+/** ASCII `filename` fallback plus RFC 5987 `filename*`. */
 export function buildAttachmentContentDisposition(filename: string): string {
   const name = filename.trim() === '' ? DEFAULT_FILENAME : filename;
   return `attachment; filename="${toAsciiFallback(name)}"; filename*=UTF-8''${toRfc5987Value(name)}`;

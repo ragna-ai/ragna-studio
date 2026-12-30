@@ -5,7 +5,7 @@ import { buttonVariants } from '~/components/ui/button';
 
 interface Props {
   conditionName: string;
-  /** Names of the steps on the condition's No branch that go with it. */
+  /** Steps on the condition's No branch that are removed with it. */
   branchStepNames: readonly string[];
 }
 

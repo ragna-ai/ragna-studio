@@ -6,14 +6,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// /notification: plain user-scoped routes.
-// Auth/authorization are covered exhaustively in test/auth/;
-// this file only checks the notification feature's own behavior.
-//
-// There is no POST /notification: notifications are only ever created by
-// other flows (task reminders, mentions, etc.), never through this
-// controller, so fixture rows are seeded directly via the repo's
-// `createNotification`.
+// No POST route exists, so rows are seeded via the repo.
 
 const notificationSchema = z.strictObject({
   id: z.string(),

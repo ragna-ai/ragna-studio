@@ -7,7 +7,6 @@ export type ListSkeletonColumn = 'bar' | 'title' | 'none';
 interface ListSkeletonRowsProps {
   columns: ListSkeletonColumn[];
   rows?: number;
-  /** Rows whose title cell has a second line are taller. */
   tall?: boolean;
 }
 

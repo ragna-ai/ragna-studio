@@ -20,13 +20,7 @@ import {
   threadListResponseSchema,
 } from './email-schemas';
 
-// Thread listing/detail: lists come from the local index, detail serves
-// stored bodies and fetches + persists missing ones live. Folder derivation, category/label filters, and pagination
-// all live in listEmailThreadsForUser/listEmailThreads (email.service.ts /
-// email-thread.repo.ts); this file drives them through the real index
-// rather than re-deriving expected SQL, by seeding threads/messages
-// directly (test/email/support/email-fixtures.ts's
-// seedEmailThreadWithMessage, modeling what the sync poller would write).
+// Threads are seeded directly, as the sync poller would write them.
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -107,7 +101,7 @@ describe('GET /email/thread (folders)', () => {
     expect(body.threads.map((t) => t.id)).toEqual([archived.thread.id]);
   });
 
-  // Behavior change: the old label-based "archived = lacks INBOX" derivation also matched sent mail.
+  // The old "lacks INBOX" rule also matched sent mail.
   test('archived no longer includes sent mail', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const archived = await seedEmailThreadWithMessage({ accountId, folder: 'archive' });
@@ -136,9 +130,7 @@ describe('GET /email/thread (filters)', () => {
     expect(body.threads.map((t) => t.id)).toEqual([matching.thread.id]);
   });
 
-  // A category view with no folder must still hide
-  // trash/spam, even though the trashed message still carries the matching
-  // category (Gmail moves-to-trash without clearing classification).
+  // Gmail keeps the category on trashed mail.
   test('categoryId excludes a trashed thread even though it still matches the category', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const categoryResponse = await app.request('/email/category', {
@@ -172,7 +164,6 @@ describe('GET /email/thread (filters)', () => {
     expect(body.threads.map((t) => t.id)).toEqual([matching.thread.id]);
   });
 
-  // Same leak as the categoryId case above, through the label chip filter instead.
   test('labelId excludes a trashed thread even though it still carries the label', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const matching = await seedEmailThreadWithMessage({
@@ -186,8 +177,6 @@ describe('GET /email/thread (filters)', () => {
     expect(body.threads.map((t) => t.id)).toEqual([matching.thread.id]);
   });
 
-  // No folder, no category, no label - the plain
-  // "list everything" view must not surface trash either.
   test('no filter at all still excludes trash/spam', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const inbox = await seedEmailThreadWithMessage({ accountId, folder: 'inbox' });
@@ -199,8 +188,7 @@ describe('GET /email/thread (filters)', () => {
     expect(body.threads.map((t) => t.id)).toEqual([inbox.thread.id]);
   });
 
-  // "Trashed" is the one view that must still show
-  // trash - the fix must not exclude it there too.
+  // "Trashed" must still show trash.
   test('trashed folder still shows trash even with a category filter applied', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const categoryResponse = await app.request('/email/category', {
@@ -381,7 +369,7 @@ describe('GET /email/thread/:threadId', () => {
     expect(second.status).toBe(StatusCodes.OK);
     const secondBody = threadDetailResponseSchema.parse(await second.json());
     expect(secondBody.messages[0]?.body.text).toBe('Fresh content');
-    // Second request found the body already persisted - no second live fetch.
+    // The body is persisted, so no second fetch.
     expect(fetchThreadMock).toHaveBeenCalledTimes(1);
   });
 
@@ -429,11 +417,7 @@ describe('GET /email/thread/:threadId', () => {
   });
 });
 
-// GET must stay a pure, idempotent read. Marking a
-// thread read on open was tried and reverted: it made an incidental refetch
-// silently undo an explicit "mark unread" from the client. Marking read is
-// the client's job, through the existing POST /email/thread/:threadId/read
-// (see actions.test.ts).
+// GET must stay a pure read, or a refetch would undo "mark unread".
 describe('GET /email/thread/:threadId (read-only)', () => {
   test('opening a thread does not change isUnread or call the provider', async () => {
     const { cookieHeader, accountId } = await connectAccount();

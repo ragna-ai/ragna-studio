@@ -1,10 +1,4 @@
-// Manual credit grant: the only way credits
-// enter the system in v1. Resolves the user by email, creates their organization's credit
-// account if this is their first grant, and writes the grant through the
-// same transaction as every other ledger write, so the balance cache and
-// the ledger cannot drift.
-//
-// Usage: pnpm --filter @repo/database credits:grant -- <userEmail> <credits> "<description>"
+// Manual grant, the only way credits enter the system.
 
 import { randomUUID } from 'node:crypto';
 import { db } from '../db';
@@ -15,9 +9,7 @@ import {
 import { getOrganizationIdByUserId } from '../repositories/organization.repo';
 import { getUserByEmail } from '../repositories/user.repo';
 
-// No floating-point in the money path: parsed by hand
-// rather than `Number(input) * 1_000_000`, so "31.500001" can't silently
-// lose or gain a micro-credit to float rounding.
+// Parsed by hand: floats would lose or gain micro-credits.
 function parseCreditsToMicroCredits(input: string): bigint {
   const match = /^(-?)(\d+)(?:\.(\d{1,6}))?$/.exec(input.trim());
   if (!match) {
@@ -70,8 +62,6 @@ async function main() {
     idempotencyKey: `grant:${randomUUID()}`,
   });
 
-  // grantCredits returns void, so
-  // the new balance is read back separately for the confirmation message.
   const updatedAccount = await db.query.creditAccount.findFirst({ where: { id: account.id } });
   const balanceMicroCredits = updatedAccount?.balanceMicroCredits ?? account.balanceMicroCredits;
 

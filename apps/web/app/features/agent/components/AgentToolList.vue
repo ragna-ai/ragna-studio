@@ -29,10 +29,7 @@ type AgentToolGroup = {
   entries: AgentToolCatalogEntry[];
 };
 
-// shadcn's Select can't use an empty string as an item value (it's the
-// internal "no selection" sentinel), so a "None" option needs its own
-// placeholder value, mapped back to `null` on change. Same pattern as
-// WorkflowAgentConfigForm's NO_AGENT.
+// shadcn's Select rejects an empty item value, so "None" needs a sentinel.
 const NO_DATASET = '__none__';
 
 const DEFAULT_ACCESS: ToolAccess = 'read';
@@ -102,7 +99,6 @@ function toGrant(
   return parsed.success ? parsed.data : undefined;
 }
 
-/** Replaces only this entry's grant. Every other grant passes through unchanged. */
 function emitGrantFor(
   entry: AgentToolCatalogEntry,
   grant: AgentToolGrant | undefined,

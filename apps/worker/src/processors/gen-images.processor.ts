@@ -5,10 +5,7 @@ import { createWorker, GEN_IMAGES_JOB, GEN_IMAGES_QUEUE, genImagesJobSchema } fr
 import { tryCatch } from '@repo/utils';
 import { notifyImageGenerationBestEffort } from '../services/generation-notifications';
 
-// A batch normally finishes in a few seconds, well under gen-video's
-// multi-minute renders, but the lock is stretched the same way
-// (gen-video.processor.ts): comfortably above a genuinely slow batch's real
-// ceiling without leaving a stuck job locked for ages.
+// Above a slow batch's ceiling.
 const LOCK_DURATION_MS = 5 * 60 * 1000;
 
 export function registerGenImagesJobProcessor(): QueueWorker {
@@ -16,8 +13,7 @@ export function registerGenImagesJobProcessor(): QueueWorker {
     name: GEN_IMAGES_QUEUE,
     processor: processGenImagesJob,
     opts: {
-      // Low, like gen-video's: a handful of concurrent provider calls at
-      // once is plenty for now.
+      // Low concurrency on provider calls.
       concurrency: 2,
       lockDuration: LOCK_DURATION_MS,
     },
@@ -48,12 +44,7 @@ export async function processGenImagesJob(job: ProcessorJob): Promise<ProcessorS
   return { success: true };
 }
 
-// runGenImages already leaves every row in the batch 'failed' with an error
-// message before it rethrows, so this only needs to notify and propagate.
-// The enqueuer (requestGenImages in @repo/ai) never sets a retry count above
-// the BullMQ default of one attempt: a failed batch must surface as a failed
-// job, not silently re-render and double the cost. A labeled batch is
-// notified by the visible-watermark job once it completes.
+// No retries: a re-render would double the cost.
 async function processGenImages(genImageIds: string[]): Promise<void> {
   const { error, data: result } = await tryCatch(() => runGenImages({ genImageIds }));
 

@@ -53,10 +53,7 @@ export async function createWorkflowRun({
   return createdRun;
 }
 
-/**
- * Overlap guard for the schedule tick processor: a workflow with an
- * unfinished run (pending or running) skips this tick rather than stacking.
- */
+/** A workflow with an unfinished run skips the tick instead of stacking. */
 export async function hasActiveRun({ workflowId }: { workflowId: string }): Promise<boolean> {
   const activeRun = await db.query.workflowRun.findFirst({
     where: { workflowId, status: { in: ['pending', 'running'] } },
@@ -85,7 +82,7 @@ export async function getRunById({
 
 export type WorkflowRunListItem = Omit<WorkflowRun, 'definition'>;
 
-/** A workflow's runs without their definition snapshot, newest first. */
+/** Without the definition snapshot. */
 export async function getRunsByWorkflowId({
   workflowId,
 }: {
@@ -100,10 +97,7 @@ export async function getRunsByWorkflowId({
   return runs;
 }
 
-/**
- * No ownership check: called by the worker, which only has the run id from
- * the queue job. The run row carries the user it executes as.
- */
+/** No ownership check: the worker only has the run id from its queue job. */
 export async function getRunForExecution({
   runId,
 }: {
@@ -119,10 +113,7 @@ export async function getRunForExecution({
   return runRecord || null;
 }
 
-/**
- * Cheap status-only read, used by the engine to detect a mid-flight cancel
- * between node executions without paying for the full run + workflow join.
- */
+/** Cheap read to detect a mid-run cancel between nodes. */
 export async function getRunStatus({
   runId,
 }: {
@@ -219,13 +210,7 @@ export async function upsertRunStep({
   return upsertedStep;
 }
 
-/**
- * Sweeper for runs a crashed/dropped job left stuck: 'pending' past
- * `pendingBefore` or 'running' past `runningBefore` are marked 'failed'. The
- * status check lives in the where-clause (not read-then-write), so a run
- * that reached a terminal status between the sweep query and this update is
- * never overwritten. Returns the number of runs marked, for logging.
- */
+/** The status check is in the where-clause, so a run that just finished is never overwritten. */
 export async function failStaleRuns({
   pendingBefore,
   runningBefore,

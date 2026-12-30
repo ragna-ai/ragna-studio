@@ -11,10 +11,6 @@ function isAgentListComplete(agentsData: AgentManyResponse): boolean {
   return agentsData.meta.totalCount <= agentsData.agents.length;
 }
 
-/**
- * Ids of all workspace agents, or `null` while loading or when the list is
- * incomplete.
- */
 export function getCompleteAgentIds(
   agentsData: AgentManyResponse | undefined,
 ): ReadonlySet<string> | null {
@@ -24,7 +20,6 @@ export function getCompleteAgentIds(
   return new Set(agentsData.agents.map((agent) => agent.id));
 }
 
-/** What a lead or member slot shows: the agent name, or why there is none. */
 export function getAgentSlotLabel(
   agentId: string,
   agentsData: AgentManyResponse | undefined,

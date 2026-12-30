@@ -20,16 +20,9 @@ interface DraftTitle {
   label: string;
 }
 
-// The one draft surface, used by all five entry points (new, reply,
-// reply-all, forward, AI) and rendered inline wherever a thread's active
-// draft appears. Recipients,
-// subject and body come straight off `draft` - seeding happens server-side
-// at creation, this panel only renders what it's given and hosts the
-// discard action; EmailComposer.vue owns the autosave/send mutations
-// themselves (see its header comment) and reports the save state up.
+// EmailComposer owns autosave and send, and reports the save state up.
 const props = defineProps<{
   draft: EmailDraft;
-  /** Reads the query `draft` comes from again. */
   refetchDraft: () => Promise<unknown>;
 }>();
 
@@ -73,9 +66,7 @@ const title = computed<DraftTitle>(() => {
   };
   return titles[props.draft.kind];
 });
-// Forward and new mail start with empty recipients, so focus goes there;
-// reply already has a recipient and starts the cursor in the body instead
-// (the spec covers forward/reply; `new` follows the same rule by choice).
+// Forward and new mail focus the empty recipients, reply focuses the body.
 const bodyAutofocus = computed<'start' | 'end' | undefined>(() =>
   props.draft.kind === 'reply' ? 'start' : undefined,
 );

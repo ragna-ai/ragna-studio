@@ -1,5 +1,3 @@
-// packages/ai/src/index.ts
-
 export {
   convertToModelMessages,
   createUIMessageStream,
@@ -18,9 +16,7 @@ export {
   toUIMessageStream,
 } from 'ai';
 export type { ModelMessage, SystemModelMessage, ToolSet } from 'ai';
-// Consumers defining their own AI SDK tools (e.g. workflow executors) need
-// the same zod this package's own tool schemas use, without a direct zod
-// dependency of their own.
+// Lets consumers define tools without their own zod dependency.
 export * as z from 'zod';
 export * from './agent-file-read';
 export * from './client';

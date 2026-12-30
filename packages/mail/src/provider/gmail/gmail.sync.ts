@@ -1,12 +1,3 @@
-// packages/mail/src/provider/gmail/gmail.sync.ts
-//
-// Reduces a page (or several, across pagination) of `users.history.list`
-// records into one change per affected message. Gmail can report the same
-// message multiple times across `messagesAdded` / `labelsAdded` /
-// `labelsRemoved` within a single history window; a message that both
-// arrived and had its labels changed since the cursor should surface once,
-// as `added`, carrying the latest label snapshot.
-
 import type { GmailHistoryListResponse, GmailHistoryMessageStub } from './gmail.types';
 
 export interface GmailAggregatedChange {
@@ -45,8 +36,7 @@ function upsertFlagsChanged(
 ): void {
   const existing = changes.get(message.id);
 
-  // A message already classified as newly-added or deleted keeps that
-  // classification; refresh its label snapshot to the latest one seen.
+  // `added` and `deleted` stick; only the labels are refreshed.
   if (existing) {
     existing.labelIds = message.labelIds ?? [];
     return;

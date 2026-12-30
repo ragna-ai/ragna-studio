@@ -36,16 +36,10 @@ import {
   type LeaveQuestion,
 } from '~/composables/autosave/useAutosave';
 
-// The one form behind every draft (new mail, reply, reply-all, forward, and
-// AI-draft review). Every draft is a persisted row by the time this mounts,
-// so `draft` seeds the form once.
-//
-// This component owns both draft mutations (autosave PATCH and send): send
-// has to wait for the save, so the save lives where it can be awaited.
-// EmailDraftPanel.vue shows the save state off this component's events.
+// Send has to wait for the save, so this component owns both mutations.
 const props = defineProps<{
   draft: EmailDraft;
-  /** 'start'/'end' focuses the body; omitted means don't autofocus it (e.g. recipients should get focus instead). */
+  /** Omitted means no autofocus. */
   autofocus?: 'start' | 'end';
   recipientsAutofocus?: boolean;
 }>();
@@ -66,7 +60,6 @@ const isRecordDiscarded = useIsEmailDraftDiscarded(props.draft.id);
 const removeCachedDraft = useRemoveCachedEmailDraft();
 
 // Refs
-// Recipient text that isn't a tag yet.
 const toText = ref('');
 const ccText = ref('');
 const bccText = ref('');
@@ -80,7 +73,7 @@ const files = ref<File[]>([]);
 const media = ref<MediaListItem[]>([]);
 // The composer can stay mounted after Send until the drafts are read again.
 let isSent = false;
-// `flush` forces the provider write-back; the queue sets it for saves on leave and before send.
+// `flush` forces the provider write-back, set for saves on leave and before send.
 const {
   restoredValue,
   status: autosaveStatus,
@@ -107,7 +100,7 @@ const {
   getLeaveQuestion: getLostFilesQuestion,
 });
 
-// A reopened draft starts with text that was left unsaved, else with the stored draft.
+// Unsaved text left behind wins over the stored draft.
 const initial: EmailDraftEditableFields | EmailDraft =
   restoredValue ?? props.draft;
 const participantNames = collectParticipantNames([
@@ -144,7 +137,6 @@ const controller = useRichTextEditor({
 watch([to, cc, bcc, subject], markChanged);
 watch([files, media], () => emit('unsaved-files-change'));
 watch(autosaveStatus, (status) => emit('save-status', status));
-// A draft that opens on unsaved text reports it too.
 onMounted(() => {
   if (restoredValue) {
     emit('save-status', autosaveStatus.value);
@@ -191,7 +183,6 @@ async function openCcBcc() {
   ccField.value?.focus();
 }
 
-/** The HTML/text pair every draft-writing payload below sends together, straight off the live editor (see EmailDraftEditableFields's doc comment). */
 function buildContentFields(): Pick<
   EmailDraftEditableFields,
   'content' | 'text'
@@ -236,7 +227,7 @@ function isShowingAttachments(ids: string[]): boolean {
   );
 }
 
-/** False when a field holds text that is no address; the first such field gets focus. */
+/** False when a field holds a non-address. The first such field gets focus. */
 function commitTypedRecipients(): boolean {
   const fields = [toField.value, ccField.value, bccField.value];
   const refusing = fields.filter((field) => field && !field.commit());
@@ -244,10 +235,7 @@ function commitTypedRecipients(): boolean {
   return refusing.length === 0;
 }
 
-// Both mutations already toast their own errors (useEmailDraftApi.ts's
-// onError); the try/catch here only stops that rejection from also
-// surfacing as an unhandled promise rejection, and keeps the composer open
-// (no 'sent' emit) so the user can retry.
+// The mutations toast their own errors. The composer stays open for a retry.
 async function handleSend() {
   if (!canSend.value || !commitTypedRecipients()) return;
   const shownAttachmentIds = draftAttachments.value.map(({ id }) => id);
@@ -255,8 +243,7 @@ async function handleSend() {
   await nextTick();
   if (to.value.length === 0) return;
 
-  // Send acts on the provider-side draft, which only reflects the last flushed PATCH. Flush even
-  // with nothing pending: timer saves don't write back to the provider.
+  // Flush even with nothing pending: timer saves don't write back to the provider.
   markChanged();
   const isSaved = await saveNow();
   if (!isSaved) return;

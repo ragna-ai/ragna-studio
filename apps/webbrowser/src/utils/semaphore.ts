@@ -5,11 +5,7 @@ export class QueueFullError extends Error {
   }
 }
 
-/**
- * Limits how many callers run concurrently. Callers beyond the limit queue
- * up and are released in order as slots free up. A full queue rejects new
- * callers right away, so they fail fast instead of waiting indefinitely.
- */
+/** A full queue rejects right away. */
 export class Semaphore {
   private slotsFree: number;
   private readonly maxQueued: number;
@@ -58,8 +54,7 @@ export class Semaphore {
   private release(): void {
     const next = this.waiting.shift();
     if (next) {
-      // Hand the freed slot straight to the next waiter instead of
-      // incrementing then immediately decrementing slotsFree.
+      // Hand the slot straight to the next waiter.
       next();
     } else {
       this.slotsFree += 1;

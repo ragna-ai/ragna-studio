@@ -73,7 +73,7 @@ async function requireMembership({ userId }: { userId: string }): Promise<UserMe
   return membership;
 }
 
-/** Every organization action except reading it and restoring it needs an active organization. */
+/** Reading and restoring are the only actions allowed without an active organization. */
 async function requireActiveMembership({ userId }: { userId: string }): Promise<UserMembership> {
   const membership = await requireMembership({ userId });
   if (membership.organizationDeletedAt) throw new OrganizationDeletedException();
@@ -86,7 +86,7 @@ async function requireOwnerOrAdmin({ userId }: { userId: string }): Promise<User
   return membership;
 }
 
-/** The caller's organization id for `/workspace` and `/credit`; throws while it is soft-deleted. */
+/** Throws while the organization is soft-deleted. */
 export async function requireActiveOrganizationId({ userId }: { userId: string }): Promise<string> {
   const membership = await requireActiveMembership({ userId });
   return membership.organizationId;
@@ -274,7 +274,6 @@ export interface RestrictedWorkspace {
   createdAt: Date;
 }
 
-/** [GET] /organization/workspaces: every restricted workspace, for org owners and org admins. */
 export async function listRestrictedWorkspacesForUser({
   userId,
 }: {

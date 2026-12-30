@@ -1,4 +1,3 @@
-// apps/api/test/mcp/support/mcp-fixtures.ts
 import { auth } from '@repo/auth/server';
 import { config } from '@repo/config';
 import type { McpAccess, McpConnection } from '@repo/database';
@@ -11,11 +10,7 @@ interface JwtSigningApi {
   signJWT(options: { body: { payload: Record<string, unknown> } }): Promise<{ token: string }>;
 }
 
-/**
- * oauthClient rows are normally written by @better-auth/cimd during
- * discovery (packages/database/src/schema/oauth-provider.schema.ts); tests
- * seed one directly so mcp_connections has a client to join against.
- */
+/** Normally written by CIMD discovery, so seed it. */
 export async function seedOAuthClient({
   clientId = TEST_MCP_CLIENT_ID,
   name = 'Claude Desktop',
@@ -41,18 +36,7 @@ export async function seedMcpConnection({
   return upsertMcpConnection({ userId, clientId, workspaceId });
 }
 
-/**
- * Signs an MCP access token with the same claim shape the real OAuth
- * Provider token endpoint issues (sub, aud, client_id/azp, scope, iss), via
- * the jwt() plugin's server-only `signJWT` endpoint. Running the actual
- * CIMD + authorize + token-exchange flow would fetch the client's metadata
- * document over real HTTPS, which is unnecessary just to exercise
- * requireMcpAuth's verification and the connection lookup. `auth.api` is
- * cast to the narrow slice this needs: `auth` is exported `as unknown as
- * ReturnType<typeof betterAuth>` (packages/auth/src/server/auth.ts), which
- * erases plugin-contributed methods like `signJWT`, the same issue
- * `packages/testing/src/auth/auth-seed.ts` documents for `ctx.test`.
- */
+/** Signs via `signJWT` to skip the CIMD flow. Cast because `auth` erases plugin methods. */
 export async function mintMcpAccessToken({
   userId,
   clientId = TEST_MCP_CLIENT_ID,

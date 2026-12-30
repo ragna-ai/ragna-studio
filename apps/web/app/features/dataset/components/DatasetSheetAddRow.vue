@@ -18,7 +18,7 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  /** `columnId` is the clicked data column, unset for the row number and the rest of the row. */
+  /** `columnId` is unset outside the data cells. */
   (e: 'add', columnId?: string): void;
 }>();
 

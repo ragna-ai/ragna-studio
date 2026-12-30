@@ -51,12 +51,10 @@ const formattedOutput = computed(() => {
         )
       "
     >
-      <!-- Error text -->
       <div v-if="errorText">
         {{ props.errorText }}
       </div>
 
-      <!-- Output rendering based on type -->
       <CodeBlock
         v-if="isObjectOutput"
         :code="formattedOutput"

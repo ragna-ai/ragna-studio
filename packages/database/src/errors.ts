@@ -1,26 +1,8 @@
-// file: errors.ts
-
 import { DrizzleQueryError } from 'drizzle-orm';
 
-// Postgres' unique_violation code.
 const POSTGRES_UNIQUE_VIOLATION_CODE = '23505';
 
-/**
- * True if `error` is a unique-constraint violation surfaced through
- * drizzle. node-postgres throws a `DatabaseError` with `code: '23505'`;
- * drizzle wraps every driver error in `DrizzleQueryError` and attaches the
- * original as `.cause` rather than re-exposing `code` on the wrapper
- * itself, so a plain `'code' in error` check on the caught error never
- * matches.
- *
- * Exported here (instead of callers importing `drizzle-orm` and doing their
- * own `instanceof DrizzleQueryError` check) so that check always runs
- * against the same `DrizzleQueryError` class this package's own `db`
- * instance throws with. A second copy of `drizzle-orm` resolved into a
- * caller's own dependency tree would be a different class reference and
- * `instanceof` would silently never match - the same hazard the `sql`
- * re-export in index.ts guards against.
- */
+/** drizzle wraps driver errors, so the code is on `.cause`. Check here so `instanceof` uses this package's drizzle copy. */
 export function isUniqueViolationError(error: unknown): boolean {
   if (!(error instanceof DrizzleQueryError)) {
     return false;
@@ -34,12 +16,11 @@ export function isUniqueViolationError(error: unknown): boolean {
   return cause.code === POSTGRES_UNIQUE_VIOLATION_CODE;
 }
 
-// Postgres' foreign_key_violation code.
 const POSTGRES_FOREIGN_KEY_VIOLATION_CODE = '23503';
 
 export type ForeignReferenceResource = 'agent' | 'taskLabel' | 'folder' | 'dataset';
 
-/** User-facing name per resource, for "<Label> not found" messages. */
+/** User-facing name per resource, for "<Label> not found". */
 export const FOREIGN_REFERENCE_RESOURCE_LABEL: Readonly<Record<ForeignReferenceResource, string>> =
   {
     agent: 'Agent',
@@ -53,7 +34,6 @@ interface ForeignReferenceErrorOptions {
   ids: string[];
 }
 
-/** Thrown before a write when referenced ids do not exist in the target workspace. */
 export class ForeignReferenceError extends Error {
   readonly resource: ForeignReferenceResource;
   readonly ids: string[];
@@ -74,12 +54,7 @@ const FOREIGN_REFERENCE_RESOURCE_BY_CONSTRAINT: Readonly<Record<string, ForeignR
     agents_default_dataset_workspace_fk: 'dataset',
   };
 
-/**
- * The resource a rejected cross-workspace reference points at, or `null` when
- * `error` is not a foreign-key violation on one of the workspace-scoped
- * composite constraints. Unwraps `DrizzleQueryError` here for the same
- * `instanceof` reason as `isUniqueViolationError`.
- */
+/** Null when `error` isn't a foreign-key violation on a workspace-scoped composite constraint. */
 export function getForeignReferenceResource(error: unknown): ForeignReferenceResource | null {
   if (error instanceof ForeignReferenceError) {
     return error.resource;
@@ -102,7 +77,6 @@ export function getForeignReferenceResource(error: unknown): ForeignReferenceRes
   return FOREIGN_REFERENCE_RESOURCE_BY_CONSTRAINT[cause.constraint] ?? null;
 }
 
-/** Thrown when a write would change the configuration of a locked agent. */
 export class AgentLockedError extends Error {
   constructor() {
     super('Agent is locked');
@@ -110,7 +84,6 @@ export class AgentLockedError extends Error {
   }
 }
 
-/** Thrown when a message id already belongs to a message of another chat. */
 export class ChatMessageConflictError extends Error {
   constructor() {
     super('Chat message id belongs to another chat');

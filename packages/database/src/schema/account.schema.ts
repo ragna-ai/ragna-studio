@@ -11,11 +11,7 @@ export const account = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     accountId: text('account_id').notNull(),
     providerId: text('provider_id').notNull(),
-    // better-auth 1.7.0-1.7.2 account-selector API: identified the OAuth
-    // issuer that vouches for `accountId`. Better-auth 1.7.3 reverted this;
-    // accounts are recognized by providerId + accountId again, as in 1.6, and
-    // the core no longer writes this column. Kept nullable rather than
-    // dropped per the 1.7 upgrade guide (https://www.better-auth.com/docs/guides/1-7-upgrade-guide).
+    // Unused since better-auth 1.7.3, kept nullable per its 1.7 upgrade guide.
     issuer: text('issuer'),
     accessToken: text('access_token'),
     refreshToken: text('refresh_token'),

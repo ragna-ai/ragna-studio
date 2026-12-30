@@ -23,20 +23,11 @@ import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import { InternalServerErrorException } from '../exceptions';
 
-// Home overview cards: one aggregated read per workspace,
-// five entities in parallel. Slim, card-only rows, never full rows. Data
-// access lives in packages/database/src/repositories/overview.repo.ts (plus
-// the existing per-entity count functions); this file only orchestrates the
-// parallel reads and flattens each repo row into its card DTO, the same
-// repo/service split chat.repo.ts/chat.service.ts already use.
+// Slim card rows only.
 
 const RECENT_ITEM_LIMIT = 5;
 
-// Calendar window: a fixed range instead
-// of an open-ended date param, so the calendar card stays a single read
-// inside this one aggregated overview fetch. The day strip's prev/next
-// arrows page within this window on the client; they don't trigger a
-// refetch.
+// A fixed window, so the calendar never refetches when paging days.
 const CALENDAR_DAYS_BEFORE = 7;
 const CALENDAR_DAYS_AFTER = 21;
 
@@ -63,20 +54,10 @@ export interface WorkspaceOverview {
   workflows: OverviewSection<RecentWorkflow>;
   agents: OverviewSection<RecentAgent>;
   documents: OverviewSection<RecentDocument>;
-  /**
-   * Not a section: the calendar card pages through this bounded window
-   * client-side instead of paginating against a workspace total.
-   */
   calendarTasks: CalendarTask[];
 }
 
-/**
- * [GET] /workspace/:workspaceId/overview
- * One round trip for the home page's overview cards: tasks, chats,
- * workflows, agents, documents (each capped at 5 recent items plus a
- * workspace total), and the calendar's tasks due inside a fixed window
- * around today.
- */
+/** Each list is capped at 5 recent items. */
 export async function getWorkspaceOverview({
   workspaceId,
   userId,

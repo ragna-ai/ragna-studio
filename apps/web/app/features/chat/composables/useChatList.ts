@@ -10,9 +10,7 @@ export default function useChatList() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
 
-  // useState -> single shared instance keyed by name, so pagination is
-  // owned once instead of per-caller (the old clustered composable gave each
-  // caller its own independent state).
+  // Shared, so every caller sees the same page.
   const page = useState('chat-list:page', () => 1);
   const limit = useState('chat-list:limit', () => DEFAULT_LIST_PAGE_SIZE);
 
@@ -35,7 +33,7 @@ export default function useChatList() {
           signal,
         }),
       enabled: () => !!toValue(workspaceId),
-      placeholderData: (prev: ChatHistoryResponse | undefined) => prev, // keep previous results while refetching
+      placeholderData: (prev: ChatHistoryResponse | undefined) => prev,
       ...options,
     });
   }

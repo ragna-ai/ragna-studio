@@ -16,7 +16,7 @@ export interface ExtractMediaTextJob {
   opts: { jobId: string; attempts: number; backoff: { type: 'exponential'; delay: number } };
 }
 
-/** The media id is the job id, so the upload and the sweep can't queue the same file twice. */
+/** The media id is the job id, so a file is never queued twice. */
 export function buildExtractMediaTextJob(mediaId: string): ExtractMediaTextJob {
   return {
     name: EXTRACT_MEDIA_TEXT_JOB,

@@ -10,10 +10,7 @@ export type McpAccess = Partial<Record<McpIntegrationId, McpAccessLevel>>;
 
 const emptyMcpAccess: McpAccess = {};
 
-/**
- * One row per user: the master toggle
- * and per-integration access. Missing key in `access` means 'off'.
- */
+/** A missing key in `access` means 'off'. */
 export const mcpSettings = pgTable('mcp_settings', {
   userId: text('user_id')
     .primaryKey()
@@ -26,11 +23,7 @@ export const mcpSettings = pgTable('mcp_settings', {
 export type McpSettings = typeof mcpSettings.$inferSelect;
 export type NewMcpSettings = typeof mcpSettings.$inferInsert;
 
-/**
- * One row per (user, client) connection (P9): the workspace a Claude
- * connector is bound to. `clientId` is the CIMD client ID URL, matching
- * `oauthClient.clientId`.
- */
+/** `clientId` is the CIMD client ID URL. */
 export const mcpConnection = pgTable(
   'mcp_connections',
   {
@@ -55,10 +48,7 @@ export const mcpConnection = pgTable(
 export type McpConnection = typeof mcpConnection.$inferSelect;
 export type NewMcpConnection = typeof mcpConnection.$inferInsert;
 
-/**
- * Audit trail for every tool call. Owner columns are copied at insert so
- * rows survive revoking the connection (connection_id is set to null).
- */
+/** Owner columns are copied so rows survive revoking the connection. */
 export const mcpToolCall = pgTable(
   'mcp_tool_calls',
   {

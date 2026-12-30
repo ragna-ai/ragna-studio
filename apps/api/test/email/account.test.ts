@@ -27,8 +27,6 @@ import {
   categoryListResponseSchema,
 } from './email-schemas';
 
-// Auth/authorization for /email/* in general is covered by test/auth/route-sweep.test.ts, not here.
-
 function connectRequest(
   cookieHeader: string,
   integrationId: 'gmail' | 'outlook-mail',

@@ -4,7 +4,7 @@ import SidePanelSheet from '~/components/side-panel/SidePanelSheet.vue';
 // Imports
 
 interface Props {
-  /** An overlay covers the editor and a click on it closes the panel. Without it the canvas stays usable. */
+  /** A modal panel closes on an overlay click. A non-modal one keeps the canvas usable. */
   modal: boolean;
 }
 
@@ -14,7 +14,7 @@ defineProps<Props>();
 // Refs
 const open = defineModel<boolean>('open', { required: true });
 
-// A click on a step or on a button that opens another panel switches panels, it doesn't close first.
+// Clicks on these switch panels instead of closing this one first.
 const SWITCHES_PANEL_SELECTOR = '.vue-flow__node, [data-switches-panel]';
 </script>
 

@@ -49,7 +49,7 @@ function textOf(index: number): string {
   return `# Rules ${index}\nThe lunch break ${index} lasts thirty minutes.`;
 }
 
-/** Ready files with stored text, already indexed in the old version through the old engine. */
+/** Indexed in the old version. */
 async function seedIndexedFiles(count: number): Promise<SeededFile[]> {
   const { agentId, document } = await seedAgentWithPendingDocument();
   const extra =

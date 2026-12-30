@@ -3,7 +3,7 @@ import { findRepoRoot } from '@repo/config';
 import { generateAppKey } from '../keys/app-key';
 import { writeAppKeyToEnvFile } from '../keys/env-file';
 
-// Local dev only: production keeps APP_KEY in its secret store and never regenerates it.
+// Local dev only: production never regenerates APP_KEY.
 function main(): void {
   const args = process.argv.slice(2);
   const key = generateAppKey();

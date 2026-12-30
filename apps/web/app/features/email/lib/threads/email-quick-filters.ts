@@ -1,6 +1,5 @@
 import type { EmailThreadListFilters } from '~/features/email/types';
 
-/** The filters that narrow whichever folder, category or label is open. */
 export type EmailQuickFilters = Pick<
   EmailThreadListFilters,
   'unreadOnly' | 'starredOnly' | 'dateFrom' | 'dateTo'

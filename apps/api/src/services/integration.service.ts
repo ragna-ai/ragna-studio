@@ -45,14 +45,12 @@ export type IntegrationConnectErrorCode =
   | 'exchange_failed'
   | 'email_mismatch';
 
-/** [GET] /integration/catalog: the integrations whose provider the operator configured. */
 export function listConnectableIntegrations(): CatalogEntry[] {
   return INTEGRATION_CATALOG.filter((integration) =>
     getOAuthProvider(integration.provider).isConfigured(),
   ).map((integration) => catalogEntrySchema.parse(integration));
 }
 
-/** [GET] /integration/connection */
 export async function listConnectionsForUser({
   userId,
 }: {
@@ -86,7 +84,6 @@ export interface StartIntegrationConnectParams {
   returnPath: string;
 }
 
-/** [POST] /integration/connect: stores the OAuth state and returns the provider's authorize URL. */
 export async function startIntegrationConnect({
   userId,
   integrationId,
@@ -141,10 +138,7 @@ export interface CompleteIntegrationConnectParams {
   providerError: string | undefined;
 }
 
-/**
- * [GET] /integration/oauth/callback: finishes the grant and returns where to send the browser.
- * Failures redirect with an `integration_error` code instead of a JSON error.
- */
+/** Failures redirect with an `integration_error` code instead of JSON. */
 export async function completeIntegrationConnect(
   params: CompleteIntegrationConnectParams,
 ): Promise<string> {
@@ -189,7 +183,7 @@ interface SaveGrantedConnectionParams {
   codeVerifier: string;
 }
 
-/** Exchanges the code and stores the connection. Returns an error code, or null on success. */
+/** Returns an error code, or null on success. */
 async function saveGrantedConnection({
   userId,
   userEmail,
@@ -237,7 +231,6 @@ async function saveGrantedConnection({
   return null;
 }
 
-/** [DELETE] /integration/connection/:connectionId */
 export async function removeConnectionForUser({
   userId,
   connectionId,
@@ -257,7 +250,7 @@ export async function removeConnectionForUser({
   }
 }
 
-/** [DELETE] /integration/connection/:connectionId/integrations/:integrationId */
+/** Also removes the connection when nothing is left. */
 export async function unbindIntegrationForUser({
   userId,
   connectionId,

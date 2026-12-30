@@ -6,7 +6,6 @@ import type { RichTextEditorController } from './types';
 // Props
 const props = defineProps<{
   controller: RichTextEditorController;
-  /** Hides the editing menus. */
   readonly?: boolean;
   class?: string;
 }>();

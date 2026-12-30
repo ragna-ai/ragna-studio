@@ -7,14 +7,14 @@ export type SlashCommandId = BlockType | 'horizontalRule' | 'table' | 'image';
 export interface SlashCommandSession {
   query: string;
   clientRect: () => DOMRect | null;
-  /** Deletes the typed "/query" and runs the command. For 'image' it only deletes the text. */
+  /** For 'image' only the typed text is deleted. */
   select: (id: SlashCommandId) => void;
 }
 
 export interface SlashCommandHandlers {
   onStart: (session: SlashCommandSession) => void;
   onUpdate: (session: SlashCommandSession) => void;
-  /** Return true when the menu handled the key. Escape is handled by the extension. */
+  /** True when the menu handled the key. Escape is handled by the extension. */
   onKeyDown: (event: KeyboardEvent) => boolean;
   onExit: () => void;
 }
@@ -57,10 +57,7 @@ function toSession(props: SlashSuggestionProps): SlashCommandSession {
   };
 }
 
-/**
- * Opens on "/" at the start of a block or after a space. Renders nothing, the
- * host draws the menu from the handlers.
- */
+/** Renders nothing: the host draws the menu. */
 export const SlashCommand = Extension.create<SlashCommandOptions>({
   name: 'slashCommand',
 

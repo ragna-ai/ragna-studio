@@ -8,12 +8,10 @@ import type {
 
 const CSV_CONTENT_TYPE = 'text/csv; charset=utf-8';
 
-// Built from a char code rather than an invisible literal in source, so the
-// byte-order mark can't be silently stripped by an editor or formatter.
+// Built from a char code so no editor or formatter strips an invisible literal.
 const UTF8_BOM = String.fromCharCode(0xfeff);
 
-// A field needs quoting if it contains the separator, a quote, or a line
-// break (RFC 4180). Embedded quotes are doubled.
+// RFC 4180: quote on separator, quote or line break.
 const NEEDS_QUOTING = /["\r\n,]/;
 
 function quoteCsvField(text: string): string {
@@ -24,8 +22,6 @@ function formatCsvHeaderField(columnName: string): string {
   return quoteCsvField(columnName);
 }
 
-// `date` columns render European-style, `dd.mm.yyyy`;
-// every other type is unformatted.
 function formatCsvDataField(
   value: TabularExportValue,
   columnType: TabularExportColumnType,
@@ -38,13 +34,7 @@ function formatCsvDataField(
   return quoteCsvField(text);
 }
 
-/**
- * Hand-rolled CSV writer:
- * comma-separated, RFC 4180 quoting, CRLF line endings, no dependency.
- * Numbers are written unformatted, `null` becomes an empty field. A UTF-8
- * BOM is prepended so Excel opens umlauts and other non-ASCII text
- * correctly. An empty dataset still writes its header row (open question 2).
- */
+/** RFC 4180 with CRLF. The UTF-8 BOM makes Excel read non-ASCII correctly. */
 export async function toCsv({ columns, rows }: TabularExport): Promise<ExportFile> {
   const headerLine = columns.map((column) => formatCsvHeaderField(column.name)).join(',');
   const dataLines = rows.map((row) =>

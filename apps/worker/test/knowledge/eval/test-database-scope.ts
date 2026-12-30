@@ -5,12 +5,11 @@ import { acquireTestSuiteLock, seedAuthenticatedUser, truncateAllTables } from '
 export interface EvalScope {
   workspaceId: string;
   knowledgeBaseId: string;
-  /** Creates the file row an engine that keeps chunks in Postgres refers to. */
   createFileId(name: string): Promise<string>;
   cleanup(): Promise<void>;
 }
 
-/** A workspace and knowledge base in the test database. Cleanup wipes it, so only the test database may be connected. */
+/** Cleanup wipes it, so only the test database may be connected. */
 export async function createTestDatabaseScope(): Promise<EvalScope> {
   await acquireTestSuiteLock();
   await truncateAllTables();

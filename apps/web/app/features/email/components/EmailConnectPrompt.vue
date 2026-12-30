@@ -5,8 +5,6 @@ import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import { useEmailConnectFlow } from '~/features/email/composables/useEmailConnectFlow';
 import type { EmailIntegrationId } from '~/features/email/types';
 
-// The state before a mailbox is connected, in mail and in the mail settings.
-
 // Props
 const props = withDefaults(defineProps<{ headingTag?: 'h1' | 'h2' }>(), {
   headingTag: 'h1',

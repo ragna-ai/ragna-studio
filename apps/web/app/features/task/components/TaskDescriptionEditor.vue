@@ -19,7 +19,6 @@ const props = defineProps<{
   taskTitle: string;
   description: string;
   descriptionVersion?: number;
-  /** True while an agent run locks the task. */
   readonly?: boolean;
 }>();
 
@@ -130,7 +129,7 @@ function focusConflictAlert() {
   conflictAlertRef.value?.focus();
 }
 
-// Lets the page's title field move focus here when the user presses Enter.
+// Lets the title field move focus here on Enter.
 defineExpose({
   focus: controller.focusEnd,
   focusConflictAlert,

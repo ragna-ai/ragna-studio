@@ -2,7 +2,6 @@ export const CATEGORY_NAME_MAX_LENGTH = 100;
 
 export type CategoryNameProblem = 'empty' | 'duplicate';
 
-/** Why a category can't have this name, or null when it can. */
 export function findCategoryNameProblem(
   name: string,
   otherNames: readonly string[],

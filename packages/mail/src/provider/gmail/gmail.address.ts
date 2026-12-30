@@ -1,10 +1,4 @@
-// packages/mail/src/provider/gmail/gmail.address.ts
-//
-// Parses RFC 5322 address-list headers (`From`, `To`, `Cc`, `Bcc`) into
-// `MailAddress[]`, including RFC 2047 encoded-word decoding for display
-// names (`=?UTF-8?B?...?=`). Hand-rolled rather than pulled from nodemailer's
-// internal `addressparser` submodule, which isn't part of its public API
-// surface and ships no types.
+// Hand-rolled: nodemailer's `addressparser` isn't public API.
 
 import type { MailAddress } from '../mail-provider';
 
@@ -21,7 +15,7 @@ export function parseAddressList(headerValue: string | null): MailAddress[] {
     .map(parseSingleAddress);
 }
 
-/** Splits on top-level commas only, ignoring commas inside quotes or `<...>`. */
+/** Ignores commas inside quotes or `<...>`. */
 function splitTopLevelAddresses(value: string): string[] {
   const entries: string[] = [];
   let current = '';
@@ -67,7 +61,7 @@ function parseSingleAddress(entry: string): MailAddress {
   return name ? { name, address } : { address };
 }
 
-/** Decodes RFC 2047 encoded-words (`=?charset?B|Q?...?=`) found anywhere in `input`. */
+/** RFC 2047 encoded-words. */
 export function decodeMimeWords(input: string): string {
   return input.replace(
     ENCODED_WORD_RE,

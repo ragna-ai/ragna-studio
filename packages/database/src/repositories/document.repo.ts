@@ -6,11 +6,6 @@ import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-versi
 
 export type { Document, NewDocument } from '../schema';
 
-/**
- * Author names are resolved through relations, not a denormalized column:
- * whichever of createdByUser/createdByAgent is
- * non-null identifies the author.
- */
 export type DocumentWithRelations = Document & {
   folder: Folder | null;
   createdByUser: { id: string; name: string } | null;
@@ -44,18 +39,12 @@ function toDocumentListFilter({ workspaceId, folderFilter }: DocumentListFilterI
     return { workspaceId };
   }
   if (folderFilter.kind === 'unfiled') {
-    // Drizzle's filter type needs the literal `true`, not `boolean`.
+    // Drizzle's filter type needs the literal `true`.
     return { workspaceId, folderId: { isNull: true as const } };
   }
   return { workspaceId, folderId: folderFilter.folderId };
 }
 
-/**
- * Workspace-scoped list, most recently updated first, with each document's
- * folder and author attached so the web UI can group/label without extra
- * round trips. `folderFilter` narrows it to all documents, those in no
- * folder, or those in one folder.
- */
 export async function getDocumentsByWorkspaceId({
   workspaceId,
   folderFilter,
@@ -125,10 +114,7 @@ export type DocumentWriteResult =
   | { status: 'not-found' }
   | { status: 'conflict'; conflict: TextConflict };
 
-/**
- * Partial update. With `expectedContentVersion`, content based on another version than the stored
- * one is a `conflict` and nothing is written. Without it, the sent content overwrites.
- */
+/** With `expectedContentVersion`, a stale version is a `conflict`. Without it, content is overwritten. */
 export async function updateDocument({
   documentId,
   workspaceId,

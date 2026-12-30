@@ -19,11 +19,7 @@ import { ROOT_FOLDER_FILTER } from '../validation/document.schema';
 import { getFolder } from './folder.service';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 
-/**
- * Loads one document, throwing 404 if it isn't found.
- * Callers rely on the workspace guard having already verified `workspaceId`
- * belongs to the authenticated user.
- */
+/** The workspace guard already proved ownership of `workspaceId`. */
 async function loadDocument({
   workspaceId,
   documentId,
@@ -47,9 +43,7 @@ async function loadDocument({
   return documentRecord;
 }
 
-/**
- * Maps the `folderId` query value to the repository filter. A folder of another workspace answers 404.
- */
+/** A folder of another workspace answers 404. */
 async function resolveFolderFilter({
   workspaceId,
   folderId,
@@ -69,10 +63,7 @@ async function resolveFolderFilter({
   return { kind: 'folder', folderId: folderRecord.id };
 }
 
-/**
- * [GET] /workspace/:workspaceId/document
- * Lists a workspace's documents, most recently updated first.
- */
+/** Most recently updated first. */
 export async function listDocuments({
   workspaceId,
   folderId,
@@ -93,9 +84,6 @@ export async function listDocuments({
   return documents;
 }
 
-/**
- * [GET] /workspace/:workspaceId/document/:documentId
- */
 export async function getDocument({
   workspaceId,
   documentId,
@@ -105,8 +93,6 @@ export async function getDocument({
 }): Promise<DocumentWithRelations> {
   return loadDocument({ workspaceId, documentId });
 }
-
-// EXPORT
 
 export type DocumentExportFormat = 'md' | 'txt' | 'pdf' | 'docx';
 
@@ -133,10 +119,7 @@ const DOCUMENT_EXPORT_FILE_EXTENSION: Record<DocumentExportFormat, string> = {
   docx: 'docx',
 };
 
-// Same slug rule as dataset export: lowercase, ASCII, hyphen-separated, no leading
-// or trailing hyphens. Kept local to this service rather than shared with
-// `dataset.service.ts`: datasets and documents deliberately share no access
-// logic or mapping code (decision "A generic /export endpoint", rejected).
+// Kept separate from the dataset slug on purpose: the two share no code.
 function slugifyDocumentTitle(title: string): string {
   const slug = title
     .toLowerCase()
@@ -153,13 +136,7 @@ function toDocumentExportFilename(title: string, format: DocumentExportFormat): 
   return `${slugifyDocumentTitle(title)}-${exportDate}.${DOCUMENT_EXPORT_FILE_EXTENSION[format]}`;
 }
 
-/**
- * [GET] /workspace/:workspaceId/document/:documentId/export
- * `content` is already canonical markdown (documents/prd.md), so the
- * mapping to `DocumentExport` is a straight pass-through; every writer
- * parses it once inside `@repo/export`. An empty document still exports a
- * title-only file.
- */
+/** An empty document still exports a title-only file. */
 export async function exportDocument({
   workspaceId,
   documentId,
@@ -183,10 +160,7 @@ export async function exportDocument({
   };
 }
 
-/**
- * [POST] /workspace/:workspaceId/document
- * Human-created: sets createdByUserId, never createdByAgentId.
- */
+/** Sets createdByUserId, never createdByAgentId. */
 export async function createDocumentForUser({
   workspaceId,
   userId,
@@ -216,11 +190,7 @@ export async function createDocumentForUser({
   return loadDocument({ workspaceId, documentId: createdDocument.id });
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/document/:documentId
- * Also the autosave endpoint (debounced client-side). Content sent with the
- * version it is based on is rejected when the stored text changed meanwhile.
- */
+/** Also the autosave endpoint. */
 export async function updateDocumentForUser({
   workspaceId,
   documentId,
@@ -260,16 +230,12 @@ export async function updateDocumentForUser({
     throw new EditConflictException(result.conflict);
   }
 
-  // A later save may land before this read. The text and its version must stay the written ones,
-  // or the client's next save would replace a text it never saw.
+  // Return the written text and version: a later save may land before this read.
   const reloaded = await loadDocument({ workspaceId, documentId });
   const { content: savedContent, contentVersion } = result.document;
   return { ...reloaded, content: savedContent, contentVersion };
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/document/:documentId
- */
 export async function deleteDocument({
   workspaceId,
   documentId,

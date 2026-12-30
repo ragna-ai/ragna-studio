@@ -52,7 +52,6 @@ interface UsageStatusIcon {
   class: string;
 }
 
-/** A check when nothing uses the agent, a warning when something does. */
 function usageStatusIcon(count: number): UsageStatusIcon {
   return count === 0
     ? { name: 'hugeicons:checkmark-circle-02', class: 'text-status-ok-fg' }

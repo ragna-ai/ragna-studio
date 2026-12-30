@@ -34,7 +34,7 @@ export function listToolCalls(trace: readonly WorkflowAgentTraceStep[]): Workflo
   return trace.flatMap((step) => step.toolCalls);
 }
 
-/** True when the last three tool calls share the tool and the input. */
+/** Same tool and input three times. */
 export function isAgentStuck(trace: readonly WorkflowAgentTraceStep[]): boolean {
   const lastCalls = listToolCalls(trace).slice(-STUCK_REPEAT_COUNT);
   if (lastCalls.length < STUCK_REPEAT_COUNT) return false;
@@ -44,7 +44,6 @@ export function isAgentStuck(trace: readonly WorkflowAgentTraceStep[]): boolean 
   return lastCalls.every((call) => `${call.toolName}:${stableStringify(call.input)}` === signature);
 }
 
-/** The run's own status and what the agent has done decide whether it may take another step. */
 export async function assertRunMayTakeAnotherStep({
   run,
   progress,
@@ -70,7 +69,6 @@ export async function assertRunMayTakeAnotherStep({
   }
 }
 
-/** The starter must still be able to open the workspace the run acts in. */
 export async function assertStarterHasWorkspaceAccess(run: TaskRun): Promise<string> {
   if (!run.startedByUserId) {
     throw new PermanentTaskRunError('The user who started the run no longer exists.');
@@ -87,10 +85,7 @@ export async function assertStarterHasWorkspaceAccess(run: TaskRun): Promise<str
   return run.startedByUserId;
 }
 
-/**
- * Checks today's state against what the approved version needs: its model, every granted tool and
- * the connection behind each integration tool. A run never goes on with fewer tools than approved.
- */
+/** A run never goes on with fewer tools than approved. */
 export async function assertApprovedConfigIsRunnable({
   versionConfig,
   userId,
@@ -127,7 +122,7 @@ export async function assertApprovedConfigIsRunnable({
   }
 }
 
-/** Names of the tools that change data: the granted write tools plus the run's own. */
+/** Granted write tools plus the run's own. */
 export function listWriteToolNames({
   versionConfig,
   agentId,

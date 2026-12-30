@@ -9,8 +9,6 @@ import {
   agentResponseSchema,
 } from './agent-schemas';
 
-// An agent may only pin a default dataset of its own workspace.
-
 const idSchema = z.object({ id: z.string() });
 
 function jsonRequest(cookieHeader: string, method: string, body: Record<string, unknown>) {

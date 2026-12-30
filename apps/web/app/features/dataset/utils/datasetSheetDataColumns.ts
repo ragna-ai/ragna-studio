@@ -8,7 +8,6 @@ export interface SheetDataColumn {
   datasetColumn: DatasetColumn;
 }
 
-/** The table's data columns in display order, without the row-number column. */
 export function getSheetDataColumns(
   table: DatasetSheetTable,
 ): SheetDataColumn[] {

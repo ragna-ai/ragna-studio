@@ -16,7 +16,6 @@ const LINKEDIN_INTEGRATION_ID = 'linkedin-posting';
 
 export interface ResolveUserLinkedinPublisherParams {
   userId: string;
-  /** Waits between vendor retries and status polls. Tests pass a recorder. */
   sleep?: LinkedinPublisherOptions['sleep'];
 }
 

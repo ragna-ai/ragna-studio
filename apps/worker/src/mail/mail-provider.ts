@@ -1,5 +1,3 @@
-// apps/worker/src/mail/mail-provider.ts
-
 import type { EmailAccount } from '@repo/database';
 import { createIntegrationTokenGetter } from '@repo/integrations';
 import { createMailProvider, type MailProvider } from '@repo/mail/provider';

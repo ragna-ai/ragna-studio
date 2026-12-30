@@ -63,9 +63,7 @@ const hasFinishedAttachment = computed(() =>
 const isUploading = computed(() =>
   props.items.some((item) => item.status === 'uploading'),
 );
-// Text or a finished upload is enough to send; an in-flight upload blocks
-// it, so the outgoing message never references an attachment that doesn't
-// exist yet.
+// An upload in flight blocks sending, so no message references a missing attachment.
 const canSubmit = computed(
   () =>
     !props.isSendDisabled &&

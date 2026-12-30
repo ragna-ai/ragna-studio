@@ -37,7 +37,7 @@ const sizer = useTemplateRef<HTMLDivElement>('sizer');
 
 // Composables
 const { t } = useI18n();
-// CSS can't ask whether text fits, so the fully labelled row is measured in a hidden copy.
+// CSS can't ask whether text fits, so a hidden copy of the row is measured.
 const { width: availableWidth } = useElementSize(root);
 const { width: labelledWidth } = useElementSize(sizer);
 

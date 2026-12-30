@@ -15,8 +15,7 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { insertWorkspace, insertWorkspaceMember } from '../workspace/workspace-access-fixtures';
 
-// Runs carry the user they execute as: the member who clicked run, or for a
-// schedule tick the workflow author while they can still open the workspace.
+// The clicking member, or for schedule ticks the author while they have access.
 
 const MANUAL_TRIGGER_DEFINITION: WorkflowDefinition = {
   nodes: [

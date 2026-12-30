@@ -1,6 +1,4 @@
-// Mirrors apps/api/src/services/email.service.ts response shapes (read-only
-// for this feature, apps/api owns them).
-// Dates cross the wire as ISO strings (JSON has no Date type), never `Date`.
+// Dates cross the wire as ISO strings, never `Date`.
 
 import type { IntegrationIdIn } from '@repo/integrations/catalog';
 
@@ -10,7 +8,6 @@ export type EmailAccountSyncState =
   | 'error'
   | 'reauth_required';
 
-/** Matches apps/api/src/validation/email.schema.ts's `emailFolderEnum`. */
 export type EmailFolder = 'inbox' | 'archived' | 'trashed' | 'starred' | 'sent';
 
 export type EmailIntegrationId = IntegrationIdIn<'mail'>;
@@ -23,8 +20,6 @@ export interface EmailParticipant {
   name: string | null;
   email: string;
 }
-
-// --- Account --------------------------------------------------------------
 
 export interface EmailAccount {
   id: string;
@@ -43,8 +38,6 @@ export interface EmailAccountStatusResponse {
 export interface UpdateEmailAccountSettingsRequest {
   defaultAgentId?: string | null;
 }
-
-// --- Categories -------------------------------------------------------------
 
 export interface EmailCategory {
   id: string;
@@ -74,8 +67,6 @@ export interface CreateEmailCategoryRequest {
 
 export type UpdateEmailCategoryRequest = Partial<CreateEmailCategoryRequest>;
 
-// --- Auto-draft senders -----------------------------------------------------
-
 export interface EmailAutoDraftSender {
   id: string;
   accountId: string;
@@ -92,8 +83,6 @@ export interface EmailAutoDraftSenderResponse {
   sender: EmailAutoDraftSender;
 }
 
-// --- Threads / messages ------------------------------------------------------
-
 export interface EmailThreadSummary {
   id: string;
   subject: string | null;
@@ -103,7 +92,7 @@ export interface EmailThreadSummary {
   labelIds: string[];
   categoryId: string | null;
   isUnread: boolean;
-  /** Any message in the thread is starred (email.service.ts's hydrateThreadSummary). */
+  /** Any message in the thread is starred. */
   isStarred: boolean;
   messageCount: number;
 }
@@ -113,12 +102,6 @@ export interface EmailThreadListResponse {
   hasMore: boolean;
 }
 
-/**
- * Non-optional (still nullable): EmailClient.vue's `filters` computed is the
- * only place that constructs one, and it always sets all three - keeping
- * them required means callers reading `filters.folder` etc. never have to
- * handle a spurious `undefined` on top of the real `null` "not set" case.
- */
 export interface EmailThreadListFilters {
   categoryId: string | null;
   labelId: string | null;
@@ -150,19 +133,7 @@ export interface EmailThreadDetailResponse {
   messages: EmailMessageDetail[];
 }
 
-/**
- * Row shape returned by the mailbox action endpoints (message/thread
- * archive/trash/star/read) - apps/api's email.service.ts applyMessageAction
- * and applyActionToMessages return the raw `EmailMessage` DB row
- * (packages/database/src/schema/email.schema.ts), not the hydrated detail
- * response. That row has no `body`: it's a separate 1:1 table
- * (`email_message_bodies`), only ever joined in by
- * getEmailThreadDetailForUser. Defined as `Omit<EmailMessageDetail, 'body'>`
- * (not a hand-duplicated field list) so the two can never silently drift
- * apart. Do not add `body` back here - a cached EmailMessageDetail merged
- * against one of these must keep its own `body`, see patchThreadDetail in
- * lib/threads/email-thread-cache.ts.
- */
+/** Raw row without `body` (a separate table). Don't add it, or merges drop the cached `body`. */
 export type EmailMessageActionRow = Omit<EmailMessageDetail, 'body'>;
 
 export interface EmailMessageActionResponse {
@@ -173,17 +144,12 @@ export interface EmailThreadActionResponse {
   messages: EmailMessageActionRow[];
 }
 
-/**
- * `POST /email/thread/bulk/trash` request body
- * (apps/api/src/validation/email.schema.ts's `validBulkTrashThreadsBody`).
- * Capped at 50 ids server-side; the UI enforces the same cap before sending
- * (useEmailThreadSelection.ts's `BULK_TRASH_MAX_SELECTION`).
- */
+/** The API caps a batch at 50 ids. */
 export interface EmailBulkTrashRequest {
   threadIds: string[];
 }
 
-/** One requested thread's outcome - `ok: false` for a thread that failed (not found, provider error) without failing the rest of the batch (email.service.ts's `bulkSetThreadsTrashedForUser`). */
+/** One failed thread doesn't fail the batch. */
 export interface EmailBulkTrashResult {
   threadId: string;
   ok: boolean;
@@ -193,19 +159,10 @@ export interface EmailBulkTrashResponse {
   results: EmailBulkTrashResult[];
 }
 
-// --- Search -------------------------------------------------------------
-
 export interface EmailSearchResponse {
   threads: EmailThreadSummary[];
   nextPageToken: string | null;
 }
-
-// --- Compose / send --------------------------------------------------------
-// Every compose flow (new/reply/reply-all/forward/AI) now edits a persisted
-// draft row first,
-// so `POST /email/send` and its plain (non-draft)
-// request shape have no remaining caller - sending always goes through
-// `POST /email/draft/:draftId/send` below.
 
 export interface SendEmailResponse {
   messageId: string;
@@ -220,15 +177,11 @@ export interface SendEmailDraftVariables {
   subject: string;
   html: string;
   text: string;
-  /** Final edited HTML, only sent when the draft was changed in the editor. */
   content?: string;
   mediaIds?: string[];
   files?: File[];
 }
 
-// --- Media (attach from the media library) ---------------------------------
-
-/** GET /workspace/:workspaceId/media row (apps/api's media.controller.ts). */
 export interface MediaListItem {
   id: string;
   filename: string;
@@ -241,8 +194,7 @@ export interface MediaListResponse {
   media: MediaListItem[];
 }
 
-// --- Drafts ---------------------------------------------------------------
-// Wire contract: the draft DTO is the `email_drafts` row as-is, dates as ISO strings.
+// The draft DTO is the `email_drafts` row as-is, dates as ISO strings.
 
 export interface EmailDraftAttachment {
   id: string;
@@ -265,13 +217,12 @@ export interface EmailDraft {
   cc: EmailParticipant[];
   bcc: EmailParticipant[];
   subject: string | null;
-  /** HTML (was markdown before the HTML editor). */
+  /** HTML. */
   content: string;
   /** Plain-text MIME sibling of `content`, always written alongside it. */
   text: string;
-  /** Read-only quoted history, rendered via EmailContentIframe - never client-writable. Null for kind: 'new', or a draft created before this field existed. */
+  /** Never client-writable. Null for kind 'new' and for older drafts. */
   quotedHtml: string | null;
-  /** Plain-text sibling of quotedHtml, same null semantics. */
   quotedText: string | null;
   attachments: EmailDraftAttachment[];
   status: EmailDraftStatus;
@@ -288,14 +239,7 @@ export interface EmailDraftResponse {
   draft: EmailDraft;
 }
 
-/**
- * The full set of fields EmailComposer.vue reports back on every change
- * (recipients, subject, body HTML/text, removed attachments), so
- * EmailDraftPanel.vue can debounce them into one `PATCH /email/draft/:id`
- * call without reaching into the composer's internal editor/refs. `content`
- * and `text` are always sent together:
- * one editor snapshot, never one without the other.
- */
+/** `content` and `text` are always sent together. */
 export interface EmailDraftEditableFields {
   to: EmailParticipant[];
   cc: EmailParticipant[];
@@ -315,15 +259,9 @@ export interface CreateEmailDraftRequest {
   replyAll?: boolean;
 }
 
-/**
- * `origin`, `kind`, `threadId`, `replyToMessageId` and `agentId` are set at
- * creation only and rejected by PATCH,
- * so this is a distinct, narrower type from `EmailDraft`
- * rather than a `Partial<EmailDraft>` that would still type-check those
- * fields as assignable.
- */
+/** Creation-only fields are rejected by PATCH, hence not a `Partial<EmailDraft>`. */
 export type UpdateEmailDraftRequest = Partial<EmailDraftEditableFields> & {
-  /** Forces the provider write-back even when only body/subject/recipients changed; not a persisted draft field. */
+  /** Forces the provider write-back. Not persisted. */
   flush?: boolean;
 };
 

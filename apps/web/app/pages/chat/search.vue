@@ -15,17 +15,13 @@ import { cn } from '~/lib/utils';
 // Refs
 const route = useRoute();
 const router = useRouter();
-// The URL is the single source of truth, so a new `?q=` (sidebar search,
-// back/forward) re-runs the search. A malformed/tampered query string falls
-// back to defaults.
+// The URL is the source of truth, so a new `?q=` re-runs the search.
 const searchState = computed(() => parseChatSearchQuery(route.query));
 const searchInput = ref(searchState.value.q);
 const searchInputRef =
   useTemplateRef<ComponentPublicInstance>('searchInputRef');
 
-// Writes within one tick are merged into a single `replace`: `route.query`
-// only updates after navigation, so separate calls would overwrite each other.
-// `replace`, not `push`, so neither keystrokes nor paging pile up history entries.
+// Writes in one tick merge into one `replace`, or they would overwrite each other.
 let pendingQueryPatch: Partial<ChatSearchQuery> = {};
 function updateSearchQuery(patch: Partial<ChatSearchQuery>) {
   const isFirstPatch = Object.keys(pendingQueryPatch).length === 0;
@@ -50,15 +46,11 @@ const page = computed({
   get: () => searchState.value.page,
   set: (value) => updateSearchQuery({ page: value }),
 });
-// `limit` is always sent explicitly, and `ListPagination`' page-size `Select` only
-// offers 10/25/50/100. A value outside that list (e.g. 20) leaves the select
-// bound to a value with no matching `SelectItem`, which Radix/shadcn renders blank.
+// `limit` must be one of the select's options, or the select renders blank.
 const limit = computed({
   get: () => searchState.value.limit,
   set: (value) => updateSearchQuery({ limit: value }),
 });
-// Snippets-per-chat-row is a fixed v1 default,
-// independent of the page/limit pagination above.
 const snippetsPerChat = ref(3);
 
 // Composables
@@ -82,7 +74,7 @@ const meta = computed(() => ({ totalCount: data.value?.totalCount ?? 0 }));
 // Functions
 const applySearch = useDebounceFn((value: string) => {
   if (value.trim() === query.value) return;
-  updateSearchQuery({ q: value.trim(), page: 1 }); // new search starts on page 1
+  updateSearchQuery({ q: value.trim(), page: 1 });
 }, 250);
 
 function toggleCaseSensitive() {
@@ -103,11 +95,10 @@ onMounted(() => {
 });
 watch(searchInput, applySearch);
 watch(caseSensitive, () => {
-  page.value = 1; // reset to first page, same as a new search
+  page.value = 1;
 });
 
-// Keeps the input in sync when the URL changes elsewhere; the trim check
-// avoids undoing a trailing space the user just typed.
+// The trim check avoids undoing a trailing space the user just typed.
 watch(query, (q) => {
   if (searchInput.value.trim() !== q) searchInput.value = q;
 });
@@ -137,12 +128,6 @@ watch(query, (q) => {
             class="h-11 py-2.5 pr-[4.5rem] pl-9"
             :placeholder="t('chat.search.placeholder')"
           />
-          <!-- Inline icon toggles docked in the input's right edge, VSCode
-             search-widget style. Clear + case-sensitive today, but this
-             wrapper is where a later whole-word/regex toggle would go next
-             to them. `top-1/2 -translate-y-1/2` centers relative to this
-             wrapper's own height, so it tracks the input's taller `h-11`
-             automatically. -->
           <div
             class="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-0.5"
           >
@@ -185,10 +170,6 @@ watch(query, (q) => {
           </div>
         </div>
 
-        <!-- No length gate needed here: `useChatSearchApi`'s `placeholderData`
-           already resolves to an empty result set (not stale data) once the
-           query drops below the enabled threshold, so this renders the
-           table's normal empty state rather than leftover results. -->
         <ListErrorAlert
           v-if="error && !data"
           :title="t('chat.search.loadError.title')"

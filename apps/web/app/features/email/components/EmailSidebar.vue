@@ -31,9 +31,7 @@ const props = defineProps<{
   draftsCount: number;
   hasAgentDrafts: boolean;
   isComposing: boolean;
-  /** Shows the rail instead of the full nav. */
   collapsed: boolean;
-  /** True while there is no room to open the nav. */
   isNarrow: boolean;
 }>();
 

@@ -21,7 +21,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  // Drops the own-property override so the prototype getter applies again.
+  // Restores the prototype getter.
   Reflect.deleteProperty(config, 'allowedLoginEmails');
 });
 

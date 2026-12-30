@@ -19,7 +19,6 @@ import { createTestDatabaseScope, type EvalScope } from './test-database-scope';
 interface EngineChoice {
   embeddingModelId: string;
   create: (embedder: Embedder) => KnowledgeEngine;
-  /** The engine keeps its index in the test database: run needs real workspace and file rows. */
   needsTestDatabase?: boolean;
 }
 
@@ -80,7 +79,7 @@ async function runQuestions(
   return buildReport({ engineId, embeddingModelId, inputsHash: inputs.inputsHash, results });
 }
 
-/** pnpm runs scripts from apps/worker, so relative paths are resolved from where the command was typed. */
+/** pnpm runs scripts from apps/worker, so resolve from where the command was typed. */
 function fromInvocationDirectory(path: string): string {
   return resolve(process.env.INIT_CWD ?? process.cwd(), path);
 }

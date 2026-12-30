@@ -39,12 +39,7 @@ import {
 
 type KnowledgeFileValidation = { kind: MediaKind; mimeType: string } | { error: string };
 
-/**
- * Validates one uploaded file: size, non-empty, and type by content
- * sniffing (never the client-sent `file.type`), scoped to every document
- * kind chat attachments accept (unified-media-prd.md decision 2 and 6):
- * pdf, docx, pptx, xlsx, csv, txt, md.
- */
+/** Type is sniffed from content, never the client's `file.type`. */
 function validateKnowledgeFileFile({
   filename,
   fileSize,
@@ -73,12 +68,7 @@ function validateKnowledgeFileFile({
   return { kind: sniffed.kind, mimeType: MIME_TYPE_BY_MEDIA_KIND[sniffed.kind] };
 }
 
-/**
- * Uploads one document's bytes to R2 under a fresh key,
- * `agents/{agentId}/{documentId}/{uploadId}`.
- * A replace calls this again with the same `documentId` but gets a new
- * `uploadId`, so the old object is never overwritten in place.
- */
+/** A replace gets a new uploadId, so the old object is never overwritten. */
 async function uploadKnowledgeFileFile({
   agentId,
   documentId,
@@ -102,11 +92,7 @@ async function uploadKnowledgeFileFile({
   return key;
 }
 
-/**
- * Deletes R2 objects for agent documents. Best-effort: a failed delete is
- * logged, not thrown, so a stray object never blocks the delete/replace
- * action that triggered it (mirrors `deleteUploadedMediaObjects`).
- */
+/** Best effort, so a stray object never blocks the action. */
 async function deleteKnowledgeFileObjects(storageKeys: string[]): Promise<void> {
   if (storageKeys.length === 0) {
     return;
@@ -128,12 +114,7 @@ async function deleteKnowledgeFileObjects(storageKeys: string[]): Promise<void> 
   }
 }
 
-/**
- * Deletes the R2 objects for every document belonging to an agent. Called
- * by agent.service.ts's `deleteAgentForWorkspace()` right before the agent
- * row (and its document rows, via cascade) is removed, since the cascade
- * only cleans up the database side.
- */
+/** The cascade only cleans up the database side. */
 export async function deleteKnowledgeFilesForAgent({
   agentId,
 }: {
@@ -146,11 +127,7 @@ export async function deleteKnowledgeFilesForAgent({
   }
 }
 
-/** Loads an agent scoped to its workspace, throwing the appropriate HTTP
- * exception if it doesn't exist there. Shared by every function below that
- * needs to resolve the agent before touching a document. Callers rely on
- * the workspace guard having already verified `workspaceId` belongs to the
- * authenticated user. */
+/** The workspace guard already proved ownership of `workspaceId`. */
 async function loadOwnedAgent({
   agentId,
   workspaceId,
@@ -174,23 +151,21 @@ async function loadOwnedAgent({
   return agent;
 }
 
-/** Knowledge files are part of a locked agent's configuration: refuse writes to them. */
+/** Knowledge files are part of a locked agent's configuration. */
 function assertAgentUnlocked(agent: Agent): void {
   if (agent.lockedVersionId) {
     throw new AgentLockedException();
   }
 }
 
-/** The write lost a race with a lock: answer like the pre-check does. */
+/** A lock won the race: answer like the pre-check. */
 function throwIfAgentLocked(error: unknown): void {
   if (error instanceof AgentLockedError) {
     throw new AgentLockedException();
   }
 }
 
-/** Loads a document scoped to its owning agent, throwing if it doesn't
- * exist. Callers must already have resolved the agent via
- * `loadOwnedAgent()` first. */
+/** Resolve the agent first via `loadOwnedAgent`. */
 async function loadOwnedDocument({
   agentId,
   documentId,
@@ -225,12 +200,7 @@ export interface KnowledgeFileList {
   summary: KnowledgeFileListSummary;
 }
 
-/**
- * [GET] /workspace/:workspaceId/agent/:agentId/context-document
- * List an agent's documents, oldest first, plus a summary of the total ready
- * text and which prompting mode it puts the agent in. Never returns
- * extractedText.
- */
+/** Never returns extractedText. */
 export async function listKnowledgeFiles({
   agentId,
   workspaceId,
@@ -263,13 +233,7 @@ export async function listKnowledgeFiles({
   };
 }
 
-/**
- * [POST] /workspace/:workspaceId/agent/:agentId/context-document
- * Uploads one or more files. Validation is all-or-nothing: the first
- * invalid file rejects the whole batch with a 400 naming it, and nothing is
- * stored. Valid files are then uploaded to R2, inserted as 'pending' rows,
- * and queued for extraction.
- */
+/** All-or-nothing: one invalid file rejects the batch. */
 export async function uploadKnowledgeFiles({
   agentId,
   workspaceId,
@@ -310,8 +274,7 @@ export async function uploadKnowledgeFiles({
     );
   }
 
-  // Validate every file before touching R2 or the database: the first
-  // failure rejects the whole batch and nothing has been stored yet.
+  // Validate every file before storing any.
   const validatedFiles: { file: File; buffer: Buffer; mimeType: string }[] = [];
   for (const file of files) {
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -373,13 +336,7 @@ export async function uploadKnowledgeFiles({
   return createdDocuments;
 }
 
-/**
- * [PUT] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/file
- * Replaces a document's file: uploads to a new key, points the row at it
- * and back to 'pending', then deletes the old object (best effort) and
- * re-queues extraction. `name` is untouched, only the underlying file
- * changes.
- */
+/** `name` is untouched. */
 export async function replaceKnowledgeFileFile({
   agentId,
   workspaceId,
@@ -435,17 +392,12 @@ export async function replaceKnowledgeFileFile({
     throw new InternalServerErrorException('Failed to replace document');
   }
 
-  // Only delete the previous object once the row safely points at the new
-  // one, and only that one key: other documents are untouched.
+  // Delete the old object only once the row points at the new one.
   await deleteKnowledgeFileObjects([document.storageKey]);
 
   return updated;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
- * Renames a document. Does not touch the underlying file.
- */
 export async function renameKnowledgeFile({
   agentId,
   workspaceId,
@@ -458,8 +410,6 @@ export async function renameKnowledgeFile({
   name: string;
 }): Promise<KnowledgeFile> {
   const agent = await loadOwnedAgent({ agentId, workspaceId });
-  // Only used for its ownership check: the update below is already scoped
-  // to `agentId`, so nothing else from this row is needed.
   await loadOwnedDocument({ agentId: agent.id, documentId });
 
   const { error, data: updated } = await tryCatch(() =>
@@ -475,12 +425,7 @@ export async function renameKnowledgeFile({
   return updated;
 }
 
-/**
- * [POST] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/retry
- * Re-queues ingestion for a failed document, without re-uploading.
- * Covers transient worker errors and budget failures after the user
- * removed or shrank other documents.
- */
+/** Without re-uploading. */
 export async function retryKnowledgeFile({
   agentId,
   workspaceId,
@@ -512,10 +457,7 @@ export async function retryKnowledgeFile({
   return updated;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
- * Removes the row and its R2 object (best effort).
- */
+/** Row and R2 object (best effort). */
 export async function deleteKnowledgeFile({
   agentId,
   workspaceId,

@@ -20,7 +20,6 @@ import { collectTrace, logTraceStepDebug, toWorkflowUsage } from './agent-trace'
 import type { UsageCharge } from './credit-gate';
 import { gateCreditSpend, settleUsageCharge } from './credit-gate';
 
-/** What the run has done so far, handed to `beforeStep` and `onStep`. */
 export interface UnattendedAgentProgress {
   trace: WorkflowAgentTraceStep[];
   usage: UnattendedAgentUsage;
@@ -29,18 +28,17 @@ export interface UnattendedAgentProgress {
 export interface UnattendedAgentUsage {
   inputTokens: number;
   outputTokens: number;
-  /** What settlement would charge for the run so far. Zero while credits are off. */
+  /** Zero while credits are off. */
   microCredits: bigint;
 }
 
 export interface UnattendedAgentRun {
   agentId: string;
   workspaceId: string;
-  /** The user the run acts as: tool calls use their connections and permissions. */
   userId: string;
-  /** The configuration to run, never read from the live agent row by the runner. */
+  /** Never read from the live agent row. */
   config: AgentVersionConfig;
-  /** The files the run may use. Absent for live use of the whole knowledge base. */
+  /** Absent for live use. */
   pinnedKnowledgeFileIds?: readonly string[];
   prompt: string;
   charge: UsageCharge;
@@ -48,30 +46,24 @@ export interface UnattendedAgentRun {
   abortSignal?: AbortSignal;
   /** Ends the loop after a step that calls this tool. */
   stopAfterToolName?: string;
-  /** Tools only this kind of run has, added next to the granted ones. */
+  /** Added next to the granted tools. */
   extraToolDefinitions?: readonly AnyToolDefinition[];
-  /** Tools that chat gates behind a user approval answer with a failure instead of running. */
+  /** Approval-gated tools fail instead of running. */
   refuseApprovalTools?: boolean;
-  /** Names of the tools that change data. */
   writeToolNames?: ReadonlySet<string>;
-  /**
-   * Runs before each call of a write tool, and the tool only runs once it has finished. When it
-   * throws, the tool does not run and the run ends before its next step with that error.
-   */
+  /** The tool waits for this. A throw ends the run. */
   onBeforeWrite?: () => Promise<void>;
   /** Task tools refuse to create tasks. */
   inTaskRun?: boolean;
-  /** Names the run in the debug log. */
   logLabel: string;
-  /** Runs before each step. Throw to stop the run. */
+  /** Throw to stop the run. */
   beforeStep?: (progress: UnattendedAgentProgress) => Promise<void>;
-  /** Runs after each step. */
   onStep?: (progress: UnattendedAgentProgress) => Promise<void>;
 }
 
 export interface UnattendedAgentResult {
   text: string;
-  /** The loop ended on the step budget while the agent still wanted to call tools. */
+  /** The step budget ran out while the agent still wanted tools. */
   hitStepLimit: boolean;
   trace: WorkflowAgentTraceStep[];
   usage: WorkflowTokenUsage;
@@ -133,11 +125,7 @@ function sumUsage({
   return { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, microCredits };
 }
 
-/**
- * Runs an agent without a person watching: the chat loop with the chat's instructions and tools,
- * a step budget and one credit charge. The charge settles even when the run throws, so tokens
- * already spent are paid for.
- */
+/** The charge settles even when the run throws. */
 export async function runAgentUnattended(
   input: UnattendedAgentRun,
 ): Promise<UnattendedAgentResult> {
@@ -164,7 +152,7 @@ export async function runAgentUnattended(
     userId,
     agentId,
     workspaceId,
-    // The run is already in the worker, so media tools render inline instead of queueing.
+    // Already in the worker, so media tools render inline.
     runsInWorker: true,
     knowledgeScope,
     inTaskRun: input.inTaskRun,

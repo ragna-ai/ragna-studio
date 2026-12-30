@@ -17,10 +17,7 @@ export const validChatAttachmentParams = myzValidator(
   }),
 );
 
-/**
- * workspaceId comes from the path (`/workspace/:workspaceId/chat`, guarded by
- * workspaceGuard), never the body.
- */
+/** workspaceId comes from the guarded path, never the body. */
 export const validCreateChatBody = myzValidator(
   'json',
   z.object({
@@ -42,11 +39,7 @@ export const validBranchChatBody = myzValidator(
   }),
 );
 
-/**
- * [GET] /workspace/:workspaceId/chat/search. `q`'s
- * 3-char floor isn't just UX: pg_trgm matches on 3-character trigrams, so
- * shorter queries have too few trigrams to use the index effectively.
- */
+/** `q` needs 3 chars: pg_trgm indexes trigrams. */
 export const validChatSearchQuery = myzValidator(
   'query',
   z.object({
@@ -54,15 +47,7 @@ export const validChatSearchQuery = myzValidator(
     page: z.coerce.number().int().min(1).optional().default(1),
     limit: z.coerce.number().int().min(1).max(100).optional().default(20),
     snippetsPerChat: z.coerce.number().int().min(1).max(20).optional().default(3),
-    // false (default) uses ILIKE, true switches title and message matching
-    // to case-sensitive LIKE. Same gin_trgm_ops index serves both.
-    //
-    // Not z.coerce.boolean(): query params always arrive as strings, and
-    // `Boolean("false")` is `true` in JS (any non-empty string is truthy),
-    // so an explicit `?caseSensitive=false` would coerce to `true`.
-    // `stringbool()` is Zod's purpose-built fix: it parses the literal
-    // string ("true"/"false", among other recognized spellings) and rejects
-    // anything else, instead of relying on JS truthiness.
+    // Not z.coerce.boolean(): `Boolean("false")` is true.
     caseSensitive: z.stringbool().default(false),
   }),
 );

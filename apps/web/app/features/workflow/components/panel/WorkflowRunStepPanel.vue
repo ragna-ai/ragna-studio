@@ -15,7 +15,7 @@ import type { WorkflowRunStep } from '~/features/workflow/types';
 
 interface Props {
   open: boolean;
-  /** The run definition's nodes in canvas reading order; previous and next walk this list. */
+  /** In canvas reading order; previous and next walk this list. */
   nodes: readonly WorkflowNode[];
   stepByNodeId: ReadonlyMap<string, WorkflowRunStep>;
 }

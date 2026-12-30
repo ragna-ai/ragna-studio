@@ -13,8 +13,7 @@ export function registerEmailClassifyJobProcessor(): QueueWorker {
     name: EMAIL_CLASSIFY_QUEUE,
     processor: processEmailClassifyJob,
     opts: {
-      // One cheap Haiku call plus a couple of DB round trips per job: safe
-      // to run several at once.
+      // Cheap calls, so several can run at once.
       concurrency: 10,
     },
   });

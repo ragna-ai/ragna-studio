@@ -1,10 +1,7 @@
 import { FOREIGN_REFERENCE_RESOURCE_LABEL, getForeignReferenceResource } from '@repo/database';
 import type { ToolFailure } from './tool-definition';
 
-/**
- * Runs a write that references other rows by id. A reference outside the workspace becomes a
- * `not_found` failure. Any other error is rethrown for the runner to log.
- */
+/** A reference outside the workspace becomes a `not_found` failure. */
 export async function failOnForeignReference<Result>(
   run: () => Promise<Result>,
 ): Promise<Result | ToolFailure<'not_found'>> {

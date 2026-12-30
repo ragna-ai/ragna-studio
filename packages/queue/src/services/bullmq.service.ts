@@ -43,11 +43,11 @@ const defaultJobOptions: Partial<JobsOptions> = {
     delay: 1000,
   },
   removeOnComplete: {
-    age: 3600, // keep up to 1 hour
-    count: 100, // keep up to 100 jobs
+    age: 3600,
+    count: 100,
   },
   removeOnFail: {
-    age: 24 * 3600, // keep up to 24 hours
+    age: 24 * 3600,
   },
 };
 
@@ -58,7 +58,6 @@ export function createQueue({
   name: string;
   opts?: Omit<QueueOptions, 'connection'>;
 }) {
-  // check if queue already exists
   const existingQueue = queues.find((queue) => queue.name === name);
   if (existingQueue) {
     logger.warn(`Queue ${name} already exists`);
@@ -97,12 +96,7 @@ export function queueAddJob<T>({
   return queue.add(jobName, data, { ...defaultJobOptions, ...opts });
 }
 
-/**
- * Creates or updates a repeatable job scheduler. Unlike `queueAddJob`, this
- * is keyed by a caller-chosen `schedulerId` (e.g. a workflow id) rather than
- * producing a new job each call, so re-publishing a schedule just updates
- * its pattern instead of stacking schedulers.
- */
+/** Keyed by `schedulerId`, so re-publishing updates the pattern instead of stacking schedulers. */
 export function upsertQueueJobScheduler<T>({
   queueName,
   schedulerId,
@@ -147,7 +141,6 @@ export function createWorker({
   processor?: string | URL | null | Processor<unknown, unknown>;
   opts?: Omit<WorkerOptions, 'connection'>;
 }): QueueWorker {
-  // Check if worker already exists for this queue
   const existingWorker = workers.find((worker) => worker.name === name);
   if (existingWorker) {
     logger.warn(`Worker for queue ${name} already exists`);
@@ -163,8 +156,6 @@ export function createWorker({
     connection: { ...redisOptions, ...defaultConnectionOptions },
     ...opts,
   });
-
-  // Listen to worker events
 
   worker.on('closed', () => {
     logger.info(`Worker ${name} stopped`);
@@ -203,26 +194,18 @@ export function addCronJob({
   });
 }
 
-/**
- * Starts all registered cron jobs by upserting a job scheduler per cron
- * and creating a worker to process them
- */
 export async function startCronJobs() {
   if (cronJobs.length === 0) {
     logger.info('No cron jobs to start');
     return;
   }
 
-  // Create a map of processors for the worker
   const processorMap = new Map<string, () => Promise<void>>();
   for (const cronJob of cronJobs) {
     processorMap.set(cronJob.name, cronJob.processor);
   }
 
-  // Upsert a job scheduler per registered cron, keyed by cron name. Unlike
-  // the legacy repeatable job add (queue.add(..., { repeat })), a scheduler
-  // upsert is keyed by this id and updates the schedule in place, so editing
-  // a cron's pattern no longer leaves the previous repeat entry behind.
+  // Upsert by cron name, so a changed pattern leaves no old entry behind.
   for (const cronJob of cronJobs) {
     await upsertQueueJobScheduler({
       queueName: CRON_QUEUE_NAME,
@@ -237,11 +220,7 @@ export async function startCronJobs() {
     logger.info(`Cron job ${cronJob.name} scheduled`);
   }
 
-  // Reconcile: remove any scheduler whose id isn't a currently registered
-  // cron name. This clears entries left behind by renamed/removed crons, and
-  // also legacy repeatable jobs from before this migration to job schedulers,
-  // since those are keyed by a generated `name:...:pattern` string that never
-  // matches a plain registered cron name.
+  // Removes schedulers of renamed or removed crons.
   const registeredCronNames = new Set(cronJobs.map((cronJob) => cronJob.name));
   const existingSchedulers = await getQueueJobSchedulers({ queueName: CRON_QUEUE_NAME });
   const orphanedSchedulerIds = existingSchedulers
@@ -253,7 +232,6 @@ export async function startCronJobs() {
     logger.info(`Removed orphaned cron scheduler ${schedulerId}`);
   }
 
-  // Create worker to process cron jobs
   createWorker({
     name: CRON_QUEUE_NAME,
     processor: async (job) => {
@@ -269,11 +247,6 @@ export async function startCronJobs() {
   logger.info(`Started ${cronJobs.length} cron job(s)`);
 }
 
-/**
- * Returns the a queue by name. If queue is not found, it will return null.
- *
- * @param name Name of the queue
- */
 export function getQueue({ name }: { name: string }): Queue | null {
   const queue = queues.find((queue) => queue.name === name);
 
@@ -300,9 +273,6 @@ export function getCronJob({ name }: { name: string }) {
 
 let flowProducer: FlowProducer | null = null;
 
-/**
- * Returns singleton FlowProducer instance
- */
 export function getFlowProducer() {
   if (!flowProducer) {
     flowProducer = new FlowProducer({
@@ -312,9 +282,6 @@ export function getFlowProducer() {
   return flowProducer;
 }
 
-/**
- * Create a job flow with parent-child relationships
- */
 export async function createFlow({
   parentName,
   parentQueueName,
@@ -334,9 +301,6 @@ export async function createFlow({
   return flow;
 }
 
-/**
- * Check if Redis connection is healthy
- */
 export async function queueHealthCheck(): Promise<boolean> {
   try {
     const testQueue = getOrCreateQueue({ name: '__health_check__' });
@@ -348,25 +312,18 @@ export async function queueHealthCheck(): Promise<boolean> {
   }
 }
 
-/**
- * Gracefully shutdown all queues, workers, and flow producer
- */
 export async function shutdown() {
   logger.info('Shutting down queue service...');
 
-  // Close workers first (stop processing new jobs)
   await Promise.all(workers.map((w) => w.close()));
 
-  // Close flow producer if it exists
   if (flowProducer) {
     await flowProducer.close();
     flowProducer = null;
   }
 
-  // Close queues last
   await Promise.all(queues.map((q) => q.close()));
 
-  // Clear arrays
   workers.length = 0;
   queues.length = 0;
 

@@ -1,11 +1,3 @@
-// packages/mail/src/provider/gmail/gmail.provider.ts
-//
-// `MailProvider` implementation backed by the Gmail REST API v1. Owns every
-// Gmail-specific detail (label ids, history records, MIME part trees); the
-// rest of the app only ever sees `../mail-provider` types.
-//
-// https://developers.google.com/gmail/api/reference/rest
-
 import MailComposer from 'nodemailer/lib/mail-composer';
 import type {
   MailAccountProfile,
@@ -63,16 +55,14 @@ const LABEL_UNREAD = 'UNREAD';
 const LABEL_STARRED = 'STARRED';
 const LABEL_INBOX = 'INBOX';
 
-// history.list restricted to the record types syncFromCursor cares about;
-// omits `labelAdded`/`labelRemoved` events for labels we don't surface.
+// Only the history types the sync handles.
 const HISTORY_TYPES = ['messageAdded', 'labelAdded', 'labelRemoved', 'messageDeleted'];
 
 const SEARCH_PAGE_SIZE = '50';
 const DRAFTS_PAGE_SIZE = '50';
 
-/** An attachment of the message to build: a new one, or one kept from the draft. */
 interface OutgoingGmailAttachment extends MailAttachmentInput {
-  /** Set to keep a kept attachment's disposition; new ones leave it to their contentId. */
+  /** Keeps a kept attachment's disposition. */
   disposition?: 'inline' | 'attachment';
 }
 
@@ -80,7 +70,6 @@ interface DraftAttachmentPart extends MailAttachmentMeta {
   part: GmailMessagePart;
 }
 
-/** Body shape Gmail expects for both `messages.send` and `drafts.{create,update}`. */
 interface GmailRawMessageBody {
   raw: string;
   threadId?: string;
@@ -159,13 +148,11 @@ export class GmailProvider implements MailProvider {
       body: JSON.stringify({ message: this.buildRawMessageBody(raw, input) }),
     });
 
-    // The create response's nested message carries only id/threadId, not the
-    // parsed body Gmail derived from `raw`; re-fetch to return the same
-    // authoritative shape `getDraft` does.
+    // The create response lacks the parsed body, so re-fetch.
     return this.getDraft(created.id);
   }
 
-  /** Gmail can only replace a draft as a whole, so every kept attachment is read before the write. */
+  /** Gmail replaces a draft as a whole, so kept attachments are read first. */
   async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
     const kept = await this.loadKeptAttachments(draftId, input.removeAttachments ?? []);
     const raw = await this.buildOutgoingRaw({
@@ -181,10 +168,7 @@ export class GmailProvider implements MailProvider {
     return this.getDraft(draftId);
   }
 
-  /**
-   * Throws a not-found vendor error if the draft no longer exists (already
-   * sent or discarded elsewhere); callers tell it apart with `isMailNotFoundError`.
-   */
+  /** A not-found error means it was already sent or discarded elsewhere. */
   async getDraft(draftId: MailProviderId): Promise<MailDraft> {
     const raw = await this.request<GmailDraftResource>(`users/me/drafts/${draftId}?format=full`);
     return toMailDraft(raw);
@@ -221,11 +205,7 @@ export class GmailProvider implements MailProvider {
     return { messageId: sent.id, threadId: sent.threadId };
   }
 
-  /**
-   * Same 404-on-already-gone semantics as `getDraft`; deleting a draft that
-   * was already discarded (or just sent, which deletes it server-side) is
-   * surfaced as a not-found vendor error, not a generic failure.
-   */
+  /** Already discarded or sent drafts surface as not-found. */
   async deleteDraft(draftId: MailProviderId): Promise<void> {
     await this.requestVoid(`users/me/drafts/${draftId}`, { method: 'DELETE' });
   }
@@ -245,9 +225,7 @@ export class GmailProvider implements MailProvider {
       return toMailActionResult(result);
     }
 
-    // Gmail's `untrash` endpoint only removes the TRASH label, it doesn't
-    // restore INBOX membership - a follow-up `modify` call adds it back, and
-    // its response is the authoritative final label state.
+    // `untrash` doesn't restore INBOX, so a `modify` call adds it back.
     await this.request<GmailMessageResource>(`users/me/messages/${messageId}/untrash`, {
       method: 'POST',
       idempotent: true,
@@ -314,8 +292,6 @@ export class GmailProvider implements MailProvider {
     return { size: response.size, data: Buffer.from(response.data, 'base64url') };
   }
 
-  // --- internals ---------------------------------------------------------
-
   private request<T>(path: string, options?: VendorRequestOptions): Promise<T> {
     return this.client.request<T>(path, options);
   }
@@ -324,7 +300,7 @@ export class GmailProvider implements MailProvider {
     return this.client.requestVoid(path, options);
   }
 
-  /** `drafts.list` only returns draft/message ids; fetch metadata for the folder listing. */
+  /** `drafts.list` only returns ids. */
   private async getDraftSummary(draftId: MailProviderId): Promise<MailDraftSummary> {
     const raw = await this.request<GmailDraftResource>(
       `users/me/drafts/${draftId}?format=metadata`,
@@ -385,8 +361,7 @@ export class GmailProvider implements MailProvider {
     try {
       return await this.request<GmailHistoryListResponse>(`users/me/history?${params.toString()}`);
     } catch (error) {
-      // A 404 here means Gmail can no longer resolve startHistoryId (it
-      // expires on long-idle accounts): the caller needs a full resync.
+      // A 404 means startHistoryId expired: the caller needs a full resync.
       if (isMailNotFoundError(error)) {
         return null;
       }
@@ -406,11 +381,7 @@ export class GmailProvider implements MailProvider {
       }
 
       if (change.type === 'added') {
-        // The message can be gone by the time we fetch it (e.g. spam
-        // auto-purge, immediate user delete): messagesAdded already fired,
-        // but messages.get 404s. Drop it rather than let it bubble up and
-        // fail the whole sync - there's nothing to import, and there's no
-        // local row for a later `deleted` history record to clean up either.
+        // A message deleted before the fetch is dropped, so it doesn't fail the whole sync.
         let message: MailMessageMetadata;
         try {
           message = await this.fetchMessage(change.messageId, 'metadata');
@@ -495,13 +466,12 @@ export class GmailProvider implements MailProvider {
     }
 
     const message = new MailComposer(mailOptions).compile();
-    // Gmail reads the recipients from the headers only, and nodemailer drops Bcc by default.
+    // Gmail reads recipients from headers only, and nodemailer drops Bcc by default.
     message.keepBcc = true;
     const buffer = await message.build();
     return buffer.toString('base64url');
   }
 
-  /** Wraps a MIME `raw` blob with `threadId` when `input` threads it, for send and draft writes alike. */
   private buildRawMessageBody(raw: string, input: SendMailInput): GmailRawMessageBody {
     const body: GmailRawMessageBody = { raw };
     if (input.thread) {

@@ -25,8 +25,7 @@ const errorMessage = ref<string | null>(null);
 const signingIn = ref<SocialProvider | null>(null);
 const passkeyBusy = ref(false);
 
-// The OAuth callback (e.g. a rejected email allowlist check) redirects back
-// here with these query params instead of resolving signIn.social() directly.
+// The OAuth callback redirects back here with these query params on failure.
 if (typeof route.query.error === 'string') {
   errorMessage.value = callbackErrorMessage(route.query.error);
 }

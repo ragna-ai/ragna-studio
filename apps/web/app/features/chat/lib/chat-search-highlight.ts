@@ -1,11 +1,6 @@
 const HTML_TAG_PATTERN = /<[^>]*>/g;
 
-/**
- * Strips any markup a search snippet might carry, so it's never trusted as
- * HTML. Highlighting is redone client-side against the known search query
- * instead (see `splitForHighlight`), which sidesteps trusting server-provided
- * markup on user-generated message content entirely.
- */
+/** Search snippets are never trusted as HTML. Highlighting is redone client-side. */
 export function stripMarkup(text: string): string {
   return text.replace(HTML_TAG_PATTERN, '');
 }
@@ -19,10 +14,6 @@ function escapeForRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/**
- * Splits `text` into plain/matched segments around every case-insensitive
- * occurrence of `query`, for Google-style match highlighting.
- */
 export function splitForHighlight(
   text: string,
   query: string,

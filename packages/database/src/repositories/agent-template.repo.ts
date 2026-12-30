@@ -33,7 +33,7 @@ export interface CreateAgentFromTemplateParams {
   userId: string;
 }
 
-/** Copies a template into a new agent with its knowledge base, in one transaction. Null when the template is unknown. */
+/** Null when the template is unknown. */
 export async function createAgentFromTemplate({
   templateId,
   workspaceId,

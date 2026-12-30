@@ -30,7 +30,6 @@ function toCloudDriveError(error: VendorApiError): CloudDriveError | null {
   return new CloudDriveError('auth', message);
 }
 
-/** Maps what the shared client throws after its retries into the capability's error. */
 export async function withDriveErrors<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();

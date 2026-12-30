@@ -19,7 +19,7 @@ function wordsOf(text: string): string[] {
   return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
-/** Ranks by how many query words a passage contains, then by reading order. For core and API tests. */
+/** Test double: ranks by matching query words. */
 export function createInMemoryKnowledgeEngine(): KnowledgeEngine {
   const passagesByFile = new Map<string, StoredPassage[]>();
 

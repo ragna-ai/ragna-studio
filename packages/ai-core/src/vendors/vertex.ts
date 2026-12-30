@@ -17,8 +17,7 @@ export function vertexImageOptions({
   seed,
   negativePrompt,
 }: ImageSettings): ImageCallOptions {
-  // Vertex image requests go through Gemini's generateContent: no negativePrompt, no seed, and
-  // SynthID is applied unconditionally with no API toggle.
+  // Gemini's generateContent path: no negativePrompt, no seed, and SynthID is always applied.
   if (negativePrompt) {
     logger.warn(
       'negativePrompt dropped for Vertex: Gemini image models have no equivalent option',
@@ -70,7 +69,7 @@ const resolutionDimensions: Record<VideoResolution, `${number}x${number}`> = {
   '1080p': '1920x1080',
 };
 
-/** Narrows a stored ratio to the two Veo accepts. Request validation already rejected others. */
+/** Request validation already rejected any other ratio. */
 export function resolveVertexAspectRatio(aspectRatio: string): VertexAspectRatio {
   for (const ratio of VERTEX_ASPECT_RATIOS) {
     if (ratio === aspectRatio) {

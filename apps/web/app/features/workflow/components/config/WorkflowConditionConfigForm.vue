@@ -17,9 +17,7 @@ const INPUT_PLACEHOLDER = '{{input}}';
 const TARGET_SEPARATOR = ', ';
 
 interface Props {
-  /** The panel only renders this form for a condition, so the config is a ConditionConfig. */
   node: Extract<WorkflowNode, { type: 'condition' }>;
-  /** The name of the step before this one. Without it the chip reads "Input". */
   inputSource: InputSource;
   branchTargets: BranchTargets;
 }

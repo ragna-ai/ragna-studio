@@ -36,7 +36,7 @@ const chatMessageSchema = z.strictObject({
   id: z.string(),
   role: z.string(),
   parts: z.array(z.unknown()),
-  // Passed through as stored, so any JSON value.
+  // Passed through as stored.
   metadata: z.unknown().optional(),
 });
 

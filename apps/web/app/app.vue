@@ -5,9 +5,6 @@ import { Toaster } from '~/components/ui/sonner';
 </script>
 
 <template>
-  <!--
-  <NuxtPwaManifest />
-  -->
   <ErrorAlert />
   <ConfirmDialog />
   <NuxtRouteAnnouncer />
@@ -15,7 +12,7 @@ import { Toaster } from '~/components/ui/sonner';
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
-  <!-- Outside the layouts: an open toast would be lost when the layout changes. -->
+  <!-- Outside the layouts: a layout change would drop an open toast. -->
   <Toaster position="top-center" />
   <VueQueryDevtools />
 </template>

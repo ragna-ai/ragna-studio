@@ -19,11 +19,6 @@ export const taskLabelController = new Hono()
   .basePath('/workspace/:workspaceId/task-label')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/task-label
-   * Lists every label in the workspace. Not paginated: a workspace's label
-   * set is small and naturally bounded.
-   */
   .get('/', async (c) => {
     const workspace = c.get('workspace');
 
@@ -31,9 +26,6 @@ export const taskLabelController = new Hono()
 
     return c.json(toTaskLabelListResponse(taskLabels));
   })
-  /**
-   * [POST] /workspace/:workspaceId/task-label
-   */
   .post('/', validCreateTaskLabelBody, async (c) => {
     const workspace = c.get('workspace');
     const body = c.req.valid('json');
@@ -46,10 +38,6 @@ export const taskLabelController = new Hono()
 
     return c.json(toTaskLabelResponse(taskLabel), StatusCodes.CREATED);
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/task-label/:taskLabelId
-   * Partial update of name/color.
-   */
   .patch('/:taskLabelId', validTaskLabelIdParam, validUpdateTaskLabelBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -64,10 +52,7 @@ export const taskLabelController = new Hono()
 
     return c.json(toTaskLabelResponse(taskLabel));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/task-label/:taskLabelId
-   * Cascades the join rows only, never touches tasks.
-   */
+  /** Cascades the join rows only. */
   .delete('/:taskLabelId', validTaskLabelIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');

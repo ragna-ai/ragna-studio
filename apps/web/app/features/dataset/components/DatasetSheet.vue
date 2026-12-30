@@ -53,7 +53,6 @@ interface Props {
     columnId: string,
     value: string | number | null,
   ) => Promise<void>;
-  /** Resolves with the id of the created row. */
   addRow: () => Promise<string>;
 }
 
@@ -76,7 +75,6 @@ const columnManagerOpen = defineModel<boolean>('columnManagerOpen', {
 });
 
 // Constants
-// The API allows at most this many columns per dataset.
 const MAX_COLUMNS_PER_DATASET = 20;
 
 const COLUMN_TYPE_ICONS = {
@@ -86,7 +84,7 @@ const COLUMN_TYPE_ICONS = {
   select: CircleChevronDownIcon,
 } satisfies Record<DatasetColumnType, unknown>;
 
-// Teleported menus, dropdowns and dialogs render outside the grid but belong to it.
+// Teleported menus and dialogs render outside the grid but belong to it.
 const SHEET_OVERLAY_SELECTORS = [
   '[data-reka-popper-content-wrapper]',
   '[role="dialog"]',
@@ -162,7 +160,7 @@ const scrollPaddingStyle = computed(() => ({
   scrollPaddingLeft: `${table.getStartTotalSize()}px`,
 }));
 // Functions
-/** Deselects the active cell; an open editor has already committed on blur. */
+/** An open editor has already committed on blur. */
 function clearActiveCell() {
   table.resetCellSelection(true);
 }

@@ -7,7 +7,6 @@ import {
 } from './provider-ids';
 import { listMissingProviderEnvVars } from './provider-env-vars';
 
-/** An AI feature whose provider is set through env vars, not per agent. */
 export type EnvConfiguredAiFeature = 'chat-titles' | 'email-sorting' | 'embeddings';
 
 interface AiFeatureProviderSetup {
@@ -15,7 +14,6 @@ interface AiFeatureProviderSetup {
   getConfiguredProvider: () => string;
   supportedProviderIds: readonly ProviderId[];
   providerEnvVar: string;
-  /** The env vars that move the feature to another provider. */
   switchProviderEnvVars: string;
 }
 
@@ -65,7 +63,7 @@ function warnIfProviderUnusable(feature: EnvConfiguredAiFeature): void {
   );
 }
 
-/** Run before the app starts. These features are best-effort, so a broken setup only warns. */
+/** Best-effort features, so a broken setup only warns. */
 export function checkEnvConfiguredAiFeatures(features: readonly EnvConfiguredAiFeature[]): void {
   for (const feature of features) warnIfProviderUnusable(feature);
 }

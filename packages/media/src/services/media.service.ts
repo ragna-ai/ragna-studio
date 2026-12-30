@@ -1,10 +1,4 @@
-// packages/media/src/services/media.service.ts
-//
-// MEDIA DOMAIN.
-// Owns storage
-// placement and refcounted deletion for the media table. This package
-// throws plain Errors and returns results, never HTTP exception classes:
-// apps map failures onto their own HTTP layer.
+// Throws plain errors, never HTTP exceptions.
 
 import {
   createMedia,
@@ -23,11 +17,7 @@ import { createPrimaryId, tryCatch } from '@repo/utils';
 import { resolveMediaStoragePlacement } from '../lib/media-keys';
 import { MIME_TYPE_BY_MEDIA_KIND, type MediaKind } from '../types';
 
-/**
- * One owner FK is set at a time (the DB check constraint enforces it); v1
- * only ever writes workspaceId, userId is reserved for the personal-library
- * flow.
- */
+/** A DB check allows one owner. userId is unused today. */
 export interface MediaOwner {
   userId?: string;
   workspaceId?: string;
@@ -43,30 +33,19 @@ function ownerId({ userId, workspaceId }: MediaOwner): string {
   return id;
 }
 
-// STORAGE + CREATION
-
 export interface StoreMediaInput {
   owner: MediaOwner;
   buffer: Buffer;
   filename: string;
   kind: MediaKind;
   origin: MediaOrigin;
-  /**
-   * Chat stores up to 50,000 chars inline, capped by the caller. Null for images, generated media
-   * and task attachments (the worker extracts those).
-   */
+  /** Capped by the caller. */
   extractedText?: string | null;
-  /** Set to 'pending' when the caller enqueues worker extraction afterwards. */
+  /** When the caller enqueues worker extraction. */
   textExtractionStatus?: MediaTextExtractionStatus | null;
 }
 
-/**
- * Uploads a buffer to the right bucket/key for its kind (storage placement
- * lives entirely in this package, unified-media-prd.md decision 1) and
- * creates its media row. Extraction is the caller's decision (e.g. chat
- * skips it for pdf, which goes to the model as inlined bytes instead): call
- * `extractText` beforehand and pass the result in.
- */
+/** Extraction is the caller's job. */
 export async function storeMedia({
   owner,
   buffer,
@@ -112,12 +91,7 @@ export interface CreateMediaForObjectInput {
   filename?: string;
 }
 
-/**
- * Mints a media row for an object that was already uploaded to R2 by an
- * earlier request: the
- * caller hands back a bare storage key with no buffer in hand, so the byte
- * size comes from a HEAD request instead of the upload itself.
- */
+/** For an already uploaded object, so the size comes from a HEAD request. */
 export async function createMediaForObject({
   owner,
   bucket,
@@ -140,13 +114,11 @@ export async function createMediaForObject({
   });
 }
 
-// DELETION
-
 function objectId(bucket: string, storageKey: string): string {
   return `${bucket}/${storageKey}`;
 }
 
-/** Deletes the objects, one call per bucket. Returns the `bucket/key` pairs not confirmed deleted. Never throws. */
+/** Returns the `bucket/key` pairs not confirmed deleted. Never throws. */
 async function deleteMediaObjectsReportingFailures(
   objects: { bucket: string; storageKey: string }[],
 ): Promise<Set<string>> {
@@ -175,7 +147,7 @@ async function deleteMediaObjectsReportingFailures(
   return failedKeys;
 }
 
-/** Returns true only when every object was confirmed deleted. Never throws. */
+/** True only when every object was confirmed deleted. Never throws. */
 async function deleteMediaObjects(
   objects: { bucket: string; storageKey: string }[],
 ): Promise<boolean> {
@@ -188,7 +160,7 @@ export interface MediaObjectRef {
   key: string;
 }
 
-/** Deletes R2 objects by bucket and key. Throws unless every object is deleted, so a job retries. */
+/** Throws unless all are deleted, so the job retries. */
 export async function deleteMediaObjectsByKeys({
   objects,
 }: {
@@ -201,11 +173,7 @@ export async function deleteMediaObjectsByKeys({
   }
 }
 
-/**
- * Deletes the R2 objects of every media row a workspace owns, right before the workspace row
- * cascades the media rows away. Unconditional: no refcount check, since the owning rows go
- * with the workspace. Returns true only when every object was confirmed deleted.
- */
+/** No refcount check: the owning rows go with the workspace. */
 export async function deleteWorkspaceMediaObjects({
   workspaceId,
 }: {
@@ -221,14 +189,7 @@ export async function deleteWorkspaceMediaObjects({
   return deleteMediaObjects(mediaRows);
 }
 
-/**
- * Deletes media rows and their R2 objects once nothing references them anymore, in a fixed
- * number of queries however many ids come in. The refcount lives in
- * `findUnreferencedMediaByIds` (`@repo/database`). Called from every detach point across every
- * consumer, plus the worker sweep cron (`sweepUnreferencedMedia` below). Best effort: a failed
- * count or R2 delete is logged, not thrown, so it never blocks the action that triggered it.
- * A row whose object could not be deleted stays, so the sweep retries it.
- */
+/** Best effort, never throws. A row whose object wasn't deleted stays for the sweep. */
 export async function deleteMediaIfUnreferenced({
   mediaIds,
 }: {
@@ -267,22 +228,14 @@ async function deleteUnreferencedMedia(rows: UnreferencedMedia[]): Promise<void>
 }
 
 export interface SweepUnreferencedMediaResult {
-  /**
-   * Candidates the sweep found, not a guaranteed delete count: a candidate that picked up a
-   * reference since the query ran is skipped, and so is one whose R2 delete failed.
-   */
+  /** Candidates, not deletions. */
   candidateCount: number;
 }
 
-/** S3 DeleteObjects accepts at most 1000 keys per call. */
+/** S3 DeleteObjects accepts at most 1000 keys. */
 export const SWEEP_CANDIDATE_LIMIT = 1000;
 
-/**
- * Safety net for the worker cron:
- * finds the oldest media with zero references older than `olderThanHours` (at most `limit`
- * per run, the rest waits for the next run) and deletes them like every detach point does.
- * Covers races and failed best-effort R2 deletes.
- */
+/** Covers races and failed best-effort deletes. */
 export async function sweepUnreferencedMedia({
   olderThanHours,
   limit = SWEEP_CANDIDATE_LIMIT,

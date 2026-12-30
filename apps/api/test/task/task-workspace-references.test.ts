@@ -5,7 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// A task may only reference an agent or labels of its own workspace.
+// Only of its own workspace.
 
 const idSchema = z.object({ id: z.string() });
 const taskSchema = z.object({ id: z.string(), assignedAgentId: z.string().nullable() });

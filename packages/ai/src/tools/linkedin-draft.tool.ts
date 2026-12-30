@@ -38,7 +38,7 @@ export const linkedinDraftToolDefinition: ToolDefinition<
   access: 'write',
   execute: async ({ text, draftId, imageIds }, { userId, workspaceId }) => {
     const result = await draftLinkedInPost({ userId, text, draftId, imageIds, workspaceId });
-    // The service words its errors for the model and logs the internal cause itself.
+    // The service words its errors for the model and logs the cause itself.
     if ('error' in result) {
       return { status: 'rejected', message: result.error };
     }

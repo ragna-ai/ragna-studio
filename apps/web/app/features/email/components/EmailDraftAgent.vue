@@ -27,7 +27,6 @@ const agent = computed(() =>
     :size="20"
   />
   <span class="flex min-w-0 items-center gap-1">
-    <!-- Gives way long before the text after it does. -->
     <span class="min-w-0 shrink-9999 truncate font-medium">
       {{ agent?.name ?? t('email.draftsFolder.agentFallback') }}
     </span>

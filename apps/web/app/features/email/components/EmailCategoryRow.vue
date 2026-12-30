@@ -19,7 +19,6 @@ import type { EmailCategory } from '~/features/email/types';
 // Props
 const props = defineProps<{
   category: EmailCategory;
-  /** The names of the other categories. */
   otherNames: readonly string[];
 }>();
 
@@ -74,7 +73,7 @@ async function handleDelete() {
   try {
     await deleteCategory(props.category.id);
   } catch {
-    // The mutation already surfaced a toast; the row keeps saving.
+    // The mutation already showed a toast; the row keeps saving.
     return;
   }
   discardAndStop();

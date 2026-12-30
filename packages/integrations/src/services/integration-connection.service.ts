@@ -38,13 +38,7 @@ async function assertConnectionServes({
   }
 }
 
-/**
- * The one way a capability (mail, files, ...) gets a token for a connection. The first call checks
- * the connection belongs to the integration's provider, is not waiting for a reconnect and holds
- * the integration's scopes. Every call returns a valid token, refreshed when needed.
- *
- * Call it once up front to fail before any vendor call, or hand it to a vendor client as-is.
- */
+/** Call it once up front to fail before any vendor call. */
 export function createIntegrationTokenGetter(
   params: IntegrationTokenGetterParams,
 ): () => Promise<string> {

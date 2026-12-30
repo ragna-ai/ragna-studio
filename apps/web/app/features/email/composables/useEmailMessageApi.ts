@@ -14,21 +14,11 @@ import {
   filenameFromContentDisposition,
 } from '~/lib/file-export';
 
-/** [GET] /email/message/:messageId/attachments response. */
 interface EmailMessageAttachmentsResponse {
   attachments: MailAttachmentMeta[];
 }
 
-/**
- * A message action only returns the one updated row, so the thread-list
- * patch is derived from the *merged* message list (patchThreadDetail's
- * return value: every other message in the thread plus this update), not
- * just the single message - a thread with 3 messages where only 1 is
- * starred must still show as starred after unstarring a different one.
- * Falls back to a single-field patch only if the detail cache wasn't
- * loaded (shouldn't happen in practice: message actions only fire from
- * EmailMessageItem, which requires the thread detail to already be loaded).
- */
+/** Patched from the merged messages: other messages may still keep the thread starred. */
 function applyMessageActionSuccess(
   queryClient: ReturnType<typeof useQueryClient>,
   threadId: string,
@@ -54,7 +44,6 @@ interface MessageActionVariables {
   messageId: string;
 }
 
-/** [POST] /email/message/:messageId/archive */
 export function useSetMessageArchived() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -81,7 +70,6 @@ export function useSetMessageArchived() {
   });
 }
 
-/** [POST] /email/message/:messageId/trash */
 export function useSetMessageTrashed() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -108,7 +96,6 @@ export function useSetMessageTrashed() {
   });
 }
 
-/** [POST] /email/message/:messageId/star */
 export function useSetMessageStarred() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -130,7 +117,6 @@ export function useSetMessageStarred() {
   });
 }
 
-/** [POST] /email/message/:messageId/read */
 export function useSetMessageRead() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -152,12 +138,8 @@ export function useSetMessageRead() {
   });
 }
 
-// Attachment metadata is resolved live, never persisted,
-// so this is a
-// plain lazy query, only enabled once a message is expanded
-// (see EmailMessageAttachments.vue).
+// Attachment metadata is resolved live, never persisted.
 
-/** [GET] /email/message/:messageId/attachments - lazy, only fetched once a message is expanded. */
 export function useGetEmailMessageAttachments(
   messageId: MaybeRefOrGetter<string>,
   options: { enabled: MaybeRefOrGetter<boolean> },
@@ -177,13 +159,7 @@ export function useGetEmailMessageAttachments(
   });
 }
 
-/**
- * [GET] /email/message/:messageId/attachment/:partId - fetched as a blob
- * through the authenticated `$api` instance (document export pattern,
- * useDocumentApi.ts's useExportDocument) rather than a plain anchor href,
- * so the download carries the session cookie reliably cross-origin between
- * the web and API dev ports.
- */
+/** Fetched as a blob, so the session cookie is sent reliably cross-origin. */
 export function useDownloadEmailAttachment() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

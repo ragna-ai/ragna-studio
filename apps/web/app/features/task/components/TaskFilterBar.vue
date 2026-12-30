@@ -11,9 +11,7 @@ import type {
   TaskStatus,
 } from '~/features/task/types';
 
-// shadcn's Select can't use an empty string as an item value (see
-// AgentToolList's NO_DATASET), so "All" needs its own sentinel mapped back
-// to `null` on change.
+// Select rejects an empty item value, so "All" needs a sentinel.
 const ALL = '__all__';
 
 // Props

@@ -7,12 +7,7 @@ import {
   KNOWLEDGE_ENGINE_IDS,
 } from './services/config.service';
 
-/**
- * Walk up from cwd to the monorepo root, marked by pnpm-workspace.yaml. turbo/pnpm
- * always launch each app's dev script with cwd set to that app's own directory, so
- * this is stable regardless of where pnpm physically places this package's files
- * (e.g. injected as a real copy under node_modules/.pnpm instead of symlinked in place).
- */
+/** pnpm may place this package elsewhere, but dev scripts always run with cwd inside the repo. */
 export function findRepoRoot(startDir: string): string {
   let dir = startDir;
   while (!existsSync(resolve(dir, 'pnpm-workspace.yaml'))) {
@@ -25,12 +20,11 @@ export function findRepoRoot(startDir: string): string {
   return dir;
 }
 
-// In production, env vars are injected by the container runtime — skip .env loading.
+// In production the container runtime injects env vars.
 if (process.env.NODE_ENV !== 'production') {
   const rootDir = findRepoRoot(process.cwd());
 
-  // dotenv never overwrites a var already set by an earlier path, so
-  // .env.testing wins over .env when NODE_ENV=test.
+  // dotenv never overwrites, so .env.testing wins over .env in tests.
   const envFiles = process.env.NODE_ENV === 'test' ? ['.env.testing', '.env'] : ['.env'];
 
   dotenvConfig({ path: envFiles.map((file) => resolve(rootDir, file)), quiet: true });

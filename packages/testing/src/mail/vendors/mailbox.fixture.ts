@@ -1,9 +1,3 @@
-// packages/testing/src/mail/vendors/mailbox.fixture.ts
-//
-// The mailbox every vendor fake serves, in vendor-neutral terms. Each vendor's routes
-// encode it in that vendor's wire format, so the mail contract suite can assert the
-// same parsed result for every vendor.
-
 export interface MailboxPerson {
   name: string;
   address: string;
@@ -47,7 +41,7 @@ export const MAILBOX_REPLY: MailboxMessage = {
   sentAt: new Date('2026-10-02T09:40:00.000Z'),
 };
 
-/** Arrives after the initial sync, in the same thread. */
+/** Arrives after the initial sync. */
 export const MAILBOX_NEW_MESSAGE: MailboxMessage = {
   from: MAILBOX_ALICE,
   to: [MAILBOX_BOB],

@@ -1,4 +1,3 @@
-// packages/testing/src/credits/credit-fixtures.ts
 import type { AiModelPricing, CreditSettlement, CreditUsageFeature } from '@repo/database';
 import {
   createAiModel,
@@ -17,7 +16,7 @@ export interface SeedTokenPricedAiModelParams {
   nanoUsdPerOutputToken?: number;
   nanoUsdPerCacheReadToken?: number;
   nanoUsdPerCacheWriteToken?: number;
-  /** Per-model markup override. Omit to fall through to config.creditMarkupBps. */
+  /** Omit to use config.creditMarkupBps. */
   markupBps?: number;
 }
 
@@ -26,14 +25,7 @@ export interface SeedTokenPricedAiModelResult {
   pricing: Extract<AiModelPricing, { kind: 'token' }>;
 }
 
-/**
- * Seeds a minimal `ai_models` row with `kind: 'token'` pricing, the only
- * pricing kind the v1 credit charger implements.
- * `settleCreditUsage` reads `pricing` from a real row inside its
- * transaction, and the credit gates' pricing check
- * needs a real `aiModelId` to pass around, so
- * charging tests can't get away with an in-memory pricing object alone.
- */
+/** A real row because settleCreditUsage reads `pricing` from the database. */
 export async function seedTokenPricedAiModel(
   params: SeedTokenPricedAiModelParams = {},
 ): Promise<SeedTokenPricedAiModelResult> {
@@ -70,7 +62,7 @@ export async function seedTokenPricedAiModel(
 
 export interface SeedCreditAccountParams {
   userId: string;
-  /** Starting balance, funded through a real `grantCredits` ledger entry. Defaults to 0. */
+  /** Funded through a real `grantCredits` ledger entry. Defaults to 0. */
   balanceMicroCredits?: bigint;
 }
 
@@ -78,14 +70,7 @@ export interface SeedCreditAccountResult {
   creditAccountId: string;
 }
 
-/**
- * Creates (or reuses) the credit account of a user's organization and, when a positive balance
- * is requested, tops it up via a real `grantCredits` call rather than
- * poking `balanceMicroCredits` directly, so the ledger row a test relies on
- * for isolation/ordering assertions actually exists. Defaults to a 0
- * balance: the account exists but the gate still refuses, matching
- * `resolveCreditSpendState`'s "no account" vs "zero balance" distinction.
- */
+/** A zero balance still creates the account, which is not the same as no account. */
 export async function seedCreditAccount(
   params: SeedCreditAccountParams,
 ): Promise<SeedCreditAccountResult> {
@@ -125,14 +110,7 @@ export interface SettleTestUsageParams {
   idempotencyKey?: string;
 }
 
-/**
- * Settles one charge with sane defaults (no cache tokens, `chat` feature, a
- * fresh random idempotency key), for tests that need usage/ledger rows to
- * exist but aren't exercising the charge math itself (that's
- * `computeCharge`, tested directly against its pure inputs). Delegates to
- * the real `settleCreditUsage` so seeded rows go through the same
- * transaction, debit, and ledger write a production charge does.
- */
+/** Uses the real `settleCreditUsage`. */
 export async function settleTestUsage(
   params: SettleTestUsageParams,
 ): Promise<CreditSettlement | null> {
@@ -151,8 +129,6 @@ export async function settleTestUsage(
     idempotencyKey: params.idempotencyKey ?? `chat:test-${crypto.randomUUID()}`,
     billableInputTokens,
     billableOutputTokens,
-    // No cache modeling in this fixture: raw reported tokens equal the
-    // billable ones unless a caller overrides cacheReadTokens/cacheWriteTokens.
     inputTokens: billableInputTokens,
     outputTokens: billableOutputTokens,
     reasoningTokens: 0,

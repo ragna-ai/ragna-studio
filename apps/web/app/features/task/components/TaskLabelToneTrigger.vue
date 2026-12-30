@@ -13,7 +13,7 @@ const captionId = useId();
 </script>
 
 <template>
-  <!-- The popover sits inside the tooltip trigger: reka contexts are unscoped, so a PopoverTrigger inside a Tooltip anchors to the tooltip. -->
+  <!-- Popover inside the trigger: reka contexts are unscoped, so it would anchor to the tooltip. -->
   <TooltipProvider>
     <Tooltip>
       <TooltipTrigger as-child>

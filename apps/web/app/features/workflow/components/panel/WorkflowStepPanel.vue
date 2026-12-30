@@ -24,12 +24,10 @@ type StepTab = 'setup' | 'lastRun';
 
 interface Props {
   workflowId: string;
-  /** A reference into the editor's own nodes array, so editing its fields updates the canvas live. */
+  /** A reference into the editor's nodes array, so editing its fields updates the canvas live. */
   node: WorkflowNode;
   issues: readonly WorkflowFieldIssue[];
-  /** The workflow's schedule is paused; the trigger form explains it. */
   schedulePaused: boolean;
-  /** The whole graph, to name the steps before and after this one. */
   nodes: readonly WorkflowNode[];
   edges: readonly WorkflowEdge[];
   /** Position among the steps, without the trigger. */
@@ -77,7 +75,6 @@ const branchTargets = computed(() => findBranchTargets(props, props.node.id));
 const lastRunFailed = computed(() => lastRunStep.value?.status === 'failed');
 
 // Hooks
-// Another step starts on its Setup tab.
 watch(
   () => props.node.id,
   () => {

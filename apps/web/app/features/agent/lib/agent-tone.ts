@@ -1,6 +1,6 @@
 import { AGENT_MARK_TONES, type AgentMarkTone } from '@repo/ai/client';
 
-// Agents without a stored tone keep the colour they always had: one of the original four.
+// Only the original four, so agents without a stored tone keep their colour.
 const FALLBACK_TONES: readonly AgentMarkTone[] = [
   'sea',
   'sage',
@@ -8,7 +8,6 @@ const FALLBACK_TONES: readonly AgentMarkTone[] = [
   'clay',
 ];
 
-/** Stable tone for an agent that has none of its own. */
 export function fallbackAgentTone(agentId = ''): AgentMarkTone {
   let hash = 0;
   for (const char of agentId) {

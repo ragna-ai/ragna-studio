@@ -22,7 +22,6 @@ export interface ToolApprovalDecision {
   approved: boolean;
 }
 
-/** Slim chat row shown in recent-chat lists. */
 export interface ChatRecentItem {
   id: string;
   title: string;

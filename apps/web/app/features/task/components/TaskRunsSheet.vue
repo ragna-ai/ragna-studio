@@ -22,7 +22,6 @@ const { highlightedRunId } = useTaskRunHighlight();
 const runs = computed(() => data.value?.runs ?? []);
 
 // Hooks
-// A comment's "From run" link highlights its run, which lives in this sheet.
 watch(highlightedRunId, (runId) => {
   if (runId) {
     open.value = true;

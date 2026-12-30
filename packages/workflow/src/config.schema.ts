@@ -1,18 +1,16 @@
 import { z } from 'zod';
 import { isValidCronExpression } from './cron';
 
-// Trigger keeps a `kind` discriminator so further kinds (e.g. webhook) can be
-// added later without a schema migration: the definition lives in jsonb.
+// `kind` lets further trigger kinds be added without a migration.
 const manualTriggerConfigSchema = z.object({
   kind: z.literal('manual'),
 });
 
 const scheduleTriggerConfigSchema = z.object({
   kind: z.literal('schedule'),
-  // 5-field (minute granularity) cron expression, no seconds field.
+  // 5-field cron, no seconds.
   cron: z.string().refine(isValidCronExpression, { message: 'Invalid cron expression' }),
-  // Required IANA name (e.g. `Europe/Berlin`) so the schedule has no
-  // server-local-time ambiguity. The web form defaults it to the browser timezone.
+  // IANA name, so the schedule never depends on server-local time.
   timezone: z.string().refine((timezone) => Intl.supportedValuesOf('timeZone').includes(timezone), {
     message: 'Invalid timezone',
   }),
@@ -66,7 +64,7 @@ export type TransformConfig = z.infer<typeof transformConfigSchema>;
 
 const teamMemberSchema = z.object({
   agentId: z.string().min(1),
-  // Allowed empty: the executor falls back to the member's agent name.
+  // Empty falls back to the member's agent name.
   role: z.string(),
 });
 
@@ -77,6 +75,5 @@ const delegateTeamConfigSchema = z.object({
   members: z.array(teamMemberSchema).min(1).max(5),
 });
 
-/** Single-variant union today; a `roundRobin` mode joins it later. */
 export const teamConfigSchema = z.discriminatedUnion('mode', [delegateTeamConfigSchema]);
 export type TeamConfig = z.infer<typeof teamConfigSchema>;

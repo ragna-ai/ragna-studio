@@ -77,8 +77,6 @@ async function handleDelete(workspace: Workspace) {
     return;
   }
 
-  // If the deleted workspace was active, WorkspaceSwitcher falls back to
-  // another one once the invalidated workspace list refetches.
   await deleteWorkspace(workspace.id);
 }
 </script>

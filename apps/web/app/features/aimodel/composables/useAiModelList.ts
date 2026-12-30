@@ -1,13 +1,7 @@
 import type { QueryOptionOverrides } from '~/lib/query-options';
 import { useQuery } from '@tanstack/vue-query';
 
-/**
- * Image-generation input flags read from `ai_models.capabilities`.
- * Fail closed: an absent or falsy flag means the
- * input is unavailable, not that it defaults to on. The maintainer seeds
- * these per model by hand, so an unseeded row is `{}` and every advanced
- * option renders disabled.
- */
+/** Fail closed: an absent flag means unavailable. Unseeded models are `{}`. */
 export interface AiModelCapabilities {
   supportsNegativePrompt?: boolean;
   supportsSeed?: boolean;
@@ -40,7 +34,7 @@ export function useGetAllAiModels(
         method: 'GET',
         signal,
       }),
-    placeholderData: (prev) => prev, // keep previous results while refetching
+    placeholderData: (prev) => prev,
     ...options,
   });
 }

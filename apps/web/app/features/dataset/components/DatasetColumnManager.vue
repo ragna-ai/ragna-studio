@@ -24,9 +24,6 @@ const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 
 // Refs
-// A local draft, edited freely and only pushed back to the server on Save.
-// Retyping a column (e.g. select -> text) leaves existing row values
-// untouched; this panel only ever edits the schema.
 const draft = ref<DatasetColumn[]>(cloneColumns());
 
 const columnTypes: DatasetColumnType[] = ['text', 'number', 'date', 'select'];
@@ -85,7 +82,6 @@ function handleSave() {
 }
 
 // Hooks
-// Every opening starts from the saved columns, so a cancelled edit never reappears.
 watch(open, (isOpen) => {
   if (!isOpen) {
     return;

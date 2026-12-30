@@ -3,8 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// MCP clients discover the authorization server from the root
-// /.well-known paths (RFC 9728, RFC 8414), not from under /auth.
+// From the root /.well-known paths (RFC 9728, RFC 8414).
 
 const protectedResourceMetadataSchema = z.strictObject({
   resource: z.string(),
@@ -14,8 +13,7 @@ const protectedResourceMetadataSchema = z.strictObject({
   scopes_supported: z.array(z.string()),
 });
 
-// No registration_endpoint: dynamic client registration stays off, clients
-// identify through a client ID metadata document instead.
+// No registration_endpoint: dynamic client registration stays off.
 const authorizationServerMetadataSchema = z.strictObject({
   client_id_metadata_document_supported: z.literal(true),
   scopes_supported: z.array(z.string()),

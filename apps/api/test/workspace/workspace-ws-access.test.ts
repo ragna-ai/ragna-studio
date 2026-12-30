@@ -12,7 +12,7 @@ import {
   type SeededUser,
 } from './workspace-access-fixtures';
 
-// An open socket must lose a restricted workspace's chat the moment the user leaves the workspace.
+// Must lose access as soon as the user leaves the workspace.
 
 const idSchema = z.object({ id: z.string() });
 const errorPayloadSchema = z.strictObject({

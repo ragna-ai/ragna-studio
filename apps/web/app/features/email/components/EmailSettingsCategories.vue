@@ -12,7 +12,6 @@ import {
 // Emits
 const emit = defineEmits<{
   'save-state': [CategorySaveState | undefined];
-  /** The new box was closed or the last category deleted. */
   'focus-add': [];
 }>();
 
@@ -66,7 +65,6 @@ function handleCreated(categoryId: string) {
   createdId.value = categoryId;
 }
 
-/** To the next box, else the one before it, else "Add category". */
 async function handleDeleted(categoryId: string) {
   const index = categories.value.findIndex(({ id }) => id === categoryId);
   const neighbour = categories.value[index + 1] ?? categories.value[index - 1];

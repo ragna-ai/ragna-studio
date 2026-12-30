@@ -39,7 +39,6 @@ async function backdateChat(chatId: string, date: Date): Promise<void> {
     .where(sql`${chat.id} = ${chatId}`);
 }
 
-/** Two chats of one agent: the older one was created and last active in 2020, the newer in 2021. */
 export async function seedOlderAndNewerChat(user: AuthenticatedUser): Promise<SeededChatPair> {
   const { userId, workspaceId, cookieHeader } = user;
   const { aiModelId } = await seedTokenPricedAiModel();
@@ -66,7 +65,6 @@ export async function seedOlderAndNewerChat(user: AuthenticatedUser): Promise<Se
   return { userId, workspaceId, cookieHeader, olderChatId, newerChatId };
 }
 
-/** Sends one user message through the real chat stream, which also saves the model reply. */
 export async function sendChatMessage(chatId: string, userId: string): Promise<void> {
   await runChatStream(
     {

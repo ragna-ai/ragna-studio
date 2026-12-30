@@ -3,13 +3,9 @@ import { useNetwork, useTimeoutFn } from '@vueuse/core';
 
 interface ListTitleCellProps {
   title: string;
-  /**
-   * Makes the title a link stretched over the whole row (the row must be
-   * `relative`), so the row has one real link for mouse and keyboard.
-   */
+  /** Stretched over the row (needs `relative`), so a row has one real link. */
   to?: string;
   description?: string;
-  /** Called once the link was hovered or focused for `PREFETCH_DELAY_MS`. */
   prefetch?: () => void;
 }
 

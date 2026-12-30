@@ -8,7 +8,7 @@ function handleRank(edge: WorkflowEdge): number {
   return edge.sourceHandle === undefined ? 2 : HANDLE_RANK[edge.sourceHandle];
 }
 
-/** Edges between known nodes, grouped by source. A node's list reads Yes edges first, then No, then the rest. */
+/** Yes edges first, then No. */
 export function outgoingEdgesByNode(graph: WorkflowGraph): Map<string, WorkflowEdge[]> {
   const nodeIds = new Set(graph.nodes.map((node) => node.id));
   const outgoing = new Map<string, WorkflowEdge[]>(graph.nodes.map((node) => [node.id, []]));
@@ -23,7 +23,6 @@ export function outgoingEdgesByNode(graph: WorkflowGraph): Map<string, WorkflowE
   return outgoing;
 }
 
-/** Edges between known nodes, grouped by target, in definition order. */
 export function incomingEdgesByNode(graph: WorkflowGraph): Map<string, WorkflowEdge[]> {
   const nodeIds = new Set(graph.nodes.map((node) => node.id));
   const incoming = new Map<string, WorkflowEdge[]>(graph.nodes.map((node) => [node.id, []]));
@@ -35,7 +34,7 @@ export function incomingEdgesByNode(graph: WorkflowGraph): Map<string, WorkflowE
   return incoming;
 }
 
-/** Ids reachable from `starts` (starts included), never following an edge `skipEdge` rejects. */
+/** Includes `starts`. */
 export function reachableFrom(
   starts: readonly string[],
   outgoing: Map<string, WorkflowEdge[]>,

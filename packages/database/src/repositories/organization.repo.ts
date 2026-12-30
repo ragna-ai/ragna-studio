@@ -30,23 +30,22 @@ import {
   type Workspace,
 } from '../schema';
 
-/** Stored name of the sign-up workspace. Users may rename it. */
+/** Users may rename it. */
 export const PERSONAL_WORKSPACE_NAME = 'Private';
 
 export const ORGANIZATION_OWNER_ROLE = 'owner';
 export const ORGANIZATION_ADMIN_ROLE = 'admin';
 export const ORGANIZATION_MEMBER_ROLE = 'member';
 
-/** `users.ban_reason` values that tell our bans apart from a platform-admin ban. */
+/** Tells our bans apart from a platform-admin ban. */
 export const MEMBER_REMOVED_BAN_REASON = 'member_removed';
 export const ORGANIZATION_DELETED_BAN_REASON = 'organization_deleted';
 
-/** Roles are comma-separated (`owner,admin`), so compare per role, never the whole string. */
+/** Roles are comma-separated (`owner,admin`), so compare per role. */
 export function hasOrganizationRole(organizationRole: string, wanted: string): boolean {
   return organizationRole.split(',').some((part) => part.trim() === wanted);
 }
 
-/** SQL form of `hasOrganizationRole` for a role column. */
 export function organizationRoleMatches(roleColumn: SQL | AnyColumn, wanted: string): SQL {
   return sql`${wanted} = ANY(string_to_array(replace(${roleColumn}, ' ', ''), ','))`;
 }
@@ -79,7 +78,6 @@ async function insertPersonalWorkspace(
   return personalWorkspace;
 }
 
-/** Creates a user's organization, owner membership and personal workspace in one transaction. */
 export async function createOrganizationForUser({
   userId,
   userName,
@@ -108,11 +106,7 @@ export async function createOrganizationForUser({
   });
 }
 
-/**
- * Joins the active organization of the newest pending, unexpired invitation for `email`:
- * creates the membership with the invited role and marks the invitation accepted.
- * Returns false when there is none.
- */
+/** False when there is no pending invitation. */
 export async function joinOrganizationFromPendingInvitation({
   userId,
   email,
@@ -176,7 +170,6 @@ export interface OwnedOrganization {
   hasOtherActiveMembers: boolean;
 }
 
-/** The organization the user owns, and whether anyone but them still has access to it. */
 export async function getOwnedOrganization({
   userId,
 }: {
@@ -233,7 +226,6 @@ export interface UserMembership {
   organizationRole: string;
 }
 
-/** The user's single membership (one per user), with the organization name. */
 export async function getMembershipByUserId({
   userId,
 }: {
@@ -318,7 +310,6 @@ function selectOrganizationMembers() {
     .innerJoin(user, eq(user.id, organizationMember.userId));
 }
 
-/** Every member of the organization, removed ones included, in one query. */
 export async function listOrganizationMembers({
   organizationId,
 }: {
@@ -348,16 +339,13 @@ export async function getOrganizationMemberListItem({
 async function revokeMcpAccess(tx: OrganizationTransaction, userIds: string[]): Promise<void> {
   if (userIds.length === 0) return;
   await tx.delete(mcpConnection).where(inArray(mcpConnection.userId, userIds));
-  // Access tokens reference refresh tokens (no cascade), so they go first.
+  // Access tokens reference refresh tokens without cascade, so they go first.
   await tx.delete(oauthAccessToken).where(inArray(oauthAccessToken.userId, userIds));
   await tx.delete(oauthRefreshToken).where(inArray(oauthRefreshToken.userId, userIds));
   await tx.delete(oauthConsent).where(inArray(oauthConsent.userId, userIds));
 }
 
-/**
- * Soft-deletes a member account: bans it, ends its sessions and revokes its MCP access.
- * The member row stays so the account can be restored.
- */
+/** The member row stays so the account can be restored. */
 export async function softDeleteMemberAccount({ userId }: { userId: string }): Promise<void> {
   await db.transaction(async (tx) => {
     await tx
@@ -376,7 +364,7 @@ export async function restoreMemberAccount({ userId }: { userId: string }): Prom
     .where(eq(user.id, userId));
 }
 
-/** Swaps roles in one transaction: the target becomes owner, the current owner becomes admin. */
+/** The current owner becomes admin. */
 export async function transferOrganizationOwnership({
   currentOwnerOrganizationMemberId,
   newOwnerOrganizationMemberId,
@@ -396,11 +384,7 @@ export async function transferOrganizationOwnership({
   });
 }
 
-/**
- * Soft-deletes an organization in one transaction: every other active member is banned and
- * signed out, MCP access of all members (owner included) is revoked, pending invitations are canceled.
- * The owner keeps their account so they can restore.
- */
+/** The owner keeps their account so they can restore. */
 export async function softDeleteOrganization({
   organizationId,
 }: {
@@ -418,7 +402,7 @@ export async function softDeleteOrganization({
       .innerJoin(user, eq(user.id, organizationMember.userId))
       .where(eq(organizationMember.organizationId, organizationId));
 
-    // Already-banned accounts (removed members, platform bans) keep their own reason.
+    // Already-banned accounts keep their own reason.
     const userIdsToBan = organizationMembers
       .filter(
         (row) =>
@@ -452,7 +436,7 @@ export async function softDeleteOrganization({
   });
 }
 
-/** Restores the organization and only the members its deletion banned. */
+/** Restores only the members this deletion banned. */
 export async function restoreOrganization({
   organizationId,
 }: {
@@ -481,8 +465,6 @@ export async function restoreOrganization({
   });
 }
 
-// PURGE
-
 export async function listOrganizationIdsDeletedBefore({
   date,
   limit,
@@ -500,7 +482,7 @@ export async function listOrganizationIdsDeletedBefore({
   return rows.map((row) => row.id);
 }
 
-/** Soft-deleted users whose organization is not itself deleted (that purge covers them). */
+/** Users of a deleted organization are covered by its purge. */
 export async function listUserIdsDeletedBefore({
   date,
   limit,
@@ -524,7 +506,7 @@ export async function listUserIdsDeletedBefore({
   return rows.map((row) => row.id);
 }
 
-/** The workspace only this user can open, or null when they have none. */
+/** The workspace only this user can open. */
 export async function getPersonalWorkspaceIdByUserId({
   userId,
 }: {

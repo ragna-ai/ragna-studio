@@ -1,6 +1,5 @@
 import { Node, nodeInputRule, type JSONContent } from '@tiptap/core';
 
-/** How the step input is written in a template string. */
 export const TEMPLATE_INPUT_PLACEHOLDER = '{{input}}';
 
 const INPUT_PLACEHOLDER_PATTERN = /(\{\{\s*input\s*\}\})/;
@@ -11,9 +10,8 @@ const NODE_NAME = 'templateInput';
 const LABEL_META = 'templateInputLabel';
 
 export interface TemplateInputOptions {
-  /** Classes of the chip, so the package holds no design tokens. */
+  /** Passed in so the package holds no design tokens. */
   chipClass: string;
-  /** The text of the chip until `setTemplateInputLabel` changes it. */
   label: string;
 }
 
@@ -27,10 +25,7 @@ declare module '@tiptap/core' {
   }
 }
 
-/**
- * The step input as an inline chip. It is one atom: the cursor skips over it
- * and Backspace removes it whole.
- */
+/** An atom: the cursor skips it and Backspace removes it whole. */
 export const TemplateInput = Node.create<TemplateInputOptions, TemplateInputStorage>({
   name: NODE_NAME,
   group: 'inline',
@@ -102,7 +97,6 @@ export const TemplateInput = Node.create<TemplateInputOptions, TemplateInputStor
   },
 });
 
-/** Template string to document: one paragraph per line, the input as a chip. */
 export function parseTemplate(template: string): JSONContent {
   const lines = template.split(LINE_BREAK_PATTERN);
   return {
@@ -124,7 +118,6 @@ function serializeInline(node: JSONContent): string {
   return node.text ?? '';
 }
 
-/** Document to template string: lines joined by `\n`, chips written as `{{input}}`. */
 export function serializeTemplate(doc: JSONContent): string {
   return (doc.content ?? [])
     .map((paragraph) => (paragraph.content ?? []).map(serializeInline).join(''))

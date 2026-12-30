@@ -7,10 +7,7 @@ export interface UploadSocialPostImagesParams {
   media: SocialPostMediaWithMedia[];
 }
 
-/**
- * Uploads a draft's attached media ahead of publishing, one image at a time
- * so a failure on image N doesn't leave the images after it half-uploaded.
- */
+/** One at a time, so a failure doesn't leave later images half-uploaded. */
 export async function uploadSocialPostImages({
   publisher,
   media,

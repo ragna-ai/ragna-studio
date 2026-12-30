@@ -3,12 +3,12 @@ export type VendorErrorKind = 'auth' | 'not_found' | 'gone' | 'rate_limited' | '
 export interface VendorApiErrorParams {
   vendor: string;
   status: number;
-  /** The vendor's machine-readable error code, never its message or body. */
+  /** Never the vendor's message or body. */
   code?: string;
   retryAfterMs?: number;
-  /** The vendor signals a rate limit by something other than status 429. */
+  /** Set when the rate limit isn't a 429. */
   rateLimited?: boolean;
-  /** Where it happened, e.g. `GET /me/messages`. Never a query string, token or body. */
+  /** Never a query string, token or body. */
   detail?: string;
 }
 
@@ -28,7 +28,7 @@ function formatMessage({ vendor, status, code, detail }: VendorApiErrorParams): 
   return `${vendor} API error ${status}${codePart}${detailPart}`;
 }
 
-/** The one error a vendor client throws. Callers branch on `kind`, not on vendor status bodies. */
+/** Callers branch on `kind`, not on vendor status bodies. */
 export class VendorApiError extends Error {
   readonly vendor: string;
   readonly status: number;

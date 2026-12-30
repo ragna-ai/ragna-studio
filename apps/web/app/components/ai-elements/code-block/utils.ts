@@ -6,7 +6,7 @@ import type {
 } from 'shiki';
 import { createHighlighter } from 'shiki';
 
-/** Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline */
+/** Shiki font style bitflags: 1=italic, 2=bold, 4=underline. */
 export const isItalic = (fontStyle: number | undefined) =>
   fontStyle && fontStyle & 1;
 export const isBold = (fontStyle: number | undefined) =>
@@ -21,16 +21,13 @@ export interface TokenizedCode {
   bg: string;
 }
 
-// Highlighter cache (singleton per language)
 const highlighterCache = new Map<
   string,
   Promise<HighlighterGeneric<BundledLanguage, BundledTheme>>
 >();
 
-// Token cache
 const tokensCache = new Map<string, TokenizedCode>();
 
-// Subscribers for async token updates
 const subscribers = new Map<string, Set<(result: TokenizedCode) => void>>();
 
 function getTokensCacheKey(code: string, language: BundledLanguage) {
@@ -56,7 +53,6 @@ function getHighlighter(
   return highlighterPromise;
 }
 
-/** Create raw tokens for immediate display while highlighting loads */
 export function createRawTokens(code: string): TokenizedCode {
   return {
     tokens: code.split('\n').map((line) =>
@@ -74,7 +70,6 @@ export function createRawTokens(code: string): TokenizedCode {
   };
 }
 
-/** Synchronous highlight with callback for async results */
 export function highlightCode(
   code: string,
   language: BundledLanguage,
@@ -82,13 +77,11 @@ export function highlightCode(
 ): TokenizedCode | null {
   const tokensCacheKey = getTokensCacheKey(code, language);
 
-  // Return cached result if available
   const cached = tokensCache.get(tokensCacheKey);
   if (cached) {
     return cached;
   }
 
-  // Subscribe callback if provided
   if (callback) {
     if (!subscribers.has(tokensCacheKey)) {
       subscribers.set(tokensCacheKey, new Set());
@@ -96,7 +89,6 @@ export function highlightCode(
     subscribers.get(tokensCacheKey)?.add(callback);
   }
 
-  // Start highlighting in background
   getHighlighter(language)
     .then((highlighter) => {
       const availableLangs = highlighter.getLoadedLanguages();
@@ -116,10 +108,8 @@ export function highlightCode(
         bg: result.bg ?? 'transparent',
       };
 
-      // Cache the result
       tokensCache.set(tokensCacheKey, tokenized);
 
-      // Notify all subscribers
       const subs = subscribers.get(tokensCacheKey);
       if (subs) {
         for (const sub of subs) {

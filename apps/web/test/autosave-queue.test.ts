@@ -14,7 +14,6 @@ interface ControlledSave {
   rejectNext: () => Promise<void>;
 }
 
-/** A save the test finishes by hand. */
 function controlledSave(): ControlledSave {
   const pending: Array<{
     resolve: () => void;

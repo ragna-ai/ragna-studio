@@ -21,27 +21,19 @@ export interface AgentToolContext {
   userId: string;
   agentId: string;
   workspaceId: string;
-  /**
-   * True when the caller already runs in the worker process (workflow
-   * executors). Video and image tools then run inline instead of queueing.
-   */
+  /** True inside the worker: video and image tools then run inline. */
   runsInWorker?: boolean;
-  /**
-   * Set when buildAgentInstructions decides the knowledge needs search. Gives the search tools
-   * without a grant. The model never sees the ids in it.
-   */
+  /** Gives the search tools without a grant. The model never sees the ids. */
   knowledgeScope?: KnowledgeScope;
-  /** Replaces the installation's knowledge engine. Tests pass an in-memory one. */
   knowledgeEngine?: KnowledgeEngine;
-  /** True while the agent works a task run: task tools then refuse to create tasks. */
+  /** Task tools refuse to create tasks while this is set. */
   inTaskRun?: boolean;
-  /** The chat stream. Absent in workflows, which have no chat UI. */
+  /** Absent in workflows, which have no chat UI. */
   writer?: UIMessageStreamWriter;
 }
 
 type AgentToolDefinitions = (ctx: Omit<AgentToolContext, 'userId'>) => readonly AnyToolDefinition[];
 
-/** The tool definitions behind each agent tool id. Only granted ones are built. */
 const agentToolDefinitions = {
   think: () => [thinkToolDefinition],
   datasets: () => datasetToolDefinitions,
@@ -68,7 +60,6 @@ function parseStoredGrants(storedGrants: readonly StoredAgentToolGrant[]): Agent
   return grants;
 }
 
-/** The definitions a grant gives, limited to its access level when the tool has levels. */
 function grantedDefinitions(
   grant: AgentToolGrant,
   ctx: Omit<AgentToolContext, 'userId'>,
@@ -78,7 +69,6 @@ function grantedDefinitions(
   return 'access' in grant ? filterByAccess(definitions, grant.access) : definitions;
 }
 
-/** The tool definitions the stored grants give, without the retrieval tool. Invalid grants are skipped. */
 export function listGrantedToolDefinitions(
   storedGrants: readonly StoredAgentToolGrant[],
   ctx: Omit<AgentToolContext, 'userId'>,
@@ -86,10 +76,7 @@ export function listGrantedToolDefinitions(
   return parseStoredGrants(storedGrants).flatMap((grant) => grantedDefinitions(grant, ctx));
 }
 
-/**
- * Builds the `tools` record for an agent from its stored grants. Only granted
- * tools are built. Invalid stored grants are skipped and logged once.
- */
+/** Invalid stored grants are skipped and logged once. */
 export function buildAgentToolset(
   storedGrants: readonly StoredAgentToolGrant[],
   ctx: AgentToolContext,

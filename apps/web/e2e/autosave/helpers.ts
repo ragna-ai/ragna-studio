@@ -41,12 +41,10 @@ export async function seedTask(
   return taskResponseSchema.parse(await response.json()).task.id;
 }
 
-/** The save requests to one resource, matched by its API path. */
 export function savePattern(resource: 'document' | 'task', id: string): string {
   return `${API_URL}/workspace/${readWorkspaceId()}/${resource}/${id}`;
 }
 
-/** Collects the bodies of every PATCH to the pattern. */
 export function trackSaves(page: Page, pattern: string): string[] {
   const bodies: string[] = [];
   page.on('request', (request) => {
@@ -57,7 +55,6 @@ export function trackSaves(page: Page, pattern: string): string[] {
   return bodies;
 }
 
-/** Answers every save with an invalid-request error, which is never retried. */
 export async function rejectSaves(page: Page, pattern: string) {
   await page.route(pattern, (route) => {
     if (route.request().method() !== 'PATCH') {
@@ -75,7 +72,6 @@ export async function stopRejectingSaves(page: Page, pattern: string) {
   await page.unroute(pattern);
 }
 
-/** Holds the first `count` saves until `release` is called. */
 export async function holdSaves(page: Page, pattern: string, count: number) {
   let held = 0;
   let release!: () => void;

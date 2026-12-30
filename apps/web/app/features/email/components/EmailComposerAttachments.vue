@@ -9,15 +9,10 @@ import type {
 } from '~/features/email/types';
 
 // Props
-// `files`/`media` are sent inline as multipart fields on submit; no eager
-// upload step. `draftAttachments` is a third, read-mostly set: what the draft
-// already carries - not a model, content is never downloaded client-side, only
-// a set the user can shrink via `removeDraftAttachment`.
 const files = defineModel<File[]>('files', { default: () => [] });
 const media = defineModel<MediaListItem[]>('media', { default: () => [] });
 const props = defineProps<{
   draftAttachments: EmailDraftAttachment[];
-  /** Size of all three sources together. */
   totalBytes: number;
 }>();
 const emit = defineEmits<{ removeDraftAttachment: [EmailDraftAttachment] }>();

@@ -4,7 +4,6 @@ import type { WorkspaceGroup } from '~/features/workspace/composables/useWorkspa
 interface WorkspaceMenuItemsProps {
   groups: WorkspaceGroup[];
   isActive: (workspaceId: string) => boolean;
-  /** Offers to expand the app sidebar as the first entry. */
   showExpand?: boolean;
 }
 

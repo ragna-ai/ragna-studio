@@ -5,17 +5,7 @@ import { folder } from './folder.schema';
 import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
-// DOCUMENT
-
-/**
- * Markdown is the canonical format: agent tools and
- * the Tiptap editor both read/write `content` directly, the editor only
- * parses/serializes markdown at its own edges.
- * Authorship: exactly one of createdByUserId / createdByAgentId is set. No
- * separate `role` column, whichever column is non-null identifies the author.
- * Both are set null on delete (not cascade): the document is workspace-owned,
- * so removing its creator must not take the document with it.
- */
+/** Exactly one of createdByUserId / createdByAgentId is set. Set null, so documents outlive their creator. */
 export const document = pgTable(
   'documents',
   {
@@ -23,8 +13,7 @@ export const document = pgTable(
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
-    // Null = root level. Folder delete moves documents to root (the repo
-    // clears folderId first), it never deletes them.
+    // Null = root level.
     folderId: text('folder_id'),
     title: text('title').notNull(),
     content: text('content').notNull().default(''),

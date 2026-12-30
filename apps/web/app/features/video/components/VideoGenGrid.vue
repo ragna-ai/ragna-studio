@@ -13,9 +13,7 @@ import {
 } from '~/features/video/composables/useVideoGenApi';
 
 // Composables
-// No pager in this grid yet: request a high limit so it still reads as
-// "all of the workspace's videos" under the paginated endpoint, same as
-// ImageGenGrid.
+// No pager in this grid yet, so ask for a high limit to get all of the videos.
 const { data, isLoading, isError } = useGetGenVideos({ limit: 100 });
 const { mutate: enhanceVideo } = useEnhanceGenVideo();
 const { mutateAsync: deleteGenVideo } = useDeleteGenVideo();
@@ -24,13 +22,9 @@ const { confirm } = useConfirmDialog();
 
 // Refs
 const previewVideo = ref<GeneratedVideo | null>(null);
-// Not reactive state on purpose: DOM handles for hover-to-play, keyed by
-// video id. Never rendered, only read/written from event handlers.
+// Plain Map on purpose: DOM handles that are never rendered.
 const videoElements = new Map<string, HTMLVideoElement>();
-// The draft currently being enhanced, if any. A plain ref rather than the
-// mutation's own isPending/variables: those reflect only the single most
-// recent call, this needs to survive re-renders of the specific tile that
-// triggered it and block re-submission until it settles.
+// Not the mutation's isPending, which only reflects the most recent call.
 const enhancingDraftId = ref<string | null>(null);
 const deletingVideoId = ref<string | null>(null);
 
@@ -61,10 +55,7 @@ function stopPreview(id: string) {
   video.currentTime = 0;
 }
 
-// Veo only produces 16:9 or 9:16; BFL adds six more ratios plus 'auto',
-// whose actual rendered shape isn't known ahead of playback
-// ("auto" aspect ratio). aspect-video is the
-// fallback box for that case.
+// 'auto' has no known shape before playback, so aspect-video is the fallback.
 const TILE_ASPECT_CLASS: Record<VideoGenAspectRatio, string> = {
   '21:9': 'aspect-[21/9]',
   '2:1': 'aspect-[2/1]',
@@ -86,11 +77,7 @@ function isEnhanceableDraft(video: GeneratedVideo) {
   return video.isDraft && video.status === 'completed';
 }
 
-// The one-enhance-per-draft rule: a
-// failed enhance can be retried, so only a non-failed enhance row blocks a
-// new one. This is a local, best-effort mirror of the server's check for
-// the disabled state and its tooltip; the server re-checks authoritatively
-// on submit (handleEnhance below), a 409 refreshes the list to correct it.
+// Mirrors the server's check for the disabled state. A failed enhance can be retried.
 function hasActiveEnhance(draftId: string) {
   return videos.value.some(
     (video) => video.parentGenVideoId === draftId && video.status !== 'failed',

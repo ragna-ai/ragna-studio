@@ -17,11 +17,7 @@ const TERMINAL_RUN_STATUSES: ReadonlySet<WorkflowRunStatus> = new Set([
   'cancelled',
 ]);
 
-// A workflow's team/agent node can now call the video-gen tool with
-// runsInWorker: true, which blocks the
-// run inline on a 1-6 minute Veo render. The default 30s lock would let
-// BullMQ's stalled checker reclaim the job mid-render, so it is stretched
-// the same way as the gen-videos worker (gen-video.processor.ts).
+// Inline video renders take minutes, past the default lock.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export function registerWorkflowJobProcessor(): QueueWorker {
@@ -47,14 +43,7 @@ export async function processWorkflowJob(job: ProcessorJob): Promise<ProcessorSu
     case WORKFLOW_RUN_JOB: {
       const { runId } = workflowRunJobSchema.parse(job.data);
 
-      // The engine only records step-level failures and rethrows,
-      // leaving the run 'running' so a BullMQ retry can resume it. This
-      // processor owns terminal run failure: once the current attempt is
-      // the job's last one, mark the run 'failed' so it doesn't stay
-      // stuck. BullMQ increments `job.attemptsMade` only after this call
-      // returns/throws, so here it still reflects prior attempts only;
-      // the current attempt is final when `attemptsMade + 1 >= attempts`
-      // (mirrors BullMQ's own `shouldRetryJob` check).
+      // The engine leaves the run 'running' for retries; mark it failed only on the last attempt.
       try {
         await executeWorkflowRun({ runId });
         await notifyRunFinished({ runId });
@@ -63,8 +52,7 @@ export async function processWorkflowJob(job: ProcessorJob): Promise<ProcessorSu
         const isFinalAttempt = job.attemptsMade + 1 >= attempts;
 
         if (isFinalAttempt) {
-          // Mark failed first so notifyRunFinished reads status 'failed'
-          // and sends 'workflow_run_failed'.
+          // Mark failed first so the notification reads status 'failed'.
           await markRunFailedBestEffort({ runId, error });
           await notifyRunFinished({ runId });
         }
@@ -82,9 +70,7 @@ export async function processWorkflowJob(job: ProcessorJob): Promise<ProcessorSu
   return { success: true };
 }
 
-// Best-effort: never let a failure here mask the original job error. Guards
-// against overwriting a run that already reached a terminal status (e.g. the
-// engine already completed it, or it was cancelled mid-flight).
+// Never mask the job error or overwrite a terminal status.
 async function markRunFailedBestEffort({
   runId,
   error,
@@ -134,8 +120,7 @@ async function notifyRunFinished({ runId }: { runId: string }): Promise<void> {
         await enqueueNotification({ userId, type: 'workflow_run_failed', data });
         break;
       default:
-        // 'cancelled' (and any other non-notifying status): a user who
-        // cancelled a run already knows, so nothing to send.
+        // A user who cancelled already knows.
         logger.info(`Workflow run ${runId} has no notification type, skipping notification`);
     }
   } catch (error) {

@@ -18,7 +18,7 @@ const { t, te } = useI18n();
 
 const status = computed(() => toolLineStatus(props.part.state));
 
-// <id> matches an agent.tool.<id>.label key in the locale files 1:1.
+// Matches the agent.tool.<id>.label locale keys.
 const toolId = computed(() => props.part.type.slice('tool-'.length));
 
 const title = computed(() =>

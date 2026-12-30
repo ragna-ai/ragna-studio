@@ -1,7 +1,6 @@
 export type WorkspaceVisibility = 'personal' | 'organization' | 'restricted';
 export type WorkspaceRole = 'manager' | 'editor';
 
-/** A workspace the caller can open, with the caller's effective role in it. */
 export interface Workspace {
   id: string;
   organizationId: string;
@@ -16,7 +15,7 @@ export interface WorkspaceManyResponse {
   workspaces: Workspace[];
 }
 
-/** `POST`/`PATCH /workspace` answer with the stored row, which has no caller role. */
+/** The stored row, which has no caller role. */
 export interface WorkspaceResponse {
   workspace: Omit<Workspace, 'workspaceRole'>;
 }

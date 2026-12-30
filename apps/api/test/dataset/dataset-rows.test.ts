@@ -4,10 +4,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD + reorder for /workspace/:workspaceId/dataset/:datasetId/row.
-// Auth/authorization are covered exhaustively in test/auth/;
-// this file only checks the dataset row feature's own behavior.
-
 const datasetRowSchema = z.strictObject({
   id: z.string(),
   datasetId: z.string(),
@@ -180,7 +176,7 @@ describe('POST /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move', () =
     const bob = await createRow(cookieHeader, workspaceId, datasetId, 'Bob');
     const cy = await createRow(cookieHeader, workspaceId, datasetId, 'Cy');
 
-    // Starts Ada, Bob, Cy. Move Ada to after Cy: Bob, Cy, Ada.
+    // Starts Ada, Bob, Cy. Expect Bob, Cy, Ada.
     const moveResponse = await app.request(
       `/workspace/${workspaceId}/dataset/${datasetId}/row/${ada.id}/move`,
       {

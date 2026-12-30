@@ -33,39 +33,20 @@ import {
   MAX_UPLOAD_FILE_MB,
 } from '../utils/upload-limits';
 
-// MEDIA CORE
-//
-// Chat-attachment orchestration and HTTP DTO building on top of
-// @repo/media, which owns upload validation (content sniffing, never
-// client mime), the type registry, extraction, storage placement, and
-// refcounted deletion.
-
 const EXTRACTED_TEXT_CHAR_CAP = 50_000;
 const TRUNCATION_MARKER = '\n[truncated]';
 
-// Chat accepts every media kind the platform knows (unified-media-prd.md,
-// Goals): images inline, documents either extracted to text or (pdf) sent
-// to the model as raw bytes at send time.
+// Images inline, documents as extracted text or (pdf) raw bytes.
 const CHAT_ATTACHMENT_ACCEPTED_KINDS: readonly MediaKind[] = [...IMAGE_KINDS, ...DOCUMENT_KINDS];
 
-// Extracted to text at upload (tier 2, PRD decision 6). pdf is handled
-// separately: it goes to the model as inlined bytes at send time
-// (chat.service.ts), never as extracted text. Deriving this from
-// DOCUMENT_KINDS (instead of a hand-picked list) means a newly added
-// document kind - like pptx - becomes chat-extractable automatically.
+// pdf goes to the model as bytes, so it is never extracted.
 const TEXT_EXTRACTABLE_CHAT_MEDIA_KINDS: ReadonlySet<MediaKind> = new Set(
   DOCUMENT_KINDS.filter((kind) => kind !== 'pdf'),
 );
 
-// UPLOAD
-
 type ChatAttachmentValidation = SniffedMedia | { error: string };
 
-/**
- * Validates one uploaded chat attachment: size, non-empty, and type by
- * content sniffing (never the client-sent `file.type`), mirroring
- * knowledge-file.service.ts's `validateKnowledgeFileFile`.
- */
+/** Type is sniffed from content, never the client's `file.type`. */
 function validateChatAttachmentFile({
   filename,
   fileSize,
@@ -106,11 +87,7 @@ function capExtractedText(text: string): string {
     : text;
 }
 
-/**
- * Extracts and caps a tier-2 document's text (decision 6). Every other
- * kind (images, and pdf which is inlined at send time instead) skips
- * extraction and stores no text.
- */
+/** Images and pdf store no text. */
 async function extractChatAttachmentText({
   buffer,
   kind,
@@ -135,12 +112,7 @@ export interface UploadedChatAttachment extends StoredChatAttachmentFile {
   attachmentRow: ChatAttachment;
 }
 
-/**
- * Extracts (for tier-2 kinds) then stores one validated file via
- * @repo/media's `storeMedia`, which uploads it to the right bucket/key for
- * its kind (PRD decision 3: images to the public images bucket, everything
- * else to the private documents bucket) and creates its media row.
- */
+/** Images go to the public bucket, everything else to the private one. */
 async function storeChatAttachmentFile({
   workspaceId,
   file,
@@ -166,11 +138,7 @@ async function storeChatAttachmentFile({
   return { kind: sniffed.kind, mediaRow };
 }
 
-/** Loads a chat scoped to its author and workspace, throwing if it isn't theirs.
- * Mirrors chat.service.ts's `getChatForWorkspace` ownership check; kept
- * local since importing chat.service.ts here would create a circular
- * dependency (chat.service.ts calls into this file for attachment cleanup
- * and model-message resolution). */
+/** Kept local: importing chat.service.ts would be circular. */
 async function loadOwnedChat({
   userId,
   workspaceId,
@@ -196,12 +164,7 @@ async function loadOwnedChat({
   return chatRecord;
 }
 
-/**
- * [POST] /workspace/:workspaceId/chat/:chatId/attachments
- * Validates, stores, and links one or more files to a chat. Validation is
- * all-or-nothing: the first invalid file rejects the whole batch and
- * nothing is stored (mirrors uploadKnowledgeFiles).
- */
+/** All-or-nothing: one invalid file rejects the batch. */
 export async function uploadChatAttachments({
   userId,
   workspaceId,
@@ -223,8 +186,7 @@ export async function uploadChatAttachments({
     throw new BadRequestException(`At most ${MAX_FILES_PER_UPLOAD_REQUEST} files per request`);
   }
 
-  // Validate every file before touching R2 or the database: the first
-  // failure rejects the whole batch and nothing has been stored yet.
+  // Validate every file before storing any.
   const validatedFiles: ValidatedChatAttachmentFile[] = [];
   for (const file of files) {
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -269,12 +231,7 @@ export async function uploadChatAttachments({
   return created;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/chat/:chatId/attachments/:attachmentId
- * Detaches a file from a chat and deletes the underlying media once
- * unreferenced. Verifies the attachment belongs to the chat and the media
- * to the workspace before touching anything.
- */
+/** Checks attachment-to-chat and media-to-workspace first. */
 export async function removeChatAttachment({
   userId,
   workspaceId,
@@ -317,19 +274,12 @@ export async function removeChatAttachment({
   await deleteMediaIfUnreferenced({ mediaIds: [attachment.mediaId] });
 }
 
-// IMAGE INPUT UPLOAD
-
 export interface UploadedImageInput {
   mediaId: string;
   imgUrl: string;
 }
 
-/**
- * Stores an image used as generation input (gen-image reference, gen-video
- * frame) as a workspace media row. Type is checked by content sniffing, never
- * the client-sent `file.type`. The row stays unreferenced until a generate
- * call links it, so abandoned uploads fall to the media-sweep cron.
- */
+/** Stays unreferenced until a generate call, so the sweep collects abandoned uploads. */
 export async function storeWorkspaceImageInput({
   workspaceId,
   file,
@@ -369,15 +319,7 @@ export async function storeWorkspaceImageInput({
   };
 }
 
-// LIST
-
-/**
- * [GET] /workspace/:workspaceId/media
- * Lists every media row owned by the workspace, newest first. Powers the
- * media-library picker in the email compose UI.
- * No pagination: a workspace's media library is modest in
- * size, same reasoning as task.service.ts's listTasksForWorkspace.
- */
+/** No pagination: a workspace's media library is modest. */
 export async function listMediaForWorkspace({
   userId,
   workspaceId,
@@ -397,13 +339,7 @@ export async function listMediaForWorkspace({
   return mediaRows.toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
-// DOWNLOAD
-
-/**
- * Loads a media row guarded by workspace ownership, throwing 404 if it
- * doesn't exist, belongs to a different workspace, or is only referenced by
- * a colleague's chat attachment.
- */
+/** 404 also for media only a colleague's chat references. */
 export async function getDownloadableMedia({
   userId,
   workspaceId,
@@ -429,12 +365,7 @@ export async function getDownloadableMedia({
   return mediaRow;
 }
 
-/**
- * Loads a workspace-owned image media row, throwing 404 for a missing row,
- * another workspace's row, or a non-image row. Shared by every endpoint that
- * accepts a client-sent mediaId as image input (gen-image references,
- * gen-video frames).
- */
+/** 404 for another workspace's or a non-image row. */
 export async function getOwnedImageMedia({
   userId,
   workspaceId,
@@ -460,13 +391,7 @@ export interface MediaDownloadFile {
   filename: string;
 }
 
-/**
- * [GET] /workspace/:workspaceId/media/:mediaId/download
- * Downloads a workspace-owned media object's bytes from R2, for the
- * controller to stream back with the right content-type and filename.
- * Covers both buckets: images have a public CDN URL and rarely hit this
- * route, but documents (the private bucket) only have this route.
- */
+/** Documents are only reachable through this route. */
 export async function downloadMedia({
   userId,
   workspaceId,

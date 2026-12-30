@@ -12,12 +12,10 @@ interface AiModelOption {
 }
 
 interface Props {
-  /** Only models with this modality are listed. */
   modality?: string;
   class?: HTMLAttributes['class'];
   invalid?: boolean;
   disabled?: boolean;
-  /** Id of the trigger, so a `<Label for>` names the select. */
   id?: string;
 }
 

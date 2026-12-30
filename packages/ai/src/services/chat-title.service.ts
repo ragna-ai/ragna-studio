@@ -15,9 +15,7 @@ const chatTitleGeneratorPrompt = `As a chat title generator your task is to crea
 
 const CHAT_TITLE_TIMEOUT_MS = 10_000;
 
-// Models sometimes ignore the "no markdown" instruction (e.g. "# Title") or
-// wrap the title in quotes/bold markers. Strip that formatting rather than
-// relying on the prompt alone.
+// Models sometimes add markdown or quotes despite the prompt.
 function sanitizeChatTitle(rawTitle: string): string {
   return rawTitle
     .trim()
@@ -42,15 +40,9 @@ async function generateChatTitleOnce(messageText: string): Promise<string> {
     instructions: chatTitleGeneratorPrompt,
     messages: [{ role: 'user', content: messageText }],
     providerOptions: withDefaultProviderOptions(),
-    // 'none' matters as much as the token budget: on a reasoning-capable
-    // model, the AI SDK's unified `reasoning` option otherwise defaults to
-    // 'provider-default', which spends part of maxOutputTokens on hidden
-    // reasoning tokens before any visible text, deterministically starving
-    // a budget this small and yielding an empty `text` on every retry.
+    // Without 'none', reasoning models spend the small token budget on hidden reasoning and return empty text.
     reasoning: 'none',
-    // Generous relative to a short title: multi-byte languages (e.g. CJK)
-    // and a markdown-wrapped response both cost more tokens per visible
-    // character than English does.
+    // CJK and markdown-wrapped titles cost more tokens per visible character.
     maxOutputTokens: 60,
     timeout: { totalMs: CHAT_TITLE_TIMEOUT_MS },
   });

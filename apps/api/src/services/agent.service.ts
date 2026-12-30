@@ -40,7 +40,7 @@ import { getOwnedImageMedia } from './media.service';
 
 type AgentWithImageMedia = NonNullable<Awaited<ReturnType<typeof getAgentByIdAndWorkspaceId>>>;
 
-/** A written agent with the image its mark uses, null without one. */
+/** Null image when the mark has none. */
 export interface SavedAgent {
   agent: Agent;
   imageMedia: AgentWithImageMedia['imageMedia'];
@@ -52,12 +52,7 @@ export interface AgentDetail {
   lockActions: AgentLockActions;
 }
 
-/**
- * Loads an agent scoped to its workspace, throwing 404 if it doesn't exist
- * there. Callers rely on the workspace guard having already verified
- * `workspaceId` belongs to the authenticated user:
- * no separate userId check is needed here.
- */
+/** The workspace guard already proved ownership of `workspaceId`, so no userId check. */
 async function loadAgentInWorkspace({
   agentId,
   workspaceId,
@@ -93,11 +88,6 @@ export interface AgentList {
   totalCount: number;
 }
 
-/**
- * [GET] /workspace/:workspaceId/agent
- * Lists a workspace's agents, paginated, plus the total count for the exact
- * same filter.
- */
 export async function listAgentsForWorkspace({
   workspaceId,
   page,
@@ -138,9 +128,6 @@ export async function listAgentsForWorkspace({
   return { agents: listedAgents, totalCount };
 }
 
-/**
- * [GET] /workspace/:workspaceId/agent/:agentId
- */
 export async function getAgentForWorkspace({
   workspaceId,
   agentId,
@@ -172,11 +159,6 @@ export interface CreateAgentInput {
   settings?: AgentSettings;
 }
 
-/**
- * [POST] /workspace/:workspaceId/agent
- * Creates an agent in the given workspace. Replaces the old upsert
- * endpoint's create half.
- */
 export async function createAgentForWorkspace(input: CreateAgentInput): Promise<SavedAgent> {
   const { userId, workspaceId, imageMediaId } = input;
   const imageMedia = imageMediaId
@@ -203,10 +185,7 @@ export interface CreateAgentFromTemplateInput {
   templateId: string;
 }
 
-/**
- * [POST] /workspace/:workspaceId/agent/from-template
- * Copies an agent template into a new agent of the workspace. 404 for an unknown template.
- */
+/** 404 for an unknown template. */
 export async function createAgentFromTemplateForWorkspace(
   input: CreateAgentFromTemplateInput,
 ): Promise<SavedAgent> {
@@ -224,10 +203,6 @@ export async function createAgentFromTemplateForWorkspace(
   return { agent: createdAgent, imageMedia: null };
 }
 
-/**
- * [GET] /agent-template
- * Lists every agent template with its model's display name.
- */
 export async function listAgentTemplatesForUser(): Promise<AgentTemplateListItem[]> {
   const { error, data: templates } = await tryCatch(() => listAgentTemplates());
 
@@ -256,10 +231,6 @@ export interface UpdateAgentInput {
   settings?: AgentSettings;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/agent/:agentId
- * Partial update. Replaces the old upsert endpoint's update half.
- */
 export async function updateAgentForWorkspace(input: UpdateAgentInput): Promise<SavedAgent> {
   const { userId, workspaceId, agentId } = input;
   const previousAgent = await loadAgentInWorkspace({ agentId, workspaceId });
@@ -309,12 +280,7 @@ export async function updateAgentForWorkspace(input: UpdateAgentInput): Promise<
   return { agent: updatedAgent, imageMedia };
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/agent/:agentId
- * Its context documents cascade at the DB level, but their R2 objects
- * don't, so those are cleaned up here (best effort) before the row
- * disappears.
- */
+/** R2 objects don't cascade with the row, so clean them up first. */
 export async function deleteAgentForWorkspace({
   workspaceId,
   agentId,
@@ -351,9 +317,6 @@ export async function deleteAgentForWorkspace({
   }
 }
 
-/**
- * [GET] /workspace/:workspaceId/agent/:agentId/memory
- */
 export async function getAgentMemoryForWorkspace({
   workspaceId,
   agentId,
@@ -373,9 +336,6 @@ export async function getAgentMemoryForWorkspace({
   return memory?.content ?? '';
 }
 
-/**
- * [PUT] /workspace/:workspaceId/agent/:agentId/memory
- */
 export async function replaceAgentMemoryForWorkspace({
   workspaceId,
   agentId,

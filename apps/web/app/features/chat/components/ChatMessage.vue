@@ -43,7 +43,7 @@ const isUser = computed(() => props.message.role === 'user');
 
 const MARKDOWN_CLASS = [
   'text-chat',
-  // the renderer sets an inline line-height of 1.75 on plain paragraphs
+  // Overrides the renderer's inline line-height on plain paragraphs.
   '[&_p]:leading-6!',
   '[&_a]:text-foreground [&_a]:underline-offset-4',
   '[&_table_tbody]:bg-transparent [&_table_tbody]:font-normal',
@@ -67,12 +67,7 @@ function copyText() {
   copy(text);
 }
 
-// Document file parts carry a relative, env-independent API download path
-// (`/workspace/:id/media/:id/download`, apps/api media.service.ts), never
-// stored or sent as absolute (the server-side model resolution regex
-// depends on that shape). Resolve it against the API origin only for
-// display here; image parts already carry an absolute CDN url and pass
-// through unchanged.
+// Document URLs are relative API paths (the server matches that shape). Resolve for display only.
 function resolveAttachmentHref(url: string): string {
   return url.startsWith('/') ? `${apiBaseUrl}${url}` : url;
 }
@@ -128,8 +123,6 @@ const renderItems = computed(() => groupMessageParts(props.message.parts));
           :class="MARKDOWN_CLASS"
         />
 
-        <!-- User-attached files.
-             Assistant-side file rendering is out of scope for v1. -->
         <template v-else-if="isFileUIPart(item) && isUser">
           <img
             v-if="isImageMediaType(item.mediaType)"

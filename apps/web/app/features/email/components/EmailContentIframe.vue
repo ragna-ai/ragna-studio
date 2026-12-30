@@ -21,8 +21,7 @@ const frameSrc = computed(() =>
   props.areImagesAllowed ? `${FRAME_PATH}?images=allowed` : FRAME_PATH,
 );
 
-// Senders style dark mode via `@media (prefers-color-scheme: dark)`, which the browser
-// matches against the OS/browser theme. We always want light, so disarm it here.
+// Senders style dark mode via `prefers-color-scheme`, but we always render light.
 function forceLightMode(html: string): string {
   return html.replace(
     /prefers-color-scheme\s*:\s*dark/gi,
@@ -89,7 +88,7 @@ function writeEmail(doc: Document) {
   doc.body.innerHTML = emailDocument.value.body;
 }
 
-/** Embedded images (`cid:`) and fonts are blocked too, but loading images wouldn't bring them. */
+/** `cid:` images and fonts are blocked too, but loading images wouldn't bring them. */
 function reportBlockedImage(event: SecurityPolicyViolationEvent) {
   if (
     event.effectiveDirective === 'img-src' &&
@@ -122,7 +121,6 @@ function onIframeLoad() {
   writeEmail(doc);
   updateHeight();
 
-  // Also handles late-loading images and layout changes.
   resizeObserver = new ResizeObserver(updateHeight);
   resizeObserver.observe(doc.documentElement);
   resizeObserver.observe(doc.body);

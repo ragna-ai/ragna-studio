@@ -15,16 +15,7 @@ export type BlockType =
   | 'blockquote'
   | 'codeBlock';
 
-/**
- * Formatting/block commands, kept behind plain typed functions for the same
- * reason as `getEditorContent()`: each one chains a command that an extension
- * adds to `ChainedCommands` via `declare module '@tiptap/core'`
- * (e.g. `toggleBold` from the bold extension). tsdown's dts rollup doesn't
- * carry those augmentations to this package's consumers, and apps/web has no
- * @tiptap dependency of its own to pull them in, so the augmented `.chain()`
- * calls have to live here, where kit.ts's extension imports keep the
- * augmentations in scope.
- */
+/** Lives here because tsdown's d.ts drops Tiptap's command augmentations, and apps/web has no @tiptap dependency. */
 export function formatText(editor: Editor, format: TextFormat): boolean {
   const chain = editor.chain().focus();
   switch (format) {
@@ -45,10 +36,7 @@ function isHeadingType(type: BlockType): type is keyof typeof HEADING_LEVELS {
   return type in HEADING_LEVELS;
 }
 
-/**
- * Appends the commands that turn the selected blocks into `type`. Shared by
- * `setBlockType` and the slash command so both are one undo step.
- */
+/** One undo step. */
 export function applyBlockType(
   editor: CoreEditor,
   chain: ChainedCommands,
@@ -73,7 +61,7 @@ export function applyBlockType(
   }
 }
 
-/** Sets the selected blocks to `type`. Picking the current type does nothing. */
+/** Picking the current type does nothing. */
 export function setBlockType(editor: Editor, type: BlockType): boolean {
   if (getActiveBlockType(editor) === type) return false;
   return applyBlockType(editor, editor.chain().focus(), type).run();
@@ -104,7 +92,6 @@ function getBlockTypeAt(editor: CoreEditor, pos: number): BlockType {
   return 'paragraph';
 }
 
-/** The block type of the selection, or 'mixed' when it spans different types. */
 export function getActiveBlockType(editor: CoreEditor): BlockType | 'mixed' {
   const { from, to } = editor.state.selection;
   const types = new Set<BlockType>();
@@ -120,12 +107,10 @@ export function setHorizontalRule(editor: Editor): boolean {
   return editor.chain().focus().setHorizontalRule().run();
 }
 
-/** Moves the caret to the end of the document and focuses the editor. */
 export function focusEnd(editor: Editor): boolean {
   return editor.chain().focus('end').run();
 }
 
-/** Whether the caret is inside a table, for toggling table-editing UI. */
 export function isInsideTable(editor: Editor): boolean {
   return editor.can().deleteTable();
 }
@@ -162,7 +147,6 @@ export function deleteTable(editor: Editor): boolean {
   return editor.chain().focus().deleteTable().run();
 }
 
-/** Current link URL at the caret, or an empty string when not on a link. */
 export function getLinkUrl(editor: Editor): string {
   return editor.getAttributes('link').href ?? '';
 }

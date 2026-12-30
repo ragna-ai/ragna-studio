@@ -45,7 +45,7 @@ function onSelect(agentId: string) {
   isOpen.value = false;
 }
 
-// After a pick the parent moves focus to the message box; don't pull it back to the trigger.
+// The parent moves focus to the message box, so don't pull it back.
 function onCloseAutoFocus(event: Event) {
   if (!hasPicked) return;
   hasPicked = false;

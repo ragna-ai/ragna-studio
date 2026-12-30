@@ -213,10 +213,6 @@ export type ScheduledWorkflow = {
   scheduleTimezone: string | null;
 };
 
-/**
- * Used by worker startup reconciliation to upsert a BullMQ job scheduler for
- * every schedule the DB knows about.
- */
 export async function getScheduledWorkflows(): Promise<ScheduledWorkflow[]> {
   const workflows = await db.query.workflow.findMany({
     columns: {
@@ -227,8 +223,7 @@ export async function getScheduledWorkflows(): Promise<ScheduledWorkflow[]> {
     where: { scheduleCron: { isNotNull: true } },
   });
 
-  // The `isNotNull` filter guarantees `scheduleCron` at runtime, but drizzle's
-  // column type stays nullable, so narrow it explicitly instead of casting.
+  // The column type stays nullable despite the `isNotNull` filter.
   return workflows.flatMap((workflowRow) =>
     workflowRow.scheduleCron
       ? [
@@ -242,10 +237,7 @@ export async function getScheduledWorkflows(): Promise<ScheduledWorkflow[]> {
   );
 }
 
-/**
- * No ownership check: called by the schedule tick processor, which only has
- * the workflow id from the queue job's scheduler id.
- */
+/** No ownership check: the id comes from the queue job's scheduler. */
 export async function getWorkflowForScheduledRun({
   workflowId,
 }: {
@@ -258,7 +250,7 @@ export async function getWorkflowForScheduledRun({
   return workflowRecord || null;
 }
 
-/** True when the workflow's organization is soft-deleted, so its schedule ticks must not run. */
+/** Schedule ticks must not run then. */
 export async function isWorkflowOrganizationDeleted({
   workflowId,
 }: {
@@ -275,24 +267,16 @@ export async function isWorkflowOrganizationDeleted({
   return Boolean(row?.deletedAt);
 }
 
-/**
- * True when the workflow author exists, is not soft-deleted and can open the workspace.
- * Needs `workflows`, `users` (left join on the author) and `workspaces` + `organizations`
- * (inner joins) in the outer query, so Drizzle keeps column qualifiers.
- */
+/** The outer query must join `workflows`, `users`, `workspaces` and `organizations`, so Drizzle keeps column qualifiers. */
 function authorCanRunSql(): SQL<boolean> {
   return sql<boolean>`(${isNotNull(workflow.userId)} and ${isNull(user.deletedAt)} and ${workspaceAccessCondition({ userId: workflow.userId })})`;
 }
 
-/** True when the workflow has a schedule that its author can no longer run. */
 function schedulePausedSql(): SQL<boolean> {
   return sql<boolean>`(${isNotNull(workflow.scheduleCron)} and not ${authorCanRunSql()})`;
 }
 
-/**
- * The user a schedule tick runs as: the workflow author while they are active and can open the
- * workflow's workspace. Null otherwise, and the schedule is paused.
- */
+/** Null pauses the schedule. */
 export async function resolveScheduledRunUserId({
   workflowId,
 }: {

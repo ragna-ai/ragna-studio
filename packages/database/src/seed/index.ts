@@ -1,9 +1,7 @@
 import { db } from '../db';
 import * as schema from '../schema';
 
-// Safe to run on every deploy: it only seeds an empty table. Admins swap the `model` of a family slot to newer
-// releases in the DB, so re-inserting by (provider, model) would re-add
-// outdated models next to the swapped ones.
+// Only seeds an empty table: admins swap models in the DB, so re-inserting would re-add outdated ones.
 async function seedAiModels() {
   const existing = await db.query.aiModel.findFirst();
   if (existing) {
@@ -97,9 +95,7 @@ async function seedAiModels() {
       displayName: 'GPT Image 1',
       description: 'Versatile image generation by OpenAI.',
     },
-    // Listed first: getDefaultAiModelByModality() has no isDefault flag, it
-    // just returns the first row matching the modality, so insertion order
-    // decides the default (same convention the image rows above rely on).
+    // Listed first: the first row per modality is the default.
     {
       provider: 'google-vertex',
       model: 'veo-3.1-fast-generate-preview',
@@ -118,9 +114,7 @@ async function seedAiModels() {
       displayName: 'Veo 3.1',
       description: 'High-quality video generation by Google Veo.',
     },
-    // Listed after the Veo rows so it is never the modality default.
-    // Adds draft mode, see
-    // videoGenCapabilities in @repo/ai's videogen.service.ts.
+    // Listed after the Veo rows so it is never the default.
     {
       provider: 'bfl',
       model: 'flux-3-video',
@@ -133,8 +127,7 @@ async function seedAiModels() {
   ]);
 }
 
-// Bootstraps the one default agent template by name, since it has no
-// natural business key of its own to upsert on like seedAiModels does.
+// Upserts by name since templates have no natural key.
 async function seedDefaultAgent() {
   const existing = await db.query.agentTemplate.findFirst({
     where: { name: 'RAGNA Agent' },
@@ -155,8 +148,6 @@ async function seedDefaultAgent() {
     name: 'RAGNA Agent',
     description: 'Your personal AI agent.',
     systemPrompt: 'You are a helpful assistant.',
-    // toolGrants: [], // No tools by default
-    // settings: {}, // Default settings
   });
 }
 
@@ -170,6 +161,5 @@ main()
     console.error('Error seeding database:', error);
     process.exitCode = 1;
   })
-  // The pool's default idle timeout is 10s, so without this the process
-  // just hangs open waiting it out instead of exiting once seeding is done.
+  // The pool's 10s idle timeout would otherwise delay exit.
   .finally(() => db.$client.end());

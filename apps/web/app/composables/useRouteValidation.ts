@@ -34,9 +34,7 @@ const taskIdSchema = z.object({
   taskId: primaryIdSchema,
 });
 
-// threadId is an optional route segment (apps/web/app/pages/mail/[[threadId]].vue,
-// shared by /mail and /mail/:threadId to avoid remounting the page on
-// thread-open - see that file's comment), so absence is valid too.
+// Optional, because /mail and /mail/:threadId share one page to avoid remounting.
 const emailThreadIdSchema = z.object({
   threadId: primaryIdSchema.optional(),
 });

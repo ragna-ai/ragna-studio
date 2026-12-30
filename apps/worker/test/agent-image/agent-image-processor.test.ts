@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { processAgentImageJob } from '../../src/processors/agent-image.processor';
 import { buildJob } from '../support/job';
 
-/** Solid red PNGs, 200 x 100 and 32 x 32 pixels. */
+/** Solid red, 200 x 100 and 32 x 32. */
 const WIDE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAMAAAD0WI85AAAAA1BMVEX/AAAZ4gk3AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAKUlEQVR42u3BAQEAAACCIP+vbkhAAQAAAAAAAAAAAAAAAAAAAAAAAPBiToQAAUDCSS0AAAAASUVORK5CYII=';
 const SMALL_PNG_BASE64 =
@@ -28,7 +28,7 @@ interface ImageSize {
   height: number;
 }
 
-/** Reads the size from the header of a lossless (VP8L) WebP: two 14-bit values minus one. */
+/** VP8L stores 14-bit sizes minus one. */
 function webpSize(webp: Uint8Array): ImageSize {
   const bytes = Buffer.from(webp);
   expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');

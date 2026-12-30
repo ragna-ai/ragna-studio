@@ -12,7 +12,6 @@ function parseGraphErrorCode(body: string): string | undefined {
   }
 }
 
-/** Microsoft Graph v1.0. One API for every Microsoft capability: mail, files, calendar. */
 export const MICROSOFT_GRAPH_API: VendorApi = {
   name: 'Microsoft Graph',
   baseUrl: 'https://graph.microsoft.com/v1.0',

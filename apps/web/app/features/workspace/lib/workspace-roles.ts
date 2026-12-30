@@ -9,7 +9,6 @@ export function isWorkspaceRole(value: unknown): value is WorkspaceRole {
   return value === 'manager' || value === 'editor';
 }
 
-/** Managers rename and delete the workspace and run its members. */
 export function canManageWorkspace(workspace: Workspace): boolean {
   return workspace.workspaceRole === 'manager';
 }

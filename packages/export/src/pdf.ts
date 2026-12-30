@@ -10,17 +10,12 @@ import type {
 
 const PDF_CONTENT_TYPE = 'application/pdf';
 
-// Cap a PDF cell at ~500 characters:
-// a single essay-length cell (the reason DatasetRowPanel
-// exists) shouldn't stretch the table across dozens of pages. CSV and xlsx
-// always carry the full value.
+// Keeps one huge cell from stretching the PDF over dozens of pages.
 const PDF_CELL_MAX_CHARS = 500;
 
-// More than 6 columns switches to landscape so cells keep a readable width.
+// More columns than this switch to landscape.
 const LANDSCAPE_COLUMN_THRESHOLD = 6;
 
-// `date` columns render European-style, `dd.mm.yyyy`,
-// before the length cap below applies.
 function formatPdfCell(value: TabularExportValue, columnType: TabularExportColumnType): string {
   if (value === null) {
     return '';
@@ -30,9 +25,7 @@ function formatPdfCell(value: TabularExportValue, columnType: TabularExportColum
   return text.length > PDF_CELL_MAX_CHARS ? `${text.slice(0, PDF_CELL_MAX_CHARS)}…` : text;
 }
 
-// `break-all` lets pdfmake wrap even a single long, space-free run of
-// characters. Without it, one such cell overflows its column, silently
-// pushing every following column (and cell) off the page.
+// `break-all` wraps long space-free runs, which would push later columns off the page.
 function toHeaderCell(columnName: string) {
   return { text: columnName, bold: true, wordBreak: 'break-all' as const };
 }
@@ -41,9 +34,6 @@ function toDataCell(value: TabularExportValue, columnType: TabularExportColumnTy
   return { text: formatPdfCell(value, columnType), wordBreak: 'break-all' as const };
 }
 
-// One table with a repeating header row (`headerRows: 1`) and text wrapping,
-// or, for an empty dataset, a plain note instead of a header-only table
-// (open question 2).
 function toTableOrEmptyNote({ columns, rows }: TabularExport): PdfContent {
   if (columns.length === 0 || rows.length === 0) {
     return { text: 'This dataset has no rows.', italics: true, margin: [0, 8, 0, 0] };
@@ -78,12 +68,6 @@ function toDatasetPdfDefinition(input: TabularExport): PdfDocumentDefinition {
   };
 }
 
-/**
- * `pdfmake` writer:
- * title, export date, then one table with a repeating header row and text
- * wrapping. Landscape when the dataset has more than 6 columns. Uses
- * pdfmake's bundled Roboto vfs fonts (registered once in `pdfmake-instance.ts`).
- */
 export async function toPdf(input: TabularExport): Promise<ExportFile> {
   const createdPdf = pdfMake.createPdf(toDatasetPdfDefinition(input));
   const bytes = await createdPdf.getBuffer();

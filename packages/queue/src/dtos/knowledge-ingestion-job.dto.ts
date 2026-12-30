@@ -7,7 +7,7 @@ export const CHECK_KNOWLEDGE_INGEST_PROGRESS_JOB = 'check-knowledge-ingest-progr
 export const REMOVE_KNOWLEDGE_FILE_JOB = 'remove-knowledge-file';
 export const SWITCH_KNOWLEDGE_INDEX_JOB = 'switch-knowledge-index';
 
-/** How long to wait before asking an engine again whether a file is indexed. */
+/** Delay before asking an engine again whether a file is indexed. */
 export const KNOWLEDGE_INGEST_PROGRESS_DELAY_MS = 15_000;
 
 export const ingestKnowledgeFileJobSchema = z.object({
@@ -24,7 +24,7 @@ export const removeKnowledgeFileJobSchema = z.object({
 });
 export type RemoveKnowledgeFileJobData = z.infer<typeof removeKnowledgeFileJobSchema>;
 
-/** An ingest reads the file's latest state, so one waiting job per file covers every later write. */
+/** An ingest reads the latest state, so one waiting job per file covers later writes. */
 export function buildIngestKnowledgeFileJob(fileId: string) {
   return {
     name: INGEST_KNOWLEDGE_FILE_JOB,
@@ -62,7 +62,7 @@ export const switchKnowledgeIndexJobSchema = z.object({
 });
 export type SwitchKnowledgeIndexJobData = z.infer<typeof switchKnowledgeIndexJobSchema>;
 
-/** About 17 hours of retries in total: they cover uploads in flight and provider rate limits. */
+/** About 17 hours of retries, covering uploads in flight and provider rate limits. */
 export const SWITCH_KNOWLEDGE_INDEX_ATTEMPTS = 10;
 const SWITCH_KNOWLEDGE_INDEX_BACKOFF_MS = 60_000;
 
@@ -71,7 +71,7 @@ export function toSwitchJobId(indexVersionId: string): string {
   return `reindex-${createHash('sha256').update(indexVersionId).digest('hex').slice(0, 12)}`;
 }
 
-/** One job per target version, whatever the replica count. Done or exhausted jobs are removed. */
+/** One job per target version, whatever the replica count. */
 export function buildSwitchKnowledgeIndexJob(indexVersionId: string) {
   return {
     name: SWITCH_KNOWLEDGE_INDEX_JOB,

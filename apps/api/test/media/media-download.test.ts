@@ -10,15 +10,7 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { buildAttachmentContentDisposition } from '../../src/utils/content-disposition';
 
-// GET /workspace/:workspaceId/media/:mediaId/download: access means
-// membership of the owning workspace. The interesting case here is media.service.ts's own
-// ownerWorkspaceId check (getDownloadableMedia), which is distinct from
-// workspaceGuard: a caller can legitimately own the :workspaceId in the URL
-// while the :mediaId belongs to a *different* workspace they also don't
-// own. Bytes come from the faked storage download
-// (@repo/testing's storage-provider.mock.ts); the response's content-type
-// still reflects the media row's real, sniffed mime type, since
-// downloadMedia() sets it from `mediaRow.mimeType`, not the mock's.
+// Own workspace in the URL, but a mediaId from a foreign one.
 
 const attachmentSchema = z.object({
   mediaId: z.string(),
@@ -53,8 +45,7 @@ async function createChat(
   return body.chat.id;
 }
 
-/** Uploads a tier-2 (csv) attachment and returns its media identity, the
- * simplest real path to a media row owned by a workspace. */
+/** The simplest path to a workspace-owned media row. */
 async function seedWorkspaceMedia() {
   const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
   const agentId = await createAgent(cookieHeader, workspaceId);

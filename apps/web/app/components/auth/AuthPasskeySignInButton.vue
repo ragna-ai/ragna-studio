@@ -11,7 +11,6 @@ withDefaults(defineProps<PasskeySignInButtonProps>(), { lastUsed: false });
 
 // Emits
 interface PasskeySignInEmits {
-  /** Fired when the sign-in failed; `code` is the server error code when there is one. */
   (event: 'error', code: string | null): void;
   (event: 'busy', busy: boolean): void;
 }
@@ -40,7 +39,7 @@ async function signIn() {
       setLoading(false);
       return;
     }
-    // The MCP target lives on the API origin, so this is a full navigation.
+    // The MCP target is on the API origin, so this needs a full navigation.
     window.location.assign(resolveSignInTarget());
   } catch {
     emit('error', null);

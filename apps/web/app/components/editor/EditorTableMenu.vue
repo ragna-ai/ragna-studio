@@ -98,7 +98,7 @@ const shouldShow: TableMenuShouldShow = ({ element, state, view }) => {
   return props.controller.isInTable();
 };
 
-// Anchors the menu to the table, so it floats above it instead of covering the cell being edited.
+// Anchors to the table, so the menu doesn't cover the edited cell.
 function getTableReference(): TableReference | null {
   const view = editor.value?.view;
   if (!view) return null;

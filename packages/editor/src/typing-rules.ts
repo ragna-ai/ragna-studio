@@ -1,10 +1,6 @@
 import { flattenExtensions, type AnyExtension, type EnableRules } from '@tiptap/core';
 
-/**
- * Names of the extensions whose typed and pasted markdown shortcuts stay on.
- * Without `markShortcuts`, every mark loses its shortcuts (`*x*`, `**x**`,
- * `~~x~~`, backticks, `[x](url)`). Nodes keep theirs (`# `, `- `, `> `).
- */
+/** Without `markShortcuts`, marks lose their shortcuts; nodes keep theirs. */
 export function getEnabledRuleExtensions(
   extensions: AnyExtension[],
   markShortcuts: boolean,

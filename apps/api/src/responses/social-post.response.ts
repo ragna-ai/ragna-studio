@@ -40,7 +40,7 @@ interface SocialPostDto {
   connection: SocialPostConnectionDto | null;
 }
 
-// The storage key lives on the media row, not on the post's link to it.
+// The storage key lives on the media row.
 function toSocialPostMediaDto(link: SocialPostMedia, media: Media): SocialPostMediaDto {
   return {
     id: link.id,

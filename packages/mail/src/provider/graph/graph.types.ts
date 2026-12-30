@@ -13,7 +13,6 @@ export type GraphRemovedReason = 'changed' | 'deleted';
 
 export type GraphDeltaMessage = Message & { '@removed'?: { reason?: GraphRemovedReason } };
 
-/** Names usable directly in a path like `/me/mailFolders/{name}`. */
 export type GraphWellKnownFolderName =
   | 'inbox'
   | 'sentitems'
@@ -22,7 +21,7 @@ export type GraphWellKnownFolderName =
   | 'drafts'
   | 'archive';
 
-/** A folder absent from this mailbox (e.g. no Archive) is left out. */
+/** A folder absent from the mailbox is left out. */
 export type GraphWellKnownFolderIds = Partial<Record<GraphWellKnownFolderName, string>>;
 
 export type GraphSyncedFolderName = Exclude<GraphWellKnownFolderName, 'drafts'>;
@@ -32,13 +31,12 @@ export interface GraphSyncCursor {
   folders: Partial<Record<GraphSyncedFolderName, string>>;
 }
 
-/** $select projection used for attachment metadata, deliberately excluding `contentBytes`. */
 export type GraphAttachmentMetadata = Pick<
   FileAttachment,
   'id' | 'name' | 'contentType' | 'size' | 'isInline' | 'contentId'
 >;
 
-/** POST body for `/attachments`; the package's `FileAttachment` has no `@odata.type` discriminator. */
+/** The package's `FileAttachment` has no `@odata.type`. */
 export type GraphFileAttachmentCreate = Pick<
   FileAttachment,
   'name' | 'contentType' | 'contentBytes' | 'contentId' | 'isInline'

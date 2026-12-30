@@ -41,15 +41,9 @@ export const QUEUE_NAMES = [
 ] as const;
 export type QueueName = (typeof QUEUE_NAMES)[number];
 
-/**
- * The set of notification kinds and the data payload each one carries. This is
- * the single source of truth: adding a new notification scenario is one entry
- * here plus a matching builder in the worker's notification registry. Nothing
- * else in the stack (schema, API, web) needs to change.
- */
+/** Single source of truth: a new notification is one entry here plus a builder in the worker's registry. */
 export const notificationDataSchemas = {
-  // `workflowName` is snapshotted at emit time so the presenter can interpolate
-  // it without a lookup, and it reflects the name as it was when the run ran.
+  // Snapshotted at emit time, so it is the name as of the run.
   workflow_run_succeeded: z.object({
     workflowId: primaryIdSchema,
     runId: primaryIdSchema,
@@ -68,8 +62,7 @@ export const notificationDataSchemas = {
     taskNumber: z.number(),
     taskTitle: z.string().trim().min(1),
   }),
-  // `prompt` is snapshotted at emit time so the presenter can render without
-  // a lookup; truncate it for display in the presenter, not here.
+  // Truncate `prompt` for display in the presenter, not here.
   video_generation_succeeded: z.object({
     genVideoId: primaryIdSchema,
     workspaceId: primaryIdSchema,
@@ -80,9 +73,7 @@ export const notificationDataSchemas = {
     workspaceId: primaryIdSchema,
     prompt: z.string().trim().min(1),
   }),
-  // One notification per batch:
-  // genImageIds carries every row the job filled in, so the
-  // presenter can link straight to the library without a lookup.
+  // One notification per batch.
   image_generation_succeeded: z.object({
     genImageIds: z.array(primaryIdSchema),
     workspaceId: primaryIdSchema,
@@ -105,6 +96,5 @@ export type NotificationDataMap = {
 
 export type NotificationType = keyof NotificationDataMap;
 
-/** The payload for a given type, or the union across all types when unspecified. */
 export type NotificationData<T extends NotificationType = NotificationType> =
   NotificationDataMap[T];

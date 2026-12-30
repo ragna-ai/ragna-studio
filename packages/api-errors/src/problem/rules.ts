@@ -1,6 +1,5 @@
 import * as z from 'zod';
 
-/** Zod v4 issue codes, sent as `rule` on `validation` errors. */
 export const validationRuleSchema = z.enum([
   'invalid_type',
   'too_big',
@@ -17,7 +16,6 @@ export const validationRuleSchema = z.enum([
 
 export type ValidationRule = z.infer<typeof validationRuleSchema>;
 
-/** Workflow graph issue codes, sent as `rule` on `workflow-invalid` errors. */
 export const workflowRuleSchema = z.enum([
   'triggerCount',
   'unknownEdgeNode',

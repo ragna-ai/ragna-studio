@@ -43,8 +43,7 @@ const { mutate: exportDocument, isPending: isExporting } = useExportDocument(
   () => props.document.id,
   () => props.document.title,
 );
-// Sends the content only, so a save never overwrites a title renamed
-// through the dialog.
+// Content only, so a save never overwrites a title renamed through the dialog.
 const {
   restoredValue,
   status: autosaveStatus,
@@ -92,7 +91,6 @@ const controller = useRichTextEditor({
 });
 
 // Computed
-// Nothing here blocks saving, so the button never needs a blocked state.
 const saveStatus = computed<SaveStatus>(() =>
   autosaveStatus.value === 'blocked' ? 'saved' : autosaveStatus.value,
 );
@@ -182,7 +180,6 @@ async function handleDelete() {
 }
 
 // Hooks
-// Newer text read from the server, e.g. when the user returns to the tab.
 watch(
   () => props.document.contentVersion,
   (version) => {

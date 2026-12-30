@@ -10,23 +10,18 @@ export interface IndexFileTextInput {
   knowledgeBaseId: string;
   indexVersion: string;
   text: string;
-  /** Writes only while the file is still `ready` with this storage key. */
+  /** Writes only while the file is still `ready` with this key. */
   onlyIfReadyWithStorageKey?: string;
-  /** Stops the embedding calls and the write. */
   signal?: AbortSignal;
 }
 
 export interface FileIndexer {
-  /**
-   * Chunks the text, embeds it and replaces the file's chunks in one index version.
-   * Returns false when the storage key guard skipped the write.
-   */
+  /** False when the storage key guard skipped the write. */
   indexFileText(input: IndexFileTextInput): Promise<boolean>;
-  /** Throws when an embedding doesn't match the profile's dimensions. */
+  /** Throws on a dimension mismatch with the profile. */
   assertDimensions(embeddings: number[][]): void;
 }
 
-/** The chunk, embed and write step shared by normal ingestion and the index switch. */
 export function createFileIndexer(
   profile: EmbeddingProfile,
   getEmbedder: () => Embedder,
@@ -75,7 +70,7 @@ export function createFileIndexer(
   return { indexFileText, assertDimensions };
 }
 
-/** What gets embedded: the heading path gives a passage the context its plain text lacks. */
+/** The heading path adds context the plain text lacks. */
 function embeddedTextOf(headingPath: string[], content: string): string {
   if (headingPath.length === 0) return content;
   return `${headingPath.join(HEADING_SEPARATOR)}\n${content}`;

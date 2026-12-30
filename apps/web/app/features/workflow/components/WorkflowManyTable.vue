@@ -15,7 +15,6 @@ import { cn } from '~/lib/utils';
 interface Props {
   workflows: WorkflowListItem[];
   isLoading: boolean;
-  /** The workflow whose detail panel is open. */
   selectedId?: string | null;
 }
 

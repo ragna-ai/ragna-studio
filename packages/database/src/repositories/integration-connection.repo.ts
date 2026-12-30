@@ -25,14 +25,13 @@ export interface UpsertUserConnectionParams {
   displayName: string | null;
   scopes: string[];
   enabledIntegrations: IntegrationId[];
-  /** True when the grant belongs to the account already stored: its enabled ids are kept. */
+  /** True when the grant is for the stored account: its enabled ids are kept. */
   keepEnabledIntegrations: boolean;
   accessToken: string;
   refreshToken: string | null;
   accessTokenExpiresAt: Date | null;
 }
 
-/** Inserts the user's connection for the provider, or replaces it with the fresh grant. */
 export async function upsertUserConnection(
   params: UpsertUserConnectionParams,
 ): Promise<IntegrationConnection> {
@@ -142,7 +141,6 @@ export async function listOrganizationConnections({
   return db.query.integrationConnection.findMany({ where: { organizationId } });
 }
 
-/** Removes one integration id from the connection and returns the row, or null if it is gone. */
 export async function removeEnabledIntegration({
   id,
   integrationId,
@@ -193,10 +191,7 @@ export interface WithLockedConnectionParams<T> {
   run: (connection: IntegrationConnection | null, saveTokens: ConnectionTokenUpdater) => Promise<T>;
 }
 
-/**
- * Runs `run` inside a transaction holding an advisory lock on the connection, with the row
- * re-read after the lock. API and worker callers of the same connection take turns here.
- */
+/** Holds an advisory lock and re-reads the row, so API and worker take turns. */
 export async function withLockedConnection<T>({
   connectionId,
   run,
@@ -225,7 +220,7 @@ export async function withLockedConnection<T>({
   });
 }
 
-/** True only for the call that moved the connection from active to needs_reauth. */
+/** True only for the call that flipped active to needs_reauth. */
 export async function markConnectionNeedsReauth({
   id,
   reason,
@@ -242,8 +237,6 @@ export async function markConnectionNeedsReauth({
   return updated.length > 0;
 }
 
-// OAUTH STATES
-
 export async function createOauthState(
   values: NewIntegrationOauthState,
 ): Promise<IntegrationOauthState> {
@@ -256,7 +249,7 @@ export async function createOauthState(
   return created;
 }
 
-/** Deletes and returns the user's state if it has not expired. A state can be used once. */
+/** A state can be used once. */
 export async function consumeOauthState({
   state,
   userId,

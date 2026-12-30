@@ -42,7 +42,7 @@ interface Props {
 }
 const props = defineProps<Props>();
 
-/** Text the create page hands to the new post's page, so nothing typed during the switch is lost. */
+/** Handed to the new post's page, so nothing typed during the switch is lost. */
 interface DraftHandoff {
   postId: string;
   content: string;
@@ -64,7 +64,7 @@ const { t, n } = useI18n();
 const { confirm } = useConfirmDialog();
 const queryClient = useQueryClient();
 const workspaceId = useActiveWorkspaceId();
-// The post's workspace, also for a retry after the user switched to another one.
+// Also used for a retry after the user switched to another workspace.
 const postWorkspaceId = workspaceId.value;
 const { data: connectionsData, isPending: isLoadingConnections } =
   useGetIntegrationConnections();
@@ -153,7 +153,6 @@ const canPublish = computed(
     content.value.trim() !== '' &&
     activeLinkedInConnection.value !== null,
 );
-// Nothing here blocks saving, so the button never needs a blocked state.
 const saveStatus = computed<SaveStatus>(() =>
   autosaveStatus.value === 'blocked' ? 'saved' : autosaveStatus.value,
 );
@@ -215,7 +214,6 @@ function uploadFiles(postId: string, files: File[]) {
   files.forEach((file) => uploadMedia({ postId, file }));
 }
 
-/** Creates the draft, then moves to its page with the text and queued images. */
 async function createDraft() {
   if (isCreatingDraft.value) {
     return;
@@ -296,7 +294,6 @@ async function handleDelete() {
 }
 
 // Hooks
-// Newer text read from the server, e.g. when the user returns to the tab.
 watch(
   () => props.post?.contentVersion,
   (version) => {
@@ -306,8 +303,7 @@ watch(
   },
 );
 
-// Read on mount, not in setup: the create page writes the handoff while it unmounts,
-// which can come after this page's setup.
+// Read on mount: the create page writes the handoff while unmounting, which can be after this setup.
 onMounted(async () => {
   const handoff = draftHandoff.value;
   draftHandoff.value = null;

@@ -8,9 +8,7 @@ import { useGetChat } from '~/features/chat/composables/useChatApi';
 import { createPrimaryId } from '~/lib/utils';
 import { useSidePanelStore } from '~/stores/sidepanel.store';
 
-// One page for /chat and /chat/:chatId, like pages/mail/[[threadId]].vue.
-// A new chat gets its address while its reply streams, and a remount would
-// lose that reply. `key: false` keeps Nuxt from keying the page by path.
+// One page for both routes: a new chat gets its address mid-stream, and a remount would lose the reply.
 definePageMeta({
   key: false,
   validate: (route) => hasValidOptionalChatId(route.params),
@@ -21,8 +19,7 @@ const router = useRouter();
 const routeChatId = computed(() => route.params.chatId?.toString());
 
 // Refs
-// The chat this page created itself. Its conversation stays mounted when the
-// route switches to the chat's address.
+// The chat this page created itself. Its conversation stays mounted on the route switch.
 const adoptedChatId = ref<string | null>(null);
 const conversationKey = ref(createPrimaryId());
 const isTitlePending = ref(false);
@@ -60,10 +57,7 @@ useHead({
   title: () => chat.value?.title ?? t('chat.conversation.title'),
 });
 
-// if the chat is taking longer than 500ms to load, show a loading state
-// this is to prevent flickering when the chat loads quickly
-// the problem with current implementation: if users switches chats quickly, the timeout might still set loadingTakesLonger to true for the previous chat.
-// fixed by using onScopeDispose to clear the timeout when the component is unmounted or the watcher is re-run
+// Shows the loading state only after 500ms, to prevent flicker.
 const loadingTakesLonger = ref(false);
 watch(
   () => isLoading.value,
@@ -82,8 +76,7 @@ watch(
   { immediate: true },
 );
 
-// Our own replace to the adopted chat keeps the conversation. Any other
-// navigation (new chat, another chat) remounts it.
+// Our own replace to the adopted chat keeps the conversation. Any other navigation remounts it.
 watch(routeChatId, (next) => {
   if (next && next === adoptedChatId.value) return;
   adoptedChatId.value = null;

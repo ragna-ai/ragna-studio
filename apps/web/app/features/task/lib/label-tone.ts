@@ -68,7 +68,6 @@ const TONE_HUE: Record<AgentMarkTone, number> = {
   stone: hueOf('stone'),
 };
 
-/** Maps any stored label colour to the closest identity tone. */
 export function labelTone(label: Pick<TaskLabel, 'color'>): AgentMarkTone {
   const color = label.color;
   const exact = AGENT_MARK_TONES.find(
@@ -95,7 +94,6 @@ export function labelTone(label: Pick<TaskLabel, 'color'>): AgentMarkTone {
   return nearest;
 }
 
-/** First tone in code order that no label uses yet; `sea` once all are used. */
 export function firstUnusedTone(
   usedTones: readonly AgentMarkTone[],
 ): AgentMarkTone {

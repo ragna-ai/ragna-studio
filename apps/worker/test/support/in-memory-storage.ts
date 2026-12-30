@@ -4,7 +4,7 @@ export interface InMemoryStorage {
   objects: Map<string, Buffer<ArrayBuffer>>;
 }
 
-/** Routes the storage mocks through a map, so a job can read back what an earlier step uploaded. */
+/** Lets a job read back what an earlier step uploaded. */
 export function useInMemoryStorage(): InMemoryStorage {
   const objects = new Map<string, Buffer<ArrayBuffer>>();
 

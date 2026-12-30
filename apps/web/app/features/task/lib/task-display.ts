@@ -6,7 +6,6 @@ import {
   type TaskStatus,
 } from '~/features/task/types';
 
-/** `TSK-<number>` display id. */
 export function formatTaskDisplayId(taskNumber: number): string {
   return `TSK-${taskNumber}`;
 }
@@ -117,13 +116,7 @@ export function statusLabelKey(status: TaskStatus): string {
   return STATUS_DISPLAY[status].labelKey;
 }
 
-/**
- * shadcn's Select emits its generic `AcceptableValue` (string | Record<string,
- * unknown> | null), not `TaskStatus`/`TaskPriority`, so every select bound to
- * one of these fields needs to narrow the emitted value before handing it to
- * a typed setter. These guards are the single place that narrowing happens,
- * instead of a bare `as TaskStatus`/`as TaskPriority` cast at each call site.
- */
+/** Select emits its generic `AcceptableValue`, so these guards narrow it instead of casts. */
 export function isTaskStatus(value: unknown): value is TaskStatus {
   return (
     typeof value === 'string' &&
@@ -138,7 +131,6 @@ export function isTaskPriority(value: unknown): value is TaskPriority {
   );
 }
 
-/** A due date is only "overdue" styling if the task isn't already settled. */
 export function isTaskOverdue(task: Pick<Task, 'dueDate' | 'status'>): boolean {
   if (!task.dueDate) {
     return false;
@@ -149,11 +141,7 @@ export function isTaskOverdue(task: Pick<Task, 'dueDate' | 'status'>): boolean {
   return new Date(task.dueDate).getTime() < Date.now();
 }
 
-/**
- * Reminder select presets: each maps
- * directly to remindDaysBeforeDue. "off" (null) and "custom" (any other
- * non-negative integer) are handled separately by the select itself.
- */
+/** "off" and "custom" are handled by the select itself. */
 export const REMINDER_PRESETS: { value: number; labelKey: string }[] = [
   { value: 0, labelKey: 'task.reminder.onDueDate' },
   { value: 1, labelKey: 'task.reminder.oneDayBefore' },

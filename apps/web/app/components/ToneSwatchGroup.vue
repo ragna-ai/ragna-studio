@@ -7,7 +7,6 @@ import { cn } from '~/lib/utils';
 const props = withDefaults(
   defineProps<{
     ariaLabelledby: string;
-    /** Undefined selects no swatch. */
     modelValue: AgentMarkTone | undefined;
     tones?: readonly AgentMarkTone[];
   }>(),

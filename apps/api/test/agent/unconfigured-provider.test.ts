@@ -14,7 +14,6 @@ interface ModelCall {
   model: string;
 }
 
-/** A call to a provider whose base URL points at the fake server, so a sent request is recorded. */
 interface RedirectedModelCall extends ModelCall {
   baseUrlVar: string;
   missingVar: string;

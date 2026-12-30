@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 import { uuidv7 } from 'uuidv7';
 
-// Custom font sizes and spacing tokens; without them `text-body` reads as a colour and `px-card` survives `p-0`.
+// Custom font sizes and spacing tokens; without them `text-body` reads as a colour.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {

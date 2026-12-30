@@ -4,10 +4,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import { app } from '../../src/app';
 
-// workspaceGuard tests.
-// GET /workspace/:workspaceId/folder is
-// the vehicle: it mounts authMiddleware + workspaceGuard with no extra
-// per-route validation, so a pass/fail here isolates the guard itself.
+// No extra validation, so this isolates the guard.
 
 describe('workspaceGuard', () => {
   beforeEach(async () => {
@@ -45,8 +42,7 @@ describe('workspaceGuard', () => {
 
   test('rejects a syntactically invalid workspace id as not found', async () => {
     const { cookieHeader } = await seedAuthenticatedUser();
-    // A v4 UUID fails the route's uuidv7 check (wrong version nibble), so
-    // this never reaches the ownership lookup.
+    // A v4 UUID fails the uuidv7 check before the lookup.
     const notAUuidV7 = crypto.randomUUID();
 
     const response = await app.request(`/workspace/${notAUuidV7}/folder`, {

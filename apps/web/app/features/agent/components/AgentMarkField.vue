@@ -41,7 +41,7 @@ const uploadedFileName = ref<string | null>(null);
 // Computed
 const shownIcon = computed(() => mark.value.icon ?? DEFAULT_ICON);
 
-// The tone the mark has today, so a user who only picks an icon keeps their colour.
+// Keeps the current tone when the user only picks an icon.
 const shownTone = computed(() =>
   isAgentMarkTone(mark.value.tone)
     ? mark.value.tone
@@ -62,8 +62,7 @@ function pickTone(tone: AgentMarkValue['tone']) {
   mark.value = { ...mark.value, tone, imageMediaId: null, imageUrl: null };
 }
 
-// The stored original is replaced by the worker, so its URL stops working. The picked file
-// previews from memory until Save, then the saved agent's own URL takes over.
+// The worker replaces the stored original, so preview from memory until Save.
 function setImage(image: UploadedAgentImage, file: File) {
   revokePendingPreview();
   pendingPreviewUrl = URL.createObjectURL(file);

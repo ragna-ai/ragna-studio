@@ -1,7 +1,3 @@
-// packages/testing/src/mail/vendors/gmail.routes.ts
-//
-// Gmail REST v1 answers for the shared test mailbox. Payload shapes are trimmed copies of
-// real users.threads.get / messages.get / history.list responses, ids and people replaced.
 import {
   vendorEmpty,
   vendorJson,
@@ -110,7 +106,7 @@ const GMAIL_MESSAGES: readonly GmailMessageFixture[] = [
   },
 ];
 
-/** Messages in the thread before the next sync brings the new one. */
+/** Before the next sync adds the new one. */
 const THREAD_MESSAGE_IDS: readonly string[] = [
   GMAIL_MAILBOX.firstMessageId,
   GMAIL_MAILBOX.replyMessageId,
@@ -316,7 +312,7 @@ export const gmailDrafts = createVendorDraftStore();
 
 interface GmailDraftRevision {
   messageId: string;
-  /** Gmail can hand out new attachment ids on every read, so each read issues its own. */
+  /** Gmail can issue new attachment ids on every read. */
   attachmentIds: Map<string, SavedVendorDraftAttachment>;
 }
 
@@ -351,7 +347,7 @@ function draftAttachmentPart(
     mimeType: attachment.mimeType,
     filename: attachment.filename,
     headers,
-    // An attached email also lists its own parts, which are not attachments of the draft.
+    // An attached email lists its own parts, which aren't draft attachments.
     ...(attachment.mimeType === 'message/rfc822'
       ? { parts: alternativeParts('Text of the attached email.', `${partId}.`) }
       : {}),

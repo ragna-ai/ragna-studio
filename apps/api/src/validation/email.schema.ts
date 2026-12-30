@@ -4,14 +4,12 @@ import { primaryIdSchema } from '@repo/utils';
 import { EMAIL_SUBJECT_MAX_LENGTH } from '@repo/utils/field-schemas';
 import { myzValidator } from '../utils/validator-wrapper';
 
-// 3 or 6 digit hex color, e.g. #f00 or #ff0000, mirrors task-label.schema.ts.
+// 3 or 6 digit hex color.
 const hexColor = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'color must be a hex string, e.g. #4287f5');
 
 const EMAIL_BODY_MAX_LENGTH = 1_000_000;
-
-// --- Account ----------------------------------------------------------
 
 export const validConnectEmailAccountBody = myzValidator(
   'json',
@@ -31,8 +29,6 @@ export const validUpdateEmailAccountSettingsBody = myzValidator(
   }),
 );
 
-// --- Categories ---------------------------------------------------------
-
 export const validEmailCategoryIdParam = myzValidator(
   'param',
   z.object({
@@ -44,8 +40,7 @@ export const validCreateEmailCategoryBody = myzValidator(
   'json',
   z.object({
     name: z.string().min(1).max(100),
-    // Fed to the classifier prompt as-is, so it stays
-    // free text rather than a machine-readable rule.
+    // Fed to the classifier prompt as-is.
     description: z.string().max(2_000).optional(),
     color: hexColor,
     autoDraft: z.boolean().optional(),
@@ -62,8 +57,6 @@ export const validUpdateEmailCategoryBody = myzValidator(
   }),
 );
 
-// --- Auto-draft senders ---------------------------------------------------
-
 export const validAutoDraftSenderIdParam = myzValidator(
   'param',
   z.object({
@@ -77,8 +70,6 @@ export const validCreateAutoDraftSenderBody = myzValidator(
     senderEmail: z.email(),
   }),
 );
-
-// --- Threads / messages ---------------------------------------------------
 
 export const validEmailThreadIdParam = myzValidator(
   'param',
@@ -94,11 +85,7 @@ export const validEmailMessageIdParam = myzValidator(
   }),
 );
 
-/**
- * Attachment ids are opaque provider strings, scoped to the message they
- * were found on (mail-provider.ts's MailAttachmentMeta), not our own primary
- * ids, so no uuidv7 shape check here.
- */
+/** Attachment ids are opaque provider strings, not uuidv7. */
 export const validEmailAttachmentParams = myzValidator(
   'param',
   z.object({
@@ -115,13 +102,10 @@ export const validEmailThreadListQuery = myzValidator(
     page: z.coerce.number().int().min(1).optional().default(1),
     limit: z.coerce.number().int().min(1).max(100).optional().default(25),
     categoryId: primaryIdSchema.optional(),
-    // Read-only label chip filter: Gmail label id or Outlook category name.
+    // Gmail label id or Outlook category name.
     labelId: z.string().min(1).optional(),
     folder: emailFolderEnum.optional(),
-    // stringbool(), not coerce.boolean(): query params arrive as strings,
-    // and `Boolean("false")` is `true` in JS, so `?unreadOnly=false` would
-    // otherwise coerce to `true` (chat search's caseSensitive hit the same
-    // trap).
+    // Not coerce.boolean(): `Boolean("false")` is true.
     unreadOnly: z.stringbool().optional(),
     starredOnly: z.stringbool().optional(),
     dateFrom: z.coerce.date().optional(),
@@ -137,8 +121,6 @@ export const validEmailSearchQuery = myzValidator(
   }),
 );
 
-// --- Mailbox actions --------------------------------------------------
-
 export const validArchiveActionBody = myzValidator(
   'json',
   z.object({
@@ -153,11 +135,7 @@ export const validTrashActionBody = myzValidator(
   }),
 );
 
-/**
- * Batch size cap of 50:
- * keeps worst-case Gmail call volume within a single synchronous
- * request, since there's no background job for this.
- */
+/** Keeps the provider calls within one synchronous request. */
 export const validBulkTrashThreadsBody = myzValidator(
   'json',
   z.object({
@@ -179,8 +157,6 @@ export const validReadActionBody = myzValidator(
   }),
 );
 
-// --- Drafts ---------------------------------------------------------------
-
 export const validEmailDraftIdParam = myzValidator(
   'param',
   z.object({
@@ -188,10 +164,7 @@ export const validEmailDraftIdParam = myzValidator(
   }),
 );
 
-/**
- * threadId absent means "every non-terminal draft on the account", the
- * Drafts folder.
- */
+/** Without threadId: the Drafts folder. */
 export const validEmailDraftListQuery = myzValidator(
   'query',
   z.object({
@@ -204,11 +177,7 @@ const emailParticipantSchema = z.object({
   email: z.email(),
 });
 
-/**
- * [POST] /email/draft. `reply`/`forward` need a thread the caller owns;
- * `new` seeds nothing (email.service.ts's createEmailDraftForUser validates
- * the kind-specific combination beyond what the shape alone can express).
- */
+/** The service validates the kind-specific combination. */
 export const validCreateEmailDraftBody = myzValidator(
   'json',
   z.object({
@@ -219,13 +188,7 @@ export const validCreateEmailDraftBody = myzValidator(
   }),
 );
 
-/**
- * [PATCH] /email/draft/:draftId - the full editable set. `origin`, `kind`,
- * `threadId`, `replyToMessageId` and `agentId` are creation-only:
- * `strictObject`
- * rejects them (and any other unknown key) with a 422 instead of silently
- * ignoring them.
- */
+/** `strictObject` rejects creation-only fields with a 422. */
 export const validUpdateEmailDraftBody = myzValidator(
   'json',
   z.strictObject({
@@ -234,27 +197,18 @@ export const validUpdateEmailDraftBody = myzValidator(
     bcc: z.array(emailParticipantSchema).optional(),
     subject: z.string().max(EMAIL_SUBJECT_MAX_LENGTH).nullable().optional(),
     content: z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
-    // Plain-text MIME sibling of `content`, same optional/partial shape:
-    // the client
-    // sends both together on every autosave, but either can be omitted to
-    // leave the stored value untouched.
+    // Omit to keep the stored value.
     text: z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
-    // Our attachment ids. The client repeats all it removed with every save.
+    // The client repeats all removed ids with every save.
     removedAttachmentIds: z.array(z.string()).optional(),
-    // Ignored for one release, so tabs open during an upgrade can still save their text.
+    // Ignored for one release, so tabs open during an upgrade can still save.
     attachments: z.unknown().optional(),
-    // Explicit "push to Gmail now regardless of the attachment debounce
-    // rule" signal.
-    // The client sets this on panel close and before send; control-only,
-    // never persisted on the row.
+    // Pushes to the mailbox now; never persisted.
     flush: z.boolean().optional(),
   }),
 );
 
-/**
- * Manual "Draft with AI" trigger. agentId overrides the account default for
- * this run only.
- */
+/** agentId overrides the account default for this run. */
 export const validTriggerEmailDraftBody = myzValidator(
   'json',
   z.object({
@@ -264,30 +218,15 @@ export const validTriggerEmailDraftBody = myzValidator(
   }),
 );
 
-// --- Compose / send (multipart) --------------------------------------------
-//
-// `POST /email/send` and `POST /email/draft/:draftId/send` are the only
-// multipart/form-data routes in this controller (file uploads), so they're
-// validated against the 'form' target instead of 'json'. Verified against
-// the installed hono@4.13.1 / @hono/zod-validator@0.9.0: hono's form
-// validator builds its value object straight from `FormData#forEach`, so a
-// field sent once arrives as a bare value, a field sent repeatedly arrives
-// as an array, and File entries stay File instances (not strings) - the
-// preprocessors below normalize those shapes into what the service layer
-// expects.
+// Hono's form validator gives a bare value for one field and an array for repeats, so normalise below.
 
-// `to`/`cc`/`bcc`/`mediaId` are repeated address/id fields. Mirrors the old
-// parseStringArray helper: absent -> [], one value -> [value], repeated ->
-// the array, and any non-string entry is silently dropped (unchanged from
-// before).
+// Absent becomes [], non-strings are dropped.
 const repeatedStringField = z.preprocess((value) => {
   const values = value === undefined ? [] : Array.isArray(value) ? value : [value];
   return values.filter((entry): entry is string => typeof entry === 'string');
 }, z.array(z.string()));
 
-// `files` has the same single-vs-array ambiguity as the string fields
-// above, but for uploads. Unlike the old parseFiles helper, a non-File
-// entry now fails validation instead of being silently filtered out.
+// A non-File entry fails validation.
 const repeatedFileField = z.preprocess(
   (value) => {
     return value === undefined ? [] : Array.isArray(value) ? value : [value];
@@ -297,9 +236,7 @@ const repeatedFileField = z.preprocess(
 
 const repeatedEmailField = repeatedStringField.pipe(z.array(z.email()));
 
-// Single-value optional fields (html/text/content/threadId/...). Mirrors
-// the old parseOptionalString helper: a non-string or empty-string value
-// collapses to `undefined` rather than failing validation.
+// Non-strings and '' become undefined.
 function emptyToUndefined(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length === 0) return undefined;
   return value;
@@ -312,9 +249,7 @@ const optionalFormContent = z.preprocess(
   z.string().max(EMAIL_BODY_MAX_LENGTH).optional(),
 );
 
-// Subject was previously a hand-rolled 400 (BadRequestException) in the
-// controller; moving it into the schema makes a missing subject a 422 like
-// every other validated body, which is an intended consistency change.
+// A missing subject is a 422 like other validation errors.
 const subjectField = z.preprocess(
   (value) => (typeof value === 'string' ? value : ''),
   z.string().trim().min(1, 'Subject is required').max(EMAIL_SUBJECT_MAX_LENGTH),

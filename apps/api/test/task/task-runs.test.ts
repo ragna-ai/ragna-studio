@@ -44,7 +44,7 @@ type TaskRunConfigKey =
 
 const overriddenConfigKeys = new Set<TaskRunConfigKey>();
 
-/** Shadows a config getter on the instance until `afterEach` restores it. */
+/** Restored in `afterEach`. */
 function overrideConfig(key: TaskRunConfigKey, value: boolean | number | bigint): void {
   Object.defineProperty(config, key, { get: () => value, configurable: true });
   overriddenConfigKeys.add(key);

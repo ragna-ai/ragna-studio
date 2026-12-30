@@ -1,4 +1,4 @@
-// Browser entry: nothing here may depend on @repo/database, or the frontend type-check loads the whole schema.
+// Browser entry: depending on @repo/database would pull the whole schema into the frontend type-check.
 export { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
 export type { GeneratedAgentImage, getGeneratedImagesOutput } from './tools/image-gen.tool';
 export * from './agent-limits';

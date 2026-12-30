@@ -29,7 +29,7 @@ import {
   NotFoundException,
 } from '../exceptions';
 
-/** Rank in the workspace, lowest first. A user who can't open the workspace any more ranks `none`. */
+/** Lowest first. Users who lost access rank `none`. */
 const RANK = {
   none: 0,
   workspaceEditor: 1,
@@ -58,7 +58,7 @@ export function getWorkspaceRank({
   return workspaceRole === WORKSPACE_MANAGER_ROLE ? RANK.workspaceManager : RANK.workspaceEditor;
 }
 
-/** One user of the agent's lock history, with the rank they hold today. */
+/** With the rank they hold today. */
 export interface AgentLockActor {
   userId: string | null;
   rank: number;
@@ -66,7 +66,7 @@ export interface AgentLockActor {
 
 export interface AgentLockState {
   lockedBy: AgentLockActor;
-  /** Null while the version has no live approval. */
+  /** Null without a live approval. */
   approvedBy: AgentLockActor | null;
 }
 
@@ -79,16 +79,16 @@ export interface AgentLockActions {
 
 interface GetAgentLockActionsParams {
   viewer: { userId: string; rank: number };
-  /** Null while the agent is unlocked. */
+  /** Null while unlocked. */
   lock: AgentLockState | null;
 }
 
-/** Whether the viewer may undo what `actor` did: the same user, or someone of the same rank or above. */
+/** The same user, or the same rank or above. */
 function mayUndo(viewer: GetAgentLockActionsParams['viewer'], actor: AgentLockActor): boolean {
   return viewer.userId === actor.userId || viewer.rank >= actor.rank;
 }
 
-/** The one place that decides who may lock, unlock, approve and revoke an agent. */
+/** The one place that decides who may lock, unlock, approve and revoke. */
 export function getAgentLockActions({ viewer, lock }: GetAgentLockActionsParams): AgentLockActions {
   const canApproveRank = viewer.rank >= RANK.workspaceManager;
   if (!lock) {
@@ -116,7 +116,7 @@ interface LockedVersionActors {
   revokedAt: Date | null;
 }
 
-/** Ranks of the users in an agent's lock history. One query, only for a locked agent. */
+/** One query, only for a locked agent. */
 async function loadLockState({
   workspaceId,
   lockedVersion,
@@ -262,7 +262,6 @@ function throwInternalError(error: unknown, message: string): never {
   throw new InternalServerErrorException(message);
 }
 
-/** [POST] /workspace/:workspaceId/agent/:agentId/lock */
 export async function lockAgentForWorkspace(request: AgentLockRequest): Promise<AgentLock | null> {
   const { workspaceId, agentId, viewer } = request;
   const { lock, actions } = await loadAgentLock(request);
@@ -282,11 +281,10 @@ export async function lockAgentForWorkspace(request: AgentLockRequest): Promise<
 }
 
 interface UnlockAgentRequest extends AgentLockRequest {
-  /** Cancels the agent's active task runs instead of refusing the unlock. */
+  /** Cancels active task runs instead of refusing the unlock. */
   stopRuns: boolean;
 }
 
-/** [DELETE] /workspace/:workspaceId/agent/:agentId/lock */
 export async function unlockAgentForWorkspace({
   stopRuns,
   ...request
@@ -313,7 +311,6 @@ export async function unlockAgentForWorkspace({
   return null;
 }
 
-/** [POST] /workspace/:workspaceId/agent/:agentId/unattended-approval */
 export async function approveAgentForWorkspace(
   request: AgentLockRequest,
 ): Promise<AgentLock | null> {
@@ -334,7 +331,6 @@ export async function approveAgentForWorkspace(
   return loadCurrentLock({ workspaceId, agentId });
 }
 
-/** [DELETE] /workspace/:workspaceId/agent/:agentId/unattended-approval */
 export async function revokeAgentApprovalForWorkspace(
   request: AgentLockRequest,
 ): Promise<AgentLock | null> {
@@ -356,7 +352,6 @@ export async function revokeAgentApprovalForWorkspace(
 
 export type AgentVersionRow = Awaited<ReturnType<typeof listAgentVersions>>[number];
 
-/** [GET] /workspace/:workspaceId/agent/:agentId/versions */
 export async function listAgentVersionsForWorkspace({
   workspaceId,
   agentId,
@@ -371,7 +366,6 @@ export async function listAgentVersionsForWorkspace({
   return versions;
 }
 
-/** [GET] /workspace/:workspaceId/agent/:agentId/usage */
 export async function getAgentUsageForWorkspace({
   workspaceId,
   agentId,

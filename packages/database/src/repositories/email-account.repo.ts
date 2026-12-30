@@ -20,10 +20,7 @@ export async function createEmailAccount(values: NewEmailAccount): Promise<Email
   return created;
 }
 
-/**
- * One row per user,
- * enforced by the unique index on userId.
- */
+/** One row per user (unique index). */
 export async function getEmailAccountByUserId({
   userId,
 }: {
@@ -40,16 +37,7 @@ export async function getEmailAccountById({ id }: { id: string }): Promise<Email
   return found ?? null;
 }
 
-/**
- * Every connected account still worth polling, for the sync cron's fan-out
- * (one email-sync job per connected account). Excludes 'reauth_required' accounts: their stored credentials
- * are known dead until the user reconnects,
- * so re-enqueuing them every tick would just repeat the same failing Gmail
- * call. Reconnecting flips the row back to a syncState this query includes
- * (email.service.ts's syncEmailAccountNowForUser also enqueues that first
- * sync directly, so the account doesn't have to wait for the next tick to
- * resume).
- */
+/** Skips 'reauth_required' accounts: their credentials are dead until the user reconnects. */
 export async function listEmailAccountsDueForSync(): Promise<EmailAccount[]> {
   return db.query.emailAccount.findMany({
     where: {
@@ -62,10 +50,6 @@ export async function listEmailAccountsDueForSync(): Promise<EmailAccount[]> {
   });
 }
 
-/**
- * Email settings page: default draft agent only. Other fields (email
- * address, integration) are set once at connect time and never edited here.
- */
 export async function updateEmailAccountSettings({
   id,
   defaultAgentId,
@@ -86,13 +70,7 @@ type EmailAccountSyncFields = Partial<
   Pick<NewEmailAccount, 'syncState' | 'syncCursor' | 'lastSyncedAt'>
 >;
 
-/**
- * Written by the sync job after every poll pass:
- * moves syncState, advances the opaque cursor, and stamps
- * lastSyncedAt, in whatever combination the caller has ready. A failed pass
- * still calls this with just `{ syncState: 'error' }` to surface the state
- * without touching the last-good cursor.
- */
+/** A failed pass sends only `syncState: 'error'` and keeps the last good cursor. */
 export async function updateEmailAccountSyncState({
   id,
   ...fields

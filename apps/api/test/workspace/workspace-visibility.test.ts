@@ -10,8 +10,6 @@ import {
   seedOrganizationWithRoles,
 } from './workspace-access-fixtures';
 
-// Who may open a workspace, per visibility, as seen through workspaceGuard.
-
 beforeEach(async () => {
   await truncateAllTables();
 });

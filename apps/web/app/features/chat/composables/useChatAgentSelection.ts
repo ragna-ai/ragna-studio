@@ -3,13 +3,9 @@ import { useLocalStorage } from '@vueuse/core';
 import { agentKeys } from '~/features/agent/composables/useAgentApi';
 import type { Agent, AgentManyResponse } from '~/features/agent/types';
 
-// The API rejects a larger page, and the combobox filters client-side.
+// The API rejects a larger page.
 const AGENT_OPTIONS_LIMIT = 100;
 
-/**
- * Agent choice for a new chat. Resolves to the last agent the user picked in
- * this workspace, else the first agent, else null (no agents yet).
- */
 export function useChatAgentSelection() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -48,7 +44,6 @@ export function useChatAgentSelection() {
     lastAgentId.value = agentId;
   }
 
-  /** Adds a freshly created agent to the cached list and selects it, without a refetch. */
   function addAndSelectAgent(agent: Agent) {
     queryClient.setQueryData<AgentManyResponse>(listQueryKey, (current) => ({
       agents: [...(current?.agents ?? []), agent],

@@ -24,7 +24,6 @@ const activeTab = defineModel<string>({ required: true });
   <div
     class="grid min-h-0 flex-1 grid-cols-[12.5rem_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-12"
   >
-    <!-- Tab list -->
     <div role="tablist" aria-orientation="vertical">
       <ul class="flex flex-col gap-1">
         <li v-for="tab in tabs" :key="tab.id">
@@ -53,7 +52,6 @@ const activeTab = defineModel<string>({ required: true });
         </li>
       </ul>
     </div>
-    <!-- Tab panels -->
     <div class="flex min-h-0 flex-col">
       <template v-for="tab in tabs" :key="tab.id">
         <div

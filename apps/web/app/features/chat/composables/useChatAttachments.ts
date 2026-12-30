@@ -18,20 +18,12 @@ export interface PendingAttachment {
   id: string;
   file: File;
   status: PendingAttachmentStatus;
-  /** Local preview while uploading; swapped for `attachment.url` on success. */
   previewUrl?: string;
   attachment?: ChatAttachment;
   errorMessage?: string;
 }
 
-/**
- * Owns the "attach files to the next message" flow for the chat input:
- * client-side validation, eager upload, and the pending strip's local state.
- *
- * `ensureChat` is injected rather than called here because chat creation is
- * lazy and its state (`chatId`, the create-chat mutation) lives in the
- * parent component that also owns `sendMessage`.
- */
+/** `ensureChat` is injected because the parent owns lazy chat creation. */
 export function useChatAttachments(ensureChat: () => Promise<string>) {
   const { t } = useI18n();
   const { mutateAsync: uploadAttachments } = useUploadChatAttachments();
@@ -39,10 +31,7 @@ export function useChatAttachments(ensureChat: () => Promise<string>) {
 
   const items = ref<PendingAttachment[]>([]);
 
-  // Ids removed by the user while their upload was still in flight. The
-  // in-flight fetch can't be cancelled, so `runUpload` checks this set once
-  // the response lands and detaches the attachment server-side instead of
-  // leaving an orphaned chat_attachment row the user never sees again.
+  // The upload can't be cancelled, so it's detached server-side once the response lands.
   const removedWhileUploading = new Set<string>();
 
   const isUploading = computed(() =>
@@ -132,15 +121,7 @@ export function useChatAttachments(ensureChat: () => Promise<string>) {
     }
 
     for (const file of acceptedFiles) {
-      // `reactive`, not a plain object: `items` is a reactive array, whose
-      // `set` trap unwraps any value pushed into it back to its raw target
-      // (`toRaw`). A plain object pushed here would end up mutated below
-      // through this same raw, un-proxied `item` reference, which writes
-      // the new field values but never fires the trap that notifies
-      // watchers/computeds/templates. The UI would silently go stale
-      // (status stuck on 'uploading' forever). Wrapping it in `reactive`
-      // up front makes `item` itself the tracked proxy, so `runUpload`'s
-      // mutations go through the same object the array and template see.
+      // `reactive`, or `runUpload` would mutate the raw object and the UI would never update.
       const item = reactive<PendingAttachment>({
         id: createPrimaryId(),
         file,
@@ -150,7 +131,6 @@ export function useChatAttachments(ensureChat: () => Promise<string>) {
           : undefined,
       });
       items.value.push(item);
-      // Fire-and-forget: uploads run concurrently, `items` tracks progress.
       runUpload(chatId, item);
     }
   }

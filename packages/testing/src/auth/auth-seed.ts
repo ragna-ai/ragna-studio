@@ -17,16 +17,16 @@ import type { TestHelpers } from 'better-auth/plugins';
 
 export interface SeededAuthenticatedUser {
   userId: string;
-  /** An organization-visibility workspace every colleague in the organization can open. */
+  /** Open to everyone in the organization. */
   workspaceId: string;
-  /** The user's own personal workspace; nobody else can open it. */
+  /** Nobody else can open it. */
   personalWorkspaceId: string;
-  /** Ready to use as the `Cookie` header on an `app.request()` call. */
+  /** For the `Cookie` header of `app.request()`. */
   cookieHeader: string;
 }
 
 export interface SeedAuthenticatedUserOptions {
-  /** Defaults to a random address. Pass one to sign up as an invited email. */
+  /** Random by default. Pass one to sign up as an invited email. */
   email?: string;
 }
 
@@ -54,7 +54,6 @@ async function findPersonalWorkspace({ userId }: { userId: string }): Promise<Wo
   return personalWorkspace;
 }
 
-/** First organization-visibility workspace of the organization, the one tests share between colleagues. */
 async function findSharedWorkspace({
   organizationId,
 }: {
@@ -67,25 +66,7 @@ async function findSharedWorkspace({
   return sharedWorkspace ?? null;
 }
 
-/**
- * Seeds everything an authenticated, workspace-scoped request needs: a
- * user, a session, and that user's personal workspace.
- *
- * better-auth here has no email/password provider (social sign-in only), so
- * tests can't sign up through the API. Instead this uses better-auth's own
- * `testUtils` plugin (`packages/auth/src/server/auth.ts`, gated on
- * `config.isTest`), which exposes `ctx.test` for creating rows and sessions
- * directly. This is the same `auth` instance and context the real
- * `authMiddleware` verifies against, so the cookie it mints just works.
- *
- * `ctx.test.saveUser()` writes through better-auth's internal adapter,
- * which runs the production `databaseHooks.user.create.after` hook (see
- * node_modules/better-auth/dist/db/with-hooks.mjs: `createWithHooks` always
- * runs `create.after`, immediately when called outside a transaction, which
- * is the case here). That hook already creates the personal workspace and
- * queues the welcome email, so this helper fetches the workspace the hook
- * created rather than creating a second one.
- */
+/** No email/password provider, so uses better-auth's testUtils. Its user hook already creates the workspace and queues the email. */
 export async function seedAuthenticatedUser({
   email = `test-${crypto.randomUUID()}@example.com`,
 }: SeedAuthenticatedUserOptions = {}): Promise<SeededAuthenticatedUser> {
@@ -100,7 +81,7 @@ export async function seedAuthenticatedUser({
   }
 
   const personalWorkspace = await findPersonalWorkspace({ userId: seededUser.id });
-  // An invitee lands in an organization that already has its shared workspace.
+  // An invitee's organization already has its shared workspace.
   const sharedWorkspace =
     (await findSharedWorkspace({ organizationId })) ??
     (await createWorkspace({ organizationId, name: 'Shared' }));
@@ -120,13 +101,6 @@ export async function seedAuthenticatedUser({
   };
 }
 
-/**
- * Deletes a seeded user, cascading to their sessions (`onDelete: 'cascade'`
- * on `sessions.user_id`, packages/database/src/schema/session.schema.ts).
- * For tests that need a cookie which was valid when minted but no longer
- * resolves to anything, e.g. simulating account deletion out from under an
- * open session.
- */
 export async function deleteSeededUser({ userId }: { userId: string }): Promise<void> {
   const test = await getTestHelpers();
   await test.deleteUser(userId);
@@ -137,13 +111,7 @@ export interface SeedOrganizationMemberParams {
   role: string;
 }
 
-/**
- * Seeds a second user who belongs to an existing organization instead of
- * their own: the auto-created organization is dropped and a membership in
- * the target one is inserted before the session is minted, so the session's
- * `activeOrganizationId` is the target. Returns the target's first organization workspace
- * and a new personal workspace for the member.
- */
+/** Membership is inserted before the session is minted, so `activeOrganizationId` is the target. */
 export async function seedOrganizationMember({
   organizationId,
   role,

@@ -20,7 +20,6 @@ export function hasActiveTaskRun(
   return tasks.some((task) => task.activeRun !== null);
 }
 
-/** Poll interval for a query that holds an active run, or false to stop polling. */
 export function taskRunPollInterval(isRunActive: boolean): number | false {
   return isRunActive ? TASK_RUN_POLL_INTERVAL_MS : false;
 }
@@ -36,7 +35,6 @@ export const TASK_RUN_STATUS_TONE: Record<
   canceled: 'stone',
 };
 
-/** "2 min 5 s" style length of a run, or null while it has not started. */
 export function formatRunDuration(
   run: TaskRun,
   now = Date.now(),

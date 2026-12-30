@@ -8,8 +8,7 @@ export default function useWorkflowList() {
   const { $api } = useNuxtApp();
   const activeWorkspaceId = useActiveWorkspaceId();
 
-  // useState -> single shared instance keyed by name, so pagination is owned
-  // once instead of per-caller.
+  // Shared, so every caller sees the same page.
   const page = useState('workflow-list:page', () => 1);
   const limit = useState('workflow-list:limit', () => DEFAULT_LIST_PAGE_SIZE);
   const sort = useState<'asc' | 'desc'>('workflow-list:sort', () => 'desc');

@@ -10,7 +10,6 @@ export const MAX_LISTED_AGENTS = 3;
 
 export interface ListedAgents {
   ids: string[];
-  /** Agents beyond the ones listed. */
   hiddenCount: number;
 }
 
@@ -24,14 +23,14 @@ function findTriggerConfig(
   return trigger && 'kind' in trigger.data.config ? trigger.data.config : null;
 }
 
-/** What starts the workflow while it is published; a draft has no trigger yet. */
+/** Only while published; a draft has no trigger yet. */
 export function getPublishedTrigger(
   workflow: WorkflowListItem,
 ): TriggerConfig | null {
   return findTriggerConfig(workflow.publishedDefinition);
 }
 
-/** The next time the published schedule fires; null for drafts, manual and paused ones. */
+/** Null for drafts, manual and paused ones. */
 export function getNextRunAt(workflow: WorkflowListItem): Date | null {
   const trigger = getPublishedTrigger(workflow);
   if (trigger?.kind !== 'schedule' || workflow.schedulePaused) {

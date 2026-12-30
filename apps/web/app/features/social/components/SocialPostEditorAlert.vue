@@ -11,7 +11,6 @@ import type { SocialPost } from '~/features/social/composables/useSocialPostApi'
 // Props
 interface Props {
   post: SocialPost | null;
-  /** True once the connections are loaded and no LinkedIn account is active. */
   isLinkedInMissing: boolean;
 }
 const props = defineProps<Props>();

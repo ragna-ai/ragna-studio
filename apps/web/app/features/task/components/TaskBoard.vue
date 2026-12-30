@@ -45,10 +45,7 @@ function buildColumns(tasks: TaskWithBoardInfo[]): ColumnState {
 }
 
 // Refs
-// Local per-column arrays that vue-draggable-plus mutates directly during a
-// drag. Re-synced from `props.tasks` whenever the shared query refetches:
-// there's no realtime sync in v1, so this is also how agent-made changes
-// appear after a reload.
+// vue-draggable-plus mutates these column arrays directly during a drag.
 const columns = ref<ColumnState>(buildColumns(props.tasks));
 
 watch(
@@ -58,11 +55,7 @@ watch(
   },
 );
 
-// vue-draggable-plus already spliced the dragged card into its destination
-// column's array by the time `@end` fires; `nextTick` just guards against
-// that sync landing on the following microtask. `afterTaskId` is the id of
-// the card now directly above the dropped one;
-// an empty column means top-of-column, so it's omitted.
+// `nextTick` guards against vue-draggable-plus syncing late. No `afterTaskId` means top of the column.
 function handleDragEnd(event: DraggableEvent<TaskWithBoardInfo>) {
   const toStatus = event.to.dataset.status;
   if (!isTaskStatus(toStatus)) {

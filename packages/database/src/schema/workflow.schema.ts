@@ -13,8 +13,6 @@ import { workspace } from './workspace.schema';
 
 const emptyWorkflowDefinition = { nodes: [], edges: [] };
 
-// WORKFLOW
-
 export const workflow = pgTable(
   'workflows',
   {
@@ -25,20 +23,17 @@ export const workflow = pgTable(
       .references(() => workspace.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     description: text('description'),
-    // Draft graph, edited on the canvas.
+    // Draft graph.
     definition: jsonb('definition')
       .notNull()
       .$type<WorkflowDefinition>()
       .default(emptyWorkflowDefinition),
-    // Snapshot used for execution. Null until the workflow is published.
+    // Used for execution. Null until published.
     publishedDefinition: jsonb('published_definition').$type<WorkflowDefinition>(),
-    // Denormalized from the published trigger config for reconciliation
-    // queries and list-view display. Null when unpublished or manual-triggered;
-    // `published_definition` stays the semantic source of truth.
+    // Denormalised for queries; `published_definition` is the source of truth.
     scheduleCron: text('schedule_cron'),
     scheduleTimezone: text('schedule_timezone'),
-    // Ids of the agents in `publishedDefinition`, written on publish. Lets "which workflows use
-    // this agent" be an indexed lookup instead of a JSON walk.
+    // Written on publish so "which workflows use this agent" is an indexed lookup.
     agentIds: text('agent_ids')
       .array()
       .notNull()
@@ -55,8 +50,6 @@ export const workflow = pgTable(
 export type Workflow = typeof workflow.$inferSelect;
 export type NewWorkflow = typeof workflow.$inferInsert;
 
-// WORKFLOW RUN
-
 export const workflowRun = pgTable(
   'workflow_runs',
   {
@@ -65,14 +58,12 @@ export const workflowRun = pgTable(
       .notNull()
       .references(() => workflow.id, { onDelete: 'cascade' }),
     status: text('status').notNull().$type<WorkflowRunStatus>().default('pending'),
-    // Origin of the run: a manual run-endpoint call or a schedule tick.
     triggeredBy: text('triggered_by').notNull().$type<WorkflowRunTrigger>().default('manual'),
-    // The user whose credits, chats and notifications this run uses.
+    // Pays the credits and gets the chats and notifications.
     triggeredByUserId: text('triggered_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
-    // Snapshot of the published definition at enqueue time, so later edits
-    // to the workflow don't change how a past run is displayed or replayed.
+    // Snapshot, so later edits don't change past runs.
     definition: jsonb('definition').notNull().$type<WorkflowDefinition>(),
     input: text('input'),
     output: text('output'),
@@ -87,8 +78,6 @@ export const workflowRun = pgTable(
 export type WorkflowRun = typeof workflowRun.$inferSelect;
 export type NewWorkflowRun = typeof workflowRun.$inferInsert;
 
-// WORKFLOW RUN STEP
-
 export const workflowRunStep = pgTable(
   'workflow_run_steps',
   {
@@ -100,9 +89,7 @@ export const workflowRunStep = pgTable(
     status: text('status').notNull().$type<WorkflowStepStatus>().default('pending'),
     input: text('input'),
     output: text('output'),
-    // Only nodes that run a referenced agent's tool loop populate this (the
-    // agent node's agentId path, the team node); every other node type
-    // leaves it null.
+    // Only agent and team nodes set this.
     trace: jsonb('trace').$type<WorkflowAgentTraceStep[]>(),
     error: text('error'),
     startedAt: timestamp('started_at'),

@@ -8,17 +8,7 @@ import { workspace } from './workspace.schema';
 export type MediaOrigin = 'uploaded' | 'generated';
 export type MediaTextExtractionStatus = 'pending' | 'ready' | 'failed';
 
-// MEDIA
-
-/**
- * Central record of every file in R2. Ownership
- * is a set of nullable FK columns instead of a mediable_type/id pair, so
- * cascade and the relations graph keep working; the check constraint below
- * enforces exactly one owner column is set. v1 only ever writes
- * ownerWorkspaceId (chat attachments are workspace-owned); ownerUserId is
- * reserved for the personal-library flow described in the PRD but unused
- * today.
- */
+/** A check constraint enforces exactly one owner column. ownerUserId is unused today. */
 export const media = pgTable(
   'media',
   {
@@ -27,23 +17,19 @@ export const media = pgTable(
     ownerWorkspaceId: text('owner_workspace_id').references(() => workspace.id, {
       onDelete: 'cascade',
     }),
-    // Bucket the object lives in: s3ImagesBucketName (public, images) or
-    // s3DocumentsBucketName (private, everything else). Kept on the row so
-    // deletion never has to guess the bucket from the mime type.
+    // Stored so deletion never guesses the bucket from the mime type.
     bucket: text('bucket').notNull(),
     storageKey: text('storage_key').notNull(),
     filename: text('filename').notNull(),
     mimeType: text('mime_type').notNull(),
     size: integer('size').notNull(),
     origin: text('origin').notNull().$type<MediaOrigin>(),
-    // Chat fills it inline (docx/xlsx/txt/md/csv, up to 50,000 chars with a trailing
-    // "[truncated]" marker). Task attachments get up to 100,000 chars from the worker.
-    // Null for images, generated media and anything not extracted.
+    // Capped, with a "[truncated]" marker. Null when nothing was extracted.
     extractedText: text('extracted_text'),
-    // Null when no worker extraction was asked for (images, chat attachments, generated media).
+    // Null when no worker extraction was requested.
     textExtractionStatus: text('text_extraction_status').$type<MediaTextExtractionStatus>(),
     extractedTextTruncated: boolean('extracted_text_truncated').default(false).notNull(),
-    // Extraction starts so far; a file that keeps crashing the worker is failed instead of retried forever.
+    // Lets a file that keeps crashing the worker fail instead of retrying forever.
     textExtractionAttempts: integer('text_extraction_attempts').default(0).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
@@ -62,16 +48,7 @@ export const media = pgTable(
 export type Media = typeof media.$inferSelect;
 export type NewMedia = typeof media.$inferInsert;
 
-// CHAT ATTACHMENT
-
-/**
- * Links a chat to a media row. Deleting a chat
- * cascades its attachment rows; the media row itself is only removed once
- * its reference count across every link table (this is the only one in v1)
- * drops to zero, which media.service.ts (apps/api) drives explicitly. mediaId
- * has no onDelete action on purpose: a media row must never be deleted while
- * an attachment still points at it.
- */
+/** No onDelete on mediaId: media must never be deleted while an attachment points at it. */
 export const chatAttachment = pgTable(
   'chat_attachments',
   {

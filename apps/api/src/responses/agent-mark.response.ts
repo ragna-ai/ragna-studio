@@ -1,7 +1,7 @@
 import type { AgentMarkMedia } from '@repo/database';
 import { toPublicMediaUrl } from '@repo/storage';
 
-/** The mark fields every payload that names an agent carries. Null means "not set". */
+/** Null means "not set". */
 export interface AgentMarkDto {
   icon: string | null;
   tone: string | null;

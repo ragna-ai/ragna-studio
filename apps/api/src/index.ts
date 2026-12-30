@@ -13,7 +13,7 @@ function main() {
   checkEnvConfiguredAiFeatures(['chat-titles']);
 
   const port = config.apiPort;
-  // idleTimeout: 0 disables Bun's default 10s idle timeout, since we have streaming AI/tool responses
+  // Bun's default 10s idle timeout would cut off streaming responses.
   const server = Bun.serve({
     port,
     fetch: app.fetch,
@@ -21,11 +21,7 @@ function main() {
     maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
     websocket: {
       ...websocket,
-      // ws.publish() excludes the sending socket by default. Every WS
-      // publish in this app goes through the shared channel.service helper,
-      // and the tab that sent a `message` frame must also receive its
-      // `chunk`/`done` frames (multi-tab sync), so flip this on globally
-      // instead of special-casing the sender in that helper.
+      // The tab that sent a `message` must also receive its frames (multi-tab sync).
       publishToSelf: true,
     },
   });
@@ -39,11 +35,7 @@ function main() {
 async function gracefulShutdown(signal: string) {
   logger.info(`Received ${signal}, shutting down gracefully...`);
   if (server) {
-    // server.stop() waits for open connections (WS, streaming responses) to
-    // close on their own, which can hang forever. Racing it against a
-    // timeout is required: calling server.stop(true) later does NOT resolve
-    // an already-pending server.stop() promise, so awaiting both in sequence
-    // still hangs.
+    // server.stop() can hang on open connections, and a later stop(true) doesn't resolve it, so race a timeout.
     await Promise.race([server.stop(), setTimeout(2000)]);
     await server.stop(true);
   }

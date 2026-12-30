@@ -65,7 +65,6 @@ export function filterOpsFor(type: DatasetColumnType): DatasetFilterOp[] {
   return FILTER_OPS_BY_TYPE[type];
 }
 
-/** Every data column carries its dataset column in `columnDef.meta`. */
 export interface SheetColumnMeta {
   column: DatasetColumn;
 }
@@ -87,10 +86,7 @@ export type DatasetSheetFeatures = typeof datasetSheetFeatures;
 
 export type DatasetSheetColumnDef = ColumnDef<DatasetSheetFeatures, DatasetRow>;
 
-/**
- * What a data column's accessor returns: `undefined` for an empty cell,
- * otherwise the parsed value. Sorting puts `undefined` last in both directions.
- */
+/** `undefined` is an empty cell. Sorting puts it last in both directions. */
 export type SheetCellValue = Exclude<ParsedCellValue, { kind: 'empty' }>;
 
 function compareValid(
@@ -108,7 +104,6 @@ function compareValid(
   return String(a).localeCompare(String(b));
 }
 
-/** Valid values by type first, then mismatches as text. */
 export function compareCellValues(
   column: DatasetColumn,
   a: SheetCellValue,
@@ -204,7 +199,6 @@ const rowNumberColumn: DatasetSheetColumnDef = {
   enableCellSelection: false,
 };
 
-/** The `__row` column followed by one column per dataset column. */
 export function buildSheetColumns(
   columns: DatasetColumn[],
   isRowKept: (rowId: string) => boolean,

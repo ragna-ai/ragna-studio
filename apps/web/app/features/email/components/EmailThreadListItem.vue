@@ -21,15 +21,12 @@ import type {
 const props = defineProps<{
   thread: EmailThreadSummary;
   category: EmailCategory | null;
-  /** The thread's active draft, if any. */
   draft: EmailDraft | null;
-  /** Only set on search results outside the inbox. */
   folderTag: ResultFolder | null;
   ownEmail: string;
   isActive: boolean;
   isTrashedFolder: boolean;
   isSelected: boolean;
-  /** Any thread is selected, so every row keeps its checkbox. */
   selectionActive: boolean;
 }>();
 

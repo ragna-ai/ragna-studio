@@ -1,6 +1,5 @@
 import type { ConditionConfig, ConditionOperator } from '@repo/workflow';
 
-/** Operators in the order the panel lists them. */
 export const CONDITION_OPERATOR_ORDER: readonly ConditionOperator[] = [
   'isEmpty',
   'isNotEmpty',
@@ -9,7 +8,6 @@ export const CONDITION_OPERATOR_ORDER: readonly ConditionOperator[] = [
   'notEquals',
 ];
 
-/** The words for each operator, shared by the canvas card and the panel. */
 export const CONDITION_OPERATOR_WORD_KEYS: Record<ConditionOperator, string> = {
   isEmpty: 'workflow.node.operator.isEmpty',
   isNotEmpty: 'workflow.node.operator.isNotEmpty',
@@ -18,14 +16,12 @@ export const CONDITION_OPERATOR_WORD_KEYS: Record<ConditionOperator, string> = {
   notEquals: 'workflow.node.operator.notEquals',
 };
 
-/** The operators that compare against a value. */
 export function operatorNeedsValue(operator: ConditionOperator): boolean {
   return operator !== 'isEmpty' && operator !== 'isNotEmpty';
 }
 
 type Translate = (key: string, params?: Record<string, string>) => string;
 
-/** The rule in words, as the canvas card and the quick view show it: "contains “Rechnung”", "is empty". */
 export function describeConditionRule(
   config: ConditionConfig,
   t: Translate,

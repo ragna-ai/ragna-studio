@@ -74,7 +74,6 @@ export function useGetDataset(
   });
 }
 
-/** Returns a function that warms the cache with a dataset's detail. */
 export function usePrefetchDataset() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -88,11 +87,6 @@ export function usePrefetchDataset() {
   };
 }
 
-/**
- * Unpaginated dataset list for the agent "Default dataset" picker
- * (a resource lives in exactly one workspace, so the picker only ever shows
- * the agent's own workspace).
- */
 export function useGetAllDatasetsForPicker() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -278,10 +272,6 @@ export function useDeleteDatasetRow(datasetId: MaybeRefOrGetter<string>) {
   });
 }
 
-/**
- * No optimistic reordering (PRD decision 7): a move just invalidates the
- * rows query, same as every other row mutation above.
- */
 export function useMoveDatasetRow(datasetId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -296,10 +286,7 @@ export function useMoveDatasetRow(datasetId: MaybeRefOrGetter<string>) {
           body: { afterRowId },
         },
       ),
-    // Returned so the mutation (and `isMovingRow`, which gates the up/down
-    // buttons) stays pending until the refetch lands, not just until the
-    // invalidation is queued. Otherwise a fast second click reads the
-    // pre-move `rows` array and computes `afterRowId` from stale positions.
+    // Returned so it stays pending until the refetch, or a fast second click computes from stale positions.
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: datasetKeys.rows(workspaceId, datasetId),
@@ -314,12 +301,7 @@ interface ExportDatasetVariables {
   format: DatasetExportFormat;
 }
 
-/**
- * Downloads the dataset as CSV/Excel/PDF/Markdown. Fetches through the same
- * authenticated API client as every other dataset call (not `window.open`:
- * the API is a different origin in dev), then saves the blob via a
- * temporary object URL.
- */
+/** Not `window.open`: the API is a different origin in dev. */
 export function useExportDataset(
   datasetId: MaybeRefOrGetter<string>,
   datasetName: MaybeRefOrGetter<string>,

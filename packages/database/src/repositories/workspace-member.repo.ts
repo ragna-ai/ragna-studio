@@ -22,7 +22,7 @@ export interface CreateWorkspaceWithMembersInput {
   editorUserIds: string[];
 }
 
-/** Inserts the workspace, the creator's manager row and the editor rows in one transaction. */
+/** Creator becomes manager, the rest editors. */
 export async function createWorkspaceWithMembers({
   organizationId,
   name,
@@ -56,7 +56,7 @@ export async function createWorkspaceWithMembers({
   });
 }
 
-/** Returns the subset of `userIds` that are active (not soft-deleted) members of the organization. */
+/** Active means not soft-deleted. */
 export async function filterActiveOrganizationMemberUserIds({
   organizationId,
   userIds,
@@ -90,7 +90,6 @@ export interface WorkspaceMemberListItem {
   image: string | null;
 }
 
-/** The member columns joined with their user, without a filter. */
 function selectWorkspaceMembers() {
   return db
     .select({
@@ -129,7 +128,7 @@ export async function getWorkspaceMember({
   return member ?? null;
 }
 
-/** Returns false when the user already has a row in the workspace. */
+/** False when the user already has a row. */
 export async function insertWorkspaceMember({
   workspaceId,
   userId,
@@ -148,7 +147,7 @@ export async function insertWorkspaceMember({
   return rows.length > 0;
 }
 
-/** Returns false when the user has no row in the workspace. */
+/** False when the user has no row. */
 export async function updateWorkspaceMemberRole({
   workspaceId,
   userId,
@@ -167,7 +166,7 @@ export async function updateWorkspaceMemberRole({
   return rows.length > 0;
 }
 
-/** Returns false when the user has no row in the workspace. */
+/** False when the user has no row. */
 export async function deleteWorkspaceMember({
   workspaceId,
   userId,
@@ -191,7 +190,6 @@ export interface RestrictedWorkspaceListItem {
   createdAt: Date;
 }
 
-/** Every restricted workspace of the organization with its member count, in one query. */
 export async function listRestrictedWorkspaces({
   organizationId,
   userId,

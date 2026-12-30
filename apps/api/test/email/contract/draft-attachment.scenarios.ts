@@ -1,7 +1,4 @@
-// apps/api/test/email/contract/draft-attachment.scenarios.ts
-//
-// Shared scenarios for what `updateDraft` does to the attachments of a mailbox draft. Each
-// vendor's contract test file runs them against the real adapter and the vendor HTTP fake.
+// Run by each vendor's contract test against the real adapter and vendor fake.
 import { createMailProvider, type MailDraft, type MailIntegrationId } from '@repo/mail/provider';
 import {
   MAILBOX_ALICE,
@@ -18,7 +15,7 @@ export interface DraftContractVendor {
   integrationId: MailIntegrationId;
   draftId: string;
   drafts: VendorDraftStore;
-  /** Makes the next write of a draft that keeps a file and adds one fail. */
+  /** Fails the next write that keeps a file and adds one. */
   breakWrite: () => void;
 }
 

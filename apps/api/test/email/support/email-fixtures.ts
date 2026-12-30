@@ -1,4 +1,3 @@
-// apps/api/test/email/support/email-fixtures.ts
 import type { EmailAccount } from '@repo/database';
 import {
   getProfileMock,

@@ -19,7 +19,7 @@ export interface MarkdownEditorFieldProps extends Pick<
   | 'ariaLabelledby'
   | 'inputLabel'
 > {
-  /** Names the expanded side panel. Without it the field has no expand button. */
+  /** Without it the field has no expand button. */
   panelTitle?: string;
   class?: HTMLAttributes['class'];
 }

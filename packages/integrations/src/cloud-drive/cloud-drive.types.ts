@@ -1,7 +1,7 @@
 export type CloudDriveItemKind = 'folder' | 'file';
 
 export interface CloudDriveItem {
-  /** Opaque. Only valid with the connection it came from. */
+  /** Opaque, only valid with its connection. */
   id: string;
   name: string;
   kind: CloudDriveItemKind;
@@ -13,12 +13,11 @@ export interface CloudDriveItem {
 
 export interface CloudDrivePage {
   items: CloudDriveItem[];
-  /** Opaque: a page token or a next link. */
+  /** Opaque: a page token or next link. */
   nextCursor: string | null;
 }
 
 export interface CloudDriveFileContent {
-  /** The file's metadata, so callers need no second lookup. */
   item: CloudDriveItem;
   /** After export, for vendor-native files. */
   mimeType: string;
@@ -69,11 +68,9 @@ export interface CloudDriveProvider {
   updateFileContent(params: UpdateCloudDriveFileParams): Promise<CloudDriveItem>;
 }
 
-/** What every cloud drive provider factory receives. Providers never refresh or cache tokens. */
+/** Providers never refresh or cache tokens. */
 export interface CloudDriveProviderOptions {
-  /** Resolves a fresh, valid OAuth access token for the connection. */
   getAccessToken: () => Promise<string>;
-  /** Waits between retries of a vendor call. Defaults to a timer; tests record instead. */
   sleep?: (ms: number) => Promise<void>;
 }
 

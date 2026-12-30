@@ -27,8 +27,7 @@ function openWorkspace() {
   return navigateTo('/');
 }
 
-// The workspace list only holds restricted workspaces the caller belongs to,
-// so an owner or admin joins as manager before opening one.
+// The list only holds restricted workspaces the caller belongs to, so join as manager first.
 async function joinAsManager() {
   const userId = session.value?.user.id;
   if (!userId) return;

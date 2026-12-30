@@ -5,13 +5,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD for /workspace. This
-// controller checks organization membership itself (see workspace.repo.ts),
-// not the shared workspaceGuard middleware: it manages the resource
-// workspaceGuard exists to gate, so there's no workspaceId route param to
-// guard yet at create time. Auth (missing/invalid session) is covered
-// exhaustively in test/auth/; this file only checks the workspace feature's
-// own behavior.
+// No workspaceGuard here: the controller checks membership itself.
 
 const workspaceShape = {
   id: z.string(),

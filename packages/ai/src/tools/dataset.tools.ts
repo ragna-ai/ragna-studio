@@ -24,12 +24,7 @@ import * as z from 'zod';
 import { createDatasetForAgent } from '../services/dataset.service';
 import type { AnyToolDefinition, ToolDefinition, ToolFailure } from './tool-definition';
 
-// Seven tools, one family: the agent tool picker shows a single "Datasets"
-// toggle that expands to all of these (see agent.tools.ts).
-
-// Every schema here is a flat top-level z.object: Anthropic's tool
-// input_schema needs a top-level "type": "object", which a top-level union
-// does not produce.
+// Flat z.object only: Anthropic's input_schema needs a top-level "type": "object".
 const rowValueSchema = z.union([z.string(), z.number(), z.null()]);
 const rowDataSchema = z
   .record(z.string(), rowValueSchema)
@@ -121,9 +116,7 @@ function toDatasetOutput(datasetRecord: Dataset): DatasetOutput {
   };
 }
 
-// Row ids and timestamps are always included so the model can reason about
-// recency without a separate call; writtenBy lets an agent see rows that
-// came from outside it.
+// `writtenBy` lets an agent see rows that came from outside it.
 function toRowOutput(row: DatasetRow, projectedColumnIds?: string[]): DatasetRowOutput {
   return {
     id: row.id,
@@ -143,9 +136,7 @@ function findUnknownColumnIds(columns: DatasetColumn[], requestedIds: string[]):
   return requestedIds.filter((requestedId) => !knownIds.has(requestedId));
 }
 
-// FIFO queue per dataset so concurrent appends/moves (e.g. a multi-step plan
-// in one turn) reach the database in call order; the row lock inside
-// createDatasetRow/moveDatasetRow then keeps sort keys collision-free.
+// FIFO per dataset so parallel appends and moves reach the database in call order.
 const datasetRowLocks = new Map<string, Promise<unknown>>();
 
 function withDatasetRowLock<T>(datasetId: string, fn: () => Promise<T>): Promise<T> {
@@ -156,7 +147,7 @@ function withDatasetRowLock<T>(datasetId: string, fn: () => Promise<T>): Promise
     () => undefined,
   );
   datasetRowLocks.set(datasetId, tail);
-  // Drop the entry once drained, unless a later call already replaced it.
+  // Unless a later call already replaced the entry.
   tail.then(() => {
     if (datasetRowLocks.get(datasetId) === tail) {
       datasetRowLocks.delete(datasetId);
@@ -164,8 +155,6 @@ function withDatasetRowLock<T>(datasetId: string, fn: () => Promise<T>): Promise
   });
   return next;
 }
-
-// datasetCreate
 
 const datasetCreateInputSchema = z.object({
   name: z.string().min(1).max(255).describe('The dataset name.'),
@@ -208,8 +197,6 @@ export const datasetCreateDefinition: ToolDefinition<
   },
 };
 
-// datasetFind
-
 const datasetFindInputSchema = z.object({
   query: z
     .string()
@@ -245,8 +232,7 @@ export const datasetFindDefinition: ToolDefinition<
       return { datasets: datasets.map(toDatasetOutput) };
     }
 
-    // A missed query (typo, wrong wording) would otherwise cost a second,
-    // broader call; dataset counts are small, so fall back to the full list.
+    // Dataset counts are small, so a missed query returns all of them to save a second call.
     const allDatasets = await findDatasetsForAgent({ workspaceId: ctx.workspaceId });
 
     return {
@@ -255,8 +241,6 @@ export const datasetFindDefinition: ToolDefinition<
     };
   },
 };
-
-// datasetListRows
 
 const datasetListRowsInputSchema = z.object({
   datasetId: z.string(),
@@ -303,8 +287,7 @@ export const datasetListRowsDefinition: ToolDefinition<
       return scoped;
     }
 
-    // Same trust boundary as writes: unknown column ids are a visible tool
-    // error, not silently empty fields.
+    // Unknown column ids are a tool error, not silently empty fields.
     if (input.columns) {
       const unknownColumnIds = findUnknownColumnIds(scoped.dataset.columns, input.columns);
       if (unknownColumnIds.length > 0) {
@@ -312,8 +295,7 @@ export const datasetListRowsDefinition: ToolDefinition<
       }
     }
 
-    // Default to the cap, not "unlimited", when the caller omits `limit`:
-    // this tool's response goes straight into the model's context window.
+    // Capped by default because the response goes straight into the model's context.
     const rows = await getDatasetRows({
       datasetId: input.datasetId,
       filter: input.filter,
@@ -323,8 +305,6 @@ export const datasetListRowsDefinition: ToolDefinition<
     return { rows: rows.map((row) => toRowOutput(row, input.columns)) };
   },
 };
-
-// datasetGetRow
 
 const datasetGetRowInputSchema = z.object({
   datasetId: z.string(),
@@ -362,8 +342,6 @@ export const datasetGetRowDefinition: ToolDefinition<
     return { row: toRowOutput(row) };
   },
 };
-
-// datasetAppendRow
 
 const datasetAppendRowInputSchema = z.object({
   datasetId: z.string(),
@@ -415,8 +393,6 @@ export const datasetAppendRowDefinition: ToolDefinition<
     });
   },
 };
-
-// datasetUpdateRow
 
 const datasetUpdateRowInputSchema = z.object({
   datasetId: z.string(),
@@ -472,8 +448,6 @@ export const datasetUpdateRowDefinition: ToolDefinition<
     return { row: toRowOutput(row) };
   },
 };
-
-// datasetMoveRow
 
 const datasetMoveRowInputSchema = z.object({
   datasetId: z.string(),

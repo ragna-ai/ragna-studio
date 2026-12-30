@@ -8,10 +8,7 @@ export const taskRunController = new Hono()
   .basePath('/workspace/:workspaceId/task-runs')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [POST] /workspace/:workspaceId/task-runs/cancel-all
-   * Stops every active agent run of the workspace. Workspace managers only.
-   */
+  /** Workspace managers only. */
   .post('/cancel-all', async (c) => {
     const workspace = c.get('workspace');
 

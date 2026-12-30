@@ -21,12 +21,7 @@ export interface ReconcileResult {
 
 const STUCK_FILE_AFTER_MS = 60 * 60_000;
 
-/**
- * Re-ingests ready files an engine lost and files stuck in `pending` or `ingesting` for over an
- * hour, and removes index entries without a file. A knowledge base whose engine can't be listed
- * is skipped, never treated as empty. While an index switch runs, only the stuck files are swept:
- * files added since then are indexed in the target only and would look lost.
- */
+/** A base whose engine can't be listed is skipped, not treated as empty. During an index switch new files exist only in the target, so only stuck files are swept. */
 export async function reconcileKnowledgeBases(
   deps: EngineDeps = defaultEngineDeps,
 ): Promise<ReconcileResult> {
@@ -61,7 +56,6 @@ interface EngineCheckResult {
   removedFileCount: number;
 }
 
-/** Ready files the engine lacks, and the removal of indexed files without a file row. */
 async function checkEngineIndex(deps: EngineDeps): Promise<EngineCheckResult> {
   const bases = await listKnowledgeBasesWithOrganizationId();
   const readyFiles = await listReadyKnowledgeFileRefs();

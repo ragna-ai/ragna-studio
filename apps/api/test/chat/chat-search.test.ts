@@ -7,8 +7,7 @@ import { app } from '../../src/app';
 import { agentResponseSchema } from '../agent/agent-schemas';
 import { chatResponseSchema, chatSearchResponseSchema } from './chat-schemas';
 
-// GET /workspace/:workspaceId/chat/search. Messages are seeded straight into
-// the table because no route creates them outside the streaming path.
+// No route creates messages outside streaming, so seed the table.
 
 beforeEach(async () => {
   await truncateAllTables();

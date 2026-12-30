@@ -82,7 +82,7 @@ function buildProviderRegistry() {
 
 let registry: ReturnType<typeof buildProviderRegistry> | undefined;
 
-/** Built on first use so a test's module mocks apply and an import alone reads no config. */
+/** Lazy so a test's module mocks apply and an import alone reads no config. */
 export function getProviderRegistry() {
   registry ??= buildProviderRegistry();
   return registry;

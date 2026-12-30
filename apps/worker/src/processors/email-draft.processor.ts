@@ -3,9 +3,7 @@ import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, EMAIL_DRAFT_JOB, EMAIL_DRAFT_QUEUE, emailDraftJobSchema } from '@repo/queue';
 import { generateEmailDraft } from '../mail/email-draft.service';
 
-// A draft agent run can involve several tool calls before it writes the
-// reply, same order of magnitude as a workflow agent node; stretched well
-// past BullMQ's 30s default like gen-video's LOCK_DURATION_MS.
+// Well past BullMQ's 30s default: an agent run is slow.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export function registerEmailDraftJobProcessor(): QueueWorker {
@@ -13,7 +11,7 @@ export function registerEmailDraftJobProcessor(): QueueWorker {
     name: EMAIL_DRAFT_QUEUE,
     processor: processEmailDraftJob,
     opts: {
-      // Low, like gen-video/gen-images: agent runs are the expensive part.
+      // Low: agent runs are expensive.
       concurrency: 3,
       lockDuration: LOCK_DURATION_MS,
     },

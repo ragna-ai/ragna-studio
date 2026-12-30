@@ -1,7 +1,6 @@
 import { db, sql } from '@repo/database';
 
-// Keep in sync with DB_DATABASE in the root .env.testing (loaded by
-// @repo/config whenever NODE_ENV=test).
+// Keep in sync with DB_DATABASE in .env.testing.
 const TEST_DATABASE_NAME = 'studio_test';
 
 export interface ConnectedDatabaseName {
@@ -19,12 +18,7 @@ export async function getConnectedDatabaseName(): Promise<ConnectedDatabaseName>
   return { name: row.name };
 }
 
-/**
- * Every helper that mutates rows across the whole schema (truncate, seeding)
- * calls this first. Without it, an env misconfiguration would silently
- * point tests at the dev database, and a truncate-between-tests strategy
- * would wipe real data.
- */
+/** Guards against truncating or seeding the dev database. */
 export async function assertConnectedToTestDatabase(): Promise<void> {
   const { name } = await getConnectedDatabaseName();
 

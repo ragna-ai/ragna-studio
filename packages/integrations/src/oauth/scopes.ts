@@ -5,7 +5,7 @@ import {
   type IntegrationId,
 } from '../catalog';
 
-// Providers report scopes as full URIs or short names, in any case.
+// Providers report scopes as URIs or short names, in any case.
 function normalizeScope(scope: string): string {
   const lower = scope.toLowerCase();
   return lower.slice(lower.lastIndexOf('/') + 1);
@@ -41,7 +41,6 @@ export function listServedIntegrationIds(
     .map((integration) => integration.id);
 }
 
-/** Scopes to request: the integration's own plus those the connection already holds. */
 export function mergeScopes(requested: string[], alreadyGranted: string[]): string[] {
   return Array.from(new Set(requested.concat(alreadyGranted)));
 }

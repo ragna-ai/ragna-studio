@@ -1,11 +1,3 @@
-// apps/worker/src/mail/email-classify.service.ts
-//
-// Classifies one newly-synced message into the account's category set and
-// decides whether it should auto-draft.
-// Best-effort by design: an LLM failure leaves the message uncategorized
-// rather than failing the job, so a flaky classify call never blocks the
-// sync pipeline behind it.
-
 import { generateText, Output, z } from '@repo/ai';
 import { getLanguageModel } from '@repo/ai-core';
 import { config } from '@repo/config';
@@ -52,9 +44,7 @@ export async function classifyEmailMessage({
   const provider = getMailProviderForAccount(account);
   const body = await ensureMessageBodyBestEffort({ provider, message, accountId });
   if (body === null) {
-    // Mail auth failed: the account is now flagged reauth_required, and
-    // there is no body to classify from. Same best-effort spirit as
-    // classifyBestEffort's own catch.
+    // The account is flagged reauth_required, so there is no body.
     return;
   }
   const categories = await listEmailCategoriesByAccountId({ accountId });
@@ -83,11 +73,7 @@ export async function classifyEmailMessage({
   );
 }
 
-// null return means "nothing to classify from" - either a genuine mail auth
-// failure (account flagged reauth_required, caller returns early) or,
-// implicitly, never for any other error: anything else still throws and
-// fails the job like before, since only a dead credential is safe to treat
-// as "not this message's problem."
+// Null only on a mail auth failure; other errors still fail the job.
 async function ensureMessageBodyBestEffort({
   provider,
   message,
@@ -162,11 +148,7 @@ async function classifyWithModel({
   text: string | null;
   categories: EmailCategory[];
 }): Promise<string | null> {
-  // A single already-truncated message (emailBodyToText applied
-  // MAX_CLASSIFY_CHARS above) doesn't need formatThreadForPrompt's
-  // multi-message budget/drop logic, which was throwing
-  // MessageExceedsPromptBudgetError once its own header pushed the block
-  // past MAX_CLASSIFY_CHARS again.
+  // formatThreadForPrompt would throw here, as its header pushes past the limit again.
   const from = message.from.name
     ? `${message.from.name} <${message.from.email}>`
     : message.from.email;

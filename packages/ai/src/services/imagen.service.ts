@@ -41,17 +41,7 @@ export const imageGenProviders = imageProviderIdSchema.options;
 export const imageGenAspectRatios = imageAspectRatios;
 export const imageGenResolutions = imageResolutions;
 
-/**
- * workspaceId is not part of the request body schema: the HTTP endpoint
- * takes it from the route (`/workspace/:workspaceId/gen-image`), and the
- * chat agent's image tool takes it from the chat. Both pass it separately
- * into requestGenImages/createGenImagesWithDefaultModel below.
- *
- * This is the service-level schema: it takes already-resolved storage keys.
- * The HTTP-level schema (apps/api) additionally accepts a genImageId and
- * resolves it to a storage key before calling in here, same split as
- * generateVideoSchema vs validGenerateVideoBody.
- */
+/** Takes resolved storage keys: the API resolves genImageId before calling in. */
 export const generateImagesSchema = z.object({
   prompt: z.string().min(1).max(5000),
   provider: z.enum(imageGenProviders),
@@ -61,14 +51,7 @@ export const generateImagesSchema = z.object({
   n: z.number().int().min(1).max(4).optional(),
   seed: z.number().int().optional(),
   negativePrompt: z.string().max(5000).optional(),
-  // bfl + openai only; enforcing that is
-  // capability-driven and lives in apps/api, not here (see vertexParams below).
-  //
-  // Both mediaId and storageKey travel together: storageKey downloads the bytes to condition the
-  // generation on, mediaId is the link this call writes into
-  // gen_image_reference once the output rows exist. apps/api's
-  // imagegen.service.ts resolves both from the HTTP-level {origin, id}
-  // union before calling in here.
+  // `storageKey` conditions the generation, `mediaId` is recorded in gen_image_reference.
   referenceImages: z
     .array(
       z.object({
@@ -79,8 +62,7 @@ export const generateImagesSchema = z.object({
     )
     .max(4)
     .optional(),
-  // EU AI Act Art. 50(4) visible-disclosure toggle.
-  // Default off; applied by the visible-watermark job after the raw output is stored.
+  // EU AI Act Art. 50(4) visible disclosure, applied by the watermark job.
   visibleWatermark: z.boolean().optional(),
 });
 
@@ -89,20 +71,12 @@ export type GenerateImagesInput = z.infer<typeof generateImagesSchema>;
 type AspectRatio = NonNullable<GenerateImagesInput['aspectRatio']>;
 type ImageResolution = NonNullable<GenerateImagesInput['resolution']>;
 
-// workspaceId is required: gen_images.workspaceId is NOT NULL.
 type CreateImageParams = GenerateImagesInput & { userId: string; workspaceId: string };
 
 type GenerateImageParams = Parameters<typeof generateImage>[0];
 
 type GenImageReferenceDto = { origin: GenImageReferenceOrigin; imgUrl: string };
 
-/**
- * Widened for the preview dialog: it shows the
- * settings behind a generation and can load them back into the form, so the
- * dto needs to carry those settings, not just the prompt and image URLs.
- * status/error and the optional urls mirror videogen.service.ts's
- * GenVideoDto: imgUrl is undefined until the row completes.
- */
 export type GenImageDto = {
   id: string;
   status: GenImage['status'];
@@ -120,10 +94,6 @@ export type GenImageDto = {
   imgUrl?: string;
 };
 
-// media is only set for a completed row; every call site below hands in a
-// just-inserted pending row, a just-failed row, or (from runGenImages) a
-// completed row with its freshly created media, so the default keeps
-// imgUrl undefined for the first two.
 function toGenImageDto(
   record: GenImage,
   media: Media | null,
@@ -147,10 +117,6 @@ function toGenImageDto(
   };
 }
 
-// Built once per request from the already-resolved reference input (mediaId
-// + storageKey), not re-derived from the DB: every row in a batch shares the
-// same reference set, so
-// this only needs to run once, the same way the pre-split createGenImages did.
 function buildReferenceImageDtos(
   referenceImages: GenerateImagesInput['referenceImages'],
 ): GenImageReferenceDto[] {
@@ -160,16 +126,7 @@ function buildReferenceImageDtos(
   }));
 }
 
-/**
- * Inserts a batch of pending gen_images rows (one per requested output) plus
- * their shared gen_image_reference rows, and reads them back joined with
- * their reference media:
- * a request creates up to 4 outputs from one prompt/settings/reference set,
- * so the batch is n rows sharing everything except their eventual mediaId.
- * Exported standalone (not just used by requestGenImages below) for the
- * inline workflow path: createGenImagesWithDefaultModel calls this, then
- * runGenImages, with no queue hop, mirroring createGenVideoRecord.
- */
+/** One batch shares prompt, settings and references across its rows. */
 export async function createGenImageBatch(params: CreateImageParams): Promise<GenImageWithMedia[]> {
   const {
     userId,
@@ -219,12 +176,6 @@ export async function createGenImageBatch(params: CreateImageParams): Promise<Ge
   return getGenImageRowsByIds({ ids: records.map((record) => record.id) });
 }
 
-/**
- * Enqueues the gen-images job for an already-inserted batch, or marks every
- * row in it failed if queueing itself fails (e.g. Redis is down), mirroring
- * gen-video's enqueueGenVideoJob. Shared by requestGenImages below and
- * (indirectly, through it) the chat tool's enqueue-then-poll path.
- */
 async function enqueueGenImagesJob(
   records: GenImageWithMedia[],
   referenceImageDtos: GenImageReferenceDto[],
@@ -250,11 +201,6 @@ async function enqueueGenImagesJob(
   return failed.map((record) => toGenImageDto(record, null, referenceImageDtos));
 }
 
-/**
- * Request side (API, chat tool): inserts the pending batch and enqueues the gen-images job,
- * then returns immediately. The worker (gen-images.processor.ts) does the
- * slow part.
- */
 export async function requestGenImages(params: CreateImageParams): Promise<GenImageDto[]> {
   const records = await createGenImageBatch(params);
   const referenceImageDtos = buildReferenceImageDtos(params.referenceImages);
@@ -287,16 +233,7 @@ export interface StoredGenImage {
   visibleWatermark: boolean;
 }
 
-/**
- * Runs the provider call for one batch and uploads every output:
- * all rows in the batch
- * share prompt/settings/provider/model/references (set once at request
- * time), so this reads them off the batch's first row rather than each one.
- * The provider call is all-or-nothing: a failure here fails the whole batch,
- * the caller (runGenImages) doesn't need to know which row would have been
- * which. On success, returns one upload result per row, in the same order
- * as `rows` and as the provider's own `images` array.
- */
+/** The provider call is all-or-nothing. Results are in the order of `rows`. */
 async function generateAndUploadBatch(rows: GenImageWithMedia[]): Promise<GeneratedImageUpload[]> {
   const [first] = rows;
 
@@ -320,10 +257,7 @@ async function generateAndUploadBatch(rows: GenImageWithMedia[]): Promise<Genera
     negativePrompt,
   });
 
-  // AI SDK v7 accepts `prompt` as a plain string, or as `{ text, images }`
-  // to condition the generation on reference images. Only switching to the
-  // object form when references are present keeps the no-reference path
-  // byte-identical to before this feature existed.
+  // The object form is only used with references, so the plain path stays unchanged.
   let generateImagePrompt: GenerateImageParams['prompt'] = prompt;
 
   if (first.references.length > 0) {
@@ -365,10 +299,7 @@ async function generateAndUploadBatch(rows: GenImageWithMedia[]): Promise<Genera
     throw new Error('Image generation failed');
   }
 
-  // Surfaces provider-side quirks like OpenAI silently ignoring `seed`:
-  // a capability row that disagrees with
-  // what the SDK actually supports should be visible in the logs, not just
-  // silently honoured or dropped.
+  // Providers can silently ignore settings such as `seed`, so log their warnings.
   if (imageGenResult.warnings.length > 0) {
     logger.warn('Image generation returned warnings', {
       provider,
@@ -380,7 +311,7 @@ async function generateAndUploadBatch(rows: GenImageWithMedia[]): Promise<Genera
   const { images: genImages } = imageGenResult;
 
   const { bucketName, prefix } = getImgGenBucketNameForUser(userId);
-  // Labeled outputs are stored under an internal key first, the watermark job moves them.
+  // Labeled outputs go under an internal key until the watermark job moves them.
   const keyPrefix = visibleWatermark ? toUnlabeledPrefix(prefix) : prefix;
 
   return Promise.all(
@@ -409,10 +340,7 @@ export interface CompleteGenImagesParams {
   images: StoredGenImage[];
 }
 
-/**
- * Creates one media row per stored output, then flips each row to completed
- * pointing at its own media. `visibleWatermark` is the actual outcome, not the request.
- */
+/** `visibleWatermark` is the actual outcome, not the request. */
 export async function completeGenImages({
   rows,
   images,
@@ -478,13 +406,7 @@ async function enqueueVisibleWatermarkForImages(
   await queue.visibleWatermark().add(APPLY_VISIBLE_WATERMARK_JOB, data, { attempts: 3 });
 }
 
-/**
- * Run side: loads the batch's rows, flips them to processing, runs the provider
- * call and uploads every output. Without the label the rows complete here. With
- * it, the rows stay processing and the visible-watermark job completes them.
- * Any failure flips every row to failed (the provider call is all-or-nothing)
- * and rethrows. Notifications are sent by the processors, never here.
- */
+/** With a label, rows stay processing until the watermark job completes them. Notifications are the processors' job. */
 export async function runGenImages({
   genImageIds,
 }: {
@@ -554,12 +476,6 @@ interface ResolvedDefaultImageModel {
   capabilities: AiModel['capabilities'];
 }
 
-/**
- * Resolves the first configured image model, shared by
- * createGenImagesWithDefaultModel and requestGenImagesWithDefaultModel
- * below: both need the same default-model lookup, they only differ in
- * whether the generation itself runs inline or through the queue.
- */
 async function resolveDefaultImageModel(): Promise<ResolvedDefaultImageModel> {
   const { error, data: imageModel } = await tryCatch(() =>
     getDefaultAiModelByModality({ modality: 'image' }),
@@ -577,19 +493,7 @@ async function resolveDefaultImageModel(): Promise<ResolvedDefaultImageModel> {
   };
 }
 
-/**
- * Creates images with the first configured image model and runs them inline:
- * used by the image
- * generation tool when it already runs inside the worker (workflow
- * executors), so there's no queue hop, mirroring the video tool's awaited
- * path (createGenVideoRecord + runGenVideo).
- *
- * The tool's inputSchema offers seed/negativePrompt unconditionally (the
- * agent has no way to read ai_models.capabilities), so this is where they
- * get dropped for a model that doesn't support them: fail closed, an absent
- * or false flag means unsupported.
- * No reference images here, the tool never offers them.
- */
+/** Runs inline for callers already in the worker. Unsupported seed and negativePrompt are dropped (fail closed). */
 export async function createGenImagesWithDefaultModel(
   params: CreateImagesWithDefaultModelParams,
 ): Promise<GenImageWithMedia[]> {
@@ -612,13 +516,7 @@ export async function createGenImagesWithDefaultModel(
   return result.images;
 }
 
-/**
- * Same as createGenImagesWithDefaultModel, but through the request side:
- * used by the chat-path
- * image tool when it runs in the API process, so generation still happens on
- * the worker. The tool polls the returned ids until they settle or the poll
- * cap is reached.
- */
+/** Queued variant for callers in the API process. */
 export async function requestGenImagesWithDefaultModel(
   params: CreateImagesWithDefaultModelParams,
 ): Promise<GenImageDto[]> {

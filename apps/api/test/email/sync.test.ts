@@ -12,12 +12,7 @@ import {
 } from './support/email-queue.mock';
 import { accountSyncResponseSchema } from './email-schemas';
 
-// Manual "Sync now".
-// email.service.ts's syncEmailAccountNowForUser always calls
-// `queue.emailSync().add(..., { jobId: account.id })`; the fake queue
-// (test/email/support/email-queue.mock.ts) tracks distinct pending jobIds
-// per queue so a test can assert "still one job" the way BullMQ's own
-// jobId dedupe would in production, not just "add() was called".
+// The fake queue tracks distinct jobIds, like BullMQ's dedupe.
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -64,8 +59,7 @@ describe('POST /email/account/sync', () => {
 
     expect(first.status).toBe(StatusCodes.ACCEPTED);
     expect(second.status).toBe(StatusCodes.ACCEPTED);
-    // The controller always calls add(); BullMQ's own jobId dedupe is what
-    // stops a second job from actually being created, not the controller.
+    // BullMQ's jobId dedupe stops the second job, not the controller.
     expect(emailSyncAddMock).toHaveBeenCalledTimes(2);
     expect(emailSyncAddMock.mock.calls[0]?.[2]).toMatchObject({ jobId: accountId });
     expect(emailSyncAddMock.mock.calls[1]?.[2]).toMatchObject({ jobId: accountId });

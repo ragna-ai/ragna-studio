@@ -84,11 +84,7 @@ export async function renameFolder({
   return updated ?? null;
 }
 
-/**
- * Documents in this folder are not deleted: `document.folderId` has an
- * `onDelete: 'set null'` FK (folder.schema.ts / document.schema.ts), so they
- * move to root automatically when the row below is removed.
- */
+/** Documents move to root (`onDelete: 'set null'`), they aren't deleted. */
 export async function deleteFolderById({
   folderId,
   workspaceId,

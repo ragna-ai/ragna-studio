@@ -1,9 +1,4 @@
-// packages/testing/src/vendor-http/vendor-http.mock.ts
-//
-// Fakes the vendor APIs the real capability adapters call (Gmail, Microsoft Graph).
-// Wired into the single fetch fake in provider-http.mock.ts. Per-test overrides win,
-// then the base routes answer a happy-path mailbox. A request to a vendor host that
-// no route matches throws, so a missing fixture never reaches the real API.
+// A vendor request no route matches throws, so it never reaches the real API.
 import { GOOGLE_DRIVE_ROUTES } from '../cloud-drive/vendors/google-drive.routes';
 import { GMAIL_MAILBOX_ROUTES, gmailDrafts } from '../mail/vendors/gmail.routes';
 import { GRAPH_MAILBOX_ROUTES, graphDrafts } from '../mail/vendors/graph.routes';
@@ -32,10 +27,9 @@ interface VendorOverride {
 }
 
 export interface VendorHttpState {
-  /** Every request a vendor host received, in order. */
   requests: VendorRequest[];
   overrides: VendorOverride[];
-  /** Retry delays the real adapters asked for, in milliseconds. */
+  /** In milliseconds. */
   sleeps: number[];
 }
 
@@ -49,18 +43,18 @@ export function resetVendorHttpMock(): void {
   graphDrafts.clear();
 }
 
-/** Stands in for the adapters' retry sleep: records the delay and resolves at once. */
+/** Records the delay and resolves at once. */
 export function recordVendorSleep(ms: number): Promise<void> {
   vendorHttp.sleeps.push(ms);
   return Promise.resolve();
 }
 
 export interface VendorOverrideOptions {
-  /** How many matching requests the override answers before the base route takes over again. */
+  /** Then the base route takes over. */
   times?: number;
 }
 
-/** Answers one endpoint differently for the current test. The newest override wins. */
+/** The newest override wins. */
 export function overrideVendorRoute(route: VendorRoute, options: VendorOverrideOptions = {}): void {
   vendorHttp.overrides.unshift({ route, remaining: options.times ?? Number.POSITIVE_INFINITY });
 }
@@ -72,7 +66,6 @@ export interface VendorFailure {
   times?: number;
 }
 
-/** Makes one endpoint answer with an error status for the current test. */
 export function failVendorEndpoint(endpoint: VendorEndpoint, failure: VendorFailure): void {
   overrideVendorRoute(
     {
@@ -89,7 +82,6 @@ export function failVendorEndpoint(endpoint: VendorEndpoint, failure: VendorFail
   );
 }
 
-/** The requests a vendor host received for one endpoint. */
 export function vendorRequestsTo(endpoint: VendorEndpoint): VendorRequest[] {
   return vendorHttp.requests.filter(
     (request) =>
@@ -134,7 +126,6 @@ function matchRoute(route: VendorRoute, request: VendorRequest): RegExpMatchArra
   return request.url.pathname.match(route.path);
 }
 
-/** Answers from a per-test override, or null when none matches. */
 export async function answerVendorOverride(request: VendorRequest): Promise<Response | null> {
   for (const override of vendorHttp.overrides) {
     if (override.remaining <= 0) continue;
@@ -148,7 +139,6 @@ export async function answerVendorOverride(request: VendorRequest): Promise<Resp
   return null;
 }
 
-/** Answers from the base routes. Throws for a vendor URL no route covers. */
 export async function answerVendorBaseRoute(request: VendorRequest): Promise<Response> {
   vendorHttp.requests.push(request);
 

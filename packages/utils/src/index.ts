@@ -1,5 +1,3 @@
-// packages/utils/src/index.ts
-
 export { tryCatch } from './async/try-catch.util';
 export { mapSettledWithConcurrency } from './async/map-settled-with-concurrency.util';
 export { signalWithTimeout } from './async/signal-with-timeout.util';

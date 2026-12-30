@@ -20,8 +20,7 @@ import {
 import type { WorkflowRunStep } from '~/features/workflow/types';
 import type { RenderableWorkflowNode } from '~/features/workflow/types/node-data';
 
-// A run only keeps polling while it can still change; every other status
-// (completed, failed, cancelled, suspended) is final for the run view.
+// Every other status is final for the run view.
 const ACTIVE_STATUSES = new Set(['pending', 'running']);
 const POLL_INTERVAL_MS = 1500;
 
@@ -58,7 +57,6 @@ const { mutate: cancelRun, isPending: isCancelling } = useCancelWorkflowRun(
   () => props.workflowId,
   () => props.runId,
 );
-// For the breadcrumb's workflow-name crumb and the runs list.
 const { data: workflowData } = useGetWorkflow(() => props.workflowId);
 const { t } = useI18n();
 const { formatShortDateTime } = useDateTimeFormat();
@@ -72,10 +70,7 @@ const stepByNodeId = computed(() => {
   return new Map(steps.map((step) => [step.nodeId, step]));
 });
 
-// The canvas is read-only here, but WorkflowCanvas still expects writable
-// v-model:nodes/edges (VueFlow syncs measured dimensions back on mount even
-// when dragging is disabled). The setters are intentional no-ops: the run's
-// step data is the only source of truth.
+// VueFlow writes measured dimensions back through v-model, so the setters are intentional no-ops.
 const nodes = computed<RenderableWorkflowNode[]>({
   get: () =>
     (run.value?.definition.nodes ?? []).map((node) => {
@@ -116,8 +111,6 @@ const crumbs = computed<PageCrumb[]>(() => [
 ]);
 
 // Functions
-// Sums tool calls across every trace step, so the canvas badge shows the
-// step's total regardless of which AI SDK loop step they happened in.
 function countTraceToolCalls(
   step: WorkflowRunStep | undefined,
 ): number | undefined {
@@ -154,7 +147,7 @@ watch(
   run,
   (loadedRun) => {
     if (!loadedRun || hasOpenedFirstStep.value) return;
-    // A run that just started has no steps yet: wait for the first one, unless a panel is already open.
+    // A run that just started has no steps yet: wait for the first one, unless a panel is open.
     if (isPanelOpen.value) {
       hasOpenedFirstStep.value = true;
       return;

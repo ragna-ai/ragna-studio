@@ -10,38 +10,32 @@ export interface CanvasBox {
 
 export interface CanvasViewportOptions {
   flow: VueFlowInstance;
-  /** Reactive flow state: viewport dimensions and the zoom limit. */
   flowState: VueFlowState;
-  /** Flow-space box around every node and end slot. */
   contentBox: Readonly<Ref<CanvasBox | null>>;
-  /** Flow-space box of the selected step, if any. */
   selectedBox: Readonly<Ref<CanvasBox | null>>;
-  /** The Sheet covers the right side of the canvas while a step is open. */
   panelOpen: Readonly<Ref<boolean>>;
 }
 
 export interface CanvasViewport {
-  /** Fits all content into the visible area. */
   fit: () => void;
-  /** Pans, keeping the zoom, only if the selected step leaves the visible area. */
   revealSelection: () => void;
 }
 
-/** Space between the content and the canvas edges, in px: the chip row sits above the content. */
+/** In px. The chip row sits above the content. */
 const FIT_SIDE_PADDING = 24;
 const FIT_TOP_PADDING = 104;
 const FIT_BOTTOM_PADDING = 24;
 const FIT_MAX_ZOOM = 1;
 const REVEAL_MARGIN = 24;
 const ANIMATION_MS = 200;
-/** Sheet width (`w-sheet`) plus the shell inset (`right-shell`), in rem. */
+/** `w-sheet` plus the shell inset `right-shell`, in rem. */
 const PANEL_OVERLAP_REM = 36.5;
 
 function rootFontSize(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 }
 
-/** Shift that brings `[start, end]` into `[min, max]`; the start wins when it doesn't fit. */
+/** The start wins when it doesn't fit. */
 function shiftIntoRange(
   start: number,
   end: number,

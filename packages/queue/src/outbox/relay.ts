@@ -42,7 +42,7 @@ export interface OutboxQueue {
   addBulk(jobs: { name: string; data: unknown; opts?: JobsOptions }[]): Promise<unknown>;
 }
 
-/** A queue name without an entry here fails type-checking. */
+/** A queue name without an entry fails type-checking. */
 export const OUTBOX_QUEUES: Record<QueueName, () => OutboxQueue> = {
   [ONBOARDINGS_QUEUE]: () => queue.onboarding(),
   [EMAILS_QUEUE]: () => queue.email(),
@@ -83,9 +83,9 @@ function isQueueName(name: string): name is QueueName {
   return QUEUE_NAMES.some((known) => known === name);
 }
 
-/** The job's own id wins. Else the row id, so a second send of one row is ignored. */
+/** The job's own id wins, else the row id, so a resend is ignored. */
 function toQueueJob(row: JobOutboxRow): QueueJob {
-  // `toOutboxJob` wrote these opts from a `JobsOptions` value.
+  // `toOutboxJob` wrote these from a `JobsOptions` value.
   const opts: JobsOptions = row.opts;
   return {
     name: row.jobName,
@@ -98,7 +98,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** One bulk add per queue. A failed bulk add falls back to one add per row, so one bad row fails alone. */
+/** A failed bulk add falls back to single adds, so one bad row fails alone. */
 async function sendQueueRows(
   rows: JobOutboxRow[],
   target: OutboxQueue,
@@ -124,7 +124,6 @@ async function warnWhenBacklogged(): Promise<void> {
   }
 }
 
-/** Builds the relay over the queues `getQueue` hands out. */
 export function createOutboxRelay({ getQueue }: OutboxRelayOptions) {
   async function sendRows(rows: JobOutboxRow[]): Promise<JobOutboxSendResult> {
     const rowsByQueue = new Map<string, JobOutboxRow[]>();
@@ -147,10 +146,7 @@ export function createOutboxRelay({ getQueue }: OutboxRelayOptions) {
     return sent;
   }
 
-  /**
-   * Sends due outbox rows to their queues. Never throws: a failure is logged and the rows stay for
-   * the next run. Delivery is at least once.
-   */
+  /** Never throws, failed rows stay for the next run. Delivery is at least once. */
   async function relayOutbox(): Promise<RelayResult> {
     const { error, data } = await tryCatch(async () => {
       let sentCount = 0;
@@ -186,7 +182,7 @@ export function createOutboxRelay({ getQueue }: OutboxRelayOptions) {
 
 export const { relayOutbox } = createOutboxRelay({ getQueue: (name) => OUTBOX_QUEUES[name]() });
 
-/** Deletes rows sent over seven days ago, in batches. Returns how many went. */
+/** Rows sent over seven days ago. */
 export async function cleanupJobOutbox(): Promise<number> {
   const before = new Date(Date.now() - SENT_ROW_RETENTION_MS);
   let deletedCount = 0;

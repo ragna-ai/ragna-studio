@@ -43,8 +43,6 @@ export type {
   NewMedia,
 } from '../schema';
 
-// MEDIA
-
 export async function createMedia(values: NewMedia): Promise<Media> {
   const [created] = await db.insert(media).values(values).returning();
 
@@ -82,10 +80,7 @@ export async function markMediaTextExtractionFailed({ id }: { id: string }): Pro
   await db.update(media).set({ textExtractionStatus: 'failed' }).where(eq(media.id, id));
 }
 
-/**
- * Counts one extraction start and returns the row, or null when it isn't pending
- * (done, failed, gone or claimed meanwhile). One UPDATE, so it is atomic.
- */
+/** One atomic UPDATE. Null when not pending or already claimed. */
 export async function claimMediaTextExtraction({ id }: { id: string }): Promise<Media | null> {
   const [claimed] = await db
     .update(media)
@@ -96,7 +91,6 @@ export async function claimMediaTextExtraction({ id }: { id: string }): Promise<
   return claimed ?? null;
 }
 
-/** Oldest media waiting for text extraction since before `createdBefore`, in one query. */
 export async function getMediaIdsPendingTextExtraction({
   createdBefore,
   limit,
@@ -114,7 +108,6 @@ export async function getMediaIdsPendingTextExtraction({
   return rows.map((row) => row.id);
 }
 
-/** Loads the given media in one query, keeping only rows owned by the user's private workspace. */
 export async function getMediaInPersonalWorkspace({
   ids,
   userId,
@@ -134,7 +127,7 @@ export interface MediaStorageUpdate {
   size: number;
 }
 
-/** Points the row at a replacement object, e.g. after the worker re-encoded the file. */
+/** E.g. after the worker re-encoded the file. */
 export async function updateMediaStorage({
   id,
   storageKey,
@@ -152,10 +145,7 @@ export async function deleteMediaByIds({ ids }: { ids: string[] }): Promise<void
   await db.delete(media).where(inArray(media.id, ids));
 }
 
-/**
- * All media owned by a workspace, for the workspace-delete cleanup path:
- * their R2 objects must be removed before the FK cascade wipes the rows.
- */
+/** Their storage objects must be removed before the FK cascade wipes the rows. */
 export async function getMediaByWorkspaceId({
   workspaceId,
 }: {
@@ -164,11 +154,7 @@ export async function getMediaByWorkspaceId({
   return db.query.media.findMany({ where: { ownerWorkspaceId: workspaceId } });
 }
 
-/**
- * Media only a chat attachment of someone else's chat references is private
- * to that chat's author: hidden unless the user also attached it to one of
- * their own chats or any other feature references it.
- */
+/** Media referenced only by another user's chat attachment is private to that user. */
 function mediaVisibleToUser(userId: string): SQL {
   const chatAttachmentOf = (authorFilter: SQL) =>
     db
@@ -201,7 +187,7 @@ function mediaVisibleToUser(userId: string): SQL {
     not(exists(chatAttachmentOf(eq(chat.userId, userId)))),
     ...referencedOutsideChats.map((reference) => not(exists(reference))),
   );
-  // and() is typed SQL | undefined; fail closed (hidden) if it ever yields nothing.
+  // and() is typed SQL | undefined, so fail closed.
   const hiddenOrFailClosed = hiddenFromUser ?? sql`true`;
 
   return sql`not (${hiddenOrFailClosed})`;
@@ -209,7 +195,7 @@ function mediaVisibleToUser(userId: string): SQL {
 
 export type MediaListRow = Omit<Media, 'extractedText'>;
 
-/** The workspace's media the user may see, without the extracted text, in one query. */
+/** Without the extracted text. */
 export async function getMediaVisibleToUser({
   workspaceId,
   userId,
@@ -241,12 +227,7 @@ export async function getMediaVisibleToUserById({
   return found ?? null;
 }
 
-/**
- * Number of rows still pointing at this media, across every link point in
- * the schema. This and
- * selectUnreferencedMedia below are the ONLY two places allowed to know the
- * link-point list; every future consumer extends exactly these two, nowhere else.
- */
+/** Only this and selectUnreferencedMedia may know the link-point list: extend exactly these two. */
 export async function countMediaReferences({ mediaId }: { mediaId: string }): Promise<number> {
   const [
     chatAttachmentCount,
@@ -280,12 +261,9 @@ export async function countMediaReferences({ mediaId }: { mediaId: string }): Pr
   );
 }
 
-/** Media row fields needed to delete the stored object. */
 export type UnreferencedMedia = Pick<Media, 'id' | 'bucket' | 'storageKey'>;
 
-// Media matching `condition` that no link point references. With countMediaReferences above,
-// this is the ONLY place allowed to know the link-point list; every future consumer extends
-// exactly these two, nowhere else.
+// Only this and countMediaReferences may know the link-point list: extend exactly these two.
 function selectUnreferencedMedia(condition: SQL | undefined, limit?: number) {
   const query = db
     .select({ id: media.id, bucket: media.bucket, storageKey: media.storageKey })
@@ -314,11 +292,7 @@ function selectUnreferencedMedia(condition: SQL | undefined, limit?: number) {
   return limit === undefined ? query : query.limit(limit);
 }
 
-/**
- * Safety-net query for the worker sweep cron: media unreferenced by every link point, created
- * more than `hours` ago (covers races and failed best-effort R2 deletes at the detach call
- * sites). Oldest first, at most `limit` rows.
- */
+/** Safety net for races and failed best-effort storage deletes. */
 export async function findUnreferencedMediaOlderThan({
   hours,
   limit,
@@ -331,7 +305,7 @@ export async function findUnreferencedMediaOlderThan({
   return selectUnreferencedMedia(lt(media.createdAt, cutoff), limit);
 }
 
-/** The subset of `ids` that no link point references anymore, in one query. */
+/** The subset of `ids` nothing references anymore. */
 export async function findUnreferencedMediaByIds({
   ids,
 }: {
@@ -343,8 +317,6 @@ export async function findUnreferencedMediaByIds({
 
   return selectUnreferencedMedia(inArray(media.id, ids));
 }
-
-// CHAT ATTACHMENT
 
 export async function createChatAttachment(values: NewChatAttachment): Promise<ChatAttachment> {
   const [created] = await db.insert(chatAttachment).values(values).returning();

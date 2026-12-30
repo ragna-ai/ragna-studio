@@ -17,11 +17,6 @@ import {
 import { useImageGenSettingsStore } from '~/features/image/stores/imagegensettings.store';
 
 interface Props {
-  /**
-   * Shared with ImageGenGrid via the /text-to-image page, so the workspace's
-   * generated images are fetched once and both the grid and this form's
-   * reference picker read the same list.
-   */
   genImages: GeneratedImage[];
 }
 
@@ -96,16 +91,12 @@ const selectedModel = computed(() =>
   imageModels.value.find((model) => model.id === modelId.value),
 );
 
-// Only a completed row has a media object to condition on: the gallery
-// picker below must exclude pending/processing/failed rows, since
-// referencing one of those 404s server-side (apps/api's imagegen.service.ts
-// resolveReferenceImage).
+// Only completed rows have a media object. Referencing any other 404s server-side.
 const referenceableGenImages = computed(() =>
   props.genImages.filter((image) => image.status === 'completed'),
 );
 
-// Fail closed: an absent or falsy capability flag means the input is
-// unavailable, never a fallback default.
+// Fail closed: an absent or falsy capability flag means unavailable.
 const supportsNegativePrompt = computed(
   () => selectedModel.value?.capabilities.supportsNegativePrompt ?? false,
 );
@@ -132,8 +123,7 @@ function resolveReferenceImages(): ImageReferenceInput[] | undefined {
     return undefined;
   }
 
-  // A model swap can lower the cap below what's already picked; slice
-  // rather than block submission or silently clear the picker's state.
+  // A model swap can lower the cap below what's already picked, so slice.
   const references: ImageReferenceInput[] = [
     ...selectedGenImageIds.value.map((genImageId) => ({
       origin: 'genImage' as const,
@@ -197,11 +187,7 @@ function handleReferenceFileChange(event: Event) {
   });
 }
 
-// Called by the /text-to-image page when the preview dialog's "Reuse
-// settings" button fires. Re-selects the image's model when it still exists,
-// then applies negativePrompt/seed only if the resulting model supports
-// them, so a field the model can't honour is dropped rather than queued for
-// submission.
+// Applies negativePrompt and seed only if the resulting model supports them.
 function applyReusedSettings(settings: ReuseImageSettings) {
   const matchedModel = imageModels.value.find(
     (model) =>
@@ -225,9 +211,7 @@ function applyReusedSettings(settings: ReuseImageSettings) {
 defineExpose({ applyReusedSettings });
 
 // Hooks
-// Fall back to the first image model when none (or a removed one) is
-// selected. Skip while the model list is still loading, so a persisted
-// modelId isn't wiped out before the fetch resolves.
+// Skips while models load, so a persisted modelId survives until the fetch resolves.
 watch(
   imageModels,
   (models) => {

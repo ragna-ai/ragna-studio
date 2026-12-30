@@ -27,7 +27,6 @@ function toLinkedinPublishError(error: VendorApiError): LinkedinPublishError {
   return new LinkedinPublishError('rejected', error.message);
 }
 
-/** Maps what the shared client throws after its retries into the publisher's error. */
 export async function withLinkedinErrors<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();

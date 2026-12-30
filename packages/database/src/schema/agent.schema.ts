@@ -17,38 +17,24 @@ import { media } from './media.schema';
 import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
-/**
- * AI SDK's unified reasoning-effort levels (ai-sdk.dev/docs/ai-sdk-core/reasoning),
- * trimmed to the levels worth exposing in the UI. Each provider adapter maps
- * these onto its own mechanism (Anthropic thinking budget, OpenAI
- * reasoningEffort, Google thinkingConfig). 'none' is included and distinct
- * from unset/null: 'none' is sent to the provider to explicitly turn
- * reasoning off (needed for models that reason by default), while
- * unset/null sends nothing and leaves the choice to the provider.
- */
+/** 'none' is sent to explicitly disable reasoning; unset leaves the provider default. */
 export const agentReasoningEffortValues = ['none', 'low', 'medium', 'high'] as const;
 export type AgentReasoningEffort = (typeof agentReasoningEffortValues)[number];
 
 export interface AgentSettings {
   temperature?: number | null;
   maxOutputTokens?: number | null;
-  /**
-   * Unset/null: no reasoning param sent, so the provider's own default
-   * applies. Set to 'none' to explicitly disable reasoning instead.
-   */
+  /** Unset sends nothing, so the provider default applies. */
   reasoning?: AgentReasoningEffort | null;
 }
 
-/** Shape only. Ids and access are validated in @repo/ai (agentToolGrantsSchema). */
+/** Shape only; @repo/ai validates ids and access. */
 export interface StoredAgentToolGrant {
   id: string;
   access?: string;
 }
 
-// No default temperature: Anthropic is deprecating the parameter, so new
-// agents send nothing to the provider unless a user explicitly sets one via
-// the Settings tab slider (0 there means "disabled" and is normalized away
-// before it's ever persisted, see agent.controller.ts).
+// No default temperature: Anthropic is deprecating it.
 const defaultAgentSettings: AgentSettings = {
   temperature: undefined,
   maxOutputTokens: undefined,
@@ -61,8 +47,6 @@ export const getDefaultAgentSettings = (): AgentSettings => {
 export const getDefaultAgentSettingsJson = (): string => {
   return JSON.stringify(getDefaultAgentSettings());
 };
-
-// AGENT
 
 export const agent = pgTable(
   'agents',
@@ -78,26 +62,21 @@ export const agent = pgTable(
     name: text('name').notNull(),
     description: text('description'),
     systemPrompt: text('system_prompt').notNull(),
-    // Background knowledge the agent should always have, kept separate from
-    // `systemPrompt` (behavior). Null/empty both mean "no context".
+    // Background knowledge, separate from `systemPrompt`.
     context: text('context'),
     toolGrants: jsonb('tool_grants').notNull().$type<StoredAgentToolGrant[]>().default([]),
-    // Soft pin: when set, the dataset's id and
-    // schema are injected into this agent's instructions so it can skip
-    // `datasetFind` and go straight to row operations. Deleting the dataset
-    // nulls this out (the repo clears it first) and the agent degrades to lookup mode.
+    // Soft pin: the agent works without it once the dataset is gone.
     defaultDatasetId: text('default_dataset_id'),
-    // Mark: an icon name and a tone from @repo/ai's agent-mark lists, validated at the API.
-    // Null means "derived from the agent id" in the web app.
+    // Null means derived from the agent id.
     icon: text('icon'),
     tone: text('tone'),
-    // Uploaded image that replaces the icon. Cleared (not cascaded) when the media row goes.
+    // Cleared, not cascaded, when the media row goes.
     imageMediaId: text('image_media_id').references(() => media.id, { onDelete: 'set null' }),
     settings: jsonb('settings')
       .notNull()
       .$type<AgentSettings>()
       .$defaultFn(() => getDefaultAgentSettings()),
-    // The agent_versions row the agent is locked to. Null means unlocked.
+    // Null means unlocked.
     lockedVersionId: text('locked_version_id'),
     ...timestamps,
   },
@@ -124,10 +103,7 @@ export const agent = pgTable(
 export type Agent = typeof agent.$inferSelect;
 export type NewAgent = typeof agent.$inferInsert;
 
-/**
- * The agent fields a lock freezes. Written out instead of picked from `Agent`: `agentVersion`
- * refers to this type, and `Agent` refers to `agentVersion`.
- */
+/** Written out, not picked from `Agent`, to avoid a type cycle. */
 export interface AgentVersionConfig {
   aiModelId: string;
   systemPrompt: string;
@@ -137,12 +113,7 @@ export interface AgentVersionConfig {
   settings: AgentSettings;
 }
 
-// AGENT VERSION
-
-/**
- * One row per lock or approval. `config` and `knowledgeDocumentIds` never change after insert.
- * Each pair of history columns is written once and never cleared.
- */
+/** `config` and `knowledgeDocumentIds` never change after insert. History columns are written once. */
 export const agentVersion = pgTable(
   'agent_versions',
   {
@@ -150,8 +121,7 @@ export const agentVersion = pgTable(
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
-    // Nulled when the agent goes, so the version outlives its agent. The return type breaks the
-    // type cycle between `agent` and `agentVersion`.
+    // Versions outlive their agent. The return type breaks a type cycle.
     agentId: text('agent_id').references((): AnyPgColumn => agent.id, { onDelete: 'set null' }),
     versionNumber: integer('version_number').notNull(),
     config: jsonb('config').notNull().$type<AgentVersionConfig>(),

@@ -2,8 +2,7 @@ import { db, getForeignReferenceResource, sql } from '@repo/database';
 import { truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
-// The mapped constraints are exercised end to end by the
-// workspace-references tests in test/task, test/document and test/agent.
+// The constraints are covered by the workspace-references tests.
 
 describe('getForeignReferenceResource', () => {
   beforeEach(async () => {

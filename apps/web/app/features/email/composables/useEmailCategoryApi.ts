@@ -14,7 +14,6 @@ import {
 import { toErrorMessage } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
-/** [GET] /email/category */
 export function useGetEmailCategories() {
   const { $api } = useNuxtApp();
   return useQuery<EmailCategoryListResponse>({
@@ -51,7 +50,6 @@ interface UpdateEmailCategoryContext {
   previous?: EmailCategory;
 }
 
-/** Changes show at once and go back when the server refuses them. */
 export function useUpdateEmailCategory(categoryId: string) {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -128,7 +126,7 @@ interface AutosaveEmailCategoryDescriptionVariables {
   description: string;
 }
 
-/** Description update for the row autosave. Failures are retried and reported by `useAutosave`, not toasted here. */
+/** `useAutosave` reports failures, so nothing is toasted here. */
 export function useAutosaveEmailCategoryDescription(
   categoryId: MaybeRef<string>,
 ) {
@@ -148,7 +146,7 @@ export function useAutosaveEmailCategoryDescription(
         body: { description },
       }),
     onSuccess: () => {
-      // The last pending update refetches, see useUpdateEmailCategory.
+      // The last pending update does the refetch.
       if (queryClient.isMutating({ mutationKey: emailKeys.categoryUpdate() })) {
         return;
       }

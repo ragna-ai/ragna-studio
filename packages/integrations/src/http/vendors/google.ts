@@ -18,7 +18,7 @@ const GOOGLE_RATE_LIMIT_CODES: readonly string[] = [
   'RATE_LIMIT_EXCEEDED',
 ];
 
-/** A rate-limit reason wins wherever it sits, then the first reason, then the generic status (`PERMISSION_DENIED`). */
+/** A rate-limit reason wins, then the first reason, then the generic status. */
 function parseGoogleErrorCode(body: string): string | undefined {
   try {
     const parsed = googleErrorBodySchema.safeParse(JSON.parse(body));
@@ -40,7 +40,7 @@ export interface GoogleApiParams {
   baseUrl: string;
 }
 
-/** Google REST APIs share one error format but each product has its own base URL. */
+/** Google products share an error format but not a base URL. */
 export function googleApi({ name, baseUrl }: GoogleApiParams): VendorApi {
   return {
     name,

@@ -10,7 +10,6 @@ import {
 // Props
 const props = withDefaults(
   defineProps<{
-    /** Both the tooltip and the accessible name. */
     label: string;
     icon: `hugeicons:${string}`;
     iconClass?: string;

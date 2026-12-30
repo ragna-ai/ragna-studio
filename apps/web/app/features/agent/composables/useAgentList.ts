@@ -9,16 +9,14 @@ export default function useAgentList() {
   const { $api } = useNuxtApp();
   const activeWorkspaceId = useActiveWorkspaceId();
 
-  // useState -> single shared instance keyed by name, so pagination/search is
-  // owned once instead of per-caller (the old clustered composable gave each
-  // caller its own independent state).
+  // Shared, so every caller sees the same page and search.
   const page = useState('agent-list:page', () => 1);
   const limit = useState('agent-list:limit', () => DEFAULT_LIST_PAGE_SIZE);
   const searchQuery = useState('agent-list:search', () => '');
 
   const setSearchQuery = useDebounceFn((newSearchQuery: string) => {
     searchQuery.value = newSearchQuery;
-    page.value = 1; // reset to first page on a new search
+    page.value = 1;
   }, 300);
 
   function setPage(newPage: number) {
@@ -41,7 +39,7 @@ export default function useAgentList() {
           signal,
         }),
       enabled: () => !!activeWorkspaceId.value,
-      placeholderData: (prev: AgentManyResponse | undefined) => prev, // keep previous results while refetching
+      placeholderData: (prev: AgentManyResponse | undefined) => prev,
       ...options,
     });
   }

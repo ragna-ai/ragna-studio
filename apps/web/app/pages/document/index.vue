@@ -31,8 +31,6 @@ const documentToRename = ref<DocumentListItem | null>(null);
 const isRenameDocumentOpen = ref(false);
 
 // Composables
-// A workspace is always active: activeWorkspaceId
-// is only briefly '' on first load, before the workspace list resolves it.
 const { activeWorkspaceId } = storeToRefs(useWorkspaceScopeStore());
 const route = useRoute();
 const { confirm } = useConfirmDialog();

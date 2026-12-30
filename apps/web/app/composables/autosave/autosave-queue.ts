@@ -9,13 +9,10 @@ export type AutosaveStatus =
   | 'blocked'
   | 'conflict';
 
-/**
- * What a rejected save means. `conflict` waits for the user's decision, `saved` means the record
- * already holds the latest text.
- */
+/** `saved` means the record already holds the latest text. */
 export type SaveRejection = 'failed' | 'conflict' | 'saved';
 
-/** `now` for `saveNow()` (leave, send, status button), `pause` for timer saves. */
+/** `now` for `saveNow()`, `pause` for timer saves. */
 export type AutosaveTrigger = 'now' | 'pause';
 
 export interface AutosaveSaveContext {
@@ -23,45 +20,31 @@ export interface AutosaveSaveContext {
 }
 
 export interface AutosaveOptions<T> {
-  /** Called only when a save starts, so the editor serialises once per save, not per keystroke. */
+  /** Read only when a save starts, so nothing is serialised per keystroke. */
   getValue: () => T;
   save: (value: T, context: AutosaveSaveContext) => Promise<unknown>;
-  /** Skips a save when the current value matches the last saved one. Not called for the first save. Default `===`. */
+  /** Not called for the first save. Default `===`. */
   isUnchanged?: (current: T, lastSaved: T) => boolean;
   /** False keeps the edits unsent and the status `blocked`. */
   canSave?: MaybeRefOrGetter<boolean>;
-  /** True while the record is being deleted and afterwards: edits are dropped, not saved. */
+  /** True makes edits get dropped instead of saved. */
   isRecordDiscarded?: () => boolean;
-  /** Called with a rejected save and the newest text. Default `failed`. */
+  /** Default `failed`. */
   classifyRejection?: (error: unknown, latestValue: T) => SaveRejection;
-  /**
-   * Called once when saves start failing, and not again until a save succeeds.
-   * After `detach` on every failure, and on every conflict.
-   */
+  /** Once per failure streak. After `detach`, on every failure and conflict. */
   onFailed?: (error: unknown) => void;
-  /** Quiet time after the last edit before a save starts. */
   debounceMs?: number;
-  /** Longest an edit waits while the user keeps typing. */
   maxWaitMs?: number;
 }
 
 export interface Autosave {
   status: ComputedRef<AutosaveStatus>;
-  /** True while edits are unsent or a save is still running. */
   hasUnsavedChanges: ComputedRef<boolean>;
-  /** The form calls this on every edit. */
   markChanged: () => void;
-  /**
-   * Saves now, skipping the timers. Resolves once the content as of this call
-   * is saved (after a save in flight and its follow-up), false when it could not be.
-   */
+  /** Resolves false when the content as of this call couldn't be saved. */
   saveNow: () => Promise<boolean>;
-  /**
-   * `saveNow()` for saves the user didn't ask for (blur, hidden tab, leaving, closing a panel):
-   * restored text that nobody edited stays unsent.
-   */
+  /** For saves the user didn't ask for: restored, unedited text stays unsent. */
   saveEdits: () => Promise<boolean>;
-  /** Drops pending edits and stops the queue for good, without saving (delete, sent, discarded). */
   discardAndStop: () => void;
 }
 
@@ -71,29 +54,20 @@ export interface RestoreState {
 }
 
 export interface AutosaveQueue<T> extends Autosave {
-  /**
-   * The component is going away: reads unsent content now and never calls `getValue` or `canSave`
-   * again. A failed value is kept for the next `saveNow()`. Blocked edits are dropped.
-   */
+  /** Never calls `getValue` or `canSave` again. A failed value is kept for the next `saveNow()`. */
   detach: () => void;
-  /**
-   * Starts with unsaved text: `conflict` if it has one, else `saving` while an earlier send of it
-   * still runs, else `failed`.
-   */
+  /** `conflict`, else `saving` while an earlier send still runs, else `failed`. */
   restore: (value: T, state: RestoreState) => void;
-  /** True from `restore` until the user edits or saves. */
   isRestored: () => boolean;
-  /** That earlier send succeeded. False when the user has acted since. */
+  /** False when the user has acted since. */
   settleRestored: () => boolean;
-  /** That earlier send was rejected. `ignored` when the user has acted since. */
+  /** `ignored` when the user has acted since. */
   rejectRestored: (error: unknown) => 'saved' | 'unsaved' | 'ignored';
   hasConflict: () => boolean;
   isSaving: () => boolean;
-  /** Sends the newest text although a conflict is open. The conflict ends when this succeeds. */
   sendOverConflict: () => Promise<boolean>;
-  /** The record holds this text now: drops pending edits and an open conflict, sends nothing. */
+  /** Drops pending edits and an open conflict, sends nothing. */
   adoptStored: (value: T) => void;
-  /** The newest text that isn't saved, undefined when there is none. */
   unsavedText: () => { value: T } | undefined;
 }
 
@@ -112,16 +86,13 @@ interface PendingQueue {
 const pendingQueues = new Set<PendingQueue>();
 
 function warnBeforeLeaving(event: BeforeUnloadEvent) {
-  // A save that failed before its record was discarded has nothing left to lose.
+  // A discarded record has nothing left to lose.
   if ([...pendingQueues].some((queue) => !queue.isRecordDiscarded())) {
     event.preventDefault();
   }
 }
 
-/**
- * Queues with unsaved edits or a save in flight, also after their component
- * unmounted. The one `beforeunload` listener lives only while this is not empty.
- */
+/** Includes queues of unmounted components. `beforeunload` is only listened to while non-empty. */
 function trackPending(queue: PendingQueue, isPending: boolean) {
   const wasEmpty = pendingQueues.size === 0;
   if (isPending) {
@@ -140,10 +111,7 @@ function trackPending(queue: PendingQueue, isPending: boolean) {
   }
 }
 
-/**
- * Keeps at most one save in flight. Edits made during a save are sent after
- * it as one follow-up with the newest content, when the timers say so.
- */
+/** At most one save in flight. Edits made meanwhile go out as one follow-up. */
 export function createAutosaveQueue<T>(
   options: AutosaveOptions<T>,
 ): AutosaveQueue<T> {
@@ -235,7 +203,7 @@ export function createAutosaveQueue<T>(
   }
 
   function reportFailure(error: unknown) {
-    // Nothing but the report shows a failure once the component is gone.
+    // Once the component is gone, only the report shows a failure.
     if (hasReportedFailure && !isDetached) {
       return;
     }
@@ -243,7 +211,6 @@ export function createAutosaveQueue<T>(
     options.onFailed?.(error);
   }
 
-  /** Sends one value. Resolves false when the save failed. */
   async function sendValue(
     value: T,
     trigger: AutosaveTrigger,
@@ -345,7 +312,7 @@ export function createAutosaveQueue<T>(
     capturedFollowUp = undefined;
     hasPendingEdits.value = false;
     const run = sendValue(value, 'now').then((isSaved) => {
-      // Edits made meanwhile started no timers, because of the conflict.
+      // The conflict kept these edits from starting timers.
       if (isSaved && hasPendingEdits.value) {
         scheduleSave();
       }
@@ -449,7 +416,7 @@ export function createAutosaveQueue<T>(
       adoptStored(capturedFollowUp.value);
       return true;
     }
-    // A send that kept the user's text over a conflict ends it, whatever was typed since.
+    // A send that kept the user's text ends the conflict, whatever was typed since.
     if (hasConflict.value) {
       hasConflict.value = false;
       if (hasPendingEdits.value) {
@@ -517,7 +484,7 @@ function httpStatusOf(error: unknown): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
-/** Network errors, `5xx` and `429` can pass on a later try. Every other `4xx` is final. */
+/** Network errors, `5xx` and `429` can pass later. Every other `4xx` is final. */
 export function isRetryableSaveError(error: unknown): boolean {
   const status = httpStatusOf(error);
   if (status === undefined) {
@@ -540,10 +507,7 @@ function retryAfterMs(error: unknown): number {
   return Number.isNaN(dateMs) ? 0 : Math.max(0, dateMs - Date.now());
 }
 
-/**
- * Milliseconds to wait before retry number `failureCount + 1`: 2, 4, 8, 16 s
- * plus up to 25 % jitter. A `429` waits at least as long as its `Retry-After`.
- */
+/** 2, 4, 8, 16 s plus jitter. A `429` waits at least its `Retry-After`. */
 export function autosaveRetryDelay(
   failureCount: number,
   error: unknown,
@@ -568,7 +532,6 @@ export type AutosaveResource =
   | 'email-draft'
   | 'email-category';
 
-/** Identifies the saves of one resource, e.g. to wait for them before showing it again. */
 export function autosaveMutationKey(
   resource: AutosaveResource,
   id: MaybeRef<string>,
@@ -576,13 +539,7 @@ export function autosaveMutationKey(
   return ['autosave', resource, id] as const;
 }
 
-/**
- * Spread into every autosave mutation. Offline pauses the retries until the
- * connection returns. Sets the mutation key and cancels the record's running
- * detail reads before the save writes the cache, so a late read can't put old
- * content back. `onMutate` is the feature's own cache write and runs after the
- * cancel. Call it inside a composable (it reads the query client).
- */
+/** Cancels running detail reads before the save writes the cache, so a late read can't restore old content. */
 export function autosaveMutationOptions<TVariables>(
   resource: AutosaveResource,
   id: MaybeRef<string>,
@@ -601,7 +558,6 @@ export function autosaveMutationOptions<TVariables>(
   };
 }
 
-/** True while any autosave of the record is running, whatever its resource. */
 export function hasPendingAutosave(
   queryClient: QueryClient,
   recordId: string,

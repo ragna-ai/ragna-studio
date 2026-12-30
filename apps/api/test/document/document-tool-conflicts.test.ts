@@ -9,7 +9,7 @@ import { holdLock, releaseHeldLocks, untilWritesWait } from '../held-lock';
 const savedSchema = z.strictObject({ ok: z.literal(true) });
 const failureSchema = z.strictObject({ status: z.string(), message: z.string() });
 
-/** A user's save that is stored but not yet committed. */
+/** Stored but not yet committed. */
 function startUserSave({ documentId, content }: { documentId: string; content: string }) {
   return holdLock(
     sql`update documents set content = ${content}, content_version = content_version + 1 where id = ${documentId}`,
@@ -33,7 +33,7 @@ async function seedDocument(content: string) {
   };
 }
 
-/** Lets the user's save land between the tool's read and its write. */
+/** The save lands between the tool's read and write. */
 async function editDuringUserSave({
   documentId,
   userContent,
@@ -110,7 +110,7 @@ describe('editDocument while the user saves the same document', () => {
     const result = edit({ action: 'append', text: 'By the agent' });
     await untilWritesWait(1);
 
-    // Each next save queues behind the tool's write, so it lands before the tool's next attempt.
+    // Each save queues behind the tool's write, landing before its next attempt.
     const second = startUserSave({ documentId, content: 'Second save' });
     await untilWritesWait(2);
     await first.commit();

@@ -4,7 +4,6 @@ import { test } from './fixtures';
 const PASSKEY_NAME = 'Laptop';
 const RENAMED_PASSKEY_NAME = 'Work laptop';
 
-/** Chromium virtual authenticator: a platform passkey that auto-verifies the user. */
 async function addVirtualAuthenticator(page: Page): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
@@ -47,8 +46,7 @@ test.describe('passkeys', () => {
       .click();
     await expect(page.getByText(PASSKEY_NAME, { exact: true })).toBeVisible();
 
-    // Drop the session cookie only: signing out would end the session
-    // every other spec shares.
+    // Drop the session cookie only: signing out would end the session every other spec shares.
     await page.context().clearCookies();
     await page.goto('/auth/login');
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();

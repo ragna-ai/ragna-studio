@@ -1,4 +1,3 @@
-// packages/testing/src/mail/email-seed-fixtures.ts
 import type {
   EmailDraft,
   EmailDraftAttachment,
@@ -30,7 +29,7 @@ export interface SeedThreadWithMessageParams {
   isStarred?: boolean;
   categoryId?: string;
   sentAt?: Date;
-  /** Set false to leave the message body unpersisted (the "lazy body" gap case). */
+  /** False leaves the body unpersisted. */
   withBody?: boolean;
   textBody?: string;
   htmlBody?: string;
@@ -43,13 +42,7 @@ export interface SeededThreadWithMessage {
   providerThreadId: string;
 }
 
-/**
- * Directly inserts one thread + one message (+ optionally its body),
- * modeling what the sync poller would have written for a piece of existing
- * mail. `withBody: false` sets up the
- * lazy-persistence gap: a message row with no `email_message_bodies` row
- * yet, so `getEmailThreadDetailForUser` has to live-fetch it.
- */
+/** `withBody: false` models a message whose body wasn't fetched yet. */
 export async function seedEmailThreadWithMessage(
   params: SeedThreadWithMessageParams,
 ): Promise<SeededThreadWithMessage> {
@@ -96,13 +89,7 @@ export async function seedEmailThreadWithMessage(
   return { thread, messageId: message.id, providerMessageId, providerThreadId };
 }
 
-/**
- * Directly inserts an email_drafts row, e.g. for edit/discard/send lifecycle
- * tests. Defaults to an AI reply draft (origin/kind), the shape every
- * pre-drafts-change-request test in this suite already seeds; pass
- * `origin`/`kind`/`to`/`providerDraftId`/etc. to model a user draft or one
- * already pushed to Gmail.
- */
+/** Defaults to an AI reply draft. */
 export function seedEmailDraft(params: {
   accountId: string;
   threadId?: string | null;
@@ -113,9 +100,8 @@ export function seedEmailDraft(params: {
   to?: EmailParticipant[];
   subject?: string | null;
   content?: string;
-  /** Plain-text MIME sibling of `content`. */
   text?: string;
-  /** Read-only quoted history, split out of content/text. */
+  /** Read-only quoted history. */
   quotedHtml?: string | null;
   quotedText?: string | null;
   attachments?: EmailDraftAttachment[];

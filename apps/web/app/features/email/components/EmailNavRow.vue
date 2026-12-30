@@ -6,7 +6,6 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 
-/** A mail nav row that filters the list. `SidebarItem` is its route-link sibling. */
 interface EmailNavRowProps {
   label: string;
   active: boolean;

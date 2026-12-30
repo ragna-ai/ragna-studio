@@ -12,7 +12,6 @@ function isInSection(path: string): boolean {
 const isTooltipOpen = ref(false);
 const isLastCrumbTruncated = ref(false);
 
-// The full name only helps when the text is cut off.
 function checkTruncation(event: Event) {
   const element = event.currentTarget;
   isLastCrumbTruncated.value =

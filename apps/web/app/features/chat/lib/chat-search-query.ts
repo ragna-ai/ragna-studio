@@ -1,16 +1,9 @@
 import { z } from 'zod';
 
-/** Page sizes offered by `ListPagination`' `Select` -
- * a `limit` outside this list leaves the select bound to a value with no matching `SelectItem`,
- * which Radix/shadcn renders blank instead of falling back to the first option. */
+/** A `limit` outside this list renders the select blank. */
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
-/**
- * Vue Router query values can be a single string, repeated (`string[]`), or missing
- * (`undefined`)/explicit-empty (`null`). Every field below falls back to its default via
- * `.catch()` for any shape that doesn't parse, so this never throws and callers never need to
- * pre-sanitize `route.query` themselves.
- */
+/** `.catch()` on every field, so this never throws. */
 export const chatSearchQuerySchema = z.object({
   q: z.string().trim().catch(''),
   page: z.coerce.number().int().min(1).catch(1),

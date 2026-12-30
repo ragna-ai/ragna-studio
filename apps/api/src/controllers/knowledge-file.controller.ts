@@ -27,10 +27,6 @@ export const knowledgeFileController = new Hono()
   .basePath('/workspace/:workspaceId/agent/:agentId/context-document')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/agent/:agentId/context-document
-   * List an agent's documents.
-   */
   .get('/', validAgentIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -42,10 +38,6 @@ export const knowledgeFileController = new Hono()
 
     return c.json(toKnowledgeFileListResponse(knowledgeFiles));
   })
-  /**
-   * [POST] /workspace/:workspaceId/agent/:agentId/context-document
-   * Upload one or more files in a single multipart request (`files` field).
-   */
   .post('/', multiUploadBodyLimit, validAgentIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -63,10 +55,6 @@ export const knowledgeFileController = new Hono()
 
     return c.json(toUploadedKnowledgeFilesResponse(documents), StatusCodes.CREATED);
   })
-  /**
-   * [PUT] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/file
-   * Replace a document's file (`file` field).
-   */
   .put('/:documentId/file', singleUploadBodyLimit, validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -87,10 +75,6 @@ export const knowledgeFileController = new Hono()
 
     return c.json(toKnowledgeFileResponse(document));
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
-   * Rename a document.
-   */
   .patch('/:documentId', validKnowledgeFileParams, validRenameKnowledgeFileBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -105,10 +89,6 @@ export const knowledgeFileController = new Hono()
 
     return c.json(toKnowledgeFileResponse(document));
   })
-  /**
-   * [POST] /workspace/:workspaceId/agent/:agentId/context-document/:documentId/retry
-   * Re-enqueue extraction for a failed document.
-   */
   .post('/:documentId/retry', validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -121,10 +101,6 @@ export const knowledgeFileController = new Hono()
 
     return c.json(toKnowledgeFileResponse(document), StatusCodes.ACCEPTED);
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/agent/:agentId/context-document/:documentId
-   * Remove a document and its R2 object (best effort).
-   */
   .delete('/:documentId', validKnowledgeFileParams, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');

@@ -43,7 +43,7 @@ runMailSyncContract({
   draftId: GRAPH_MAILBOX.draftId,
   drafts: graphDrafts,
   attachmentSize: (content) => content.byteLength + GRAPH_ATTACHMENT_SIZE_OVERHEAD,
-  // Only a full read lists a draft's attachments.
+  // Only a full read lists attachments.
   countDraftReads: () =>
     vendorRequestsTo(GRAPH_ENDPOINTS.attachments).filter((request) =>
       request.url.pathname.includes(GRAPH_MAILBOX.draftId),

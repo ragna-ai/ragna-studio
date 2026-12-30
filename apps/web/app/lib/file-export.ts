@@ -1,11 +1,3 @@
-/**
- * Shared plumbing for "export as file" features (dataset rows, documents):
- * build the same-shaped fallback filename and save a Blob or URL
- * via a temporary object URL. Kept feature-agnostic (no format unions here)
- * so both dataset and document exports can share it without a fake coupling
- * between their otherwise-unrelated format lists.
- */
-
 export function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -14,11 +6,7 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/**
- * Mirrors the server's `<slug>-<yyyy-mm-dd>.<ext>` naming,
- * used when the response carries
- * no (or an unparsable) Content-Disposition header.
- */
+/** Mirrors the server's naming, for responses without a usable Content-Disposition. */
 export function buildExportFilename(title: string, extension: string): string {
   const today = new Date().toISOString().slice(0, 10);
   return `${slugify(title)}-${today}.${extension}`;
@@ -60,14 +48,7 @@ function extensionFromMimeType(mimeType: string): string | null {
   return EXTENSION_BY_MIME_TYPE[essence] ?? null;
 }
 
-/**
- * Fetch a cross-origin media file and save it as `<baseName>.<ext>`, with the
- * extension taken from the blob's MIME type (else `fallbackExtension`).
- * Skips the HTTP cache because a copy cached by an `<img>`/`<video>` tag
- * carries no CORS headers.
- * Throws on an HTML response: a relative URL (unset MEDIA_URL) hits the SPA
- * fallback page, which would otherwise be saved as a broken file.
- */
+/** Skips the HTTP cache: `<img>` copies carry no CORS headers. HTML means an unset MEDIA_URL. */
 export async function downloadFileFromUrl(
   url: string,
   { baseName, fallbackExtension }: DownloadFileOptions,

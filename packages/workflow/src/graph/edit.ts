@@ -7,11 +7,9 @@ export type FlowInsertTarget =
 
 export interface RemoveStepPlan {
   nodeId: string;
-  /** The node itself plus the No-branch steps that go with a condition. */
   removedIds: string[];
-  /** Only the No-branch steps, for the confirmation. Empty means no confirmation is needed. */
+  /** Empty means no confirmation is needed. */
   branchStepIds: string[];
-  /** The step that takes the node's place, or null. */
   replacementId: string | null;
 }
 
@@ -51,14 +49,12 @@ export function insertStep(
   };
 }
 
-/** Targets of the edges leaving `handle` of a condition (or all edges when no handle is given). */
 function targetsOf(edges: WorkflowEdge[], handle?: 'true' | 'false'): string[] {
   return edges
     .filter((edge) => handle === undefined || edge.sourceHandle === handle)
     .map((edge) => edge.target);
 }
 
-/** The steps that move up into the removed node's place. */
 function stepsThatTakePlace(definition: WorkflowGraph, nodeId: string): string[] {
   const edges = outgoingEdgesByNode(definition).get(nodeId) ?? [];
   const node = definition.nodes.find((candidate) => candidate.id === nodeId);

@@ -12,12 +12,7 @@ import type { GeneratedVideo } from '~/features/video/composables/useVideoGenApi
 
 interface Props {
   video: GeneratedVideo | null;
-  /**
-   * Whether an enhance already exists (non-failed) for this draft, so the
-   * Enhance button here can carry the same disabled state as the grid tile
-   * it was opened from. The server
-   * check is still authoritative on submit.
-   */
+  /** UI hint only: the server check is authoritative. */
   hasActiveEnhance?: boolean;
 }
 
@@ -57,7 +52,6 @@ function handleEnhance() {
   const video = props.video;
   if (!video || isEnhanceDisabled.value) return;
 
-  // useEnhanceGenVideo already toasts on error and refreshes the list.
   enhanceVideo(video.id);
 }
 

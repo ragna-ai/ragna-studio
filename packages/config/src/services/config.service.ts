@@ -6,10 +6,8 @@ export const EMBEDDING_PROFILE_IDS = ['openai', 'mistral', 'openai-compatible'] 
 const MailTransportSchema = z.enum(['smtp', 'brevo']);
 type MailTransport = z.infer<typeof MailTransportSchema>;
 
-// Environment-specific schema
 const NodeEnvSchema = z.enum(['development', 'production', 'test']).default('development');
 
-// Validation schemas for common types
 const PortSchema = z
   .string()
   .regex(/^\d+$/)
@@ -49,12 +47,7 @@ function durationSchema(defaultValue: string) {
     .transform(durationToMs);
 }
 
-// An unset base URL env var is absent (`undefined`), but a present-but-empty
-// one (e.g. `OPENAI_API_BASE_URL=` in a deployed env file) parses as `''`,
-// which is still a valid string to `.optional()` — not normalized away like
-// `undefined` is. The AI SDK provider factories pass this straight through
-// as `baseURL`, and every one of them throws "baseURL must be a non-empty
-// string" rather than falling back to their default endpoint.
+// An empty value would reach the AI SDK as `baseURL` and throw instead of using the default endpoint.
 const OptionalBaseUrlSchema = z
   .string()
   .optional()
@@ -65,10 +58,8 @@ const DEFAULT_DB_PASSWORD = '';
 // The characters HTTP allows in a header name.
 const HEADER_NAME_PATTERN = /^[!#$%&'*+.^_`|~0-9a-z-]+$/;
 
-// Define which variables are required vs optional based on environment
 const ConfigSchema = z
   .object({
-    // App configuration
     NODE_ENV: NodeEnvSchema,
     APP_PORT: PortSchema.default(3000),
     API_PORT: PortSchema.default(3010),
@@ -100,8 +91,7 @@ const ConfigSchema = z
       .transform((val) => Number(val) || 20),
     // "0m" keeps the browser running.
     BROWSER_IDLE_CLOSE_AFTER: durationSchema('5m'),
-    // Email sync poll interval in ms. Default
-    // 5 minutes.
+    // Email sync poll interval in ms.
     EMAIL_SYNC_INTERVAL: z
       .string()
       .optional()
@@ -117,24 +107,20 @@ const ConfigSchema = z
         return `http://localhost:${port}`;
       })
       .pipe(z.url({ protocol: /^https?$/ }))
-      // Without a trailing slash, so callers append paths as `${appUrl}/path`.
+      // No trailing slash, so callers can append `/path`.
       .transform((val) => val.replace(/\/+$/, '')),
     API_BASE_URL: z.string().optional(),
-    // Shared parent domain (e.g. ".ragna.io") for better-auth cookies.
+    // Parent domain for cookies shared across subdomains.
     COOKIE_DOMAIN: z.string().optional(),
 
-    // Logging
     LOG_LEVEL: z.enum(['trace', 'normal', 'debug', 'info', 'warn', 'error']).default('info'),
-    // Set to "false" to silence the AI SDK's own console warning logging
-    // (@repo/ai maps this onto the SDK's AI_SDK_LOG_WARNINGS global at import
-    // time; it is a JS global, not something the SDK reads from the env).
+    // Set to "false" to silence the AI SDK's console warnings.
     AI_SDK_LOG_WARNINGS: z
       .string()
       .optional()
       .transform((val) => val !== 'false')
       .default(true),
 
-    // Database connection components
     DB_TYPE: z.string().default('postgres'),
     DB_HOST: z.string().default('localhost'),
     DB_PORT: PortSchema.default(5432),
@@ -147,17 +133,14 @@ const ConfigSchema = z
     DB_USERNAME: z.string().default('postgres'),
     DB_PASSWORD: z.string().default(DEFAULT_DB_PASSWORD),
 
-    // Database - composed from individual parts if not provided
     DATABASE_URL: z
       .string()
       .optional()
       .transform((val) => {
-        // If DATABASE_URL is explicitly provided, use it
         if (val) {
           return val;
         }
 
-        // Otherwise, compose it from individual components
         const dbType = process.env.DB_TYPE || 'postgres';
         const dbUser = process.env.DB_USERNAME || 'postgres';
         const dbPass = process.env.DB_PASSWORD || DEFAULT_DB_PASSWORD;
@@ -175,13 +158,10 @@ const ConfigSchema = z
       .optional()
       .transform((val) => Number(val) || 10),
 
-    // Redis configuration
     REDIS_HOST: z.string().default(''),
     REDIS_PORT: PortSchema.default(6379),
     REDIS_PASSWORD: z.string().optional().default(''),
-    // Logical Redis database index (SELECT n). Lets test runs isolate their
-    // BullMQ queues from the dev worker on the same Redis instance instead of
-    // sharing db 0's keyspace.
+    // Lets test runs keep their queues apart from the dev worker on the same Redis.
     REDIS_DB: z
       .string()
       .regex(/^\d+$/)
@@ -189,7 +169,6 @@ const ConfigSchema = z
       .pipe(z.number().int().min(0).max(15))
       .default(0),
 
-    // SMTP configuration
     SMTP_HOST: z.string().default('127.0.0.1'),
     SMTP_PORT: PortSchema.default(587),
     SMTP_USER: z.string().optional().default(''),
@@ -197,10 +176,8 @@ const ConfigSchema = z
     MAIL_FROM: z.string().optional().default(''),
     MAIL_TRANSPORT: MailTransportSchema.default('smtp'),
 
-    // Email service
     BREVO_API_KEY: z.string().optional().default(''),
 
-    // CORS
     TRUSTED_ORIGINS: z
       .string()
       .default('http://localhost:3000')
@@ -229,22 +206,7 @@ const ConfigSchema = z
         .default('x-forwarded-for'),
     ),
 
-    // Credits: markup in basis points, and the master
-    // switch that gates the whole system so it can ship dark.
-    //
-    // An unset var (undefined) or dotenv's empty-string form of "unset" both
-    // preprocess to undefined so `.default()` applies; anything else must
-    // coerce to a positive integer or startup fails with a clear validation
-    // error. This replaces `Number(val) || 15_000`, which silently turned an
-    // explicit "0" or any typo that parses to NaN into the default instead of
-    // failing.
-    //
-    // "NULL" (any case) disables the markup. It normalizes to 10_000 bps
-    // (1.0x, cost price) here at the boundary rather than flowing as null
-    // through the money path: the charge math is exactly identity at 10_000,
-    // so downstream code and the
-    // usage rows' `markupBps` snapshot stay unchanged and truthful. Per-model
-    // `pricing.markupBps` overrides still apply on top of a disabled global.
+    // Unset or empty takes the default, "NULL" means no markup (10_000 bps). Anything else must be a positive integer.
     CREDIT_MARKUP_BPS: z.preprocess((val) => {
       if (val === '') return undefined;
       if (typeof val === 'string' && val.toLowerCase() === 'null') return 10_000;
@@ -256,8 +218,7 @@ const ConfigSchema = z
       .transform((val) => val === 'true')
       .default(false),
 
-    // Agent task runs. Credit limits are whole credits here; the getters return micro-credits.
-    // An unset or empty var takes the default, anything else must be a valid number or startup fails.
+    // Credit limits are in whole credits here, the getters return micro-credits.
     TASK_RUNS_ENABLED: z
       .string()
       .optional()
@@ -270,11 +231,9 @@ const ConfigSchema = z
     TASK_RUN_MIN_CREDITS: taskRunLimit(100),
     TASK_RUN_MAX_OVERSHOOT_CREDITS: taskRunLimit(50),
 
-    // Payment URLs - validate as URLs if provided
     PAYMENT_SUCCESS_URL: z.string().optional().default(''),
     PAYMENT_CANCEL_URL: z.string().optional().default(''),
 
-    // Stripe - required in production
     STRIPE_API_KEY: z.string().optional().default(''),
     STRIPE_SECRET_KEY: z.string().optional().default('replace-me'),
     STRIPE_WEBHOOK_SECRET: z.string().optional().default(''),
@@ -282,10 +241,8 @@ const ConfigSchema = z
     STRIPE_PRICE_ID_MEDIUM_MONTHLY: z.string().optional().default(''),
     STRIPE_PRICE_ID_LARGE_MONTHLY: z.string().optional().default(''),
 
-    // External APIs
     SERP_API_KEY: z.string().optional().default(''),
 
-    // S3-compatible object storage
     S3_ENDPOINT: z.string().optional().default(''),
     S3_REGION: z.string().optional().default('auto'),
     S3_ACCESS_KEY_ID: z.string().optional().default(''),
@@ -294,7 +251,6 @@ const ConfigSchema = z
     S3_DOCUMENTS_BUCKET_NAME: z.string().optional().default(''),
     MEDIA_URL: z.string().optional().default(''),
 
-    // AI Service Base URLs
     BFL_API_BASE_URL: OptionalBaseUrlSchema,
     BFL_API_KEY: z.string().optional().default(''),
     OPENAI_API_BASE_URL: OptionalBaseUrlSchema,
@@ -315,7 +271,6 @@ const ConfigSchema = z
     MISTRAL_API_BASE_URL: OptionalBaseUrlSchema,
     MISTRAL_API_KEY: z.string().optional().default(''),
 
-    // Knowledge bases
     KNOWLEDGE_ENGINE: z.preprocess(
       (val) => (val === '' ? undefined : val),
       z.enum(KNOWLEDGE_ENGINE_IDS).default('ragna'),
@@ -332,11 +287,11 @@ const ConfigSchema = z
     EMBEDDING_API_BASE_URL: z.string().optional().default(''),
     EMBEDDING_API_KEY: z.string().optional().default(''),
 
-    // Chat title generation model (chat-title.service.ts in @repo/ai)
+    // Model for chat titles.
     CHAT_TITLE_MODEL_PROVIDER: z.string().default('anthropic'),
     CHAT_TITLE_MODEL: z.string().default('claude-haiku-4-5'),
 
-    // Sorts new mail into categories (email-classify.service.ts in apps/worker)
+    // Model that sorts new mail into categories.
     EMAIL_CLASSIFY_MODEL_PROVIDER: z.string().default('anthropic'),
     EMAIL_CLASSIFY_MODEL: z.string().default('claude-haiku-4-5'),
 
@@ -345,10 +300,7 @@ const ConfigSchema = z
 
     MICROSOFT_CLIENT_ID: z.string().optional().default(''),
     MICROSOFT_CLIENT_SECRET: z.string().optional().default(''),
-    // "organizations": work/school accounts only, personal Microsoft accounts
-    // rejected (see @better-auth/core's microsoft-entra-id provider, which
-    // also double-checks this via the ID token's tid claim). Use "common" to
-    // allow personal accounts too, or a specific tenant GUID to lock to one org.
+    // "organizations" rejects personal Microsoft accounts. "common" allows them, a tenant GUID locks to one.
     MICROSOFT_TENANT_ID: z.string().optional().default('organizations'),
 
     APPLE_CLIENT_ID: z.string().optional().default(''),
@@ -356,8 +308,7 @@ const ConfigSchema = z
     APPLE_KEY_ID: z.string().optional().default(''),
     APPLE_PRIVATE_KEY: z.string().optional().default(''),
 
-    // Login allowlist: empty means everyone can sign in. Set in prod to
-    // restrict the demo to a fixed set of emails.
+    // Empty means everyone can sign in.
     ALLOWED_LOGIN_EMAILS: z
       .string()
       .optional()
@@ -369,12 +320,11 @@ const ConfigSchema = z
           .filter((email) => email.length > 0),
       ),
 
-    // Application key for secrets at rest ("base64:" plus 32 random bytes). Optional so the app boots without it.
+    // "base64:" plus 32 random bytes. Optional so the app boots without it.
     APP_KEY: z.string().optional().default(''),
     APP_PREVIOUS_KEYS: z.string().optional().default(''),
 
-    // MCP server: kill switch (P2) and the CIMD client ID
-    // allowlist (P4).
+    // MCP kill switch and client ID allowlist.
     MCP_ENABLED: z
       .string()
       .optional()
@@ -430,14 +380,12 @@ export class ConfigService {
 
   constructor() {
     try {
-      // Validate and parse environment variables
       this._config = ConfigSchema.parse(process.env);
 
       if (!this._config.MEDIA_URL) {
         console.warn('MEDIA_URL is not set: public media URLs will have no host');
       }
 
-      // Track sensitive keys
       this._secrets = new Set([
         'DATABASE_URL',
         'DB_PASSWORD',
@@ -472,8 +420,6 @@ export class ConfigService {
       throw error;
     }
   }
-
-  // Public getters for non-sensitive data
 
   get isTest(): boolean {
     return this._config.NODE_ENV === 'test';
@@ -511,7 +457,7 @@ export class ConfigService {
     return this._config.BROWSER_MAX_QUEUE;
   }
 
-  /** Milliseconds without scrapes before Chromium is closed; 0 = never. */
+  /** Milliseconds without scrapes before Chromium closes; 0 = never. */
   get browserIdleCloseAfter(): number {
     return this._config.BROWSER_IDLE_CLOSE_AFTER;
   }
@@ -528,7 +474,6 @@ export class ConfigService {
     return this._config.APP_URL;
   }
 
-  /** Scheme, host and port of the web app, e.g. for origin checks. */
   get appOrigin(): string {
     return new URL(this._config.APP_URL).origin;
   }
@@ -681,8 +626,6 @@ export class ConfigService {
     return this._config.MEDIA_URL.replace(/\/+$/, '');
   }
 
-  // AI service URLs (non-sensitive)
-
   get bflApiBaseUrl(): string | undefined {
     return this._config.BFL_API_BASE_URL;
   }
@@ -727,7 +670,7 @@ export class ConfigService {
     return this._config.EMBEDDING_PROFILE;
   }
 
-  /** Empty when the profile's own default model applies. */
+  /** Empty means the profile's default model. */
   get embeddingModel(): string {
     return this._config.EMBEDDING_MODEL;
   }
@@ -808,7 +751,7 @@ export class ConfigService {
     return this._config.MCP_REFRESH_TOKEN_TTL_SECONDS;
   }
 
-  /** Secret getters - use carefully, never log these */
+  /** Never log the returned value. */
   getSecret(key: 'DATABASE_URL'): string;
   getSecret(key: 'REDIS_PASSWORD'): string;
   getSecret(key: 'SMTP_PASSWORD'): string;
@@ -837,7 +780,7 @@ export class ConfigService {
     return this._config[key] as string;
   }
 
-  /** Safe for logging - excludes all secrets */
+  /** Excludes all secrets, so it is safe to log. */
   toSafeObject(): Record<string, unknown> {
     const safe: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(this._config)) {

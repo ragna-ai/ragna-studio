@@ -83,7 +83,7 @@ function hashInputs(parts: { name: string; content: string }[]): string {
   return hash.digest('hex');
 }
 
-/** Loads corpus, manifest and questions, and stops when a label does not match the corpus. */
+/** Stops when a label doesn't match the corpus. */
 export async function loadEvalInputs(evalDirectory: string): Promise<EvalInputs> {
   const corpusDirectory = join(evalDirectory, 'corpus');
   const manifestText = await readFile(join(corpusDirectory, MANIFEST_FILE), 'utf8');

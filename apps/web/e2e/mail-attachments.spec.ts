@@ -93,7 +93,7 @@ function sendButton(page: Page) {
   return page.getByRole('button', { name: 'Send', exact: true });
 }
 
-/** The mail stub has no answer for a send. Returns the address of every send. */
+/** The mail stub has no answer for a send. */
 async function stubSend(page: Page): Promise<string[]> {
   const sends: string[] = [];
   const response: SendEmailResponse = {
@@ -174,7 +174,6 @@ test.describe('mail attachments', () => {
       dialog.getByRole('button', { name: 'Attach files' }),
     ).toBeDisabled();
 
-    // One click on the row, outside the checkbox, has to toggle exactly once.
     await dialog
       .getByRole('listitem')
       .filter({ hasText: OFFER.filename })

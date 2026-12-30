@@ -1,7 +1,7 @@
 import { DEFAULT_USER_LOCALE, userLocaleSchema, type UserLocale } from '@repo/utils';
 
 interface PickUserLocaleInput {
-  /** Sent by the client at sign-in start, so untrusted: anything unsupported is ignored. */
+  /** Sent by the client, so untrusted. */
   requested?: unknown;
   acceptLanguage?: string | null;
 }
@@ -35,14 +35,13 @@ function firstSupportedLanguage(acceptLanguage: string): UserLocale | null {
   return null;
 }
 
-/** Language for a new user: the one the app asked for, else the browser's, else the default. */
 export function pickUserLocale({ requested, acceptLanguage }: PickUserLocaleInput): UserLocale {
   const asked = userLocaleSchema.safeParse(requested);
   if (asked.success) return asked.data;
   return (acceptLanguage && firstSupportedLanguage(acceptLanguage)) || DEFAULT_USER_LOCALE;
 }
 
-/** A stored locale, or undefined when the user has none (or an unsupported one), so job defaults apply. */
+/** Undefined lets job defaults apply. */
 export function readStoredLocale(locale: unknown): UserLocale | undefined {
   return userLocaleSchema.safeParse(locale).data;
 }

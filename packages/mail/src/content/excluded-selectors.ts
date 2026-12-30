@@ -8,7 +8,6 @@ const HIDDEN_STYLE_DECLARATIONS = [
   'max-height: 0',
 ];
 
-/** Elements no converter should emit: non-visible ones and inline `data:` images. */
 export const EXCLUDED_SELECTORS = [
   ...NON_CONTENT_SELECTORS,
   ...HIDDEN_STYLE_DECLARATIONS.map((declaration) => `[style*="${declaration}"]`),

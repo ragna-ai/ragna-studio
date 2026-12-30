@@ -1,4 +1,4 @@
-/** A click on the send button this soon after the reply started is a leftover of the send click. */
+/** A stop click this soon after the reply started is a leftover of the send click. */
 export const IGNORE_STOP_CLICKS_FOR_MS = 300;
 
 export type ChatInputTrigger =
@@ -13,7 +13,6 @@ export interface ChatInputBusyState {
 
 export type ChatInputAction = 'send' | 'stop' | 'ignore';
 
-/** What the chat input does for a key press or a click on its send button. */
 export function chatInputActionFor(
   trigger: ChatInputTrigger,
   { isBusy, msSinceBusy }: ChatInputBusyState,

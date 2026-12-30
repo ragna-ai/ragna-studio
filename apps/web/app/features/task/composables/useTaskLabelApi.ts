@@ -85,8 +85,7 @@ export function useUpdateTaskLabel() {
       queryClient.invalidateQueries({
         queryKey: taskLabelKeys.all(workspaceId),
       });
-      // Tasks embed their labels inline, so a rename/recolor needs to
-      // refresh the board/list/detail caches too.
+      // Tasks embed their labels, so a rename or recolor refreshes them too.
       queryClient.invalidateQueries({ queryKey: taskKeys.all(workspaceId) });
       toast.success(t('task.toast.labelUpdated'));
     },
@@ -96,7 +95,7 @@ export function useUpdateTaskLabel() {
   });
 }
 
-/** Cascades the join rows only; never touches tasks. */
+/** Removes the join rows only, never tasks. */
 export function useDeleteTaskLabel() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

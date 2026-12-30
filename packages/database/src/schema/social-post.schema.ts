@@ -12,8 +12,6 @@ export type SocialPostStatus = 'draft' | 'publishing' | 'published' | 'failed';
 export type SocialPostSource = 'agent' | 'user';
 export type SocialPostMediaOrigin = 'upload' | 'genImage';
 
-// SOCIAL POST
-
 export const socialPost = pgTable(
   'social_posts',
   {
@@ -30,13 +28,11 @@ export const socialPost = pgTable(
     content: text('content').notNull(),
     contentVersion: integer('content_version').notNull().default(1),
     status: text('status').notNull().$type<SocialPostStatus>().default('draft'),
-    // v1 drafts always come from the agent tool; v2 adds manual user drafts.
     source: text('source').notNull().$type<SocialPostSource>().default('agent'),
-    // Set once a publish attempt succeeds.
     externalId: text('external_id'),
     externalUrl: text('external_url'),
     publishedAt: timestamp('published_at'),
-    // Set when a publish attempt fails, so the UI can show why.
+    // Shown in the UI.
     publishError: text('publish_error'),
     ...timestamps,
   },
@@ -50,13 +46,7 @@ export const socialPost = pgTable(
 export type SocialPost = typeof socialPost.$inferSelect;
 export type NewSocialPost = typeof socialPost.$inferInsert;
 
-/**
- * SOCIAL POST MEDIA
- * One row per image attached to a post. Agent-attached images reuse a
- * gen_images output's media row directly (no file copy); user uploads get
- * their own media row. See social-post.repo.ts and @repo/ai's
- * social-post.service.ts for how each path writes this table.
- */
+/** Agent-attached images reuse the gen_images media row, without a file copy. */
 export const socialPostMedia = pgTable(
   'social_post_media',
   {
@@ -64,19 +54,15 @@ export const socialPostMedia = pgTable(
     socialPostId: text('social_post_id')
       .notNull()
       .references(() => socialPost.id, { onDelete: 'cascade' }),
-    // No onDelete action, same as chat_attachment.media_id: the DB refuses
-    // to delete a media row while a social post still points at it.
+    // No onDelete: the DB refuses to delete referenced media.
     mediaId: text('media_id')
       .notNull()
       .references(() => media.id),
     mimeType: text('mime_type').notNull(),
-    // 'upload' rows own their R2 object and lose it once refcount hits zero.
-    // 'genImage' rows point at a gen_images object they don't own; kept as
-    // provenance metadata only, refcount deletion no longer branches on it.
-    // See media.service.ts (apps/api) for the delete call sites.
+    // Provenance only; refcount deletion doesn't depend on it.
     origin: text('origin').notNull().$type<SocialPostMediaOrigin>(),
     altText: text('alt_text'),
-    // Display order within the post, 0-based.
+    // 0-based.
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,
   },

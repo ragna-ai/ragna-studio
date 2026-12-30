@@ -22,10 +22,7 @@ export function organizationRequest(
   });
 }
 
-/**
- * Starts a session for the user through a real auth endpoint (platform-admin
- * impersonation), the only path where the ban check runs in tests.
- */
+/** Impersonation is the only path where the ban check runs in tests. */
 export async function startSessionFor(userId: string) {
   const platformAdmin = await seedAuthenticatedUser();
   await db

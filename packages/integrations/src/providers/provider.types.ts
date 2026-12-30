@@ -2,7 +2,7 @@ export interface TokenSet {
   accessToken: string;
   refreshToken: string | null;
   expiresAt: Date | null;
-  /** Empty when the provider doesn't report the granted scopes. */
+  /** Empty when the provider doesn't report scopes. */
   scopes: string[];
 }
 
@@ -28,9 +28,7 @@ export interface OAuthProvider {
   buildAuthorizeUrl(params: AuthorizeParams): URL;
   exchangeCode(params: ExchangeParams): Promise<TokenSet>;
   refresh(refreshToken: string): Promise<TokenSet>;
-  /** No-op where the provider has no revoke endpoint. */
   revoke(token: string): Promise<void>;
   getAccountProfile(accessToken: string): Promise<ExternalAccountProfile>;
-  /** False when the operator has not configured the provider's OAuth client. */
   isConfigured(): boolean;
 }

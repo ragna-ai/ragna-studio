@@ -1,7 +1,4 @@
-// packages/testing/src/mail/vendors/mime.fixture.ts
-//
-// Reads the MIME message the Gmail adapter writes, so the fake can store it as a draft.
-// Covers what nodemailer produces, not mail in general.
+// Covers only what nodemailer produces.
 import type { VendorDraftAttachment } from './vendor-drafts.fixture';
 
 export interface ParsedMimeDraft {
@@ -34,7 +31,6 @@ function readParameter(value: string, name: string): string | null {
   return raw.startsWith('"') ? raw.slice(1, -1).replace(/\\(.)/g, '$1') : raw;
 }
 
-/** `=?UTF-8?B?...?=` and `=?UTF-8?Q?...?=`, as used for non-ASCII headers. */
 function decodeEncodedWords(value: string): string {
   return value
     .replace(/\?=\s+=\?/g, '?==?')
@@ -54,7 +50,7 @@ function decodeQuotedPrintable(body: string): Buffer {
   return Buffer.from(bytes, 'latin1');
 }
 
-// The message is read as latin1, one character per byte, so unencoded parts keep their bytes.
+// Read as latin1 so unencoded parts keep their bytes.
 function decodeBody(part: MimePart): Buffer {
   const encoding = part.headers.get('content-transfer-encoding')?.toLowerCase();
   if (encoding === 'base64') return Buffer.from(part.body, 'base64');
@@ -62,7 +58,7 @@ function decodeBody(part: MimePart): Buffer {
   return Buffer.from(part.body, 'latin1');
 }
 
-/** Also reads the RFC 2231 form (`filename*0*=utf-8''...`) used for long or non-ASCII names. */
+/** Also reads the RFC 2231 form. */
 function readFilename(disposition: string, contentType: string): string | null {
   const plain = readParameter(disposition, 'filename') ?? readParameter(contentType, 'name');
   if (plain !== null) return decodeEncodedWords(plain);

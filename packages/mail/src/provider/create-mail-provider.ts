@@ -3,7 +3,6 @@ import { createGmailProvider } from './gmail/gmail.provider';
 import { createGraphProvider } from './graph/graph.provider';
 import type { MailProvider, MailProviderOptions } from './mail-provider';
 
-/** Every catalog integration in the mail category. */
 export type MailIntegrationId = IntegrationIdIn<'mail'>;
 
 type MailProviderFactory = (options: MailProviderOptions) => MailProvider;

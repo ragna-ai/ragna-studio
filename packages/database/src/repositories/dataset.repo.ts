@@ -22,10 +22,7 @@ export type {
   DatasetRowWriter,
 } from '../schema';
 
-/**
- * Size guardrails: keep tool responses inside
- * sane token budgets and the grid snappy.
- */
+/** Keeps tool responses within token budgets and the grid fast. */
 export const MAX_COLUMNS_PER_DATASET = 20;
 export const MAX_ROWS_PER_DATASET = 1000;
 export const MAX_LIST_ROWS_LIMIT = 100;
@@ -33,8 +30,6 @@ export const MAX_LIST_ROWS_LIMIT = 100;
 export type DatasetWithRowCount = Dataset & { rowCount: number };
 
 type DatasetTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-// VALIDATION (shared by the REST endpoints and the agent tools)
 
 export type RowValidationResult = { valid: true } | { valid: false; error: string };
 
@@ -59,17 +54,11 @@ function validateValueForColumn(
       : `"${value}" is not a valid option for column "${column.name}"`;
   }
 
-  // 'text' and 'date' both store plain strings (date as ISO yyyy-mm-dd).
+  // 'date' is stored as ISO yyyy-mm-dd.
   return typeof value === 'string' ? null : `Column "${column.name}" expects a text value`;
 }
 
-/**
- * Validates a row's data against its dataset's column schema: every key
- * must be a known column id, and every value must match that column's type
- * (and, for `select`, one of its options). Used on every write path (grid
- * and agent tools) so a bad write becomes a visible error, not silent
- * corruption.
- */
+/** Every write path uses this, so a bad write is an error rather than silent corruption. */
 export function validateRowData(
   columns: DatasetColumn[],
   data: DatasetRowData,
@@ -110,8 +99,6 @@ export function validateColumns(columns: DatasetColumn[]): RowValidationResult {
   return { valid: true };
 }
 
-// DATASET CRUD
-
 export async function createDataset({
   userId,
   workspaceId,
@@ -144,7 +131,6 @@ export async function createDataset({
   return createdDataset;
 }
 
-/** Access boundary for the REST API: a dataset belongs to exactly one workspace. */
 export async function getDatasetByWorkspaceId({
   datasetId,
   workspaceId,
@@ -167,10 +153,6 @@ export async function getDatasetCountByWorkspaceId({
   return db.$count(dataset, eq(dataset.workspaceId, workspaceId));
 }
 
-/**
- * Paginated dataset list for one workspace. Each dataset's row count
- * (soft-deleted rows excluded) is attached with one grouped count query.
- */
 export async function getAllDatasetsByWorkspaceId({
   workspaceId,
   limit,
@@ -199,12 +181,7 @@ export async function getAllDatasetsByWorkspaceId({
   }));
 }
 
-/**
- * Unpaginated find for the `datasetFind` agent tool, same scope rules as above.
- * The query is keyword-based, not a literal substring: every whitespace-separated
- * term must appear in the name or description (case-insensitive), so an
- * LLM-style query like "cake plan" matches "Cake Baking Plan".
- */
+/** Every term must match, so "cake plan" finds "Cake Baking Plan". */
 export async function findDatasetsForAgent({
   workspaceId,
   query,
@@ -241,10 +218,7 @@ export async function updateDataset({
   workspaceId: string;
   name?: string;
   description?: string | null;
-  /**
-   * Retyping a column (e.g. select -> text) leaves existing row values
-   * untouched: they stay in jsonb as-is.
-   */
+  /** Retyping a column leaves existing row values as they are. */
   columns?: DatasetColumn[];
 }): Promise<Dataset> {
   if (columns) {
@@ -283,12 +257,7 @@ export async function updateDataset({
   });
 }
 
-/**
- * Deleting a column must also drop its key from every row's jsonb blob:
- * `updateDatasetRow` merges a row's full stored data before validating, so a
- * leftover key for a removed column would fail validation the next time that
- * row is edited, even when the edit itself doesn't touch that column.
- */
+/** A leftover key of a removed column would fail validation on the row's next edit. */
 async function pruneRemovedColumnsFromRows(
   tx: DatasetTransaction,
   datasetId: string,
@@ -330,8 +299,6 @@ export async function deleteDatasetById({
   });
 }
 
-// DATASET ROWS
-
 export async function getDatasetRowCount({ datasetId }: { datasetId: string }): Promise<number> {
   return db.$count(
     datasetRow,
@@ -339,7 +306,7 @@ export async function getDatasetRowCount({ datasetId }: { datasetId: string }): 
   );
 }
 
-/** Live row counts keyed by dataset id; datasets without rows are absent. */
+/** Datasets without rows are absent. */
 export async function getDatasetRowCounts({
   datasetIds,
 }: {
@@ -360,14 +327,7 @@ export async function getDatasetRowCounts({
 
 export type DatasetRowFilter = { columnId: string; value: string | number | null };
 
-/**
- * Rows for one dataset, in dataset order: `sortOrder` (creation order unless
- * a row has been moved, see `moveDatasetRow`), always excluding soft-deleted
- * rows so an agent can never resurrect or double-process a removed task.
- * `filter` is an equality match on one column's value (v1 scope for the
- * `datasetListRows` tool); `limit` is capped at `MAX_LIST_ROWS_LIMIT`
- * regardless of what's requested.
- */
+/** Excludes soft-deleted rows so an agent can't reprocess a removed one. */
 export async function getDatasetRows({
   datasetId,
   filter,
@@ -383,16 +343,14 @@ export async function getDatasetRows({
     where: {
       datasetId,
       deletedAt: { isNull: true },
-      // jsonb equality on a specific key. `filter.value` is bound as a
-      // query parameter, not concatenated, so this is not string-built SQL.
+      // `filter.value` is a bound parameter.
       ...(filter
         ? {
             RAW: (table) => sql`${table.data} ->> ${filter.columnId} = ${String(filter.value)}`,
           }
         : {}),
     },
-    // `id` breaks ties: sort keys are unique for rows created under the
-    // dataset lock, but backfilled rows may share one.
+    // `id` breaks ties: backfilled rows may share a sort key.
     orderBy: (c) => [byteOrderAsc(c.sortOrder), asc(c.id)],
     limit: cappedLimit,
   });
@@ -412,12 +370,7 @@ export async function getDatasetRowById({
   return rowRecord ?? null;
 }
 
-/**
- * Locks the parent dataset row for the duration of the transaction, so
- * concurrent creates for the same dataset (e.g. an agent appending several
- * plan steps in one turn) are serialized rather than racing to read the
- * same "current last row" and compute colliding sort keys.
- */
+/** Locks the dataset row so concurrent appends can't compute colliding sort keys. */
 export async function createDatasetRow({
   datasetId,
   workspaceId,
@@ -475,17 +428,7 @@ export async function createDatasetRow({
   });
 }
 
-/**
- * Server-side rank computation for a row reorder:
- * mirrors `moveTask` in
- * `task.repo.ts`. Locks the parent dataset row for the duration of the
- * transaction, the same lock `createDatasetRow` takes, so a move serializes
- * against concurrent appends and against other moves, and sort keys never
- * collide. `afterRowId` omitted/null means "move to top"; otherwise the row
- * lands directly after `afterRowId`. Both `rowId` and `afterRowId` must
- * reference non-deleted rows of this dataset, otherwise this throws. Moving
- * a row bumps its `updatedAt`.
- */
+/** Takes the same dataset lock as appends. `afterRowId` null means move to top. */
 export async function moveDatasetRow({
   datasetId,
   workspaceId,
@@ -520,11 +463,7 @@ export async function moveDatasetRow({
       throw new Error('Dataset row not found');
     }
 
-    // Pre-existing rows can share a `sortOrder` (e.g. backfilled data, see
-    // `getDatasetRows`'s tie-break comment). `generateKeyBetween` throws on
-    // equal bounds, so repair any duplicates in place before computing the
-    // move: cheap since it only touches rows once, and every dataset only
-    // needs it the first time it's moved.
+    // `generateKeyBetween` throws on equal bounds, so repair duplicate sort keys first.
     if (hasDuplicateSortOrder(rows)) {
       let previousSortOrder: string | null = null;
       for (const row of rows) {
@@ -557,15 +496,11 @@ export async function moveDatasetRow({
   });
 }
 
-// `rows` is sorted by `sortOrder` (with `id` as tiebreaker), so a duplicate
-// only ever shows up as two adjacent equal values.
 function hasDuplicateSortOrder(rows: { sortOrder: string }[]): boolean {
   return rows.some((row, index) => index > 0 && row.sortOrder === rows[index - 1]?.sortOrder);
 }
 
-// `siblingRows` is already scoped to this dataset's non-deleted rows (and
-// excludes the row being moved), so finding `afterRowId` in it is also the
-// "belongs to this dataset and isn't deleted" validation.
+// Finding `afterRowId` here also proves it belongs to the dataset and isn't deleted.
 function resolveMoveSortOrder(
   siblingRows: { id: string; sortOrder: string }[],
   afterRowId: string | null | undefined,
@@ -594,7 +529,7 @@ export async function updateDatasetRow({
   datasetId: string;
   rowId: string;
   workspaceId: string;
-  /** Partial: only the given columns are merged into the row's existing data. */
+  /** Merged into the row's existing data. */
   data: DatasetRowData;
   writtenBy?: DatasetRowWriter;
 }): Promise<DatasetRow> {
@@ -627,7 +562,6 @@ export async function updateDatasetRow({
   return updatedRow;
 }
 
-/** Soft delete: sets `deletedAt` so every row read (grid + tools) excludes it. */
 export async function softDeleteDatasetRow({
   datasetId,
   rowId,

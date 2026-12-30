@@ -108,7 +108,6 @@ function startsAnyWord(label: string, query: string): boolean {
   return label.split(/\s+/).some((word) => word.startsWith(query));
 }
 
-/** Keeps items whose translated label starts a word with the query, or whose alias starts with it. */
 export function filterSlashItems(
   items: readonly SlashItem[],
   query: string,

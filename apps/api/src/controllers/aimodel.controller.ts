@@ -6,10 +6,6 @@ import { listAiModels } from '../services/ai-model.service';
 export const aiModelController = new Hono()
   .basePath('/aimodel')
   .use(authMiddleware)
-  /**
-   * [GET] /aimodel
-   * Get all AI models
-   */
   .get('/', async (c) => {
     const aiModelList = await listAiModels();
 

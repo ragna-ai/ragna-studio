@@ -35,7 +35,7 @@ function toDocumentListItemDto(document: DocumentListRow): DocumentListItemDto {
     folderName: document.folder?.name ?? null,
     title: document.title,
     createdByUserId: document.createdByUserId,
-    // Names come from the joined relations, only the author's kind is non-null.
+    // Only the author's kind is non-null.
     createdByUserName: document.createdByUser?.name ?? null,
     createdByAgentId: document.createdByAgentId,
     createdByAgentName: document.createdByAgent?.name ?? null,

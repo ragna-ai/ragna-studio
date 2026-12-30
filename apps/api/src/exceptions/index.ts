@@ -6,7 +6,6 @@ import { ProblemException } from './problem-details';
 
 export { HTTPException };
 
-/** Unauthorized (401) Exception */
 export class UnauthorizedException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.UNAUTHORIZED, {
@@ -15,7 +14,6 @@ export class UnauthorizedException extends HTTPException {
   }
 }
 
-/** Bad Request (400) Exception */
 export class BadRequestException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.BAD_REQUEST, {
@@ -24,14 +22,13 @@ export class BadRequestException extends HTTPException {
   }
 }
 
-/** Payment Required (402) while the caller's organization has no credits left */
+/** 402 while the organization has no credits left. */
 export class OutOfCreditsException extends ProblemException {
   constructor(message?: string) {
     super(StatusCodes.PAYMENT_REQUIRED, { type: 'out-of-credits', message });
   }
 }
 
-/** Forbidden (403) Exception */
 export class ForbiddenException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.FORBIDDEN, {
@@ -40,7 +37,7 @@ export class ForbiddenException extends HTTPException {
   }
 }
 
-/** Forbidden (403) while the caller's organization is soft-deleted */
+/** 403 while the caller's organization is soft-deleted. */
 export class OrganizationDeletedException extends ProblemException {
   constructor() {
     super(StatusCodes.FORBIDDEN, {
@@ -50,7 +47,6 @@ export class OrganizationDeletedException extends ProblemException {
   }
 }
 
-/** Conflict (409) Exception */
 export class ConflictException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.CONFLICT, {
@@ -59,7 +55,6 @@ export class ConflictException extends HTTPException {
   }
 }
 
-/** Not Found (404) Exception */
 export class NotFoundException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.NOT_FOUND, {
@@ -68,7 +63,6 @@ export class NotFoundException extends HTTPException {
   }
 }
 
-/** Payload Too Large (413) Exception */
 export class PayloadTooLargeException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.REQUEST_TOO_LONG, {
@@ -77,7 +71,6 @@ export class PayloadTooLargeException extends HTTPException {
   }
 }
 
-/** Unsupported Media Type (415) Exception */
 export class UnsupportedMediaTypeException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.UNSUPPORTED_MEDIA_TYPE, {
@@ -86,7 +79,6 @@ export class UnsupportedMediaTypeException extends HTTPException {
   }
 }
 
-/** Unprocessable Entity (422) Exception */
 export class UnprocessableEntityException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.UNPROCESSABLE_ENTITY, {
@@ -95,7 +87,6 @@ export class UnprocessableEntityException extends HTTPException {
   }
 }
 
-/** Internal Server Error (500) Exception */
 export class InternalServerErrorException extends HTTPException {
   constructor(message?: string) {
     super(StatusCodes.INTERNAL_SERVER_ERROR, {
@@ -104,14 +95,13 @@ export class InternalServerErrorException extends HTTPException {
   }
 }
 
-/** Unprocessable Entity (422) for request input that fails schema validation */
+/** For request input that fails schema validation. */
 export class ValidationException extends ProblemException {
   constructor(message: string, errors: ProblemError[]) {
     super(StatusCodes.UNPROCESSABLE_ENTITY, { type: 'validation', message, errors });
   }
 }
 
-/** Bad Request (400) for a workflow definition that fails graph validation */
 export class WorkflowInvalidException extends ProblemException {
   constructor(issues: WorkflowGraphIssue[]) {
     super(StatusCodes.BAD_REQUEST, {
@@ -122,7 +112,6 @@ export class WorkflowInvalidException extends ProblemException {
   }
 }
 
-/** Conflict (409) carrying the thread's existing draft */
 export class EmailDraftExistsException extends ProblemException {
   constructor(draft: unknown) {
     super(StatusCodes.CONFLICT, {
@@ -133,7 +122,6 @@ export class EmailDraftExistsException extends ProblemException {
   }
 }
 
-/** Conflict (409) carrying the stored text a save was not based on */
 export class EditConflictException extends ProblemException {
   constructor({ field, text, version, isReplaceable }: EditConflictCurrent) {
     super(StatusCodes.CONFLICT, {
@@ -144,7 +132,6 @@ export class EditConflictException extends ProblemException {
   }
 }
 
-/** Conflict (409) when a social post is already being published */
 export class SocialPostPublishingException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -154,7 +141,6 @@ export class SocialPostPublishingException extends ProblemException {
   }
 }
 
-/** Bad Request (400) when publishing without a connected LinkedIn account */
 export class LinkedinNotConnectedException extends ProblemException {
   constructor() {
     super(StatusCodes.BAD_REQUEST, {
@@ -164,7 +150,6 @@ export class LinkedinNotConnectedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when a locked agent's configuration is changed, or the locked agent is deleted */
 export class AgentLockedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -174,7 +159,6 @@ export class AgentLockedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when locking or approving an agent that is already locked */
 export class AgentAlreadyLockedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -184,7 +168,6 @@ export class AgentAlreadyLockedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when unlocking an agent that is not locked */
 export class AgentNotLockedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -194,7 +177,6 @@ export class AgentNotLockedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when approving an agent whose current version is already approved */
 export class AgentAlreadyApprovedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -204,7 +186,6 @@ export class AgentAlreadyApprovedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when revoking an approval that does not exist */
 export class AgentNotApprovedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -214,7 +195,6 @@ export class AgentNotApprovedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when locking or approving while a knowledge file is pending or failed */
 export class KnowledgeFilesNotReadyException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -224,7 +204,6 @@ export class KnowledgeFilesNotReadyException extends ProblemException {
   }
 }
 
-/** Conflict (409) when a task already holds the maximum number of comments */
 export class TaskCommentLimitReachedException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -234,7 +213,6 @@ export class TaskCommentLimitReachedException extends ProblemException {
   }
 }
 
-/** Conflict (409) when an agent comment is edited */
 export class TaskCommentNotEditableException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -244,7 +222,6 @@ export class TaskCommentNotEditableException extends ProblemException {
   }
 }
 
-/** Conflict (409) when a run starts on a task that has no agent assigned */
 export class TaskHasNoAgentException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -254,7 +231,6 @@ export class TaskHasNoAgentException extends ProblemException {
   }
 }
 
-/** Conflict (409) when a task is edited, moved or started while an agent run is active */
 export class TaskRunActiveException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {
@@ -264,7 +240,6 @@ export class TaskRunActiveException extends ProblemException {
   }
 }
 
-/** Too Many Requests (429) when the workspace already runs its maximum of agent runs */
 export class TaskRunLimitReachedException extends ProblemException {
   constructor() {
     super(StatusCodes.TOO_MANY_REQUESTS, {
@@ -274,7 +249,6 @@ export class TaskRunLimitReachedException extends ProblemException {
   }
 }
 
-/** Service Unavailable (503) when the operator has switched agent task runs off */
 export class TaskRunsDisabledException extends ProblemException {
   constructor() {
     super(StatusCodes.SERVICE_UNAVAILABLE, {
@@ -284,7 +258,6 @@ export class TaskRunsDisabledException extends ProblemException {
   }
 }
 
-/** Conflict (409) when an agent is unlocked while it has active task runs and no stop request */
 export class AgentHasActiveTaskRunsException extends ProblemException {
   constructor() {
     super(StatusCodes.CONFLICT, {

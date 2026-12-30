@@ -32,7 +32,6 @@ function editConflict(text: string, version: number, isReplaceable = true) {
   };
 }
 
-/** A save the test answers by hand, in the order the saves started. */
 function controlledSave() {
   const sent: SentSave[] = [];
   const pending: Array<{
@@ -86,7 +85,6 @@ function createAutosave(
   });
 }
 
-/** Edits, saves and answers with a conflict. */
 async function createConflicted(
   api: ReturnType<typeof controlledSave>,
   content: { value: string },

@@ -20,7 +20,7 @@ export async function processTaskRunJob(job: ProcessorJob): Promise<ProcessorSuc
   switch (job.name) {
     case RUN_TASK_JOB: {
       const { taskRunId } = taskRunJobSchema.parse(job.data);
-      // BullMQ counts an attempt only after this handler returns or throws.
+      // BullMQ counts an attempt only after the handler returns or throws.
       const attempt = job.attemptsMade + 1;
       const attempts = job.opts.attempts ?? DEFAULT_ATTEMPTS;
 
@@ -48,9 +48,9 @@ export function registerTaskRunJobProcessor(): QueueWorker {
     name: TASK_RUNS_QUEUE,
     opts: {
       concurrency: config.taskRunWorkerConcurrency,
-      // A run may take up to its time limit between lock renewals' worth of silence.
+      // Lock covers the run's time limit.
       lockDuration: config.taskRunTimeLimitMinutes * 60_000 + LOCK_BUFFER_MS,
-      // A stalled run would repeat its side effects, so it fails instead and the sweeper ends it.
+      // A stalled run would repeat side effects, so fail it.
       maxStalledCount: 0,
     },
     processor: processTaskRunJob,

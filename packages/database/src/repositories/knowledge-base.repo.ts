@@ -17,7 +17,6 @@ export type KnowledgeBaseTransaction = Parameters<Parameters<typeof db.transacti
 
 type KnowledgeBaseExecutor = typeof db | KnowledgeBaseTransaction;
 
-/** Subquery of the knowledge base ids an agent owns, for `inArray` filters on files and chunks. */
 export function knowledgeBaseIdsOfAgent(executor: KnowledgeBaseExecutor, agentId: string) {
   return executor
     .select({ id: agentKnowledgeBase.knowledgeBaseId })
@@ -25,7 +24,6 @@ export function knowledgeBaseIdsOfAgent(executor: KnowledgeBaseExecutor, agentId
     .where(eq(agentKnowledgeBase.agentId, agentId));
 }
 
-/** The part of a deleted file a `remove` job needs. */
 export interface KnowledgeFileRemoval {
   id: string;
   knowledgeBaseId: string;
@@ -40,7 +38,7 @@ export interface CreateAgentKnowledgeBaseInput extends AgentKnowledgeBaseScope {
   name: string;
 }
 
-/** Creates the knowledge base of a new agent and links them. Runs inside the agent's transaction. */
+/** Runs inside the agent's transaction. */
 export async function createKnowledgeBaseForAgent(
   tx: KnowledgeBaseTransaction,
   { agentId, workspaceId, name }: CreateAgentKnowledgeBaseInput,
@@ -57,10 +55,7 @@ export async function createKnowledgeBaseForAgent(
   return createdBase;
 }
 
-/**
- * Deletes the agent's knowledge base. Its files and chunks cascade, so each file first gets a
- * `remove` outbox entry that outlives them. Runs inside the agent's transaction.
- */
+/** Files get a `remove` outbox entry first, since they cascade away. */
 export async function deleteKnowledgeBaseOfAgent(
   tx: KnowledgeBaseTransaction,
   { agentId, workspaceId }: AgentKnowledgeBaseScope,
@@ -87,7 +82,7 @@ export interface KnowledgeBaseWithOrganizationId {
   organizationId: string;
 }
 
-/** Every knowledge base with the organization that picks its engine. For the reconcile run. */
+/** The organization picks the engine. */
 export async function listKnowledgeBasesWithOrganizationId(): Promise<
   KnowledgeBaseWithOrganizationId[]
 > {
@@ -97,16 +92,12 @@ export async function listKnowledgeBasesWithOrganizationId(): Promise<
     .innerJoin(workspace, eq(workspace.id, knowledgeBase.workspaceId));
 }
 
-/** The version search reads. Null before the first migration has run. */
 export async function getActiveKnowledgeIndexVersion(): Promise<KnowledgeIndexVersion | null> {
   const active = await db.query.knowledgeIndexVersion.findFirst({ where: { state: 'active' } });
   return active ?? null;
 }
 
-/**
- * Returns the index version with this id. A missing one is created: `active` when search has no
- * version yet (first install), `target` while another version is active.
- */
+/** A missing one is created as `active` on first install, else as `target`. */
 export async function ensureKnowledgeIndexVersion(id: string): Promise<KnowledgeIndexVersion> {
   const existing = await db.query.knowledgeIndexVersion.findFirst({ where: { id } });
   if (existing) return existing;
@@ -122,13 +113,13 @@ export async function ensureKnowledgeIndexVersion(id: string): Promise<Knowledge
   return created;
 }
 
-/** The version being built beside the active one, or null outside a switch. */
+/** Null outside a switch. */
 export async function getTargetKnowledgeIndexVersion(): Promise<KnowledgeIndexVersion | null> {
   const target = await db.query.knowledgeIndexVersion.findFirst({ where: { state: 'target' } });
   return target ?? null;
 }
 
-/** Makes the target version active. The old active version is retired and its chunks deleted. */
+/** The old version is retired and its chunks deleted. */
 export async function promoteTargetKnowledgeIndexVersion(): Promise<void> {
   await db.transaction(async (tx) => {
     const target = await tx.query.knowledgeIndexVersion.findFirst({ where: { state: 'target' } });
@@ -150,7 +141,7 @@ export async function promoteTargetKnowledgeIndexVersion(): Promise<void> {
   });
 }
 
-/** Retires every target version except this one and deletes its chunks. For a profile changed twice. */
+/** For a profile changed twice. */
 export async function retireStaleTargetKnowledgeIndexVersions(keepId: string): Promise<string[]> {
   return db.transaction(async (tx) => {
     const stale = await tx

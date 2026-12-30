@@ -1,4 +1,3 @@
-/** Engine-side handle of an ingested file. Opaque to the core. */
 export type EngineFileRef = string;
 
 export interface IngestInput {
@@ -8,9 +7,7 @@ export interface IngestInput {
   name: string;
   mimeType: string;
   readFile: () => Promise<Buffer>;
-  /** The text the core already extracted, as Markdown. */
   readText: () => Promise<string>;
-  /** Aborts the engine work on this file. */
   signal?: AbortSignal;
 }
 

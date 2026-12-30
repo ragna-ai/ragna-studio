@@ -12,8 +12,6 @@ import {
   postDocument,
 } from './document-fixtures';
 
-// A document may only live in a folder of its own workspace.
-
 const idSchema = z.object({ id: z.string() });
 const documentSchema = z.object({ id: z.string(), folderId: z.string().nullable() });
 const documentResponseSchema = z.object({ document: documentSchema });

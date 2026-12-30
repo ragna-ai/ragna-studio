@@ -169,7 +169,7 @@ function range(from: number, to: number): number[] {
   return Array.from({ length: to - from + 1 }, (_, index) => from + index);
 }
 
-/** A model stream that emits its first text delta, then waits for `release()` to finish. */
+/** Emits one delta, then waits for `release()`. */
 function holdModelStream(bigDelta = ''): { release(): void } {
   const { promise: released, resolve: release } = Promise.withResolvers<void>();
   const usage = {
@@ -203,7 +203,7 @@ function holdModelStream(bigDelta = ''): { release(): void } {
 
 const SLOW_STEP_MS = 300;
 
-/** Keeps the run that is generating a new chat's title busy, so it settles late after an abort. */
+/** Makes the run settle late after an abort. */
 function delayNextTitleGeneration(): void {
   const generate = languageModelGenerateMock.getMockImplementation();
   languageModelGenerateMock.mockImplementationOnce(async (options) => {

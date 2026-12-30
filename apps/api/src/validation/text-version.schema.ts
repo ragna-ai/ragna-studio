@@ -1,11 +1,11 @@
 import * as z from 'zod';
 
-/** The version a sent text is based on. Left out, the text overwrites what is stored. */
+/** Left out, the text overwrites what is stored. */
 export const expectedTextVersionSchema = z.int().positive().optional();
 
 type SentWithItsTextRule<Body> = [(body: Body) => boolean, { path: string[]; message: string }];
 
-/** `refine` arguments: an expected version is only valid next to the text it belongs to. */
+/** A version is only valid next to its text. */
 export function isSentWithItsText<Text extends string, Version extends string>(
   textField: Text,
   versionField: Version,

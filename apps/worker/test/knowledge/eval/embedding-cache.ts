@@ -9,10 +9,9 @@ export interface Embedder {
 
 export interface CachedEmbedderOptions {
   modelId: string;
-  /** JSONL file, one `{ key, embedding }` per line. */
   cacheFile: string;
   inner: Embedder;
-  /** false calls the inner embedder every time and never touches the file. */
+  /** false never touches the file. */
   enabled?: boolean;
 }
 
@@ -21,7 +20,7 @@ interface CacheLine {
   embedding: number[];
 }
 
-/** Hash of model id and text. The NUL separator keeps ("ab", "c") apart from ("a", "bc"). */
+/** The NUL separator keeps ("ab", "c") apart from ("a", "bc"). */
 export function embeddingCacheKey(modelId: string, text: string): string {
   return createHash('sha256').update(`${modelId}\0${text}`).digest('hex');
 }
@@ -52,7 +51,7 @@ async function readCacheFile(cacheFile: string): Promise<Map<string, number[]>> 
   return embeddings;
 }
 
-/** Wraps an embedder with a disk cache, so unchanged corpus and questions need no API calls. */
+/** Unchanged inputs need no API calls. */
 export async function createCachedEmbedder(options: CachedEmbedderOptions): Promise<Embedder> {
   const { modelId, cacheFile, inner, enabled = true } = options;
   if (!enabled) return inner;

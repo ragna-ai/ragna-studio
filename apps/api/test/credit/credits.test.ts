@@ -12,10 +12,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Route-level tests for GET /credit/balance and GET /credit/usage.
-// Both are user-global (authMiddleware only,
-// no workspaceGuard), so the only auth check is a session cookie.
-
 const balanceResponseSchema = z.strictObject({
   credit: z.strictObject({
     balanceCredits: z.number(),
@@ -115,9 +111,7 @@ describe('GET /credit/balance', () => {
     });
 
     const body = balanceResponseSchema.parse(await response.json());
-    // CREDIT_MARKUP_BPS is pinned to "NULL" (disabled, 1.0x) for this test
-    // process (root .env.testing), so charged == cost:
-    // 3000 * 3000 + 800 * 15000 = 21,000,000 nanoUSD.
+    // Markup is disabled in tests: 3000 * 3000 + 800 * 15000 = 21,000,000 nanoUSD.
     expect(body.credit.balanceMicroCredits).toBe((100_000_000n - 21_000_000n).toString());
   });
 });
@@ -155,9 +149,7 @@ describe('GET /credit/usage', () => {
     });
     const { aiModelId } = await seedTokenPricedAiModel();
 
-    // Settle sequentially with a small gap so createdAt (ms precision) is
-    // strictly increasing: ties would make "newest first" ordering
-    // ambiguous at the database level.
+    // Gap keeps createdAt strictly increasing for "newest first".
     for (let i = 1; i <= 3; i++) {
       await settleTestUsage({
         creditAccountId,
@@ -176,7 +168,6 @@ describe('GET /credit/usage', () => {
 
     expect(firstPage.meta.totalCount).toBe(3);
     expect(firstPage.usages).toHaveLength(2);
-    // Newest first: the last-settled charge (300 input tokens) leads.
     expect(firstPage.usages[0]?.inputTokens).toBe(300);
     expect(firstPage.usages[1]?.inputTokens).toBe(200);
 
@@ -262,7 +253,7 @@ describe('GET /credit/usage', () => {
     const bodyB = usageResponseSchema.parse(await responseB.json());
     expect(bodyB.meta.totalCount).toBe(2);
 
-    // Balance isolation, same seam: A's account is untouched by B's charges.
+    // A's account is untouched by B's charges.
     const balanceResponseA = await app.request('/credit/balance', {
       headers: { cookie: userA.cookieHeader },
     });

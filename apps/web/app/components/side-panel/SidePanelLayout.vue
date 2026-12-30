@@ -5,9 +5,7 @@ import { cn } from '~/lib/utils';
 // Imports
 
 interface SidePanelLayoutProps {
-  /** The accessible name of the panel; also the visible title unless the `title` slot replaces it. */
   title: string;
-  /** Replaces the default body padding, e.g. `p-3` for a list of cards. */
   bodyClass?: HTMLAttributes['class'];
 }
 

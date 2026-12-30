@@ -28,7 +28,6 @@ export interface LeaveQuestion {
 type AutosaveMessages = 'showRetryMessage' | 'showConflictMessage';
 
 interface PageOptions {
-  /** What to ask when leaving would lose something the autosave doesn't save. */
   getLeaveQuestion?: () => LeaveQuestion | undefined;
 }
 
@@ -43,7 +42,7 @@ export type UseVersionedAutosaveOptions = Omit<
   AutosaveMessages
 > &
   PageOptions & {
-    /** Opens the record again, for the message about a conflict found after leaving. */
+    /** For a conflict found after leaving. */
     openItem: () => void;
   };
 
@@ -62,7 +61,7 @@ interface MountedAutosave {
   getLeaveQuestion?: () => LeaveQuestion | undefined;
 }
 
-/** The autosaves of the page that is open. Route leave treats them as one group. */
+/** Route leave treats them as one group. */
 const mountedAutosaves = new Set<MountedAutosave>();
 
 function needsDecisionBeforeLeaving({ autosave }: MountedAutosave): boolean {
@@ -77,7 +76,7 @@ export function useAutosave<T>(
   );
 }
 
-/** `useAutosave` for a text with a version: a change made elsewhere is never overwritten. */
+/** A change made elsewhere is never overwritten. */
 export function useVersionedAutosave(
   options: UseVersionedAutosaveOptions,
 ): VersionedAutosave {
@@ -86,11 +85,6 @@ export function useVersionedAutosave(
   );
 }
 
-/**
- * Saves edits after a pause and at least every `maxWaitMs`, one request at a
- * time. Adds what needs a component: saving when the user leaves, the tab is
- * hidden or the component unmounts, and the error toast.
- */
 function useMountedAutosave<T, A extends KeyedAutosave<T>>(
   options: MountOptions<T>,
   createAutosave: (reports: AutosaveReports<T>) => A,
@@ -99,7 +93,7 @@ function useMountedAutosave<T, A extends KeyedAutosave<T>>(
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
 
-  // A rejected save won't pass on a later try, so don't blame the connection.
+  // A rejected save won't pass later, so don't blame the connection.
   function failureMessage(error: unknown): string {
     return isRetryableSaveError(error)
       ? t('common.saveStatus.failedToast')
@@ -154,11 +148,10 @@ function useMountedAutosave<T, A extends KeyedAutosave<T>>(
   mountedAutosaves.add(mounted);
 
   // Never awaits the saves: a slow connection must not freeze navigation.
-  // One question covers every autosave of the page.
   async function saveOrAskBeforeLeaving(): Promise<boolean> {
     const autosaves = [...mountedAutosaves];
     const stuck = autosaves.filter(needsDecisionBeforeLeaving);
-    // Text that can't be saved comes first, so there is never a second dialog.
+    // Unsavable text comes first, so there is never a second dialog.
     const question: LeaveQuestion | undefined =
       stuck.length > 0
         ? {
@@ -189,7 +182,7 @@ function useMountedAutosave<T, A extends KeyedAutosave<T>>(
   }
 
   onBeforeRouteLeave(saveOrAskBeforeLeaving);
-  // Changing only the params (another thread or task) runs no leave guard.
+  // Changing only the params runs no leave guard.
   onBeforeRouteUpdate(
     (to, from) => to.path === from.path || saveOrAskBeforeLeaving(),
   );
@@ -206,7 +199,7 @@ function useMountedAutosave<T, A extends KeyedAutosave<T>>(
   });
 
   if (getLeaveQuestion) {
-    // Closing or reloading the tab can only show the browser's own prompt.
+    // Closing the tab can only show the browser's own prompt.
     useEventListener(window, 'beforeunload', (event) => {
       if (getLeaveQuestion()) {
         event.preventDefault();
@@ -214,7 +207,7 @@ function useMountedAutosave<T, A extends KeyedAutosave<T>>(
     });
   }
 
-  // For a record that was deleted, sent or discarded, so older text of it goes too.
+  // Also drops older text of a deleted, sent or discarded record.
   function discardAndStop() {
     autosave.discardAndStop();
     discardLeftBehindAutosave(autosaveKey);

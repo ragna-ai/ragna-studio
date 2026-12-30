@@ -24,7 +24,7 @@ export interface WebSocketFrame<TPayload = unknown> {
 type FrameListener = (frame: WebSocketFrame) => void;
 
 export interface SubscribeOptions {
-  /** Called on every (re)subscribe; a defined result is sent as the frame payload. */
+  /** A defined result is sent as the frame payload. */
   subscribePayload?: () => unknown;
 }
 
@@ -54,17 +54,15 @@ function getWebSocketUrl(): string {
 function sendSubscribe(channel: string) {
   const payload = subscribePayloadByChannel.get(channel)?.();
   const frame: WebSocketFrame = { channel, type: 'subscribe', payload };
-  // useBuffer=false: our own outgoingQueue is the single source of truth
-  // for frames sent while disconnected, not useWebSocket's internal one.
+  // useBuffer=false: outgoingQueue is the only buffer while disconnected.
   wsSend(JSON.stringify(frame), false);
 }
 
-/** Re-sends a `subscribe` for every channel that still has listeners. */
 function resubscribeAll() {
   for (const channel of channelListeners.keys()) sendSubscribe(channel);
 }
 
-/** After repeated failures the cause may be an expired session. */
+/** Repeated failures may mean the session expired. */
 async function signOutWhenSessionIsGone() {
   const result = await getAuthSession();
   if (result.ok && !result.session) await navigateTo('/auth/login');
@@ -89,33 +87,16 @@ function handleMessage(_ws: WebSocket, event: MessageEvent) {
   try {
     parsed = JSON.parse(event.data);
   } catch {
-    // Malformed or non-JSON payload, ignore it silently. The heartbeat's
-    // own `pong` reply never reaches here: useWebSocket recognizes it via
-    // `responseMessage` below and swallows it before onMessage fires.
     return;
   }
   if (!isWebSocketFrame(parsed)) return;
 
-  // Frames for a channel with no active listener are dropped silently.
-  // Multi-tab chunk application is explicitly out of scope for phase 1.
   const listeners = channelListeners.get(parsed.channel);
   if (!listeners) return;
   for (const listener of listeners) listener(parsed);
 }
 
-// Module-level singleton: one socket for the whole app, shared across every
-// caller of useWebSocketChannel(). `useWebSocket` is instantiated exactly
-// once, right here at module scope, outside any component's effect scope —
-// calling it inside a component would tie its `tryOnScopeDispose(close)` to
-// that component and kill the app-wide socket on unmount.
-//
-// `immediate` and `autoConnect` are both off, so nothing here opens a
-// connection yet. That matters because the URL getter below calls
-// useRuntimeConfig(), which needs Nuxt's app context to resolve correctly;
-// with `autoConnect` off, useWebSocket never eagerly reads the URL (it only
-// would to set up its `watch(urlRef, open)`), so the getter isn't invoked
-// until `connect()` calls `open()` on the first real `subscribe`/`send`,
-// by which point the app has always finished bootstrapping.
+// Module scope, or a component unmount would close the shared socket. The URL getter needs Nuxt context, so connect lazily.
 const {
   status: socketStatus,
   send: wsSend,
@@ -135,8 +116,7 @@ const {
     delay: nextReconnectDelayMs,
   },
   onConnected: () => {
-    // Resubscribe frames must hit the wire before queued `message` frames,
-    // or the server rejects the latter for lacking a granted channel.
+    // Resubscribe before queued messages, or the server rejects them for lacking a granted channel.
     resubscribeAll();
     flushQueue();
   },
@@ -147,7 +127,7 @@ function connect() {
   if (socketStatus.value === 'CLOSED') openSocket();
 }
 
-/** Skips the backoff wait when the browser says the connection is likely back. */
+/** Skips the backoff wait when the connection is likely back. */
 function reconnectNowIfNeeded() {
   if (channelListeners.size === 0 || socketStatus.value === 'OPEN') return;
   openSocket();
@@ -171,16 +151,7 @@ function sendOrQueue(frame: WebSocketFrame): SendOutcome {
   return 'queued';
 }
 
-/**
- * One shared WebSocket connection for the whole app, multiplexed by channel.
- *
- * Connects lazily on first `subscribe`/`send` call, reconnects with
- * exponential backoff (heartbeats detect dead connections so the server side
- * stays accurate), re-subscribes every channel that still has listeners after a
- * reconnect, and queues outgoing frames while disconnected.
- */
 export function useWebSocketChannel() {
-  /** Subscribes to a channel; returns an unsubscribe function. */
   function subscribe(
     channel: string,
     onFrame: FrameListener,
@@ -195,8 +166,7 @@ export function useWebSocketChannel() {
       if (options.subscribePayload) {
         subscribePayloadByChannel.set(channel, options.subscribePayload);
       }
-      // If we're not connected yet, onConnected()'s resubscribeAll() will
-      // pick this channel up once the socket opens.
+      // If not connected yet, resubscribeAll() picks this channel up.
       if (socketStatus.value === 'OPEN') sendSubscribe(channel);
     }
     listeners.add(onFrame);
@@ -211,7 +181,6 @@ export function useWebSocketChannel() {
     };
   }
 
-  /** `'sent'` when written to an open socket, `'queued'` until the next connect. */
   function send(frame: WebSocketFrame): SendOutcome {
     return sendOrQueue(frame);
   }

@@ -3,7 +3,7 @@ import type { IntegrationProviderId } from '@repo/database';
 
 export type ConnectionTokenColumn = 'access_token' | 'refresh_token';
 
-/** The fields that identify a connection row. A token only decrypts on the row it was written for. */
+/** A token only decrypts on the row it was written for. */
 export interface ConnectionTokenOwner {
   userId: string | null;
   workspaceId: string | null;

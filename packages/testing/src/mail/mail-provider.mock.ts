@@ -1,4 +1,3 @@
-// packages/testing/src/mail/mail-provider.mock.ts
 import { mock } from 'bun:test';
 import { recordVendorSleep } from '../vendor-http/vendor-http.mock';
 import * as mailProviderPackage from '@repo/mail/provider';
@@ -20,11 +19,6 @@ import type {
   SendMailResult,
   UpdateMailDraftInput,
 } from '@repo/mail/provider';
-
-// --- Fixture builders ---------------------------------------------------
-// Exported so individual test files can script realistic responses
-// (mockImplementationOnce / mockResolvedValueOnce) without hand-rolling the
-// full MailMessage/MailThread shape every time.
 
 let fixtureCounter = 0;
 function nextFixtureId(prefix: string): string {
@@ -84,8 +78,6 @@ export function buildFakeMailDraft(overrides: Partial<MailDraft> = {}): MailDraf
   };
 }
 
-// --- Per-method mocks -----------------------------------------------------
-
 function defaultGetProfileImpl(): Promise<MailAccountProfile> {
   return Promise.resolve({
     emailAddress: 'mocked-gmail-user@example.test',
@@ -101,11 +93,7 @@ function defaultFetchThreadImpl(threadId: MailProviderId): Promise<MailThread> {
   return Promise.resolve(buildFakeMailThread({ id: threadId }));
 }
 
-// The interface overloads fetchMessage by `format`; a plain function
-// returning the ('full') superset shape satisfies both call sites (a
-// 'metadata' caller only reads the metadata fields). TypeScript checks
-// assignability against an overloaded property using only the last
-// overload signature, which here is the 'full' one.
+// TypeScript checks against the last overload ('full'), which also satisfies 'metadata' callers.
 function defaultFetchMessageImpl(
   messageId: MailProviderId,
   _format: 'metadata' | 'full',
@@ -264,20 +252,17 @@ const fakeMailProvider: MailProvider = {
   getAttachment: getAttachmentMock,
 };
 
-// Captured before mock.module below replaces the package, so the real adapters stay reachable.
+// Captured before mock.module replaces the package.
 const realCreateMailProvider = mailProviderPackage.createMailProvider;
 
-// Ignores which provider was requested - one fake MailProvider serves both.
+// One fake serves both providers.
 function defaultCreateMailProviderImpl(_options: CreateMailProviderOptions): MailProvider {
   return fakeMailProvider;
 }
 
 export const createMailProviderMock = mock(defaultCreateMailProviderImpl);
 
-/**
- * Runs the real Gmail and Graph adapters against the vendor HTTP fake until the next
- * `resetMailProviderMock`. Call it in a test file's `beforeEach`, after the reset.
- */
+/** Lasts until the next `resetMailProviderMock`, so call it after the reset. */
 export function useRealMailProviders(): void {
   createMailProviderMock.mockImplementation((options) =>
     realCreateMailProvider({

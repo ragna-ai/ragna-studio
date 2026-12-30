@@ -3,10 +3,10 @@ export interface Embedder {
   embedQuery(text: string): Promise<number[]>;
 }
 
-// ~20k tokens by the chars/4 estimate, under OpenAI's lowest-tier per-request token limit.
+// About 20k tokens, under OpenAI's lowest-tier per-request limit.
 const MAX_CHARS_PER_BATCH = 80_000;
 
-/** Groups texts into batches under the character budget. One oversized text gets its own batch. */
+/** One oversized text gets its own batch. */
 export function batchByCharBudget(texts: string[], maxCharsPerBatch: number): string[][] {
   const batches: string[][] = [];
   let currentBatch: string[] = [];
@@ -27,7 +27,7 @@ export function batchByCharBudget(texts: string[], maxCharsPerBatch: number): st
   return batches;
 }
 
-/** Batches run one after the other: the provider limit is per minute, and the SDK retries a 429 between batches. */
+/** Sequential: the provider limit is per minute. */
 export async function embedInBatches(
   texts: string[],
   embedBatch: (batch: string[]) => Promise<number[][]>,

@@ -19,7 +19,6 @@ import {
   warnsBeforeClosing,
 } from './retry-helpers';
 
-/** Types into a new document, leaves, and lets the save fail. */
 async function leaveDocumentWithFailingSave(
   page: Page,
   request: APIRequestContext,

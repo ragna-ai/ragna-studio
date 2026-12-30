@@ -35,7 +35,7 @@ describe('sign-up with a pending invitation', () => {
     expect(memberships).toHaveLength(1);
     expect(memberships[0]).toMatchObject({ organizationId: owner.organizationId, role: 'admin' });
     expect(await db.query.organization.findMany()).toHaveLength(1);
-    // owner personal, shared, and the invitee's personal workspace
+    // Owner personal, shared, and invitee personal workspaces.
     expect(await db.query.workspace.findMany()).toHaveLength(3);
     const accepted = await db.query.invitation.findFirst({ where: { id: invitationId } });
     expect(accepted?.status).toBe('accepted');

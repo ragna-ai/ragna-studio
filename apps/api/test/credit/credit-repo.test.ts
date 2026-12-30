@@ -28,9 +28,6 @@ async function getSpendStateForUser(userId: string) {
   return getCreditSpendStateForOrganization({ organizationId });
 }
 
-// Pure math: computeCharge and ceilDiv (packages/database/src/repositories/
-// credit.repo.ts), module-private in production and exported only for
-// tests.
 describe('ceilDiv', () => {
   test('rounds up on inexact division, always in the platform favour', () => {
     expect(ceilDiv(10n, 3n)).toBe(4n);
@@ -60,12 +57,7 @@ describe('computeCharge', () => {
     expect(charge.costNanoUsd).toBe(21_000_000n);
   });
 
-  // Regression: CREDIT_MARKUP_BPS parsing silently swallowed bad values. Fixed in
-  // packages/config/src/services/config.service.ts (commit 651c7d2): a
-  // "NULL" env value now disables markup, normalizing to exactly 10_000 bps
-  // (1.0x, cost price) rather than falling back to the 15_000 default. The
-  // test process pins CREDIT_MARKUP_BPS="NULL" (root .env.testing)
-  // precisely so this is the state under test.
+  // "NULL" disables markup (10_000 bps), not the default. The test env pins it.
   test('falls back to config.creditMarkupBps (pinned "NULL"/disabled) when pricing has no override', () => {
     expect(config.creditMarkupBps).toBe(10_000);
 
@@ -78,7 +70,7 @@ describe('computeCharge', () => {
     });
 
     expect(charge.markupBps).toBe(10_000);
-    // 1.0x markup: charged credits equal the raw cost exactly, no rounding.
+    // 1.0x markup: no rounding.
     expect(charge.chargedMicroCredits).toBe(charge.costNanoUsd);
   });
 
@@ -105,7 +97,7 @@ describe('computeCharge', () => {
       cacheWriteTokens: 0,
     });
 
-    // costNanoUsd = 3000; 3000 * 15001 / 10000 = 4500.3 -> ceil to 4501.
+    // 3000 * 15001 / 10000 = 4500.3, ceil to 4501.
     expect(charge.costNanoUsd).toBe(3000n);
     expect(charge.chargedMicroCredits).toBe(4501n);
   });
@@ -127,11 +119,10 @@ describe('computeCharge', () => {
     });
 
     // Charged as if nothing were cached.
-    expect(charge.costNanoUsd).toBe(3_000_000n); // 1000 * 3000
+    expect(charge.costNanoUsd).toBe(3_000_000n);
     expect(charge.chargedMicroCredits).toBe(3_000_000n);
 
-    // uncachedInput = 1000 - 400 - 100 = 500
-    // actual = 500*3000 + 400*300 + 100*3750 = 1,500,000 + 120,000 + 375,000
+    // 500*3000 + 400*300 + 100*3750 = 1,995,000
     expect(charge.actualCostNanoUsd).toBe(1_995_000n);
   });
 });
@@ -169,7 +160,7 @@ describe('settleCreditUsage', () => {
     });
 
     expect(settlement).not.toBeNull();
-    // Markup disabled for this process (see computeCharge tests above).
+    // Markup is disabled in tests.
     expect(settlement?.chargedMicroCredits).toBe(21_000_000n);
     expect(settlement?.balanceAfterMicroCredits).toBe(100_000_000n - 21_000_000n);
 
@@ -207,7 +198,7 @@ describe('settleCreditUsage', () => {
     expect(settlement).not.toBeNull();
     expect(settlement?.balanceAfterMicroCredits).toBeLessThan(0n);
 
-    // Overdraft: the *next* request is refused.
+    // Overdraft: the next request is refused.
     const spendState = await resolveCreditSpendState({ workspaceId });
     expect(spendState?.allowed).toBe(false);
   });

@@ -16,11 +16,7 @@ import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
 import { searchResponseSchema } from './email-schemas';
 
-// Search proxies Gmail's q=. Gmail's own
-// search does the matching; email.service.ts's searchEmailForUser only
-// hydrates the returned provider thread ids against the local index,
-// falling back to a live fetch + persist for a thread id we haven't seen
-// before.
+// Gmail does the matching; unseen threads are fetched and persisted.
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -34,7 +30,7 @@ async function connectAccount() {
   return { userId, cookieHeader, accountId };
 }
 
-// The thread's subject is its provider id, so tests can tell threads apart.
+// Subject is the provider id, so threads can be told apart.
 function buildSubjectedThread(providerThreadId: string) {
   return buildFakeMailThread({
     id: providerThreadId,
@@ -89,8 +85,6 @@ describe('GET /email/search', () => {
     expect(body.nextPageToken).toBe('page-2');
     expect(fetchThreadMock).toHaveBeenCalledWith(unknownProviderThreadId);
 
-    // A second search hitting the same provider thread id now hydrates from
-    // the index the first search just persisted, no second live fetch.
     searchMock.mockImplementationOnce(() =>
       Promise.resolve({ threadIds: [unknownProviderThreadId], nextPageToken: null }),
     );

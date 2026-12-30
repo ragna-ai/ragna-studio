@@ -1,6 +1,6 @@
 import type { UserLocale } from '@repo/utils';
 
-/** The footer sentence, split around the address so the template can keep the address on one line. */
+/** Split around the address so the template can keep it on one line. */
 export interface RecipientLine {
   beforeAddress: string;
   address: string;

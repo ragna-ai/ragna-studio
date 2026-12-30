@@ -17,24 +17,17 @@ import { SlashCommand, type SlashCommandHandlers } from './slash-command';
 export interface RichTextEditorKitOptions {
   placeholder?: string;
   hasMarkdown?: boolean;
-  /** Default true. Turn off to keep typed text as typed (no `--` to dash, `*` to `×`). */
+  /** Default true. Off keeps typed text as is (no `--` to dash). */
   smartTypography?: boolean;
   slashCommand?: SlashCommandHandlers;
   onLinkShortcut?: () => void;
-  /** Shows `{{input}}` as a chip. Off by default. */
+  /** Off by default. */
   templateInput?: TemplateInputOptions;
 }
 
 const lowlight = createLowlight(common);
 
-/**
- * `Link`'s `addPasteRules()` registers an unconditional paste rule that
- * scans *all* pasted text with linkifyjs's TLD-aware matcher and wraps any
- * recognized substring in a link, e.g. "linear.app" or "B.Sc" (`.sc` is a
- * real ccTLD) — independent of the `autolink`/`linkOnPaste` options below,
- * which only cover typing and pasting a bare URL over a selection. There's
- * no option to turn this rule off, so it's dropped by extending the node.
- */
+/** Link's paste rule auto-links words like "linear.app" or "B.Sc" and has no off switch, so drop it. */
 const LinkWithoutPasteRule = Link.extend({
   addPasteRules() {
     return [];
@@ -55,17 +48,7 @@ function createLinkShortcut(onLinkShortcut: () => void) {
   });
 }
 
-/**
- * Extension lineup for the rich text editor: CommonMark + GFM only, so
- * everything the user can create survives a markdown round-trip.
- *
- * StarterKit in this Tiptap version already bundles `underline`, `link`,
- * and `listKeymap`. `underline` is disabled (no markdown form), `link` is
- * disabled and re-added as its own extension so `Link` can take
- * editor-specific options, `codeBlock` is disabled and replaced by
- * `CodeBlockLowlight` for syntax highlighting, while `listKeymap` is left on
- * StarterKit's default rather than importing a second copy.
- */
+/** CommonMark and GFM only, so content survives a markdown round-trip. */
 export function createRichTextEditorExtensions(
   options: RichTextEditorKitOptions = {},
 ): AnyExtension[] {

@@ -37,13 +37,10 @@ export const SOCIAL_POST_STATUS_TONE: Record<SocialPostStatus, StatusTone> = {
   failed: 'danger',
 };
 
-/**
- * Client-side mirror of the API's limits (apps/api/src/services/social-post.service.ts),
- * so invalid attachments are rejected before a request is even sent.
- */
+/** Mirrors the API's limits. */
 export const SOCIAL_POST_MAX_CONTENT_LENGTH = 3000;
 export const SOCIAL_POST_MAX_MEDIA = 9;
-export const SOCIAL_POST_MAX_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
+export const SOCIAL_POST_MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 export const SOCIAL_POST_ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -116,7 +113,6 @@ function socialPostDetailQueryOptions(
   };
 }
 
-/** Returns a function that warms the cache with a post's detail. */
 export function usePrefetchSocialPost() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -130,12 +126,7 @@ export function usePrefetchSocialPost() {
   };
 }
 
-/**
- * A single post, fetched from its own detail endpoint. Its query key sits
- * under the same `social-posts` root as the list query (see
- * `socialPostKeys`), so mutations that invalidate `socialPostKeys.all`
- * refresh both together.
- */
+/** Under the `social-posts` root, so invalidating `socialPostKeys.all` refreshes it too. */
 export function useGetSocialPost(postId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -204,10 +195,7 @@ export function useUpdateSocialPost() {
   });
 }
 
-/**
- * Writes the stored text into the detail cache after the user loaded it, and reads the rest of
- * the post again: its status may have changed too.
- */
+/** Rereads the rest of the post too, since its status may have changed. */
 export function useCacheSocialPostContent() {
   const queryClient = useQueryClient();
   return (
@@ -267,8 +255,7 @@ export function usePublishSocialPost() {
       toast.success(t('social.toast.publishSuccess'));
     },
     onError: (error) => {
-      // Invalidate too: a failed publish still updates the post's status
-      // and publishError server-side.
+      // A failed publish still updates the post's status and publishError server-side.
       queryClient.invalidateQueries({
         queryKey: socialPostKeys.all(workspaceId),
       });
@@ -316,11 +303,7 @@ export function useUploadSocialPostMedia() {
   });
 }
 
-/**
- * Files currently uploading for a given post. Reads the shared mutation
- * cache instead of local state, so it stays correct even if several files
- * are attached at once from `SocialPostMediaList.vue`.
- */
+/** Reads the shared mutation cache, so it covers several uploads at once. */
 export function usePendingSocialPostMediaUploads(
   postId: MaybeRefOrGetter<string | null>,
 ) {

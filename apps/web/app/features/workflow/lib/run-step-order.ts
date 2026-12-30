@@ -12,7 +12,6 @@ interface HasStatus {
 
 const NOT_RUN_STATUSES: readonly WorkflowStepStatus[] = ['pending', 'skipped'];
 
-/** The nodes top to bottom, left to right: the order the canvas draws them in. */
 export function orderNodesByLayout<Node extends WorkflowNode>(
   nodes: readonly Node[],
   edges: readonly WorkflowEdge[],
@@ -29,7 +28,6 @@ export function orderNodesByLayout<Node extends WorkflowNode>(
   });
 }
 
-/** The step to show first: the failed one, else the running one, else the last that ran. */
 export function pickStepToOpen(
   orderedNodes: readonly WorkflowNode[],
   stepByNodeId: ReadonlyMap<string, HasStatus>,

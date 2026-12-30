@@ -140,18 +140,14 @@ export const relations = defineRelations(schema, (r) => ({
     workspaceMemberships: r.many.workspaceMember(),
     datasets: r.many.dataset(),
     documents: r.many.document(),
-    // Personal-library flow; unused until v2
-    // starts writing ownerUserId.
     media: r.many.media(),
-    // One row per user,
-    // optional: most users never connect Gmail.
+    // Optional: most users never connect Gmail.
     emailAccount: r.one.emailAccount({
       from: r.user.id,
       to: r.emailAccount.userId,
       optional: true,
     }),
-    // MCP: one settings row per user, created on first
-    // opt-in; several connections, one per connected client (P9).
+    // Created on first opt-in.
     mcpSettings: r.one.mcpSettings({
       from: r.user.id,
       to: r.mcpSettings.userId,
@@ -397,7 +393,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.media.id,
       optional: true,
     }),
-    // Two FKs run between agents and agent_versions, one each way: each side needs an alias.
+    // Two FKs run between agents and agent_versions, so each needs an alias.
     lockedVersion: r.one.agentVersion({
       from: r.agent.lockedVersionId,
       to: r.agentVersion.id,
@@ -413,7 +409,6 @@ export const relations = defineRelations(schema, (r) => ({
       optional: true,
     }),
     documents: r.many.document(),
-    // Reverse of email_accounts.defaultAgentId.
     defaultForEmailAccounts: r.many.emailAccount(),
     emailDrafts: r.many.emailDraft(),
   },
@@ -497,9 +492,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     messages: r.many.chatMessage(),
     attachments: r.many.chatAttachment(),
-    // Branching provenance. Aliased because both
-    // are second relations between the chat<->chat / chat<->chatMessage
-    // table pairs (alongside the self-FK-less pair above and `messages`).
+    // Aliased: a second relation between the same table pairs.
     forkedFromChat: r.one.chat({
       from: r.chat.forkedFromChatId,
       to: r.chat.id,
@@ -580,8 +573,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.creditAccount.id,
       optional: false,
     }),
-    // Nullable: lets a ledger row be traced to its detail when debugging,
-    // not used to power any list view.
     usageEvent: r.one.creditUsageEvent({
       from: r.creditLedger.usageEventId,
       to: r.creditUsageEvent.id,
@@ -731,7 +722,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.emailAccount.id,
       optional: false,
     }),
-    // Optional: `kind: 'new'` drafts have no thread yet.
     thread: r.one.emailThread({
       from: r.emailDraft.threadId,
       to: r.emailThread.id,
@@ -742,7 +732,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.emailMessage.id,
       optional: true,
     }),
-    // Optional: `origin: 'user'` drafts have no agent.
     agent: r.one.agent({
       from: r.emailDraft.agentId,
       to: r.agent.id,
@@ -768,9 +757,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.workspace.id,
       optional: false,
     }),
-    // The generated output's media row.
-    // Optional like genVideo.media below: null until the worker uploads the
-    // output.
     media: r.one.media({
       from: r.genImage.mediaId,
       to: r.media.id,
@@ -801,8 +787,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.workspace.id,
       optional: false,
     }),
-    // Two distinct FKs to media (output vs. first frame), so the reverse
-    // "many" side on media below needs an alias per FK to disambiguate.
+    // Two FKs to media, so each needs an alias.
     media: r.one.media({
       from: r.genVideo.mediaId,
       to: r.media.id,
@@ -815,8 +800,7 @@ export const relations = defineRelations(schema, (r) => ({
       optional: true,
       alias: 'genVideoFrameMedia',
     }),
-    // Self-relation for draft/enhance.
-    // Same alias pairing as task.schema.ts's parentTask/subtasks.
+    // Alias pairs both sides of the self-relation.
     parentGenVideo: r.one.genVideo({
       from: r.genVideo.parentGenVideoId,
       to: r.genVideo.id,
@@ -921,9 +905,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.workspace.id,
       optional: false,
     }),
-    // Self-relation for the one-level subtask rule.
-    // `alias` pairs this "one" side with the "many" side below so drizzle
-    // can tell them apart from any other task<->task relation.
+    // Alias pairs both sides of the self-relation.
     parentTask: r.one.task({
       from: r.task.parentTaskId,
       to: r.task.id,
@@ -946,7 +928,6 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.agent.id,
       optional: true,
     }),
-    // Many-to-many through the tasks_to_task_labels join table.
     labels: r.many.taskLabel({
       from: r.task.id.through(r.taskToTaskLabel.taskId),
       to: r.taskLabel.id.through(r.taskToTaskLabel.taskLabelId),
@@ -1039,12 +1020,10 @@ export const relations = defineRelations(schema, (r) => ({
     datasets: r.many.dataset(),
     documents: r.many.document(),
     folders: r.many.folder(),
-    // Chat attachments write ownerWorkspaceId in v1.
     media: r.many.media(),
     tasks: r.many.task(),
     taskLabels: r.many.taskLabel(),
-    // The account that pays for work done here is resolved through
-    // `organizationId`, not this relation; it exists for the audit trail only.
+    // Audit trail only: billing resolves the account through `organizationId`.
     creditUsageEvents: r.many.creditUsageEvent(),
   },
   workspaceMember: {

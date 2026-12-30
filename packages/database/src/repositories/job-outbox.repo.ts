@@ -7,7 +7,7 @@ export type { JobOutboxRow } from '../schema';
 
 export type JobOutboxTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** A queue job as plain data: the database stores it, `@repo/queue` knows how to send it. */
+/** `@repo/queue` knows how to send it. */
 export interface OutboxJob {
   queue: string;
   name: string;
@@ -15,7 +15,6 @@ export interface OutboxJob {
   opts?: Record<string, unknown>;
 }
 
-/** Writes jobs inside the transaction that changes the data they belong to. */
 export async function insertOutboxJobs(tx: JobOutboxTransaction, jobs: OutboxJob[]): Promise<void> {
   if (jobs.length === 0) return;
   await tx.insert(jobOutbox).values(
@@ -42,7 +41,7 @@ export interface RelayJobOutboxBatchInput {
   limit: number;
   /** Rows that failed this many times are left alone. */
   maxAttempts: number;
-  /** Sends the claimed rows to the queues. Runs while the rows are locked. */
+  /** Runs while the rows are locked. */
   send: (rows: JobOutboxRow[]) => Promise<JobOutboxSendResult>;
 }
 
@@ -57,11 +56,7 @@ export interface RelayJobOutboxBatchResult {
 const RETRY_BASE_SECONDS = 30;
 const RETRY_CAP_SECONDS = 3600;
 
-/**
- * Claims due rows with `FOR UPDATE SKIP LOCKED`, so concurrent relays never take the same row,
- * sends them, and records the outcome in the same transaction. A failed row waits with an
- * exponential backoff before its next attempt.
- */
+/** `FOR UPDATE SKIP LOCKED` keeps concurrent relays off the same row. */
 export async function relayJobOutboxBatch({
   limit,
   maxAttempts,
@@ -74,7 +69,7 @@ export async function relayJobOutboxBatch({
       .where(
         and(
           isNull(jobOutbox.sentAt),
-          // available_at is rounded to milliseconds on write, possibly up; round now() the same way.
+          // available_at is rounded to milliseconds on write, possibly up, so round now() too.
           lte(jobOutbox.availableAt, sql`now()::timestamp(3)`),
           lt(jobOutbox.attempts, maxAttempts),
         ),
@@ -122,7 +117,6 @@ export async function relayJobOutboxBatch({
   });
 }
 
-/** Deletes up to `limit` rows sent before `before`. Returns how many went. */
 export async function deleteSentJobOutboxRows({
   before,
   limit,
@@ -140,7 +134,7 @@ export async function deleteSentJobOutboxRows({
   return result.rows.length;
 }
 
-/** Creation time of the oldest row that is still waiting and not dead. Null when none waits. */
+/** Excludes dead rows. */
 export async function getOldestPendingJobOutboxCreatedAt({
   maxAttempts,
 }: {

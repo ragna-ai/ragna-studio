@@ -40,7 +40,6 @@ import {
 } from '../exceptions';
 import { throwIfForeignReference } from '../utils/foreign-reference';
 
-/** Loads a workflow and 404s if it doesn't exist in the given workspace. */
 async function loadOwnedWorkflow({
   workspaceId,
   workflowId,
@@ -64,7 +63,6 @@ async function loadOwnedWorkflow({
   return workflowRecord;
 }
 
-/** Loads a run and 404s if it doesn't exist under the given workflow. */
 async function loadOwnedRun({
   workflowId,
   runId,
@@ -91,10 +89,6 @@ export interface ListWorkflowsResult {
   meta: { totalCount: number };
 }
 
-/**
- * [GET] /workspace/:workspaceId/workflow
- * Lists a workspace's workflows, paginated.
- */
 export async function listWorkflows({
   workspaceId,
   page,
@@ -129,10 +123,6 @@ export async function listWorkflows({
   return { workflows, meta: { totalCount: totalCount ?? 0 } };
 }
 
-/**
- * [POST] /workspace/:workspaceId/workflow
- * Creates a new workflow.
- */
 export async function createWorkflowForUser({
   workspaceId,
   userId,
@@ -160,9 +150,6 @@ export async function createWorkflowForUser({
   return workflowRecord;
 }
 
-/**
- * [GET] /workspace/:workspaceId/workflow/:workflowId
- */
 export async function getWorkflowForWorkspace({
   workspaceId,
   workflowId,
@@ -186,11 +173,7 @@ export async function getWorkflowForWorkspace({
   return workflowRecord;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/workflow/:workflowId
- * Updates name/description/definition. Splits the old upsert endpoint's
- * update half: the client already knows whether it's creating or editing.
- */
+/** Name, description and definition. */
 export async function updateWorkflowForWorkspace({
   workspaceId,
   workflowId,
@@ -222,13 +205,7 @@ export async function updateWorkflowForWorkspace({
   return workflowRecord;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/workflow/:workflowId
- * Delete is idempotent: a non-matching id is a no-op, matching
- * document.service.ts. Also best-effort removes the workflow's BullMQ
- * scheduler; an orphaned scheduler is otherwise cleaned up by the worker's
- * tick orphan guard, so a failure here must not fail the delete.
- */
+/** Idempotent. An orphaned scheduler is cleaned up by the worker, so that failure must not fail the delete. */
 export async function deleteWorkflowForWorkspace({
   workspaceId,
   workflowId,
@@ -251,14 +228,7 @@ export type PublishWorkflowResult =
   | { published: true; workflow: Workflow }
   | { published: false; issues: WorkflowGraphIssue[] };
 
-/**
- * [POST] /workspace/:workspaceId/workflow/:workflowId/publish
- * Validates the current draft definition and, if valid, snapshots it as the
- * published definition and syncs the BullMQ schedule to match.
- *
- * Returns a `published: false` sentinel with the graph issues for an invalid
- * definition; the controller turns it into a `WorkflowInvalidException`.
- */
+/** An invalid definition returns `published: false` with issues instead of throwing. */
 export async function publishWorkflowForWorkspace({
   workspaceId,
   workflowId,
@@ -290,12 +260,7 @@ export async function publishWorkflowForWorkspace({
     throw new InternalServerErrorException('Failed to publish workflow');
   }
 
-  // The DB write above is the source of truth; this syncs the Redis
-  // scheduler to match it. Queues are fail-fast (enableOfflineQueue:
-  // false), so a sync failure surfaces as a 500 rather than leaving the
-  // client believing publish succeeded while the schedule silently didn't
-  // apply. Publish is idempotent and retryable, and worker-side
-  // reconciliation heals any residual drift, so there is no DB rollback.
+  // A sync failure is a 500 with no rollback: publish is retryable and the worker reconciles drift.
   const { error: schedulerError } = await tryCatch(async () => {
     if (!schedule) {
       return removeQueueJobScheduler({
@@ -328,12 +293,7 @@ export type StartWorkflowRunResult =
   | { started: true; run: WorkflowRun }
   | { started: false; issues: WorkflowGraphIssue[] };
 
-/**
- * [POST] /workspace/:workspaceId/workflow/:workflowId/run
- * Enqueues a run of the workflow's published definition. See
- * publishWorkflowForWorkspace for why an invalid definition is a sentinel
- * result rather than a thrown exception.
- */
+/** An invalid definition is a returned result, not a thrown exception. */
 export async function startWorkflowRun({
   workspaceId,
   userId,
@@ -380,8 +340,7 @@ export async function startWorkflowRun({
   if (enqueueError !== null) {
     logger.error('Failed to enqueue workflow run', enqueueError);
 
-    // Best-effort: the run row would otherwise stay 'pending' forever with
-    // no job behind it (e.g. Redis is down).
+    // Best-effort: else the run stays 'pending' with no job.
     await tryCatch(() =>
       updateRunStatus({
         runId: run.id,
@@ -397,12 +356,7 @@ export async function startWorkflowRun({
   return { started: true, run };
 }
 
-/**
- * [GET] /workspace/:workspaceId/workflow/:workflowId/run
- * Lists every run of a workflow, latest first. Runs are naturally bounded
- * per workflow, so this returns everything
- * rather than paginating.
- */
+/** Unpaginated: runs per workflow are bounded. */
 export async function listWorkflowRuns({
   workspaceId,
   workflowId,
@@ -422,9 +376,6 @@ export async function listWorkflowRuns({
   return runs;
 }
 
-/**
- * [GET] /workspace/:workspaceId/workflow/:workflowId/run/:runId
- */
 export async function getWorkflowRun({
   workspaceId,
   workflowId,
@@ -438,10 +389,6 @@ export async function getWorkflowRun({
   return loadOwnedRun({ workflowId, runId });
 }
 
-/**
- * [POST] /workspace/:workspaceId/workflow/:workflowId/run/:runId/cancel
- * Cancels a pending or running run.
- */
 export async function cancelWorkflowRun({
   workspaceId,
   workflowId,
@@ -467,6 +414,6 @@ export async function cancelWorkflowRun({
     throw new InternalServerErrorException('Failed to cancel workflow run');
   }
 
-  // Re-fetch with steps so the response shape matches getWorkflowRun.
+  // With steps, to match getWorkflowRun.
   return loadOwnedRun({ workflowId, runId });
 }

@@ -28,12 +28,7 @@ export interface CreditBalance {
   balanceMicroCredits: string;
 }
 
-/**
- * Deliberately omits costNanoUsd, actualCostNanoUsd, markupBps, and
- * unitPrices: those are platform margin, not the user's business.
- * Mapping through this interface explicitly,
- * rather than returning the row, is what keeps them from leaking.
- */
+/** Omits cost, markup and unit prices (platform margin): map explicitly so they never leak. */
 export interface CreditUsageEntry {
   id: string;
   feature: CreditUsageFeature;
@@ -51,30 +46,7 @@ export interface CreditUsagePage {
   totalCount: number;
 }
 
-/**
- * The single place that decides what "out of credits" means.
- * `creditGuard`, the WS
- * chat path in chat.service.ts, and this function's mirror in the worker are
- * the three entry points; all three answer to this one policy.
- *
- * Returns `null` immediately, without querying, when `CREDITS_ENABLED` is
- * off, so the system can ship dark. Otherwise throws `OutOfCreditsException`
- * when the workspace's organization has no credit account, or its balance is not
- * positive (the gate is `balance > 0`).
- *
- * `pricing` is the target model's pricing, when the caller already knows
- * which model it's about to spend on. A model with no pricing, or a `kind`
- * the charger doesn't implement (v1 only implements `token`), is not
- * chargeable, so the run is refused here rather than left to fail inside
- * settlement after the model call already ran.
- * That's a platform configuration problem, not the user being
- * out of credits, hence `InternalServerErrorException` rather than
- * `OutOfCreditsException`. `pricing === undefined` means the caller
- * cannot know the model yet (`creditGuard` at workflow-run enqueue, before
- * any node's model is resolved), so this check is skipped and only the
- * balance is checked; the worker's per-node gate covers pricing once the
- * model is known.
- */
+/** Null when CREDITS_ENABLED is off. An unpriced model is refused up front; without `pricing` only the balance is checked. */
 export async function assertCanSpend({
   workspaceId,
   pricing,
@@ -109,15 +81,7 @@ export async function assertCanSpend({
   return spendState;
 }
 
-/**
- * Resolves the credit account state of the calling user's organization for the user-global
- * `/credit/balance` and `/credit/usage` routes, which have no `:workspaceId`
- * in scope: credits belong to the account, not to a workspace.
- * A direct read on `credit_accounts.organization_id`, distinct from
- * `resolveCreditSpendState`'s workspace-locator gate. Never creates an
- * account: "no account" comes back as `null`, the same as
- * `resolveCreditSpendState` (only `grantCredits` creates one).
- */
+/** Never creates an account. */
 async function resolveOwnCreditSpendState({
   userId,
 }: {
@@ -152,11 +116,7 @@ async function resolveOwnCreditSpendState({
   return spendState;
 }
 
-/**
- * [GET] /credit/balance
- * A user with no credit account yet reads the same as a zero balance,
- * rather than a 404 or an error.
- */
+/** No account reads as a zero balance. */
 export async function getCreditBalanceForUser({
   userId,
 }: {
@@ -167,8 +127,7 @@ export async function getCreditBalanceForUser({
 
   return {
     balanceCredits: Number(balanceMicroCredits) / MICRO_CREDITS_PER_CREDIT,
-    // bigint is not JSON-serialisable, so this crosses the API boundary as a
-    // string.
+    // bigint isn't JSON-serialisable.
     balanceMicroCredits: balanceMicroCredits.toString(),
   };
 }
@@ -187,11 +146,6 @@ function toCreditUsageEntry(event: CreditUsageEvent): CreditUsageEntry {
   };
 }
 
-/**
- * [GET] /credit/usage
- * Paginated history of what the user's account has spent credits on,
- * newest first by default.
- */
 export async function listCreditUsageForUser({
   userId,
   page,
@@ -205,7 +159,7 @@ export async function listCreditUsageForUser({
 }): Promise<CreditUsagePage> {
   const spendState = await resolveOwnCreditSpendState({ userId });
 
-  // No account yet means no usage yet.
+  // No account means no usage.
   if (!spendState) {
     return { usages: [], totalCount: 0 };
   }

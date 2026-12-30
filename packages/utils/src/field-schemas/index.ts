@@ -19,7 +19,7 @@ export interface TextEditLengths {
   maxLength: number;
 }
 
-/** An edit may not leave a text over its limit, unless it makes an already longer text shorter. */
+/** Already longer text may only get shorter. */
 export function isEditWithinMaxLength({
   currentLength,
   resultLength,

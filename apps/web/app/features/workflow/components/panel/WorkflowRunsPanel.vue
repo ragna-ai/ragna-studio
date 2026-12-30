@@ -12,7 +12,6 @@ import { cn } from '~/lib/utils';
 interface Props {
   workflowId: string;
   name: string;
-  /** The run the page shows; its row is highlighted. */
   currentRunId?: string;
 }
 
@@ -40,7 +39,7 @@ function describeRun(run: WorkflowRunListItem): string {
   return `${trigger} · ${formatRunDuration(durationMs)}`;
 }
 
-/** The run's error in words; an error we can't explain shows its raw message. */
+/** An error we can't explain shows its raw message. */
 function describeFailure(error: string): string {
   const words = describeRunError(error);
   return words.descriptionKey

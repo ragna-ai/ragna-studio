@@ -1,9 +1,3 @@
-// packages/mail/src/provider/gmail/gmail.types.ts
-//
-// Gmail REST API v1 wire shapes (users.messages/threads/history/labels).
-// Internal to the gmail/ folder; nothing here is exported from the package.
-// https://developers.google.com/gmail/api/reference/rest
-
 export interface GmailHeader {
   name: string;
   value: string;
@@ -118,11 +112,7 @@ export interface GmailDraftResource {
   message: GmailMessageResource;
 }
 
-/**
- * `drafts.list` only ever populates `id` and `threadId` on the nested
- * message, regardless of query params; full headers/body require a
- * follow-up `drafts.get`.
- */
+/** `drafts.list` only fills `id` and `threadId` on the nested message. */
 export interface GmailDraftStub {
   id: string;
   message?: {

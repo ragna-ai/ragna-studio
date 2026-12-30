@@ -13,7 +13,7 @@ import {
   type SheetDataColumn,
 } from '~/features/dataset/utils/datasetSheetDataColumns';
 
-/** A filter being edited. Only complete rows reach the table. */
+/** Only complete rows reach the table. */
 interface FilterDraft {
   key: number;
   columnId: string;

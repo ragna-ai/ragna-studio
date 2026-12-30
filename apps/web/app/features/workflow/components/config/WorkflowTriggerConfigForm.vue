@@ -36,7 +36,6 @@ const TRIGGER_ICON: Record<TriggerKind, `hugeicons:${string}`> = {
 };
 
 // Props
-// The panel only renders this form when node.type === 'trigger'.
 const props = defineProps<{
   node: TriggerNode;
   /** The workflow's author can't run it any more, so no scheduled runs start. */
@@ -45,8 +44,7 @@ const props = defineProps<{
 
 // Refs
 const isPickerOpen = ref(false);
-// Fields the cron doesn't keep for the current repeat pattern (the time of
-// "every hour", the days of "every day"), so switching back finds them again.
+// Keeps fields the cron drops for the current repeat pattern, so switching back finds them.
 const fields = ref<ScheduleFields>(seedFields(props.node.data.config));
 
 // Composables

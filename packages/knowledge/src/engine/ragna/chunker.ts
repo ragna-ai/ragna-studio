@@ -1,9 +1,9 @@
 import { chunkdown } from 'chunkdown';
 
-/** Bump when the chunker output changes: it is part of the index version, so a bump re-indexes. */
+/** Part of the index version: bump when chunker output changes, which re-indexes. */
 export const CHUNKER_VERSION = 2;
 
-/** Counts text without Markdown syntax, so about 1,600 raw characters (400 tokens). */
+/** Counted without Markdown syntax: about 1,600 raw characters (400 tokens). */
 const CHUNK_SIZE = 1_200;
 const MAX_OVERFLOW_RATIO = 1.5;
 const MAX_RAW_CHUNK_CHARS = 8_000;
@@ -21,7 +21,6 @@ const splitter = chunkdown({
 
 export interface TextChunk {
   headingPath: string[];
-  /** The plain passage, without its heading path. */
   content: string;
 }
 
@@ -30,7 +29,6 @@ interface HeadingCrumb {
   depth: number;
 }
 
-/** Splits Markdown into passages of about 400 tokens that each know the headings above them. */
 export function chunkMarkdown(markdown: string): TextChunk[] {
   return splitter.split(markdown).chunks.flatMap(({ text, breadcrumbs }) => {
     const path: HeadingCrumb[] = [...breadcrumbs];
@@ -38,7 +36,7 @@ export function chunkMarkdown(markdown: string): TextChunk[] {
   });
 }
 
-/** One passage per heading section: chunkdown packs small sections into one chunk. */
+/** chunkdown packs small sections together, so split at headings first. */
 function splitAtHeadings(text: string, path: HeadingCrumb[]): TextChunk[] {
   const chunks: TextChunk[] = [];
   let lines: string[] = [];

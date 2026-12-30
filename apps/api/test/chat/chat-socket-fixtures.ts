@@ -56,7 +56,7 @@ export interface SeededChat {
 }
 
 export interface SeedChatOptions {
-  /** Gives the agent read access to the fake Google Drive, so it has a tool that runs on its own. */
+  /** So it has a tool that runs on its own. */
   withDriveReadTool?: boolean;
 }
 
@@ -172,7 +172,7 @@ function usageOf(usage?: StepUsage) {
   };
 }
 
-/** The next model call finishes at once with a tool call, reporting `usage`. */
+/** Finishes at once with a tool call. */
 export function scriptToolCallStep(toolName: string, input: object, usage: StepUsage): void {
   const parts: StreamPart[] = [
     { type: 'stream-start', warnings: [] },
@@ -200,7 +200,7 @@ export function scriptToolCallStep(toolName: string, input: object, usage: StepU
   );
 }
 
-/** The next model call emits `parts`, then never finishes: the run stays open until it is stopped. */
+/** Never finishes until stopped. */
 export function scriptStalledStep(parts: StreamPart[]): void {
   languageModelStreamMock.mockImplementationOnce(() =>
     Promise.resolve({

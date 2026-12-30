@@ -5,14 +5,9 @@ import { resizeImageToSquareWebp } from '@repo/media-transform';
 import { downloadObjectBuffer, uploadObjectBuffer } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 
-/** Edge length of an agent's uploaded mark image. */
 const AGENT_IMAGE_SIZE_PX = 80;
 
-/**
- * Replaces an uploaded agent image with its 80 x 80 lossless WebP under a new key and points the
- * same media row at it, then deletes the original object. Idempotent: a row already at the new
- * key is left alone. A missing row (deleted while the job waited) is skipped.
- */
+/** Idempotent. A deleted row is skipped. */
 export async function shrinkAgentImage({ mediaId }: { mediaId: string }): Promise<void> {
   const mediaRow = await getMediaById({ id: mediaId });
 

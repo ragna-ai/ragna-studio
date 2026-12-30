@@ -2,11 +2,7 @@ import { Extension } from '@tiptap/core';
 
 const LEGACY_DELIMITER_PATTERNS = [/^\+\+(?=\S)([\s\S]*?\S)\+\+/, /^==(?=\S)([^=]*[^=\s])==/];
 
-/**
- * Parse-only support for the `++text++` (underline) and `==text==` (highlight)
- * syntax that older saves contain. The inner text is kept, the marks are gone.
- * Delimiters must hug non-whitespace so text like "C++ and C++" is left alone.
- */
+/** Parse-only support for `++underline++` and `==highlight==` in older saves; only the text is kept. */
 export const LegacyMarks = Extension.create({
   name: 'legacyMarks',
 

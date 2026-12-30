@@ -32,7 +32,6 @@ export interface UseDatasetSheetKeyboardOptions extends Pick<
 export interface UseDatasetSheetKeyboardResult {
   focusedCell: ComputedRef<SheetCell | null>;
   focusActiveCell: () => void;
-  /** Starts editing `columnId` of the row, or its first data column. */
   editCellOfRow: (rowId: string, columnId?: string, typedText?: string) => void;
   handleGridFocus: (event: FocusEvent) => void;
   handleCellKeydown: (event: KeyboardEvent) => void;
@@ -65,7 +64,6 @@ async function runCellUpdate(update: Promise<void>) {
   }
 }
 
-/** Keyboard navigation, edit keys and focus handling for the sheet grid. */
 export function useDatasetSheetKeyboard(
   options: UseDatasetSheetKeyboardOptions,
 ): UseDatasetSheetKeyboardResult {
@@ -102,7 +100,7 @@ export function useDatasetSheetKeyboard(
     );
   }
 
-  /** Only keyboard focus (Tab into the grid) selects the first cell, never a click. */
+  /** Only Tab into the grid selects the first cell, never a click. */
   function handleGridFocus(event: FocusEvent) {
     const isKeyboardFocus =
       event.target instanceof HTMLElement &&

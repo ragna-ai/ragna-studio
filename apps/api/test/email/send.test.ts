@@ -23,16 +23,7 @@ import { createAgentForWorkspace, seedConnectedGmailAccount } from './support/em
 import { resetEmailQueueMock } from './support/email-queue.mock';
 import { draftListResponseSchema, sendResponseSchema } from './email-schemas';
 
-// Compose / send.
-// POST /email/send and POST /email/draft/:draftId/send were just
-// refactored to zod form validation (validation/email.schema.ts);
-// re-verified against the controller + schema on disk before writing these
-// (both present, task #9 already landed). Target contract per that
-// schema's own comment block: a field sent once arrives bare, sent
-// repeatedly arrives as an array, absent normalizes to `[]` for the
-// repeated string/file fields, subject is required (422, not 400 - an
-// intentional change from the old hand-rolled 400), and a non-File `files`
-// entry now 422s instead of being silently dropped.
+// Single fields arrive bare and repeats as arrays; a missing subject is 422.
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -111,7 +102,6 @@ describe('POST /email/send - field normalization', () => {
       to: 'recipient@example.test',
       subject: 'Hello',
       text: 'Body text',
-      // cc/bcc/mediaId/files all omitted entirely
     });
 
     expect(response.status).toBe(StatusCodes.CREATED);
@@ -166,9 +156,7 @@ describe('POST /email/send - files', () => {
     };
     expect(input.attachments).toHaveLength(1);
     expect(input.attachments?.[0]?.filename).toBe('note.txt');
-    // The multipart encoder appends a charset for text/* parts (same as a
-    // real browser file picker would for a .txt file), so match the base
-    // type rather than the exact string.
+    // The encoder appends a charset for text/* parts, so match the base type.
     expect(input.attachments?.[0]?.mimeType).toMatch(/^text\/plain/);
     expect(input.attachments?.[0]?.content.toString('utf8')).toBe('hello attachment');
   });

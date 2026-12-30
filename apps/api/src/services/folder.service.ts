@@ -10,9 +10,6 @@ import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import { InternalServerErrorException, NotFoundException } from '../exceptions';
 
-/**
- * [GET] /workspace/:workspaceId/folder
- */
 export async function listFolders({
   workspaceId,
 }: {
@@ -30,9 +27,6 @@ export async function listFolders({
   return folders;
 }
 
-/**
- * [GET] /workspace/:workspaceId/folder/:folderId
- */
 export async function getFolder({
   workspaceId,
   folderId,
@@ -56,9 +50,6 @@ export async function getFolder({
   return folderRecord;
 }
 
-/**
- * [POST] /workspace/:workspaceId/folder
- */
 export async function createFolderForUser({
   workspaceId,
   name,
@@ -76,9 +67,6 @@ export async function createFolderForUser({
   return createdFolder;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/folder/:folderId
- */
 export async function renameFolderForUser({
   workspaceId,
   folderId,
@@ -104,11 +92,7 @@ export async function renameFolderForUser({
   return updatedFolder;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/folder/:folderId
- * Documents in this folder move to root, they are not deleted (see the FK
- * in document.schema.ts).
- */
+/** Documents move to root (FK set null). */
 export async function deleteFolder({
   workspaceId,
   folderId,

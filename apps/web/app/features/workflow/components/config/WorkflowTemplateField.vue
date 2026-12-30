@@ -16,7 +16,6 @@ const INPUT_CHIP_CLASS =
   'inline-flex max-w-full items-center truncate rounded-sm bg-chip px-1.5 text-small align-baseline';
 
 interface Props {
-  /** Where the step input comes from, named in the chip. */
   inputSource: InputSource;
 }
 

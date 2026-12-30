@@ -1,6 +1,5 @@
 import { useGetWorkspaces } from '~/features/workspace/composables/useWorkspaceApi';
 
-/** The caller's private workspace (at most one) and whether it is the active one. */
 export function usePersonalWorkspace() {
   const activeWorkspaceId = useActiveWorkspaceId();
   const { data, isLoading } = useGetWorkspaces();

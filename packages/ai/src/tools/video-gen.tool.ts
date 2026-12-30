@@ -47,11 +47,7 @@ const videoGenOutputSchema = z.strictObject({
 
 type VideoGenFailureStatus = 'image_not_found' | 'generation_failed';
 
-// Chat (runsInWorker: false/undefined) enqueues and returns immediately: the
-// multi-minute render never blocks the stream, and a dropped stream can't
-// orphan a generation. Workflows (runsInWorker: true) already run inside the
-// worker process and need the finished video for downstream steps, so they
-// await runGenVideo inline instead.
+// Chat only enqueues, so a long render never blocks or orphans on a dropped stream. Workflows await it.
 const asyncDescription =
   'Use this tool to generate a video from a text prompt, optionally animating a previously ' +
   'generated image as its first frame. Generation is asynchronous and takes anywhere from ' +
@@ -73,13 +69,12 @@ interface VideoFrame {
   frameMediaId: string;
 }
 
-/** The first frame of an image-to-video call, or undefined when the image can't be animated. */
 async function findImageFrame(
   genImageId: string,
   workspaceId: string,
 ): Promise<VideoFrame | undefined> {
   const genImage = await getGenImageByIdAndWorkspaceId({ id: genImageId, workspaceId });
-  // mediaId is null for a pending/processing/failed row: it has no frame to animate yet.
+  // A pending or failed row has no frame yet.
   if (!genImage?.mediaId) return undefined;
   return { frameOrigin: 'genImage', frameMediaId: genImage.mediaId };
 }

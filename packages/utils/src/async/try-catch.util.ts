@@ -16,7 +16,6 @@ export async function tryCatch<T>(
   } = {},
 ): Promise<{ data: T | null; error: Error | null }> {
   try {
-    // Default retries for read operations
     const defaultRetries = retryOnFailure ? 3 : 0;
     const retries = options?.retries ?? defaultRetries;
 

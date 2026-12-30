@@ -25,7 +25,6 @@ const MAIL_INTEGRATIONS: ReadonlySet<IntegrationId> = new Set([
   'outlook-mail',
 ]);
 
-/** The integration to authorize again when a connection needs a new grant. */
 export function reconnectIntegrationId(
   connection: IntegrationConnectionDto,
 ): IntegrationId {

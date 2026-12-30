@@ -14,7 +14,7 @@ function bucketOf(word: string): number {
   return hash % FAKE_EMBEDDING_DIMENSIONS;
 }
 
-/** Bag of words hashed into a fixed number of buckets: the same text always gives the same unit vector. */
+/** Same text, same unit vector. */
 export function embedDeterministically(text: string): number[] {
   const vector = Array.from({ length: FAKE_EMBEDDING_DIMENSIONS }, () => 0);
   for (const word of text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []) {

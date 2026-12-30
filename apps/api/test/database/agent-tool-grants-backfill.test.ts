@@ -21,10 +21,7 @@ beforeEach(async () => {
   await truncateAllTables();
 });
 
-/**
- * Runs `work` in a transaction that has the pre-contract columns, then rolls it back.
- * The test database is built from the current schema, which no longer has them.
- */
+/** Rolls back: the test database no longer has the old columns. */
 async function withOldColumns<T>(work: (tx: Transaction) => Promise<T>): Promise<T> {
   let result: { value: T } | undefined;
   try {

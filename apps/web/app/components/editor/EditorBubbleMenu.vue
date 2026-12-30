@@ -122,7 +122,7 @@ function focusEditor() {
 
 // Hooks
 watch(isLinkFormOpen, (isOpen) => {
-  // Mod-k doesn't change the selection, so the menu wouldn't re-evaluate shouldShow by itself.
+  // Mod-k doesn't change the selection, so shouldShow wouldn't re-run by itself.
   if (isOpen && editor.value) {
     editor.value.view.dispatch(
       editor.value.state.tr.setMeta(PLUGIN_KEY, 'show'),

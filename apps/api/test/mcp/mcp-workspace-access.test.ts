@@ -20,7 +20,7 @@ import {
   TEST_MCP_CLIENT_ID,
 } from './support/mcp-fixtures';
 
-// An MCP connection follows the user's access to its workspace.
+// A connection follows the user's access to its workspace.
 
 beforeAll(() => {
   installMcpJwksFetchBridge();

@@ -29,7 +29,6 @@ import {
 const NOT_SAVED = 'Not saved. Click to retry.';
 const LEAVE_QUESTION = 'Leave without saving?';
 
-/** Types into a saved document, leaves, and lets the next save fail. */
 async function leaveDocumentWithFailingSave(
   page: Page,
   request: APIRequestContext,
@@ -225,7 +224,7 @@ test('takes over an unsaved email category description', async ({ page }) => {
   };
   let isFailing = true;
   const sent: string[] = [];
-  // Connects a mail account. The category route below wins over its empty list.
+  // The category route below wins over the stub's empty list.
   await stubMailbox(page);
   await page.route(`${API_URL}/email/category**`, (route) => {
     const headers = {

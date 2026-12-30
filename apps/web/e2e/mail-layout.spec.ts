@@ -27,7 +27,6 @@ function searchField(page: Page) {
   return page.getByRole('textbox', { name: 'Search mail' });
 }
 
-/** The words "Drafts" only show in the open nav; the rail has icons only. */
 function draftsText(page: Page) {
   return mailNav(page).getByText('Drafts', { exact: true });
 }

@@ -16,7 +16,7 @@ function emailFramePolicy(areImagesAllowed: boolean): string {
   return directives.join('; ');
 }
 
-/** The empty page a received email is written into, with its own policy in place of the app's. */
+/** Carries its own policy in place of the app's. */
 export default defineEventHandler((event) => {
   const areImagesAllowed = getQuery(event).images === 'allowed';
 

@@ -14,7 +14,7 @@ describe('test suite lock', () => {
 
       expect(result.rows[0]?.locked).toBe(false);
     } finally {
-      // Destroy instead of returning it to the pool, so a lock it did take can't leak into later tests.
+      // Destroy, so a taken lock can't leak into later tests.
       otherSession.release(true);
     }
   });

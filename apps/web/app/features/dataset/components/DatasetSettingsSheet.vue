@@ -49,7 +49,6 @@ const form = useForm({
 });
 
 // Hooks
-// Every opening starts from the saved values, so a cancelled edit never reappears.
 watch(open, (isOpen) => {
   if (!isOpen) {
     return;

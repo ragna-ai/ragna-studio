@@ -11,11 +11,7 @@ export const validSocialPostIdParam = myzValidator(
   }),
 );
 
-/**
- * New drafts may start empty: the user fills in content on the upsert page.
- * Publish rejects empty content instead. workspaceId comes from the path,
- * not the body.
- */
+/** May start empty; publish rejects empty content. */
 export const validCreateSocialPostBody = myzValidator(
   'json',
   z.object({
@@ -39,7 +35,7 @@ export const validSocialPostMediaParams = myzValidator(
   }),
 );
 
-// LinkedIn's own altText limit: max 4086 characters, recommended under 120.
+// LinkedIn's limit; under 120 is recommended.
 const altTextSchema = z.string().max(SOCIAL_POST_ALT_TEXT_MAX_LENGTH);
 
 export const validUpdateSocialPostMediaBody = myzValidator(
@@ -49,7 +45,7 @@ export const validUpdateSocialPostMediaBody = myzValidator(
   }),
 );
 
-/** Multipart upload: the `file` field is checked by the controller. */
+/** The controller checks the `file` field. */
 export const validUploadSocialPostMediaForm = myzValidator(
   'form',
   z.object({

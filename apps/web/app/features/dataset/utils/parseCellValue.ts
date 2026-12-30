@@ -7,11 +7,7 @@ export type ParsedCellValue =
 
 export const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Classifies a stored value against the column's current type. Stored values
- * are never converted, so any value can fail to fit. Mirrors the API's
- * `validateValueForColumn`, except dates must also be ISO `yyyy-mm-dd`.
- */
+/** Stored values are never converted. Mirrors the API's `validateValueForColumn`, but dates must be ISO. */
 export function parseCellValue(
   column: DatasetColumn,
   raw: unknown,

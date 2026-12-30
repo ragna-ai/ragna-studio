@@ -31,10 +31,7 @@ export async function createSocialPost(values: NewSocialPost): Promise<SocialPos
   return created;
 }
 
-/**
- * Scoped by workspaceId, the access boundary.
- * UserId is kept on the row as authorship metadata only.
- */
+/** workspaceId is the access boundary; userId is authorship only. */
 export async function getSocialPostById({
   id,
   workspaceId,
@@ -89,12 +86,7 @@ export type SocialPostWriteResult =
   | { status: 'not-found' }
   | { status: 'conflict'; conflict: TextConflict };
 
-/**
- * Only a draft's content can be edited, whether by the agent tool or the user. With
- * `expectedContentVersion`, content based on another version than the stored one is a `conflict`,
- * and so is every save to a post that is no longer a draft. Without it, the sent content
- * overwrites a draft and any other post is `not-found`.
- */
+/** Only drafts are editable. With `expectedContentVersion`, a stale or non-draft post is a `conflict`. */
 export async function updateSocialPostContent({
   id,
   workspaceId,
@@ -165,11 +157,11 @@ export async function deleteSocialPostById({
 export interface ClaimSocialPostForPublishingParams {
   id: string;
   workspaceId: string;
-  /** A `publishing` post last touched before this is a crashed publish and may be claimed again. */
+  /** An older `publishing` post is a crashed publish and may be claimed again. */
   staleBefore: Date;
 }
 
-/** One conditional update, so only one of several concurrent requests gets the post. */
+/** One conditional update, so only one concurrent request gets the post. */
 export async function claimSocialPostForPublishing({
   id,
   workspaceId,
@@ -199,7 +191,7 @@ export interface ReleaseSocialPostClaimParams {
   status: SocialPostStatus;
 }
 
-/** Puts the status back when a publish ends without a result. No-op once the post is published or failed. */
+/** No-op once the post is published or failed. */
 export async function releaseSocialPostClaim({
   id,
   workspaceId,
@@ -264,14 +256,7 @@ export async function markSocialPostFailed({
   return updated ?? null;
 }
 
-// SOCIAL POST MEDIA
-//
-// None of these take a workspaceId: callers must first load the owning post
-// with `getSocialPostById({ id: socialPostId, workspaceId })` to confirm
-// ownership, then scope every media operation to that postId. This mirrors
-// how the API controller and the agent's social-post.service.ts already have
-// to load the post anyway (to check its `draft` status) before touching its
-// media.
+// No workspaceId here: callers must first confirm ownership with `getSocialPostById`.
 
 export async function createSocialPostMediaRecords(
   records: NewSocialPostMedia[],
@@ -313,10 +298,6 @@ export async function deleteSocialPostMediaById({
     .where(and(eq(socialPostMedia.id, id), eq(socialPostMedia.socialPostId, socialPostId)));
 }
 
-/**
- * Used to replace a draft's whole media set in one go, e.g. when the agent
- * tool revises a draft with a new imageIds list.
- */
 export async function deleteSocialPostMediaByPostId({
   socialPostId,
 }: {

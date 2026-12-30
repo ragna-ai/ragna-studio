@@ -9,8 +9,7 @@ import {
 } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
-// The media sweep and the batch delete every detach point shares. R2 is faked at the
-// @repo/storage boundary.
+// R2 is faked at the @repo/storage boundary.
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -18,7 +17,7 @@ function hoursAgo(hours: number): Date {
   return new Date(Date.now() - hours * HOUR_MS);
 }
 
-/** Seeds a media row created two hours ago, so a sweep with `olderThanHours: 1` picks it up. */
+/** Created two hours ago, so `olderThanHours: 1` picks it up. */
 async function seedMedia(
   workspaceId: string,
   bucket: string,

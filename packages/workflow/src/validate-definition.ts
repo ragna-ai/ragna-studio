@@ -82,8 +82,7 @@ function validateConditionOnlyHandles(
   return issues;
 }
 
-// Depth-first search with a 3-color mark (unvisited / in-progress / done) to
-// detect back-edges, i.e. cycles, without exploring the same node twice.
+// Three-colour DFS to detect cycles.
 function validateAcyclic(
   definition: WorkflowDefinition,
   nodesById: Map<string, WorkflowDefinition['nodes'][number]>,

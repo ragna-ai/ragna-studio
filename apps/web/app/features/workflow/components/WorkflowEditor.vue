@@ -68,9 +68,7 @@ const TRIGGER_SIZE = { width: 340, height: 40 };
 const props = defineProps<Props>();
 
 // Refs
-// `workflow` comes from the vue-query cache, which is a readonly proxy, and
-// its arrays are replaced wholesale on every refetch. The canvas needs its
-// own mutable copy to edit locally and only push back on Save.
+// The query cache is readonly, so the canvas edits its own copy and pushes it back on Save.
 const nodes = ref<WorkflowNode[]>(
   structuredClone(toRaw(props.workflow.definition.nodes)),
 );
@@ -86,7 +84,6 @@ const pendingRemoval = ref<RemoveStepPlan | null>(null);
 // Kept after deselecting so the step panel still has content while it slides out.
 const lastSelectedNode = ref<WorkflowNode | null>(null);
 
-// The step panel and the modal panels never show together.
 watch(selectedNodeId, (nodeId) => {
   if (nodeId) {
     isModalPanelOpen.value = false;
@@ -107,7 +104,6 @@ const router = useRouter();
 const selectedNode = computed(
   () => nodes.value.find((node) => node.id === selectedNodeId.value) ?? null,
 );
-// A new workflow holds only its untouched trigger and asks what starts it.
 const isChoosingTrigger = computed(
   () =>
     route.query.new !== undefined &&
@@ -120,8 +116,7 @@ const isPanelOpen = computed(
 const shownStepNode = computed(
   () => selectedNode.value ?? lastSelectedNode.value,
 );
-// The live canvas, serialized the same way Save/Publish send it, so it can
-// be compared against what was last published.
+// Serialized the way Save/Publish send it, to compare with what was last published.
 const draftDefinition = computed(() =>
   toWorkflowDefinition(nodes.value, edges.value),
 );
@@ -223,7 +218,7 @@ const pendingRemovalName = computed(
     nodes.value.find((node) => node.id === pendingRemoval.value?.nodeId)?.data
       .label ?? '',
 );
-// The plan outlives the dialog's close: the Remove button closes it before confirming.
+// The Remove button closes the dialog before confirming, so the plan must outlive it.
 const isRemoveDialogOpen = ref(false);
 
 watch(selectedNode, (node) => {
@@ -338,7 +333,6 @@ function showWhyBlocked() {
   selectFirstInvalidStep();
 }
 
-/** A problem without a step to open (the workflow as a whole) is explained in a toast. */
 function showWhyNotSaved() {
   if (isSettingsBlocked.value) {
     openSettings();
@@ -349,7 +343,6 @@ function showWhyNotSaved() {
   }
 }
 
-/** Saves the draft, then publishes it. Resolves false when either step did not happen. */
 async function publishDraft(): Promise<boolean> {
   if (!validation.value.canPublish) {
     showWhyBlocked();
@@ -368,7 +361,7 @@ async function publishDraft(): Promise<boolean> {
   }
 }
 
-// Closing the settings panel, or switching away from it, saves a pending edit and drops an empty name.
+// Leaving the settings panel saves a pending edit and drops an empty name.
 watch(isSettingsPanelShown, (isShown) => {
   if (!isShown) {
     restoreEmptyName();
@@ -377,7 +370,6 @@ watch(isSettingsPanelShown, (isShown) => {
 });
 
 // Hooks
-// `?runs=1` opens the runs panel (the detail panel's "All runs" link), then the flag is dropped.
 onMounted(() => {
   if (route.query.runs === undefined) {
     return;

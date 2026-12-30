@@ -45,12 +45,10 @@ import {
 import { MAX_UPLOAD_FILE_BYTES, MAX_UPLOAD_FILE_MB } from '../utils/upload-limits';
 import { uploadSocialPostImages } from './social-post-media.service';
 
-// Same bucket packages/ai's imagen.service.ts uploads generated images to
-// (config.s3ImagesBucketName). User uploads live under a `social/{userId}/`
-// prefix so they don't collide with generated-image keys.
+// LinkedIn's image cap per post.
 const MAX_MEDIA_PER_POST = 9;
 
-// A `publishing` post untouched this long is a crashed publish and may be claimed again.
+// An older `publishing` post is a crashed publish and may be claimed again.
 const PUBLISH_CLAIM_STALE_AFTER_MS = 15 * 60 * 1000;
 
 const MEDIA_EXTENSION_BY_MIME_TYPE = {
@@ -84,7 +82,6 @@ function toSocialPostDetails(post: SocialPostWithMedia): SocialPostDetails {
   return { post, media: post.media, connection: post.connection };
 }
 
-/** Loads a post and 404s if it doesn't exist in the given workspace. */
 async function loadOwnedPost({
   workspaceId,
   socialPostId,
@@ -113,10 +110,6 @@ export interface ListSocialPostsResult {
   meta: { totalCount: number };
 }
 
-/**
- * [GET] /workspace/:workspaceId/social-post
- * Lists a workspace's posts with their media.
- */
 export async function listSocialPosts({
   workspaceId,
   page,
@@ -154,11 +147,6 @@ export async function listSocialPosts({
   };
 }
 
-/**
- * [POST] /workspace/:workspaceId/social-post
- * Creates a new draft from the web editor. Content may start empty: the
- * user fills it in on the upsert page. Publish rejects empty content.
- */
 export async function createSocialPostForUser({
   workspaceId,
   userId,
@@ -180,9 +168,6 @@ export async function createSocialPostForUser({
   return { post: created, media: [], connection: null };
 }
 
-/**
- * [GET] /workspace/:workspaceId/social-post/:socialPostId
- */
 export async function getSocialPost({
   workspaceId,
   socialPostId,
@@ -194,10 +179,7 @@ export async function getSocialPost({
   return toSocialPostDetails(post);
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/social-post/:socialPostId
- * Edits a draft's content. Only drafts can be edited.
- */
+/** Only drafts can be edited. */
 export async function updateSocialPostForUser({
   workspaceId,
   socialPostId,
@@ -230,22 +212,13 @@ export async function updateSocialPostForUser({
     throw new EditConflictException(result.conflict);
   }
 
-  // The write has no media join, so the post is read again. A later save may land before that
-  // read: the text and its version must stay the written ones, or the client's next save would
-  // replace a text it never saw.
+  // Return the written text and version: a later save may land before this read.
   const reloaded = await loadOwnedPost({ workspaceId, socialPostId });
   const { content: savedContent, contentVersion } = result.post;
   return toSocialPostDetails({ ...reloaded, content: savedContent, contentVersion });
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/social-post/:socialPostId
- * Deletes the row (its social_post_media links cascade with it), then
- * refcount-deletes each attached media:
- * an image may still be shared by another post or the
- * gen_images row it came from, so only a zero reference count actually
- * removes the R2 object.
- */
+/** Media may be shared, so only unreferenced media is removed. */
 export async function deleteSocialPost({
   workspaceId,
   socialPostId,
@@ -273,11 +246,7 @@ export async function deleteSocialPost({
   await deleteMediaIfUnreferenced({ mediaIds });
 }
 
-/**
- * [POST] /workspace/:workspaceId/social-post/:socialPostId/media
- * Attaches an image to a draft. Drafts only, JPEG/PNG/GIF only, 10 MB cap,
- * and at most MAX_MEDIA_PER_POST images per post.
- */
+/** Drafts only, JPEG/PNG/GIF, 10 MB cap. */
 export async function attachSocialPostMedia({
   workspaceId,
   socialPostId,
@@ -368,10 +337,6 @@ export async function attachSocialPostMedia({
   return { link: createdMedia, media: mediaRow };
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId
- * Updates an attached image's alt text. Drafts only.
- */
 export async function updateSocialPostMediaAltTextForUser({
   workspaceId,
   socialPostId,
@@ -402,9 +367,7 @@ export async function updateSocialPostMediaAltTextForUser({
     throw new NotFoundException('Image not found');
   }
 
-  // The alt-text update doesn't touch which media row this link points at,
-  // so the joined media from the already-loaded post is enough
-  // without a second query.
+  // The media row is unchanged, so reuse the loaded one.
   const media = post.media.find((item) => item.id === mediaId)?.media;
 
   if (!media) {
@@ -415,12 +378,7 @@ export async function updateSocialPostMediaAltTextForUser({
   return { link: updated, media };
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId
- * Removes the link, then refcount-deletes the underlying media:
- * unlink first, so the
- * count no longer includes the link being removed.
- */
+/** Unlink first, so the refcount no longer includes this link. */
 export async function removeSocialPostMedia({
   workspaceId,
   socialPostId,
@@ -454,16 +412,11 @@ export interface PublishSocialPostParams {
   workspaceId: string;
   socialPostId: string;
   userId: string;
-  /** Waits between LinkedIn retries and status polls. Tests pass a recorder. */
+  /** Tests pass a recorder. */
   sleep?: LinkedinPublisherOptions['sleep'];
 }
 
-/**
- * [POST] /workspace/:workspaceId/social-post/:socialPostId/publish
- * Publishes a draft (or retries a failed post) to LinkedIn. Synchronous:
- * there is no worker job for this in v1. Attached images, if any, are
- * uploaded to LinkedIn first.
- */
+/** Synchronous, with no worker job. Images are uploaded first. */
 export async function publishSocialPost({
   workspaceId,
   socialPostId,
@@ -506,7 +459,7 @@ export async function publishSocialPost({
     return { linkedinNotConnected: true };
   }
 
-  // LinkedIn has the post now: the claim is never released from here on, or a second publish would post it twice.
+  // LinkedIn has the post now: never release the claim, or it could be posted twice.
   const { error: markError, data: publishedPost } = await tryCatch(() =>
     markSocialPostPublished({
       id: socialPostId,
@@ -527,9 +480,7 @@ export async function publishSocialPost({
     throw new InternalServerErrorException('Post was published but failed to save');
   }
 
-  // Publishing only changes status/externalId/externalUrl/publishedAt; it
-  // never touches social_post_media, so the media already loaded at the top
-  // of this function (`post.media`) is still accurate, no re-read needed.
+  // Publishing doesn't touch media, so `post.media` is still accurate.
   return {
     linkedinNotConnected: false,
     details: { post: publishedPost, media: post.media, connection: sent.connection },
@@ -546,7 +497,6 @@ interface SendPostToLinkedinParams {
   sleep: PublishSocialPostParams['sleep'];
 }
 
-/** Everything up to LinkedIn accepting the post. Anything thrown here happened before LinkedIn had it. */
 async function sendPostToLinkedin({
   post,
   userId,
@@ -600,7 +550,7 @@ async function sendPostToLinkedin({
     throw new InternalServerErrorException('Failed to publish to LinkedIn');
   }
 
-  // The full record holds credentials, so only these fields leave this function.
+  // The full record holds credentials, so only these fields leave.
   const { id, externalEmail, displayName } = connection;
 
   return {

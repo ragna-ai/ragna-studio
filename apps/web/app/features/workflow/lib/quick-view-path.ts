@@ -6,19 +6,15 @@ import {
   type WorkflowNode,
 } from '@repo/workflow';
 
-/** Rows the quick view may fill: a step is 1, a decision with its two branch lines is 3. */
+/** A step takes 1 row, a decision with its two branch lines 3. */
 export const QUICK_VIEW_ROW_BUDGET = 8;
 const STEP_ROW_WEIGHT = 1;
 const DECISION_ROW_WEIGHT = 3;
-/** A branch with more steps than this shows its first step, then "+N steps". */
 const BRANCH_STEP_CAP = 2;
 
 export interface QuickViewBranch {
-  /** The edge handle the branch leaves its condition on. */
   handle: 'true' | 'false';
-  /** Labels of the steps shown on the branch line, in order. */
   shownLabels: string[];
-  /** Steps of the branch that are not named on the line. */
   hiddenStepCount: number;
   nestedConditionCount: number;
   failedStepLabel: string | null;
@@ -37,7 +33,6 @@ export type QuickViewRow = QuickViewStepRow | QuickViewDecisionRow;
 
 export interface QuickViewPath {
   rows: QuickViewRow[];
-  /** Main-path steps and decisions cut by the row budget. */
   hiddenRowCount: number;
 }
 
@@ -61,7 +56,6 @@ function rowWeight(row: QuickViewRow): number {
   return row.kind === 'decision' ? DECISION_ROW_WEIGHT : STEP_ROW_WEIGHT;
 }
 
-/** The main path of a workflow as the quick view shows it: branches summarised, rows capped. */
 export function buildQuickViewPath(
   definition: WorkflowDefinition,
   failedNodeIds: ReadonlySet<string>,

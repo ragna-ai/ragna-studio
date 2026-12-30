@@ -52,7 +52,7 @@ export interface ChatResponse {
   };
 }
 
-/** What POST /chat returns: the stored row, without the agent relation. */
+/** Without the agent relation. */
 export interface CreatedChat {
   id: string;
   title: string;
@@ -107,11 +107,9 @@ export function useGetChat(
         },
       ),
     enabled: () => !!toValue(workspaceId) && !!toValue(chatId),
-    // Messages change outside vue-query via the AI SDK stream, and the
-    // consumer renders the first snapshot only, so never serve cached data.
+    // Messages change outside vue-query via the AI SDK stream, so never serve cached data.
     staleTime: 0,
     gcTime: 0,
-    // Collapse an empty message list to null at the boundary.
     select: (data: ChatResponse) => ({
       ...data,
       chat: {
@@ -137,7 +135,7 @@ export function useGetChatHistory(
         signal,
       }),
     enabled: () => !!toValue(workspaceId),
-    placeholderData: (prev: ChatHistoryResponse | undefined) => prev, // keep previous results while refetching
+    placeholderData: (prev: ChatHistoryResponse | undefined) => prev,
     ...options,
   });
 }
@@ -198,11 +196,6 @@ interface BranchChatVariables {
   messageId: string;
 }
 
-/**
- * "Branch from here": copies chatId's messages up
- * to and including messageId into a brand new chat and navigates to it,
- * mirroring useCreateChatAndNavigate.
- */
 export function useBranchChatAndNavigate() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -286,11 +279,7 @@ function attachmentsBasePath(
   return `/workspace/${toValue(workspaceId)}/chat/${toValue(chatId)}/attachments`;
 }
 
-/**
- * One uploaded file, as returned by the attachments endpoint.
- * `url` is a public CDN url for
- * images and an authenticated API download path for documents.
- */
+/** `url` is a public CDN url for images, an authenticated API path for documents. */
 export interface ChatAttachment {
   id: string;
   mediaId: string;
@@ -309,11 +298,7 @@ export interface UploadChatAttachmentsVariables {
   files: File[];
 }
 
-/**
- * Error handling is left to the caller (~/features/chat/composables/useChatAttachments.ts):
- * it renders a per-item retry/dismiss state instead of a toast, so a
- * generic `onError` here would double-report the same failure.
- */
+/** No `onError`: the caller renders per-item failure state. */
 export function useUploadChatAttachments() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -341,10 +326,7 @@ export interface DeleteChatAttachmentVariables {
   attachmentId: string;
 }
 
-/**
- * Also left to the caller to report, for the same reason as the upload
- * mutation above.
- */
+/** The caller reports errors. */
 export function useDeleteChatAttachment() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

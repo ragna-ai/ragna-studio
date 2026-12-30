@@ -15,7 +15,7 @@ export const integrationDefinitionSchema = z.object({
   provider: providerIdSchema,
   category: integrationCategorySchema,
   authType: z.literal('oauth2'),
-  /** Provider scopes this integration needs, on top of the identity scopes the provider adds. */
+  /** On top of the provider's identity scopes. */
   scopes: z.array(z.string()),
 });
 
@@ -26,7 +26,7 @@ export const catalogEntrySchema = integrationDefinitionSchema.pick({
   authType: true,
 });
 
-/** What the API returns for a connection. It has no token fields by construction. */
+/** No token fields by construction. */
 export const integrationConnectionDtoSchema = z.object({
   id: z.string(),
   provider: providerIdSchema,

@@ -7,7 +7,7 @@ export interface WorkflowSettings {
   description: string;
 }
 
-/** One entry per autosaving field. The type is the text a reopened form takes over. */
+/** The type is the text a reopened form takes over. */
 export const autosaveKeys = {
   documentContent: defineAutosaveKeys<string>('document'),
   taskTitle: defineAutosaveKeys<string>('task-title'),

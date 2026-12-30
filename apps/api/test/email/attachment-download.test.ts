@@ -12,8 +12,7 @@ import { app } from '../../src/app';
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
 
-// GET /email/message/:messageId/attachment/:partId: the filename comes from
-// the external sender, so the Content-Disposition header must stay well-formed.
+// The filename comes from the external sender, so the header must stay well-formed.
 
 beforeEach(async () => {
   await truncateAllTables();

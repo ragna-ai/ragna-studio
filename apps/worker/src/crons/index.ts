@@ -18,37 +18,37 @@ export function registerCronJobs() {
   addCronJob({
     name: 'cleanup',
     processor: cleanupProcessor,
-    schedule: { pattern: '0 2 * * *' }, // Daily at 2 AM
+    schedule: { pattern: '0 2 * * *' },
   });
 
   addCronJob({
     name: 'stale-workflow-runs',
     processor: staleRunsProcessor,
-    schedule: { pattern: '*/15 * * * *' }, // Every 15 minutes
+    schedule: { pattern: '*/15 * * * *' },
   });
 
   addCronJob({
     name: 'stale-task-runs',
     processor: staleTaskRunsProcessor,
-    schedule: { pattern: '*/15 * * * *' }, // Every 15 minutes
+    schedule: { pattern: '*/15 * * * *' },
   });
 
   addCronJob({
     name: 'task-reminder',
     processor: taskReminderProcessor,
-    schedule: { pattern: '* * * * *' }, // Every minute
+    schedule: { pattern: '* * * * *' },
   });
 
   addCronJob({
     name: 'media-sweep',
     processor: mediaSweepProcessor,
-    schedule: { pattern: '0 * * * *' }, // Hourly
+    schedule: { pattern: '0 * * * *' },
   });
 
   addCronJob({
     name: 'media-text-extraction-sweep',
     processor: mediaTextExtractionSweepProcessor,
-    schedule: { pattern: '*/10 * * * *' }, // Every 10 minutes
+    schedule: { pattern: '*/10 * * * *' },
   });
 
   addCronJob({
@@ -60,19 +60,19 @@ export function registerCronJobs() {
   addCronJob({
     name: 'purge',
     processor: purgeProcessor,
-    schedule: { pattern: '0 3 * * *' }, // Daily at 3 AM
+    schedule: { pattern: '0 3 * * *' },
   });
 
   addCronJob({
     name: 'outbox-relay',
     processor: outboxRelayProcessor,
-    schedule: { every: 30_000 }, // Every 30 seconds
+    schedule: { every: 30_000 },
   });
 
   addCronJob({
     name: 'knowledge-reconcile',
     processor: knowledgeReconcileProcessor,
-    schedule: { pattern: '0 4 * * *' }, // Daily at 4 AM
+    schedule: { pattern: '0 4 * * *' },
   });
 
   logger.info('Cron jobs registered');

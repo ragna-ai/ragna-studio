@@ -45,12 +45,12 @@ function toGenImageDto(record: GenImageWithMedia): GenImageDto {
     provider: record.provider,
     model: record.model,
     referenceImages: record.references.map(toGenImageReferenceDto),
-    // There is no media until the worker has finished.
+    // No media until the worker has finished.
     imgUrl: record.media ? toPublicMediaUrl(record.media.storageKey) : undefined,
   };
 }
 
-// Fields are named so that a change to @repo/ai's DTO can't silently change the API.
+// Mapped field by field so a change to @repo/ai's DTO can't silently change the API.
 function toRequestedGenImageDto(genImage: RequestedGenImage): GenImageDto {
   return {
     id: genImage.id,

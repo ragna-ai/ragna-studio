@@ -5,12 +5,11 @@ import { seedIntegrationConnection } from '../integrations/connection-fixtures';
 
 export interface SeedGoogleDriveConnectionParams {
   userId: string;
-  /** Also enables Gmail on the same Google connection. */
+  /** Also enables Gmail on the connection. */
   withGmail?: boolean;
   status?: IntegrationConnectionStatus;
 }
 
-/** The user's Google connection with Google Drive enabled and its scopes granted. */
 export async function seedGoogleDriveConnection({
   userId,
   withGmail = false,

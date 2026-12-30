@@ -1,17 +1,7 @@
 import { config } from '@repo/config';
 import { createConsola } from 'consola';
 
-/*
-Consola only shows logs with configured log level or below. (Default is 3)
-0: Fatal and Error
-1: Warnings
-2: Normal logs
-3: Informational logs, success, fail, ready, start, ...
-4: Debug logs
-5: Trace logs
--999: Silent
-+999: Verbose logs
-*/
+/* 0 fatal/error, 1 warn, 2 normal, 3 info, 4 debug, 5 trace, -999 silent, +999 verbose. */
 
 const getConsolaLogLevel = (level: string) => {
   switch (level) {
@@ -49,9 +39,7 @@ interface DateFormattingReporter {
 const isDateFormattingReporter = (reporter: object): reporter is DateFormattingReporter =>
   'formatDate' in reporter && typeof reporter.formatDate === 'function';
 
-// consola's built-in reporters hardcode formatDate() to date.toLocaleTimeString(),
-// so `formatOptions.date: true` only ever prints the time, never the date.
-// Patch the reporter instances in place to include both.
+// consola's reporters print only the time, so patch them to include the date.
 for (const reporter of logger.options.reporters) {
   if (isDateFormattingReporter(reporter)) {
     reporter.formatDate = (date) => date.toLocaleString();

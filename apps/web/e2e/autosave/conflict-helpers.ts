@@ -22,7 +22,6 @@ export async function seedSocialPost(
   return socialPostResponseSchema.parse(await response.json()).post.id;
 }
 
-/** A second writer: saves a text behind the open page's back. */
 export async function writeElsewhere(
   request: APIRequestContext,
   path: string,
@@ -52,7 +51,6 @@ export async function keepMine(page: Page, title: string) {
     .click();
 }
 
-/** What the browser reports when the user leaves the tab and comes back. */
 export async function returnToTab(page: Page) {
   await page.evaluate(() => {
     for (const state of ['hidden', 'visible']) {

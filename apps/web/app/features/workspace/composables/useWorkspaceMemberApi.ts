@@ -39,10 +39,7 @@ export function useGetWorkspaceMembers(workspaceId: MaybeRefOrGetter<string>) {
   });
 }
 
-/**
- * Member changes can alter the caller's own role or access, and the restricted
- * workspace counts, so the workspace and organization lists refresh too.
- */
+/** Member changes can alter the caller's own access and the restricted workspace counts. */
 function useInvalidateAfterMemberChange() {
   const queryClient = useQueryClient();
   return () =>
@@ -80,7 +77,7 @@ export function useChangeWorkspaceMemberRole(
   });
 }
 
-/** Removes a member. When `userId` is the caller, this is "leave workspace". */
+/** With the caller's own `userId` this leaves the workspace. */
 export function useRemoveWorkspaceMember(
   workspaceId: MaybeRefOrGetter<string>,
 ) {

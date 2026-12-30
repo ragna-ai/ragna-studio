@@ -1,11 +1,6 @@
 import type { EmailThreadListFilters } from '~/features/email/types';
 
-/**
- * Batch size cap for `POST /email/thread/bulk/trash`
- * (apps/api/src/validation/email.schema.ts's `validBulkTrashThreadsBody`,
- * `.max(50)`). Exported so the action bar can disable the Trash button and
- * show the same number in its hint, instead of duplicating the cap.
- */
+/** The API's limit for bulk trash. */
 export const BULK_TRASH_MAX_SELECTION = 50;
 
 export interface EmailThreadSelection {
@@ -18,18 +13,7 @@ export interface EmailThreadSelection {
   selectedIds: Readonly<Ref<string[]>>;
 }
 
-/**
- * Owns the set of checked thread ids for the mass-trash selection UI.
- * Pure UI-lifecycle state, no
- * query-client dependency: the bulk-trash mutation (useEmailThreadApi.ts's
- * `useBulkTrashThreads`) reads `selectedIds` and clears the selection itself
- * on success.
- *
- * Auto-clears whenever the thread list's active filters change - `filters`
- * is the same object EmailThreadList.vue already receives from
- * EmailClient.vue, so a selection made in one folder/category/label view can
- * never carry over and get bulk-trashed against a different one.
- */
+/** Cleared when filters change, so a selection never gets trashed from another view. */
 export function useEmailThreadSelection(
   filters: MaybeRefOrGetter<EmailThreadListFilters>,
 ): EmailThreadSelection {

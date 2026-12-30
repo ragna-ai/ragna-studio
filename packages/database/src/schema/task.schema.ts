@@ -24,19 +24,7 @@ import { workspace } from './workspace.schema';
 export type TaskStatus = 'backlog' | 'todo' | 'in_progress' | 'in_review' | 'done' | 'canceled';
 export type TaskPriority = 'none' | 'urgent' | 'high' | 'medium' | 'low';
 
-// TASK
-
-/**
- * Linear-style kanban card. One board per workspace: the
- * workspace *is* the board, so there is no separate board/column table.
- * Authorship: exactly one of createdByUserId / createdByAgentId is set, same
- * invariant as document.schema.ts. Both are set null on delete, not cascade:
- * a task is workspace-owned, so removing its creator must not take the task
- * with it.
- * Subtasks are one level deep (enforced in the service, not the schema):
- * deleting a parent sets `parentTaskId` to null on its subtasks instead of
- * deleting them, so they survive as top-level tasks.
- */
+/** The workspace is the board. Exactly one creator column is set. Subtasks are one level deep, enforced in the service. */
 export const task = pgTable(
   'tasks',
   {
@@ -44,8 +32,7 @@ export const task = pgTable(
     workspaceId: text('workspace_id')
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
-    // Per-workspace sequence, displayed as `TSK-<number>`. Computed in the
-    // repo as max(number) + 1 for the workspace, inside a transaction.
+    // Per workspace, shown as `TSK-<number>`.
     number: integer('number').notNull(),
     title: text('title').notNull(),
     titleVersion: integer('title_version').notNull().default(1),
@@ -54,18 +41,13 @@ export const task = pgTable(
     status: text('status').notNull().$type<TaskStatus>().default('todo'),
     priority: text('priority').notNull().$type<TaskPriority>().default('none'),
     // Fractional-index rank within the status column.
-    // Recomputed server-side on every move.
     sortOrder: text('sort_order').notNull(),
     dueDate: timestamp('due_date'),
-    // Offset in days before dueDate the reminder fires, 0 = on the due date.
-    // Meaningless without dueDate.
+    // Days before dueDate, 0 = on the due date.
     remindDaysBeforeDue: integer('remind_days_before_due'),
-    // Stamped by the reminder cron so a reminder fires exactly once. Cleared
-    // whenever dueDate or remindDaysBeforeDue changes so the reminder re-arms.
+    // Cleared when dueDate or the offset changes, so the reminder re-arms.
     reminderSentAt: timestamp('reminder_sent_at'),
-    // Nullable self-FK, set null on delete: a subtask survives its parent's
-    // deletion as a top-level task. The AnyPgColumn return-type annotation
-    // breaks the circular type reference (`task` referring to itself).
+    // The return type breaks the circular type reference.
     parentTaskId: text('parent_task_id').references((): AnyPgColumn => task.id, {
       onDelete: 'set null',
     }),
@@ -93,13 +75,7 @@ export const task = pgTable(
 export type Task = typeof task.$inferSelect;
 export type NewTask = typeof task.$inferInsert;
 
-// TASK LABEL
-
-/**
- * Workspace-scoped, colored labels attachable to tasks (many-to-many via
- * taskToTaskLabel below). Managed by humans; agents may only attach existing
- * ones.
- */
+/** Agents may only attach existing labels. */
 export const taskLabel = pgTable(
   'task_labels',
   {
@@ -121,13 +97,7 @@ export const taskLabel = pgTable(
 export type TaskLabel = typeof taskLabel.$inferSelect;
 export type NewTaskLabel = typeof taskLabel.$inferInsert;
 
-// TASK <-> TASK LABEL
-
-/**
- * Pure join table: deleting a label cascades its join rows only, it never
- * touches tasks. `workspaceId` is part of both composite FKs so a task can
- * only carry labels of its own workspace.
- */
+/** `workspaceId` is in both composite FKs, so a task only carries its own workspace's labels. */
 export const taskToTaskLabel = pgTable(
   'tasks_to_task_labels',
   {
@@ -153,17 +123,7 @@ export const taskToTaskLabel = pgTable(
 export type TaskToTaskLabel = typeof taskToTaskLabel.$inferSelect;
 export type NewTaskToTaskLabel = typeof taskToTaskLabel.$inferInsert;
 
-// TASK ATTACHMENT
-
-/**
- * Links a task to a media row, same shape as media.schema.ts's
- * chatAttachment. Deleting a task cascades
- * its attachment rows; the media row itself is only removed once its
- * reference count across every link table drops to zero, driven explicitly
- * by media.service.ts (apps/api). mediaId has no onDelete action on
- * purpose: a media row must never be deleted while an attachment still
- * points at it.
- */
+/** No onDelete on mediaId: media must never be deleted while an attachment points at it. */
 export const taskAttachment = pgTable(
   'task_attachments',
   {
@@ -187,12 +147,10 @@ export type NewTaskAttachment = typeof taskAttachment.$inferInsert;
 
 export type TaskAttachmentWithMedia = TaskAttachment & { media: Media };
 
-/** Media row without the extracted text, which can be 100,000 characters per file. */
+/** Without the extracted text, which can be 100,000 characters. */
 export type TaskAttachmentWithMediaSummary = TaskAttachment & {
   media: Omit<Media, 'extractedText'>;
 };
-
-// TASK RUN
 
 export const taskRunStatuses = ['queued', 'running', 'succeeded', 'failed', 'canceled'] as const;
 export type TaskRunStatus = (typeof taskRunStatuses)[number];
@@ -212,12 +170,7 @@ export interface TaskRunUsage {
   credits: number;
 }
 
-/**
- * One attempt of an agent to work a task. At most one run per task is active (queued or running),
- * enforced by a partial unique index. agentId has no onDelete action: set null on a composite FK
- * would null workspaceId too, so deleteAgentById clears it explicitly. A run outlives its agent
- * and keeps the version it ran.
- */
+/** agentId has no onDelete: set null on a composite FK would null workspaceId too. */
 export const taskRun = pgTable(
   'task_runs',
   {
@@ -230,11 +183,11 @@ export const taskRun = pgTable(
     }),
     status: taskRunStatusEnum('status').notNull().default('queued'),
     outcome: text('outcome').$type<TaskRunOutcome>(),
-    // Restored on failure or stop. Only applied while the task is still in progress.
+    // Only applied while the task is still in progress.
     previousTaskStatus: text('previous_task_status').notNull().$type<TaskStatus>(),
     agentVersionId: text('agent_version_id').notNull(),
     trace: jsonb('trace').notNull().$type<WorkflowAgentTraceStep[]>().default([]),
-    // Null means no tool call has written anything yet, so a retry is safe.
+    // Null means nothing was written yet, so a retry is safe.
     firstWriteAt: timestamp('first_write_at', { precision: 3 }),
     usage: jsonb('usage').notNull().$type<TaskRunUsage>().default({
       inputTokens: 0,
@@ -275,18 +228,11 @@ export const taskRun = pgTable(
 export type TaskRun = typeof taskRun.$inferSelect;
 export type NewTaskRun = typeof taskRun.$inferInsert;
 
-// TASK COMMENT
-
 export const taskCommentAuthorKinds = ['user', 'agent'] as const;
 export type TaskCommentAuthorKind = (typeof taskCommentAuthorKinds)[number];
 export const taskCommentAuthorKindEnum = pgEnum('task_comment_author_kind', taskCommentAuthorKinds);
 
-/**
- * A markdown note on a task, written by a user or an agent. `authorKind` outlives the author:
- * purge and agent deletion null the id, and the kind still says "deleted user" vs "deleted agent".
- * authorAgentId has no onDelete action: set null on a composite FK would null workspaceId too, so
- * deleteAgentById clears it explicitly. Length limits are checked by the API.
- */
+/** `authorKind` outlives the author. No onDelete on authorAgentId: set null would null workspaceId too. */
 export const taskComment = pgTable(
   'task_comments',
   {
@@ -296,7 +242,7 @@ export const taskComment = pgTable(
     authorKind: taskCommentAuthorKindEnum('author_kind').notNull(),
     authorUserId: text('author_user_id').references(() => user.id, { onDelete: 'set null' }),
     authorAgentId: text('author_agent_id'),
-    // The run that wrote the comment. Null for chat and user comments.
+    // Null for chat and user comments.
     taskRunId: text('task_run_id').references(() => taskRun.id, { onDelete: 'set null' }),
     body: text('body').notNull(),
     editedAt: timestamp('edited_at', { precision: 3 }),

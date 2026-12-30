@@ -8,30 +8,17 @@ import type {
   EmailThreadSummary,
 } from '~/features/email/types';
 
-// Shared cache-patching helpers for the thread list (infinite query, one
-// cache entry per filter set) and thread detail queries, used by every
-// mailbox action mutation (archive/trash/star/read at both the thread and
-// message level) so a click updates every visible view of a thread without
-// waiting on a refetch. Mirrors the task feature's onSuccess-patches-cache
-// convention (useTaskApi.ts) rather than react-query's separate onMutate
-// rollback machinery, since these actions' responses already carry the
-// authoritative updated rows.
+// Action responses carry the updated rows, so every cached view is patched instead of refetched.
 
 const THREADS_QUERY_PREFIX = ['email', 'threads'];
 
-/**
- * Only the fields the aggregate actually reads, structurally satisfied by
- * both the full EmailMessageDetail (thread GET response) and the flags-only
- * EmailMessageActionRow (action responses / patchThreadDetail's merged
- * output) - deriveThreadSummaryPatch never needs `body`, so it shouldn't
- * require it.
- */
+/** Never needs `body`, so action rows satisfy it too. */
 type ThreadSummarySource = Pick<
   EmailMessageDetail,
   'labelIds' | 'isUnread' | 'isStarred' | 'categoryId'
 >;
 
-/** Re-derives the list-row aggregate fields from a thread's current messages, same rule as apps/api's hydrateThreadSummary. */
+/** Mirrors the API's thread summary rule. */
 export function deriveThreadSummaryPatch(
   messages: ThreadSummarySource[],
 ): Pick<
@@ -51,7 +38,6 @@ export function deriveThreadSummaryPatch(
   };
 }
 
-/** Patches (or removes) a thread row across every cached list page, for every filter set currently in the cache. */
 export function patchThreadInLists(
   queryClient: QueryClient,
   threadId: string,
@@ -77,22 +63,7 @@ export function patchThreadInLists(
   );
 }
 
-/**
- * Merges updated message rows into a thread's detail cache and re-derives
- * its summary. Returns the merged message list so callers (message-level
- * actions, which only get one updated row back from the API) can re-derive
- * an accurate list-row patch too, instead of guessing the thread's
- * aggregate flags from a single message - see patchThreadInLists callers
- * in useEmailMessageApi.ts.
- *
- * Merges field-by-field (`{ ...message, ...updated }`), not a wholesale
- * replace: `updatedMessages` rows are EmailMessageActionRow, which has no
- * `body` (see its doc comment in types/index.ts) - replacing the cached
- * EmailMessageDetail outright would silently drop `body` and crash the next
- * render that reads it (EmailMessageItem.vue). A field-wise spread leaves
- * the cached message's `body` untouched since `updated` has no `body` key
- * to overwrite it with.
- */
+/** Merges field by field: action rows have no `body`, so replacing the message would drop it. */
 export function patchThreadDetail(
   queryClient: QueryClient,
   threadId: string,

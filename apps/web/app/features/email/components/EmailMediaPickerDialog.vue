@@ -15,16 +15,8 @@ import { fileIconName } from '~/lib/file-name';
 import { formatFileSize } from '~/lib/file-size';
 import type { MediaListItem } from '~/features/email/types';
 
-// Attach-from-media-library picker.
-// No dedicated media-browser component
-// exists elsewhere in apps/web to reuse (checked: media has no list UI
-// anywhere, only per-feature upload flows), so this is a minimal list
-// dialog against the workspace media list endpoint, feeding the existing
-// `mediaIds` plumbing on /email/send.
-
 // Props
 const props = defineProps<{
-  /** Ids already attached, so they render disabled instead of re-added. */
   alreadyAttachedIds: string[];
 }>();
 

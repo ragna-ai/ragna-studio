@@ -14,7 +14,6 @@ import {
 
 // Props
 interface Props {
-  /** Null while the post is not created yet. */
   postId: string | null;
   media: SocialPostMedia[];
   editable: boolean;

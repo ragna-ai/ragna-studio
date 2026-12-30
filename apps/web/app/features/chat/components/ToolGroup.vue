@@ -35,7 +35,7 @@ const reasoningMembers = computed(() =>
   props.members.filter(isReasoningUIPart),
 );
 
-// With tools, the group line already shows activity: finished empty reasoning adds nothing.
+// With tools the group line already shows activity, so empty finished reasoning is dropped.
 const expandedMembers = computed(() =>
   props.members.filter(
     (member) =>

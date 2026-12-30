@@ -1,8 +1,4 @@
-/**
- * Mirrors @repo/queue's NotificationDataMap. Kept as a local copy so the web
- * bundle never imports the server queue package (bullmq/redis). Adding a kind
- * means adding an entry here and a matching presenter.
- */
+/** Local copy of NotificationDataMap: the web bundle must not import the server queue package. */
 export interface NotificationDataMap {
   workflow_run_succeeded: {
     workflowId: string;
@@ -22,10 +18,7 @@ export interface NotificationDataMap {
     taskNumber: number;
     taskTitle: string;
   };
-  /**
-   * `prompt` is snapshotted at emit time so the presenter can render without
-   * a lookup; truncated for display in the presenter, not here.
-   */
+  /** Snapshotted at emit time. The presenter truncates it. */
   video_generation_succeeded: {
     genVideoId: string;
     workspaceId: string;
@@ -36,10 +29,7 @@ export interface NotificationDataMap {
     workspaceId: string;
     prompt: string;
   };
-  /**
-   * One notification per batch:
-   * genImageIds carries every row the job filled in.
-   */
+  /** One notification per batch. */
   image_generation_succeeded: {
     genImageIds: string[];
     workspaceId: string;

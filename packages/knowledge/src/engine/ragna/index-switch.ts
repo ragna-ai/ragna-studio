@@ -22,18 +22,16 @@ import { buildIndexVersionId, ensureIndexVersion } from './index-version';
 const FILES_PER_BATCH = 20;
 
 export interface KnowledgeIndexSwitchOptions {
-  /** Defaults to the configured profile. */
   profile?: EmbeddingProfile;
-  /** Defaults to the profile's provider. Tests inject their own. */
+  /** Tests inject their own. */
   embedder?: Embedder;
-  /** The job's signal, e.g. worker shutdown. */
   signal?: AbortSignal;
-  /** Per file, defaults to the ingestion deadline. */
+  /** Defaults to the ingestion deadline. */
   fileTimeoutMs?: number;
 }
 
 export interface KnowledgeIndexSwitchResult {
-  /** `promoted`: the configured version is active. `incomplete`: files are missing or in flight, a later run continues. */
+  /** `incomplete`: files are missing or in flight, a later run continues. */
   outcome: 'nothing-to-switch' | 'promoted' | 'incomplete';
   indexedFileCount: number;
   failedFileCount: number;
@@ -41,7 +39,7 @@ export interface KnowledgeIndexSwitchResult {
   inFlightFileCount: number;
 }
 
-/** True when the configured profile's index version is not the one search reads, or a stale target exists. */
+/** True also when a stale target exists. */
 export async function isKnowledgeIndexSwitchNeeded(
   options: KnowledgeIndexSwitchOptions = {},
 ): Promise<boolean> {
@@ -54,17 +52,12 @@ export async function isKnowledgeIndexSwitchNeeded(
   return active !== null && active.id !== configuredVersionId;
 }
 
-/** The version id the switch builds. The job carries it so a profile change enqueues a new job. */
+/** The job carries it, so a profile change enqueues a new job. */
 export function getConfiguredIndexVersionId(options: KnowledgeIndexSwitchOptions = {}): string {
   return buildIndexVersionId(options.profile ?? getConfiguredEmbeddingProfile());
 }
 
-/**
- * Builds the configured index version beside the active one from each ready file's stored text,
- * then promotes it. Search keeps reading the active version until then and files never leave
- * `ready`. Safe to run again: files that already have rows in the target are skipped. Promotion
- * needs every ready file covered and no file in flight, else the run reports `incomplete`.
- */
+/** Search stays on the active version until promotion. Safe to rerun. */
 export async function runKnowledgeIndexSwitch(
   options: KnowledgeIndexSwitchOptions = {},
 ): Promise<KnowledgeIndexSwitchResult> {

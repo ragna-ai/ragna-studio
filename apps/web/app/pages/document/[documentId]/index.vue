@@ -13,11 +13,6 @@ const route = useRoute();
 const documentId = computed(() => route.params.documentId as string);
 
 // Composables
-// Documents are always workspace-scoped: the
-// document itself carries its workspaceId, but the API needs it in the URL
-// before the document has loaded, so this relies on the active workspace
-// the same way the /document list page does. activeWorkspaceId is only
-// briefly '' on first load, before the workspace list resolves it.
 const { activeWorkspaceId } = storeToRefs(useWorkspaceScopeStore());
 const { t } = useI18n();
 

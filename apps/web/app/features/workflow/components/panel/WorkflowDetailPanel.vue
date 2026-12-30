@@ -55,7 +55,7 @@ const { t } = useI18n();
 const formatLocale = useFormatLocale();
 const { formatShortDateTime } = useDateTimeFormat();
 const { data: agentsData } = useGetAllAgents();
-// The list row has no draft definition; the full workflow comes from its own query.
+// The list row has no draft definition, so the full workflow is queried.
 const { data: fullWorkflowData } = useGetWorkflow(() => props.workflow.id);
 const { data: runsData } = useGetWorkflowRuns(() => props.workflow.id);
 const { mutateAsync: publishWorkflow } = usePublishWorkflow();
@@ -64,7 +64,7 @@ const { mutateAsync: publishWorkflow } = usePublishWorkflow();
 const workflowPath = computed(() => `/workflow/${props.workflow.id}`);
 const isPublished = computed(() => props.workflow.publishedDefinition !== null);
 const fullWorkflow = computed(() => fullWorkflowData.value?.workflow);
-// What runs is the published definition; a draft shows what it will do once published.
+// The published definition is what runs. A draft shows what it will do once published.
 const shownDefinition = computed(
   () => props.workflow.publishedDefinition ?? fullWorkflow.value?.definition,
 );
@@ -123,8 +123,7 @@ const { data: latestRunData } = useGetWorkflowRun(
   () => props.workflow.id,
   latestRunId,
 );
-// The steps that broke the latest run. A run cut off by a time limit can leave its step
-// 'running' instead of 'failed', so a failed run falls back to its running steps.
+// A time limit can leave the failed step 'running', so fall back to running steps.
 const failedNodeIds = computed(() => {
   const run = latestRunData.value?.run;
   if (!run) return new Set<string>();
@@ -172,7 +171,6 @@ const BRANCH_LABEL_KEYS: Record<QuickViewBranch['handle'], string> = {
   false: 'workflow.canvas.branchNo',
 };
 
-/** "A → B", "A → +3 steps", "+1 condition" or "Ends here". */
 function describeBranch(branch: QuickViewBranch): string {
   const parts = [...branch.shownLabels];
   if (branch.hiddenStepCount > 0) {
@@ -207,7 +205,7 @@ function describeDuration(run: WorkflowRunListItem): string {
   );
 }
 
-/** The run's error in words; an error we can't explain shows its raw message. */
+/** An error we can't explain shows its raw message. */
 function describeFailure(error: string): string {
   const words = describeRunError(error);
   return words.descriptionKey
@@ -215,7 +213,6 @@ function describeFailure(error: string): string {
     : (words.rawMessage ?? t(words.titleKey));
 }
 
-/** The latest run names its failed step; older runs show the title only. */
 function describeRunAlert(run: WorkflowRunListItem, error: string): string {
   const title = describeFailure(error);
   const stepLabel =

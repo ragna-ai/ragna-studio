@@ -2,10 +2,7 @@ import { getMemoryByAgentId, upsertMemory } from '@repo/database';
 import * as z from 'zod';
 import type { ToolDefinition, ToolFailure, ToolOutput } from './tool-definition';
 
-// A flat object schema (not a discriminated union): Anthropic's tool
-// `input_schema` must have a top-level `type: "object"`, but a zod union
-// compiles to top-level `anyOf` with no `type`, which the API rejects.
-// Field applicability per `action` is enforced at runtime in applyMemoryEdit.
+// Flat object, not a union: Anthropic's input_schema needs a top-level "type": "object".
 const memoryInputSchema = z.object({
   action: z
     .enum(['append', 'replace'])
@@ -58,8 +55,7 @@ export const memoryToolDefinition = ({
   execute: (input) => applyMemoryEdit(agentId, input),
 });
 
-// Read-modify-write. Safe because tool calls within a turn run sequentially,
-// so the unique-agentId upsert is the only last-writer-wins boundary.
+// Safe because tool calls within a turn run sequentially.
 async function applyMemoryEdit(agentId: string, input: MemoryInput): Promise<MemoryOutput> {
   const memory = await getMemoryByAgentId({ agentId });
   const content = memory?.content ?? '';
@@ -91,8 +87,7 @@ function appendText(content: string, text: string): Edit {
   return { content: content.length === 0 ? text : `${content}\n\n${text}` };
 }
 
-// Requires a unique match, the same guard the Anthropic `str_replace` memory
-// tool uses: it forces the model to quote enough context to be unambiguous.
+// A unique match forces the model to quote unambiguous context.
 function replaceText(content: string, oldText: string, newText: string): Edit {
   const occurrences = countOccurrences(content, oldText);
 

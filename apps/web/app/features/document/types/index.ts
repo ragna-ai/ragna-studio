@@ -15,7 +15,6 @@ export interface Document {
   updatedAt: string;
 }
 
-/** A document as the lists send it: without its text. */
 export type DocumentListItem = Omit<Document, 'content'>;
 
 export interface DocumentResponse {

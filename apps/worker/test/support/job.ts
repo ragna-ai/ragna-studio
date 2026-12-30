@@ -7,7 +7,6 @@ export interface BuildJobParams {
   attemptsMade?: number;
 }
 
-/** Minimal BullMQ job for calling a processor handler directly. */
 export function buildJob({ name, data, attempts, attemptsMade = 0 }: BuildJobParams): ProcessorJob {
   return {
     id: `test-job-${crypto.randomUUID()}`,

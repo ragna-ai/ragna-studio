@@ -11,16 +11,15 @@ export interface EmbeddingProfile {
   id: EmbeddingProfileId;
   model: string;
   dimensions: number;
-  /** Put before the query text, for models trained with an instruction. */
+  /** For models trained with a query instruction. */
   queryPrefix?: string;
-  /** Put before each passage text. */
   documentPrefix?: string;
 }
 
 const OPENAI_DEFAULTS = { model: 'text-embedding-3-small', dimensions: 1536 };
 const MISTRAL_DEFAULTS = { model: 'mistral-embed', dimensions: 1024 };
 
-/** The profile the installation is configured for. Config validation already guarantees the openai-compatible keys. */
+/** Config validation guarantees the openai-compatible keys. */
 export function getConfiguredEmbeddingProfile(): EmbeddingProfile {
   const id = embeddingProfileIdSchema.parse(config.embeddingProfile);
   const defaults = id === 'mistral' ? MISTRAL_DEFAULTS : OPENAI_DEFAULTS;
@@ -31,7 +30,7 @@ export function getConfiguredEmbeddingProfile(): EmbeddingProfile {
   };
 }
 
-/** Calls the profile's provider. Prefixes are the engine's job: this embeds the text it is given. */
+/** Adds no prefixes, that is the engine's job. */
 export function createProfileEmbedder(profile: EmbeddingProfile): Embedder {
   const model = getEmbeddingModel({ provider: profile.id, model: profile.model });
   return {

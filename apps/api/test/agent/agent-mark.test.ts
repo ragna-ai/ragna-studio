@@ -30,9 +30,7 @@ import {
   agentResponseSchema,
 } from './agent-schemas';
 
-// The agent mark: an icon on a tone, or an uploaded image. The resize itself
-// runs in apps/worker (see its test); here the upload, validation, storage
-// lifecycle and every payload that carries the mark are covered.
+// The resize is tested in apps/worker.
 
 const ONE_PX_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -42,7 +40,7 @@ function pngFile(name = 'mark.png'): File {
   return new File([Buffer.from(ONE_PX_PNG_BASE64, 'base64')], name, { type: 'image/png' });
 }
 
-// The full overview shape is checked in test/overview.
+// The full shape is checked in test/overview.
 const overviewMarkSchema = z.object({
   agents: z.object({ items: z.array(z.looseObject({ id: z.string() })) }),
   chats: z.object({ items: z.array(z.looseObject({ agentId: z.string() })) }),

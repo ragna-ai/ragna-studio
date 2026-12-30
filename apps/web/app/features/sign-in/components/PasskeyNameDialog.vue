@@ -9,7 +9,7 @@ interface PasskeyNameDialogProps {
   description: string;
   submitLabel: string;
   initialName: string;
-  /** Resolves when saved (the dialog closes); throws to show the message. */
+  /** Resolves when saved; throws to show the message. */
   submit: (name: string) => Promise<void>;
 }
 const props = defineProps<PasskeyNameDialogProps>();

@@ -44,13 +44,9 @@ export interface RichTextEditorController {
   unsetLink: () => boolean;
   insertImage: (url: string) => boolean;
 
-  /** Opened by Mod-k, shown by the bubble menu. */
   isLinkFormOpen: Ref<boolean>;
-  /** Opened by the slash menu's image item, shown by the slash menu. */
   isImageFormOpen: Ref<boolean>;
-  /** `null` while the slash menu is closed. */
   slashMenu: Readonly<ShallowRef<SlashMenuState | null>>;
-  /** The slash menu registers its arrow/Enter handler while mounted. */
   setSlashKeyHandler: (handler: SlashKeyHandler | null) => void;
 }
 
@@ -61,6 +57,5 @@ export interface UseRichTextEditorOptions {
   autofocus?: 'start' | 'end';
   attributes?: Record<string, string>;
   onUpdate?: (value: string) => void;
-  /** Shows `{{input}}` as a chip with this text and CSS classes. */
   templateInput?: { label: string; chipClass: string };
 }

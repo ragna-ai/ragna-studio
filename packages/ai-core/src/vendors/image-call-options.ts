@@ -14,7 +14,6 @@ const imageOptionsByProvider: Record<
   openai: openAiImageOptions,
 };
 
-/** Translates our image settings into the call options the provider's SDK expects. */
 export function getImageCallOptions(provider: string, settings: ImageSettings): ImageCallOptions {
   const parsed = imageProviderIdSchema.safeParse(provider);
   if (!parsed.success) {

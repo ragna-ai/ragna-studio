@@ -6,7 +6,7 @@ import { MAX_FILES_PER_UPLOAD_REQUEST, MAX_UPLOAD_FILE_BYTES, MB } from '../util
 // The extra MB covers multipart overhead.
 const SINGLE_UPLOAD_BODY_LIMIT_BYTES = MAX_UPLOAD_FILE_BYTES + MB;
 const MULTI_UPLOAD_BODY_LIMIT_BYTES = MAX_FILES_PER_UPLOAD_REQUEST * MAX_UPLOAD_FILE_BYTES + MB;
-// Provider attachment cap is 25 MB (MAX_TOTAL_ATTACHMENT_BYTES in email.service.ts).
+// Provider attachment cap is 25 MB.
 const EMAIL_SEND_BODY_LIMIT_BYTES = 26 * MB;
 
 /** Bun's hard ceiling, and the only cap on routes without their own limit. */

@@ -40,13 +40,7 @@ function buildFormData(fields: Record<string, FormValue>): FormData {
   return formData;
 }
 
-// Draft lifecycle.
-// `send` is covered separately
-// in send.test.ts alongside POST /email/send, since both share the
-// freshly-refactored multipart contract (validation/email.schema.ts).
-// Trigger only enqueues (the worker owns writing the email_drafts row), so
-// generating/ready rows for the edit/discard/pending tests are seeded
-// directly (test/email/support/email-fixtures.ts's seedEmailDraft).
+// The worker owns draft creation, so generating and ready rows are seeded.
 
 beforeEach(async () => {
   await truncateAllTables();
@@ -552,8 +546,7 @@ describe('POST /email/draft - creation per kind', () => {
 
     expect(response.status).toBe(StatusCodes.CREATED);
     const body = draftResponseSchema.parse(await response.json());
-    // `content`/`text` are the user's own reply text, which starts empty -
-    // the quote no longer lives here.
+    // The quote doesn't live here.
     expect(body.draft.content).toBe('');
     expect(body.draft.text).toBe('');
     expect(body.draft.quotedHtml).toContain('Ada Lovelace &lt;ada@example.test&gt; wrote:');
@@ -649,8 +642,7 @@ describe('POST /email/draft - creation per kind', () => {
     const body = draftResponseSchema.parse(await response.json());
     expect(body.draft.kind).toBe('forward');
     expect(body.draft.to).toEqual([]);
-    // `content` is the user's own text, empty until they type; the
-    // quoted-source seed (same helper as reply) lives in `quotedHtml`.
+    // The quoted source lives in `quotedHtml`.
     expect(body.draft.content).toBe('');
     expect(body.draft.quotedHtml).toContain('wrote:');
     expect(body.draft.quotedHtml).toContain('<blockquote>');
@@ -661,7 +653,7 @@ describe('POST /email/draft - creation per kind', () => {
       mimeType: 'application/pdf',
       size: 1234,
     });
-    // A forward's carried-over attachment is tied to the forwarded message until it is written.
+    // Tied to the forwarded message until written.
     const stored = await getEmailDraftById({ id: body.draft.id, accountId });
     expect(stored?.attachments[0]).toMatchObject({
       providerMessageId: seeded.providerMessageId,
@@ -1096,11 +1088,9 @@ describe('PATCH /email/draft/:draftId - Gmail write-back reads html/text straigh
     });
 
     expect(response.status).toBe(StatusCodes.OK);
-    // No providerDraftId yet on this draft, so the write-back creates one.
     expect(createDraftMock).toHaveBeenCalledTimes(1);
     const input = createDraftMock.mock.calls[0]?.[0] as { html?: string; text?: string };
-    // No markdownToHtml conversion at write-back time: `content` is already
-    // HTML and is passed straight through as the `html` MIME part.
+    // `content` is already HTML, so no markdownToHtml.
     expect(input.html).toBe('<p><strong>Bold</strong> reply text.</p>');
     expect(input.text).toBe('Bold reply text.');
   });

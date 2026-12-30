@@ -14,9 +14,7 @@ export interface EdgeEnds {
 
 export interface EdgeGeometry {
   path: string;
-  /** Centre of the "+" button. */
   plusPosition: EdgePoint;
-  /** Centre of the Yes / No label. */
   labelPosition: EdgePoint;
 }
 
@@ -25,7 +23,6 @@ const BRANCH_HEADER_HEIGHT = 46;
 const BRANCH_ELBOW_OFFSET = 12;
 const BRANCH_LABEL_CENTRE_OFFSET = 35;
 
-/** Orthogonal route from a node's bottom to the next node's top: down, across, down. */
 export function computeEdgeGeometry(ends: EdgeEnds): EdgeGeometry {
   const { sourceX, sourceY, targetX, targetY, isBranch } = ends;
   const isStraight = sourceX === targetX;

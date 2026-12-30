@@ -6,18 +6,11 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD + the run lifecycle for /workspace/:workspaceId/workflow,
-// including the run route's creditGuard. Auth/authorization are covered exhaustively in
-// test/auth/ and test/workspace/workspace-authorization.test.ts; this file
-// only checks the workflow feature's own behavior. Worker execution of an
-// enqueued run is out of scope: these tests only check that enqueueing
-// itself succeeds or fails correctly.
+// Worker execution is out of scope.
 
 const EMPTY_DEFINITION = { nodes: [], edges: [] };
 
-// Passes validateWorkflowDefinition (exactly one trigger node, no dangling
-// edges), so it's the one definition shape in this file that can actually be
-// published and run.
+// A valid, publishable definition.
 const MANUAL_TRIGGER_DEFINITION = {
   nodes: [
     {
@@ -56,9 +49,7 @@ const workflowShape = {
 const workflowSchema = z.strictObject(workflowShape);
 const detailWorkflowSchema = z.strictObject({ ...workflowShape, schedulePaused: z.boolean() });
 
-// The list endpoint projects a narrower column set than the single-workflow
-// endpoints (getAllWorkflowsByWorkspaceId in workflow.repo.ts): no
-// workspaceId/userId, and no draft `definition`.
+// No workspaceId, userId or draft `definition`.
 const workflowListItemSchema = z.strictObject({
   ...listedWorkflowShape,
   schedulePaused: z.boolean(),
@@ -141,7 +132,6 @@ async function publishWorkflow(
   return { status: response.status, body: await response.json() };
 }
 
-/** Creates and publishes a workflow with a valid, runnable definition. */
 async function seedPublishedWorkflow(cookieHeader: string, workspaceId: string) {
   const { workflow } = await createWorkflow(cookieHeader, workspaceId, {
     name: 'Publishable workflow',
@@ -436,9 +426,7 @@ describe('GET /workspace/:workspaceId/workflow/:workflowId/run/:runId', () => {
   test('404s for a run id that does not exist', async () => {
     const { workspaceId, cookieHeader } = await seedAuthenticatedUser();
     const { workflow } = await createWorkflow(cookieHeader, workspaceId);
-    // Any other real workflow id is a valid uuidv7 that's guaranteed to not
-    // exist in workflow_runs, giving a genuine 404 rather than a 422 from
-    // the route param's format check.
+    // A valid uuidv7 absent from workflow_runs, so 404 not 422.
     const { workflow: otherWorkflow } = await createWorkflow(cookieHeader, workspaceId, {
       name: 'Other',
       definition: EMPTY_DEFINITION,

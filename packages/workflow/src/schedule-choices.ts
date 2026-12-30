@@ -1,16 +1,15 @@
 export const SCHEDULE_REPEATS = ['hour', 'day', 'weekdays', 'week', 'month'] as const;
 export type ScheduleRepeats = (typeof SCHEDULE_REPEATS)[number];
 
-/** Days of the week as in cron: 0 is Sunday, 6 is Saturday. */
+/** As in cron: 0 is Sunday. */
 export type CronWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
-/** The inputs of the "Repeats" choices that sit next to the repeat pattern itself. */
 export interface ScheduleFields {
   /** "HH:mm", 24 hours. Ignored for every hour. */
   time: string;
   /** Used by every week; at least one. */
   weekdays: CronWeekday[];
-  /** Used by every month: a day from 1 to 28, or the last day. */
+  /** Used by every month: 1 to 28, or the last day. */
   dayOfMonth: number | 'last';
 }
 
@@ -51,7 +50,6 @@ function sortedUniqueWeekdays(weekdays: readonly CronWeekday[]): CronWeekday[] {
   return [...new Set(weekdays)].sort((a, b) => a - b);
 }
 
-/** Plain 5-field cron for a repeat pattern and its fields. */
 export function buildScheduleCron(repeats: ScheduleRepeats, fields: ScheduleFields): string {
   if (repeats === 'hour') {
     return HOURLY_CRON;
@@ -77,7 +75,6 @@ export function buildScheduleCron(repeats: ScheduleRepeats, fields: ScheduleFiel
   }
 }
 
-/** Reads a cron back into the choices; anything the choices can't show is `custom`. */
 export function parseScheduleCron(cron: string): ScheduleChoices {
   const normalized = cron.trim().replace(/\s+/g, ' ');
   const custom: ScheduleChoices = { ...DEFAULT_SCHEDULE_FIELDS, repeats: 'custom' };

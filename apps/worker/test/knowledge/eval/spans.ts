@@ -4,7 +4,6 @@ export function normalizeWhitespace(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/** Whether a passage contains a span once both are whitespace-normalised. */
 export function containsSpan(passage: string, span: string): boolean {
   return normalizeWhitespace(passage).includes(normalizeWhitespace(span));
 }
@@ -19,7 +18,7 @@ function countOccurrences(text: string, span: string): number {
   return count;
 }
 
-/** Stops the run when a label is wrong: every span must occur exactly once in the whole corpus. */
+/** Every span must occur exactly once in the corpus. */
 export function assertEachSpanOccursOnce(
   questions: EvalQuestion[],
   documents: CorpusDocument[],
@@ -45,7 +44,6 @@ export function assertEachSpanOccursOnce(
   }
 }
 
-/** Question language, an arrow, then the language of the document holding the first answer span. */
 export function languagePairOf(question: EvalQuestion, documents: CorpusDocument[]): string {
   const firstSpan = question.answers[0];
   const owner = documents.find((document) =>

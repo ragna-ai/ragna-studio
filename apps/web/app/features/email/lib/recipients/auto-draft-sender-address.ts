@@ -2,7 +2,6 @@ import { isRecipientAddress } from '~/features/email/lib/recipients/recipient-ad
 
 export type AutoDraftSenderProblem = 'invalid' | 'duplicate';
 
-/** Why the address can't be added to the list, or null when it can. */
 export function findAutoDraftSenderProblem(
   address: string,
   listed: readonly string[],

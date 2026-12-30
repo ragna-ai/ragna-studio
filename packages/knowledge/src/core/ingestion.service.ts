@@ -28,7 +28,7 @@ export interface EngineDeps {
 }
 
 export interface IngestOptions {
-  /** The job's signal, e.g. worker shutdown. */
+  /** E.g. worker shutdown. */
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -69,12 +69,11 @@ function markFailed(file: KnowledgeFileForIngestion, errorMessage: string): Prom
   return writeState(file, { status: 'failed', errorMessage });
 }
 
-/** The engine failed or is in an unknown state: forget the hash so the next run re-indexes. */
+/** Forget the hash so the next run re-indexes. */
 function markEngineFailed(file: KnowledgeFileForIngestion, errorMessage: string): Promise<boolean> {
   return writeState(file, { status: 'failed', errorMessage, contentHash: null });
 }
 
-/** Writes what the engine reported. A running file waits for a delayed progress check. */
 async function recordProgress({
   file,
   progress,
@@ -109,11 +108,7 @@ function isUnchanged(file: KnowledgeFileForIngestion, contentHash: string): bool
   return file.contentHash === contentHash && file.engineRef !== null && file.extractedText !== null;
 }
 
-/**
- * Ingests one file and moves it to a terminal status ('ready' or 'failed'), or to 'ingesting'
- * while a hosted engine is still working. Every failure is written to the row, never thrown, so a
- * bad file doesn't retry forever: the user retries it explicitly.
- */
+/** Failures are written to the row, never thrown, so a bad file doesn't retry forever. */
 export async function ingestKnowledgeFile(
   fileId: string,
   deps: EngineDeps = defaultEngineDeps,
@@ -157,7 +152,7 @@ export async function ingestKnowledgeFile(
     excludeFileId: file.id,
   });
 
-  // Never silently truncate to fit the budget: the user removes or shrinks other files and retries.
+  // Never silently truncate to fit the budget.
   if (otherReadyChars + extractedText.length > MAX_KNOWLEDGE_BASE_CHARS) {
     await markFailed(file, BUDGET_EXCEEDED_ERROR);
     return;
@@ -188,7 +183,6 @@ export async function ingestKnowledgeFile(
   await recordProgress({ file, progress, content: { extractedText, isTruncated, contentHash } });
 }
 
-/** Asks the engine again about a file it is still indexing. */
 export async function checkKnowledgeIngestProgress(
   fileId: string,
   deps: EngineDeps = defaultEngineDeps,
@@ -210,11 +204,10 @@ export async function checkKnowledgeIngestProgress(
   await recordProgress({ file, progress });
 }
 
-// The knowledge base may be gone by now, so the engine can't be picked by organization.
-// There is one engine per installation today.
+// The knowledge base may be gone, so no organization. There is one engine per installation today.
 const ENGINE_FOR_REMOVAL_ORGANIZATION_ID = '';
 
-/** Removes a deleted file from the engine's index. A file the engine doesn't know is fine. */
+/** A file the engine doesn't know is fine. */
 export async function removeKnowledgeFileFromEngine(
   { fileId, knowledgeBaseId }: { fileId: string; knowledgeBaseId: string },
   deps: EngineDeps = defaultEngineDeps,

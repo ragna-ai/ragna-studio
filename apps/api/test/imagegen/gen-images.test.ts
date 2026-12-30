@@ -17,27 +17,9 @@ import { app } from '../../src/app';
 
 const SINGLE_UPLOAD_LIMIT_BYTES = 11 * 1024 * 1024;
 
-// imagegen.
-// Auth/authorization are covered exhaustively in test/auth/
-// and test/workspace/workspace-authorization.test.ts; this file only checks
-// the imagegen feature's own behavior.
-//
-// Like videogen (test/videogen/gen-videos.test.ts), the create route
-// (`generateImagesForWorkspace` -> `requestGenImages`, @repo/ai) no longer
-// calls the `ai` package: it inserts a batch of pending rows and enqueues a
-// BullMQ job. Enqueueing is faked by @repo/testing's queue mock
-// rather than hitting
-// the real docker Redis apps/worker's dev process also polls. The actual
-// provider call (`runGenImages`/`generateAndUploadBatch`) only runs from
-// apps/worker's gen-images processor, out of scope here,
-// so completed/failed rows are
-// seeded directly via the repo (seedGenImage below) rather than waiting on a
-// real render. The fake image model (`imageModelGenerateMock`) is asserted
-// un-called in the POST tests, to prove generation really was deferred to the
-// worker rather than running synchronously. The reference-upload route does
-// need the storage mock.
+// Generation runs in the worker, so finished rows are seeded directly.
 
-// Smallest valid 1x1 PNG: upload validation sniffs content, not file.type.
+// Upload validation sniffs content, not file.type.
 const ONE_PX_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
@@ -74,13 +56,7 @@ const listResponseSchema = z.strictObject({
   meta: z.strictObject({ totalCount: z.number() }),
 });
 
-// The render is done by apps/worker's gen-images processor (out of scope
-// here, see the top-of-file comment), so a row at any status is seeded
-// directly via the repo rather than waiting on a real generation.
-// storageKey is a convenience param: when present it mints its own media row
-// before the gen_images row is
-// created, leaving mediaId null otherwise (a pending/failed row has no
-// object yet).
+// The worker renders, so seed the row. Without storageKey it has no media.
 async function seedGenImage({
   userId,
   workspaceId,
@@ -214,13 +190,10 @@ describe('POST /workspace/:workspaceId/gen-image', () => {
       expect(image.prompt).toBe('a red bicycle');
       expect(image.imgUrl).toBeUndefined();
     }
-    // Proves generation didn't run synchronously in the API process:
-    // only the worker's gen-images
-    // processor calls the provider.
+    // Only the worker calls the provider.
     expect(imageModelGenerateMock).not.toHaveBeenCalled();
 
-    // Proves the DB path is real, not mocked: the rows created above are
-    // readable back through the real list query.
+    // Read back through the real list query.
     const listResponse = await app.request(`/workspace/${workspaceId}/gen-image`, {
       headers: { cookie: cookieHeader },
     });
@@ -314,9 +287,7 @@ describe('POST /workspace/:workspaceId/gen-image', () => {
       }),
     });
 
-    // mediaId is null on a pending row:
-    // resolveReferenceImage (apps/api's imagegen.service.ts)
-    // treats that the same as a reference that doesn't exist at all.
+    // A pending row has no media and counts as missing.
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(imageModelGenerateMock).not.toHaveBeenCalled();
   });
@@ -479,8 +450,7 @@ describe('DELETE /workspace/:workspaceId/gen-image/:genImageId', () => {
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
 
-    // Proves the mismatched workspace was rejected before touching R2 or
-    // the row, not just before returning it in the response.
+    // Rejected before touching storage or the row.
     expect(deleteObjectsMock).not.toHaveBeenCalled();
     const listResponse = await app.request(`/workspace/${owner.workspaceId}/gen-image`, {
       headers: { cookie: owner.cookieHeader },
@@ -498,9 +468,7 @@ describe('DELETE /workspace/:workspaceId/gen-image/:genImageId', () => {
       headers: { cookie: cookieHeader },
     });
 
-    // mediaId is null on a pending row:
-    // deleteGenImage's refcount cleanup must skip it
-    // instead of trying to refcount-delete a null media id.
+    // Cleanup must skip the null mediaId.
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
     expect(await response.text()).toBe('');
     expect(deleteObjectsMock).not.toHaveBeenCalled();

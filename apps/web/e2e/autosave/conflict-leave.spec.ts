@@ -20,7 +20,6 @@ import { editor, savedResponse, warnsBeforeClosing } from './retry-helpers';
 
 const DOCUMENT_TITLE = 'This document was changed elsewhere';
 
-/** The message about a conflict found after the user left. */
 function conflictMessage(page: Page) {
   return page
     .locator('[data-sonner-toast][data-removed="false"]')
@@ -31,7 +30,6 @@ function openButton(page: Page) {
   return conflictMessage(page).getByRole('button', { name: 'Open' });
 }
 
-/** Types into a document changed elsewhere, and leaves before the save starts. */
 async function leaveDocumentWithConflict(
   page: Page,
   request: APIRequestContext,

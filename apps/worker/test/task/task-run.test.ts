@@ -372,7 +372,7 @@ describe('task run processor', () => {
     test('fails when the user who started the run lost workspace access', async () => {
       const outsider = await (await import('@repo/testing')).seedAuthenticatedUser();
       const seeded = await seedQueuedTaskRun({ startedByUserId: outsider.userId });
-      // The outsider has their own organization: they cannot open this workspace.
+      // The outsider has their own organization.
 
       await expect(runJob(seeded.runId)).rejects.toBeInstanceOf(UnrecoverableError);
 

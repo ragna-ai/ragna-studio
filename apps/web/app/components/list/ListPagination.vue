@@ -14,11 +14,10 @@ import {
 
 // Imports
 
-/** `noun` is an i18n plural key, e.g. `agent.count`: "{count} agent | {count} agents". */
+/** `noun` is an i18n plural key, e.g. `agent.count`. */
 interface ListPaginationProps {
   totalCount: number;
   noun: string;
-  /** Appended to the count when everything fits on one page, e.g. "395 rows". */
   singlePageDetail?: string;
 }
 

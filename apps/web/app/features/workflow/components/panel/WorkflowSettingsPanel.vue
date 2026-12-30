@@ -8,12 +8,10 @@ import WorkflowDeleteDialog from '~/features/workflow/components/WorkflowDeleteD
 // Imports
 
 interface Props {
-  /** The last saved name; the panel's meta line shows it, not the draft. */
+  /** The meta line shows the saved name, not the draft. */
   savedName: string;
   saveState: AutosaveStatus;
-  /** Why the draft isn't saved while `saveState` is `blocked`. */
   blockedDetail?: string;
-  /** Counts the runs the delete dialog names; unknown until the runs are loaded. */
   runCount?: number;
   createdAt: string;
   updatedAt: string;

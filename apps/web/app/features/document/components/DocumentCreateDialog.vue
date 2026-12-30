@@ -4,16 +4,12 @@ import { z } from 'zod';
 import { useCreateDocument } from '~/features/document/composables/useDocumentApi';
 import type { Folder } from '~/features/document/types';
 
-// shadcn's Select can't use an empty string as an item value (it's the
-// internal "no selection" sentinel), so "No folder" needs its own
-// placeholder value, mapped back to `null` on submit. Same pattern as
-// AgentToolList's NO_DATASET.
+// Select rejects an empty item value, so "No folder" needs a sentinel.
 const NO_FOLDER = '__none__';
 
 // Props
 interface Props {
   folders: Folder[];
-  /** Folder pre-selected when the dialog opens. */
   folderId: string | null;
 }
 const props = defineProps<Props>();

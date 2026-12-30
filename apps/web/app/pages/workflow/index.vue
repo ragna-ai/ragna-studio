@@ -27,7 +27,6 @@ useHead({
 });
 
 // Hooks
-// `/workflow/create` redirects here with `?create=1`: open the dialog, then drop the flag.
 onMounted(() => {
   if (route.query.create === undefined) {
     return;

@@ -6,11 +6,7 @@ import { app } from '../../src/app';
 import { seedOlderAndNewerChat, sendChatMessage } from '../chat/chat-fixtures';
 import { db } from '@repo/database';
 
-// Aggregated read for /workspace/:workspaceId/overview: five capped
-// sections (tasks, chats, workflows, agents, documents) plus a workspace
-// total per section. Auth/authorization are covered
-// exhaustively in test/auth/; this file only checks the overview feature's
-// own aggregation, cap, and total-count behavior.
+// Covers aggregation, caps and totals.
 
 function sectionSchema<T extends z.ZodType>(itemSchema: T) {
   return z.strictObject({ items: z.array(itemSchema), total: z.number() });

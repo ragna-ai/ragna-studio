@@ -36,12 +36,7 @@ import type {
   UseRichTextEditorOptions,
 } from './types';
 
-/**
- * Owns one Tiptap Editor instance for the lifetime of the calling component.
- * The command chains live in @repo/editor: apps/web has no @tiptap dependency
- * of its own, so it can't see the commands Tiptap extensions add via module
- * augmentation.
- */
+/** Command chains live in @repo/editor: apps/web can't see Tiptap's module augmentation. */
 export function useRichTextEditor(
   options: UseRichTextEditorOptions,
 ): RichTextEditorController {
@@ -75,7 +70,7 @@ export function useRichTextEditor(
     });
   });
 
-  // Unmounted, not before: an autosave's last save still reads the editor during unmount.
+  // Not before unmount: an autosave's last save still reads the editor then.
   onUnmounted(() => {
     editor.value?.destroy();
     editor.value = undefined;

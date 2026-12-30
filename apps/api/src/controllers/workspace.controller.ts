@@ -17,10 +17,6 @@ import {
 export const workspaceController = new Hono()
   .basePath('/workspace')
   .use(authMiddleware)
-  /**
-   * [GET] /workspace
-   * Get all workspaces owned by the authenticated user
-   */
   .get('/', async (c) => {
     const user = c.get('user');
 
@@ -28,10 +24,7 @@ export const workspaceController = new Hono()
 
     return c.json(toWorkspaceListResponse(workspaces));
   })
-  /**
-   * [POST] /workspace
-   * Create an organization or restricted workspace; the caller becomes its manager
-   */
+  /** The caller becomes its manager. */
   .post('/', validCreateWorkspaceBody, async (c) => {
     const user = c.get('user');
     const body = c.req.valid('json');
@@ -45,10 +38,7 @@ export const workspaceController = new Hono()
 
     return c.json(toWorkspaceResponse(workspace), StatusCodes.CREATED);
   })
-  /**
-   * [PATCH] /workspace/:workspaceId
-   * Rename a workspace. Workspace managers only
-   */
+  /** Workspace managers only. */
   .patch('/:workspaceId', validWorkspaceIdParam, validRenameWorkspaceBody, async (c) => {
     const user = c.get('user');
     const param = c.req.valid('param');
@@ -62,11 +52,7 @@ export const workspaceController = new Hono()
 
     return c.json(toWorkspaceResponse(workspace));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId
-   * Delete a workspace. Workspace managers only. Contained resources
-   * (agents, chats, documents, ...) cascade-delete with it. Personal workspaces: 400.
-   */
+  /** Workspace managers only. Personal workspaces: 400. */
   .delete('/:workspaceId', validWorkspaceIdParam, async (c) => {
     const user = c.get('user');
     const param = c.req.valid('param');

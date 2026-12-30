@@ -3,7 +3,6 @@ import { ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue';
 import type { DatasetRow } from '~/features/dataset/types';
 
 export interface UseDatasetSheetPendingEditOptions {
-  /** Resolves with the id of the created row. */
   addRow: () => Promise<string>;
   rows: MaybeRefOrGetter<DatasetRow[]>;
   keepRowVisible: (rowId: string) => void;
@@ -13,7 +12,6 @@ export interface UseDatasetSheetPendingEditOptions {
 
 export interface UseDatasetSheetPendingEditResult {
   isAddingRow: Ref<boolean>;
-  /** Adds a row, then edits `columnId` of it (or its first data column). */
   addRowAndEdit: (columnId?: string) => Promise<void>;
 }
 
@@ -34,10 +32,7 @@ function isTextEntryTarget(target: EventTarget | null) {
   );
 }
 
-/**
- * Adds a row and opens its editor once the row shows up. Keys typed in
- * between are buffered and seed the editor, so fast typing is not lost.
- */
+/** Keys typed before the row shows up are buffered and seed the editor. */
 export function useDatasetSheetPendingEdit(
   options: UseDatasetSheetPendingEditOptions,
 ): UseDatasetSheetPendingEditResult {

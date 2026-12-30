@@ -21,7 +21,7 @@ const postResponseSchema = z.object({
   }),
 });
 
-/** A new draft, seen by a client that loaded it at version 1. */
+/** Loaded by a client at version 1. */
 async function seedDraft() {
   const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
   const headers = { cookie: cookieHeader, 'content-type': 'application/json' };
@@ -109,7 +109,7 @@ describe('PATCH /workspace/:workspaceId/social-post/:socialPostId with an expect
 
   test('answers with the saved text and version when another save lands right after', async () => {
     const { postId, save, read } = await seedDraft();
-    // Only the read after the write joins this table, so that read waits for the lock.
+    // Only the read after the write joins this table, so only it waits.
     const readGate = holdLock(sql`lock table social_post_media in access exclusive mode`);
     await readGate.applied;
     const response = save({ content: 'My edit', expectedContentVersion: 1 });

@@ -102,7 +102,7 @@ export function useGetRestrictedWorkspaces(enabled: MaybeRefOrGetter<boolean>) {
   });
 }
 
-/** Mutation whose failure message (server text when present) is shown by the caller via `organizationErrorMessage`. */
+/** The caller shows failures via `organizationErrorMessage`. */
 function useOrganizationMutation<TVariables>(
   run: (variables: TVariables) => Promise<unknown>,
   invalidates: readonly (readonly string[])[],

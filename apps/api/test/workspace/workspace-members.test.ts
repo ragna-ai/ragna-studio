@@ -34,7 +34,6 @@ async function roleOf(workspaceId: string, userId: string) {
   return row?.role;
 }
 
-/** A restricted workspace where `member` is manager and `otherMember` is editor. */
 async function seedRestricted(org: OrganizationWithRoles) {
   const workspaceId = await insertWorkspace({
     organizationId: org.organizationId,

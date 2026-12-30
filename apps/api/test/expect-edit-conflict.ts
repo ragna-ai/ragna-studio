@@ -18,7 +18,6 @@ const editConflictProblemSchema = z.strictObject({
 
 export type EditConflict = z.infer<typeof editConflictProblemSchema>['current'];
 
-/** A 409 `edit-conflict` problem that carries the stored text. */
 export async function expectEditConflict(response: Response, current: EditConflict) {
   expect(response.status).toBe(StatusCodes.CONFLICT);
   const problem = editConflictProblemSchema.parse(await response.json());

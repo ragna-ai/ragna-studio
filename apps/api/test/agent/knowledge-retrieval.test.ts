@@ -42,7 +42,6 @@ interface KnowledgeTools {
   instructions: string;
 }
 
-/** The tools and prompt an agent run gets, with the pins an approved version would record. */
 async function knowledgeToolsFor(
   agent: SeededKnowledgeAgent,
   engine: KnowledgeEngine,
@@ -77,10 +76,8 @@ async function knowledgeToolsFor(
   };
 }
 
-/** The number of passages a search asks the engine for. */
 const SEARCH_LIMIT = 8;
 
-/** A document of sections that each repeat the topic, every one long enough to be its own passage. */
 function manySectionsMarkdown(topic: string, sections: number): string {
   const filler = 'filler '.repeat(150).trim();
   return Array.from(

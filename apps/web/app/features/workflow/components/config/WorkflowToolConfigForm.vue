@@ -6,8 +6,6 @@ import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
 // Imports
 
 // Props
-// The panel only renders this form when node.type === 'tool', so the
-// narrowed node (and therefore its config) is guaranteed to be ToolConfig.
 defineProps<{
   node: Extract<WorkflowNode, { type: 'tool' }>;
 }>();

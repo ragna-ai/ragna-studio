@@ -1,6 +1,4 @@
-// Mirrors apps/api/src/services/credit.service.ts's response shapes.
-// Credits belong to the account, not a
-// workspace, so these are user-global, unlike most other feature types here.
+// Credits belong to the account, not a workspace.
 
 export type CreditUsageFeature = 'chat' | 'workflow' | 'team';
 

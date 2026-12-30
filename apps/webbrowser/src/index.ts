@@ -10,9 +10,7 @@ function main() {
   const server = Bun.serve({
     port,
     fetch: app.fetch,
-    // Bun's default 10s idle timeout kills the connection before a normal
-    // scrape finishes (navigation alone can take up to BROWSER_NAVIGATION_TIMEOUT,
-    // plus queueing behind the concurrency semaphore), so disable it.
+    // Bun's default 10s idle timeout would kill a normal scrape.
     idleTimeout: 0,
   });
 

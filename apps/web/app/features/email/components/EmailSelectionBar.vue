@@ -15,7 +15,6 @@ import type { EmailThreadListFilters } from '~/features/email/types';
 // Props
 const props = defineProps<{
   selectedIds: string[];
-  /** The threads "select all" covers. */
   loadedIds: string[];
   isOverCap: boolean;
   activeThreadId: string | null;

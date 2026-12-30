@@ -5,10 +5,7 @@ export const PASSKEY_NAME_MAX_LENGTH = 64;
 
 export const passkeyNameSchema = z.string().trim().min(1).max(PASSKEY_NAME_MAX_LENGTH);
 
-/**
- * Hand-typed like OrganizationActions: the plugin's client type isn't portable.
- * Shapes verified against @better-auth/passkey 1.7.20 routes.
- */
+/** Hand-typed because the plugin's client type isn't portable. Verified against @better-auth/passkey 1.7.20. */
 export interface PasskeyRecord {
   id: string;
   name?: string;

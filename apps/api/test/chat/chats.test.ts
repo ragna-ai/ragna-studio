@@ -12,11 +12,6 @@ import {
 } from './chat-schemas';
 import { createChatMessages } from '@repo/database';
 
-// Metadata CRUD for /workspace/:workspaceId/chat.
-// Streaming/WebSocket chat (runChatStream, ws.controller.ts)
-// is out of scope here. Auth/authorization are covered exhaustively in
-// test/auth/; this file only checks the chat feature's own behavior.
-
 async function createAgent(cookieHeader: string, workspaceId: string, name = 'Assistant') {
   const { aiModelId } = await seedTokenPricedAiModel();
 

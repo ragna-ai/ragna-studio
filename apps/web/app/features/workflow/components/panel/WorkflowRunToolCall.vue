@@ -32,7 +32,6 @@ const output = computed(() =>
 );
 
 // Functions
-// Tool input and output are opaque JSON from the AI SDK.
 function formatValue(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }

@@ -2,9 +2,7 @@ import { index, pgTable, text, unique } from 'drizzle-orm/pg-core';
 import { primaryIdColumn, timestamps } from './common.schema';
 import { workspace } from './workspace.schema';
 
-// FOLDER
-
-/** Flat grouping for documents within a workspace, no nesting in v1. */
+/** No nesting in v1. */
 export const folder = pgTable(
   'folders',
   {

@@ -9,7 +9,7 @@ interface TrimmedNameUpdate {
   data: { name: string };
 }
 
-/** The plugin only checks for a non-empty name, so the length rule is applied here. */
+/** The plugin only checks for a non-empty name. */
 export async function validateOrganizationName({
   organization,
 }: OrganizationUpdate): Promise<TrimmedNameUpdate | undefined> {

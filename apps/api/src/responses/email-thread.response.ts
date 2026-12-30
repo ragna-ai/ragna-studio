@@ -47,7 +47,7 @@ export interface BulkTrashThreadResultDto {
   ok: boolean;
 }
 
-/** Sent without an envelope key, like the detail and search bodies. */
+/** Sent without an envelope key. */
 export interface EmailThreadListResponse {
   threads: EmailThreadSummaryDto[];
   hasMore: boolean;

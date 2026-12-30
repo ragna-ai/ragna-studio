@@ -1,6 +1,6 @@
 import { isVendorErrorKind } from '@repo/integrations/http';
 
-/** Distinct from a transient 429/5xx: the token was rejected outright. */
+/** The token was rejected, unlike a transient 429/5xx. */
 export function isMailAuthError(error: unknown): boolean {
   return isVendorErrorKind(error, 'auth');
 }

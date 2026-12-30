@@ -24,7 +24,7 @@ export interface UploadLinkedinImageParams {
 }
 
 export interface LinkedinImage {
-  /** Opaque. Only valid with the connection it came from. */
+  /** Opaque, only valid with its connection. */
   id: string;
   altText?: string;
 }
@@ -35,7 +35,6 @@ export interface PublishLinkedinPostParams {
 }
 
 export interface LinkedinPost {
-  /** Opaque. */
   id: string;
   url: string;
 }
@@ -46,11 +45,9 @@ export interface LinkedinPublisher {
 }
 
 export interface LinkedinPublisherOptions {
-  /** Resolves a fresh, valid OAuth access token for the connection. */
   getAccessToken: () => Promise<string>;
-  /** LinkedIn person id: the connection's `externalAccountId`. */
+  /** The connection's `externalAccountId`. */
   authorId: string;
-  /** Waits between retries and image status polls. Tests pass a recorder so nothing really waits. */
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -58,7 +55,7 @@ function toImageRef(image: LinkedinImage): LinkedinPostImageRef {
   return { id: image.id, ...(image.altText ? { altText: image.altText } : {}) };
 }
 
-/** No images omits `content`, one uses `content.media`, two or more `content.multiImage`. */
+/** LinkedIn uses `content.media` for one image and `content.multiImage` for more. */
 function buildPostContent(images: LinkedinImage[]): LinkedinPostContentBody {
   const [firstImage] = images;
   if (!firstImage) return {};

@@ -12,13 +12,8 @@ import { primaryIdColumn } from './common.schema';
 import { session } from './session.schema';
 import { user } from './user.schema';
 
-// Tables required by the @better-auth/mcp OAuth provider (mcp(), which wraps
-// @better-auth/oauth-provider) and the jwt() plugin, hand-written from their
-// installed dist schema definitions. Column names
-// follow the plugin's field names; table names follow this repo's snake_case
-// convention.
+// Hand-written from the better-auth plugin schemas, so column names follow the plugins' fields.
 
-/** JWT PLUGIN: signing keys for the access tokens mcp() issues. */
 export const jwks = pgTable('jwks', {
   id: primaryIdColumn,
   publicKey: text('public_key').notNull(),
@@ -29,11 +24,7 @@ export const jwks = pgTable('jwks', {
   crv: text('crv'),
 });
 
-/**
- * OAUTH CLIENT: one row per connected app, keyed by the CIMD client ID URL
- * (clientId). Discovery-owned rows are created and kept
- * in sync by @better-auth/cimd; not written directly by @repo/database.
- */
+/** Rows are keyed by the CIMD client ID URL and synced by @better-auth/cimd. */
 export const oauthClient = pgTable(
   'oauth_clients',
   {
@@ -77,10 +68,7 @@ export const oauthClient = pgTable(
   (table) => [index('oauthClient_userId_idx').on(table.userId)],
 );
 
-/**
- * OAUTH RESOURCE: the protected resources the AS issues tokens for. mcp()
- * seeds one row for MCP_RESOURCE_URL at boot (resourceSeedMode: insertOnly).
- */
+/** mcp() seeds the MCP_RESOURCE_URL row at boot (insertOnly). */
 export const oauthResource = pgTable('oauth_resources', {
   id: primaryIdColumn,
   identifier: text('identifier').notNull().unique(),
@@ -99,10 +87,7 @@ export const oauthResource = pgTable('oauth_resources', {
   metadata: jsonb('metadata'),
 });
 
-/**
- * OAUTH CLIENT RESOURCE: which clients may request which resources
- * (authoritative only when enforcePerClientResources is on, the default).
- */
+/** Only authoritative with enforcePerClientResources (the default). */
 export const oauthClientResource = pgTable(
   'oauth_client_resources',
   {
@@ -123,11 +108,7 @@ export const oauthClientResource = pgTable(
   ],
 );
 
-/**
- * OAUTH REFRESH TOKEN: opaque, rotated on use. Deleting a client or user
- * cascades; the linked session going away only clears sessionId (the token
- * is still an offline_access grant, independent of the session that started it).
- */
+/** Losing the session only clears sessionId: the offline_access grant outlives it. */
 export const oauthRefreshToken = pgTable(
   'oauth_refresh_tokens',
   {
@@ -162,10 +143,7 @@ export const oauthRefreshToken = pgTable(
   ],
 );
 
-/**
- * OAUTH ACCESS TOKEN: only stored for opaque tokens (no resource audience).
- * mcp() issues JWT access tokens, so this fills mainly at refresh/introspection.
- */
+/** Only stored for opaque tokens, so it fills mainly at refresh or introspection. */
 export const oauthAccessToken = pgTable(
   'oauth_access_tokens',
   {
@@ -196,12 +174,7 @@ export const oauthAccessToken = pgTable(
   ],
 );
 
-/**
- * OAUTH CONSENT: "user has approved client for these scopes", checked on
- * repeat authorize requests so a returning connection can skip the consent
- * screen. Revoke (deleteAllMcpConnections / deleteMcpConnection) deletes
- * these rows via revokeMcpClientGrants.
- */
+/** Lets a returning connection skip the consent screen. */
 export const oauthConsent = pgTable(
   'oauth_consents',
   {
@@ -223,11 +196,7 @@ export const oauthConsent = pgTable(
   ],
 );
 
-/**
- * OAUTH CLIENT ASSERTION: single-use jti replay guard for private_key_jwt
- * client authentication. Unused while our clients register via CIMD only,
- * kept because the OAuth Provider schema always includes it.
- */
+/** Unused with CIMD-only clients, but the OAuth Provider schema always includes it. */
 export const oauthClientAssertion = pgTable('oauth_client_assertions', {
   id: primaryIdColumn,
   expiresAt: timestamp('expires_at').notNull(),

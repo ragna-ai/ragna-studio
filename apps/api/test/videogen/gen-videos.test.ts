@@ -23,22 +23,9 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// videogen.
-// Auth/authorization are covered exhaustively in test/auth/
-// and test/workspace/workspace-authorization.test.ts; this file only checks
-// the videogen feature's own behavior.
-//
-// Unlike imagegen, the create route (`generateVideoForWorkspace` ->
-// `requestGenVideo`, @repo/ai) never calls the `ai` package: it only
-// inserts a pending row and enqueues a BullMQ job. Enqueueing is faked by
-// @repo/testing's queue mock
-// rather than hitting the real docker Redis apps/worker's dev
-// process also polls. The actual Veo call
-// (`runGenVideo`/`generateAndUploadVideo`) only runs from apps/worker's
-// gen-video processor, out of scope here, so no `ai` mock is needed for
-// this file. The frame-upload route does need the storage mock.
+// The render runs in the worker, so there is no `ai` mock.
 
-// Smallest valid 1x1 PNG: upload validation sniffs content, not file.type.
+// Upload validation sniffs content, not file.type.
 const ONE_PX_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
@@ -75,12 +62,7 @@ const listResponseSchema = z.strictObject({
   meta: z.strictObject({ totalCount: z.number() }),
 });
 
-// The render is done by apps/worker's gen-video processor (out of scope
-// here, see the top-of-file comment), so a "completed" row with a media/
-// frame media row is seeded directly via the repo rather than waiting on a
-// real render. storageKey/frameStorageKey are convenience params: each one
-// present mints its own media row
-// before the gen_videos row is created.
+// The worker renders, so seed the completed row.
 async function seedCompletedVideo({
   userId,
   workspaceId,
@@ -469,7 +451,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
     });
 
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
-    // Both media live in one bucket, so they come off in a single batched deleteObjects call.
+    // One bucket, so one batched call.
     expect(deleteObjectsMock).toHaveBeenCalledTimes(1);
     const deletedKeys = deleteObjectsMock.mock.calls.flatMap(([calledBucket, keys]) => {
       expect(calledBucket).toBe(bucketName);
@@ -492,10 +474,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       size: 1024,
       origin: 'generated',
     });
-    // A real gen_images row keeps this media referenced after the video row
-    // is deleted, proving a 'genImage'-origin frame link doesn't own the
-    // object it points at:
-    // deleting the video must not delete media another row still needs.
+    // Deleting the video must not delete media another row still needs.
     await createGenImageRecords([
       {
         userId,
@@ -516,9 +495,7 @@ describe('DELETE /workspace/:workspaceId/gen-video/:genVideoId', () => {
       size: 1024,
       origin: 'generated',
     });
-    // The frame links straight at the gen_images row's own media (no copy),
-    // so the video row is created directly here instead of through
-    // seedCompletedVideo, which always mints a fresh frame media row.
+    // Created directly: seedCompletedVideo always mints a new frame media row.
     const video = await createGenVideoRecord({
       prompt: 'a drone shot over a city',
       provider: 'google-vertex',

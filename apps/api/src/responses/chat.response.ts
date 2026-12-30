@@ -51,7 +51,7 @@ export interface ChatSummaryDto {
   updatedAt: Date;
   lastMessageAt: Date;
   agent: ChatAgentDto;
-  /** Set when the chat was branched from another one. */
+  /** Set when the chat was branched. */
   forkedFrom: ChatForkSourceDto | null;
 }
 
@@ -127,7 +127,7 @@ function toChatSummaryDto(chat: ListedChat): ChatSummaryDto {
   };
 }
 
-// Stored messages go out UIMessage-shaped, so the client can feed them into useChat as they are.
+// UIMessage-shaped, so the client can feed them into useChat as is.
 function toChatMessageDto(message: ChatDetail['messages'][number]): ChatMessageDto {
   return {
     id: message.id,

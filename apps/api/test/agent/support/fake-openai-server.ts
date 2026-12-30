@@ -23,7 +23,7 @@ export const REPORTED_USAGE = { prompt_tokens: 11, completion_tokens: 7, total_t
 
 const CHUNK_BASE = { id: 'chatcmpl-1', object: 'chat.completion.chunk', created: 0, model: 'fake' };
 
-/** Like a real server, reports usage in a stream only when the request asks for it. */
+/** Reports usage only when the request asks, like a real server. */
 function streamedCompletion(includeUsage: boolean): Response {
   const chunks: object[] = [
     { ...CHUNK_BASE, choices: [{ index: 0, delta: { role: 'assistant', content: 'Hi' } }] },
@@ -54,7 +54,6 @@ function embeddings(): Response {
   });
 }
 
-/** An OpenAI-compatible server on a free port that records what it receives. */
 export function startFakeOpenAiServer({ answer = 'Hi' } = {}): FakeOpenAiServer {
   const requests: RecordedRequest[] = [];
   const server = Bun.serve({

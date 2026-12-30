@@ -25,7 +25,6 @@ import { readWorkspaceId } from '../worker-accounts';
 
 const DOCUMENT_TITLE = 'This document was changed elsewhere';
 
-/** One autosaving text of one form, as the user and a second writer see it. */
 interface Form {
   name: string;
   alertTitle: string;
@@ -97,7 +96,6 @@ const forms: Form[] = [
   },
 ];
 
-/** Opens a new record, lets someone else change its text, then edits it. */
 async function openConflict(
   page: Page,
   request: APIRequestContext,
@@ -262,7 +260,6 @@ test('holds the user’s text back while an agent run locks the task', async ({
   const { path } = await openConflict(page, request, form);
   const started = await request.post(`${path}/runs`, { data: { agentId } });
   expect(started.ok()).toBe(true);
-  // The open page learns about the run when the user returns to the tab.
   await returnToTab(page);
 
   const alert = conflictAlert(page, form.alertTitle);

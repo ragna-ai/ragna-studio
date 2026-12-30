@@ -27,13 +27,11 @@ import { ensureIndexVersion } from './index-version';
 const MAX_PASSAGES_EACH_SIDE = 3;
 
 export interface RagnaKnowledgeEngineOptions {
-  /** Defaults to the configured profile. */
   profile?: EmbeddingProfile;
-  /** Defaults to the profile's provider. Tests and the eval inject their own. */
+  /** Tests and the eval inject their own. */
   embedder?: Embedder;
 }
 
-/** Chunks Markdown, embeds it and keeps it in Postgres. Search is vector plus full text. */
 export function createRagnaKnowledgeEngine(
   options: RagnaKnowledgeEngineOptions = {},
 ): KnowledgeEngine {

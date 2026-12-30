@@ -1,4 +1,3 @@
-// apps/worker/src/mail/email-sync.service.ts
 import { config } from '@repo/config';
 import type { EmailAccount, EmailDraft, NewEmailMessageBody } from '@repo/database';
 import {
@@ -44,35 +43,19 @@ import { getMailProviderForAccount } from './mail-provider';
 import { toPersistedBody } from './message-body';
 import { fromParticipant, summarizeThread, toParticipants } from './participants';
 
-// "the most recent ~50 inbox threads".
 const SEED_THREAD_COUNT = 50;
 
-// Abandoned drafts: still
-// empty and untouched this long are swept on the account's own sync tick.
+// Empty drafts untouched this long are swept.
 const EMPTY_DRAFT_SWEEP_AGE_MS = 24 * 60 * 60 * 1000;
 
-// The client autosaves locally on a ~1s debounce and write-backs to the
-// provider on a ~3s one,
-// so a sync tick landing mid-edit can observe a local row that's already
-// ahead of what the provider has. This grace window absorbs that in-flight
-// write-back plus ordinary clock skew: it's what lets reconcileDrafts tell
-// "the provider has a genuinely newer edit" apart from "our own recent
-// write hasn't reached it yet", without the worker needing any notion of UI
-// focus/dirty state (that half of conflict handling stays out of scope
-// here; freshness is the worker's whole contribution to it).
+// Absorbs our own in-flight write-back and clock skew, so it isn't read as a provider edit.
 const DRAFT_RECONCILE_GRACE_MS = 60 * 1000;
 
 function isDraftMessage(message: Pick<MailMessageMetadata, 'folder'>): boolean {
   return message.folder === 'draft';
 }
 
-// Mail that shouldn't reach the classifier: sent is the account owner's own
-// outgoing mail (classification/auto-draft is for mail arriving in the
-// account, not mail it sent); spam has already been judged by the
-// provider's own filter, and classifying it risks auto-drafting a reply to
-// a spammer via the auto-draft-sender allowlist or a matching category;
-// trash is mail the user already discarded. All three still reach
-// email_messages for display.
+// Own, spam and trashed mail is stored but never classified, so it can't trigger an auto-draft.
 const NON_CLASSIFIABLE_FOLDERS: MailFolder[] = ['sent', 'spam', 'trash'];
 
 function isNonClassifiableMessage(message: Pick<MailMessageMetadata, 'folder'>): boolean {
@@ -98,12 +81,7 @@ export async function syncEmailAccount(accountId: string): Promise<void> {
       await seedInitialSync({ account, provider });
     }
 
-    // Runs after either sync path (including the cursor-expiry fallback,
-    // which re-enters seedInitialSync above): reconciles email_drafts
-    // against Gmail's actual drafts.list(), then sweeps rows that never
-    // reached Gmail and were abandoned.
-    // Piggybacked on this job rather than
-    // given a queue of its own; see the module comment on both functions.
+    // Piggybacked on this job instead of a queue of its own.
     await reconcileDrafts({ account, provider });
     await sweepEmptyDrafts({ accountId: account.id });
 
@@ -130,11 +108,7 @@ export async function syncEmailAccount(accountId: string): Promise<void> {
   }
 }
 
-// Cursor first, so nothing that lands between the search below and this
-// call is missed. Also the cursor-expiry
-// fallback: cursorExpired re-runs this exact path, and the upserts below
-// dedupe on (accountId, providerThreadId)/(accountId, providerMessageId),
-// so re-importing overlapping mail is idempotent.
+// Cursor first, so nothing arriving during the search is missed. Upserts make reruns idempotent.
 async function seedInitialSync({
   account,
   provider,
@@ -152,9 +126,7 @@ async function seedInitialSync({
   await updateEmailAccountSyncState({ id: account.id, syncCursor: profile.cursor });
 }
 
-// Seed import only: pulls the full thread (metadata + bodies, since
-// fetchThread returns both) and upserts everything. Never enqueues
-// classification — this is pre-connect mail, not new mail.
+// Pre-connect mail: never classified.
 async function importThread({
   account,
   provider,
@@ -179,9 +151,7 @@ async function importThread({
     participants: summary.participants,
   });
 
-  // fetchThread returns every message in the thread, drafts included; a
-  // reply/forward draft on an already-indexed thread is reconciled into
-  // email_drafts separately (reconcileDrafts), never imported as mail.
+  // Drafts are reconciled separately, never imported as mail.
   const importedMessages = thread.messages.filter((message) => !isDraftMessage(message));
 
   const messageRows = await upsertEmailMessagesByProviderMessageId(
@@ -256,9 +226,7 @@ async function applySyncChanges({
   account: EmailAccount;
   changes: MailSyncChange[];
 }): Promise<void> {
-  // A draft's contained message is reconciled into email_drafts separately
-  // (reconcileDrafts, called once per sync after applySyncChanges), never
-  // imported as mail or classified.
+  // Drafts are reconciled separately, never imported as mail.
   const addedChanges = changes.filter(isAdded).filter((change) => !isDraftMessage(change.message));
   const flagsChanges = changes.filter(isFlagsChanged);
   const deletedChanges = changes.filter(isDeleted);
@@ -266,13 +234,7 @@ async function applySyncChanges({
   await applyAddedChanges({ account, changes: addedChanges });
   await applyFlagsChanges({ accountId: account.id, changes: flagsChanges });
 
-  // A messagesDeleted here for a draft's message is the ordinary churn of
-  // `drafts.update` (Gmail deletes the old contained message and adds a new
-  // one on every save), not a real deletion, and needs no special-casing:
-  // that message id was never imported above (isDraftMessage skips it), so
-  // the delete below simply finds no local row. What marks a local draft
-  // row discarded is it disappearing from drafts.list(), handled by
-  // reconcileDrafts instead.
+  // `drafts.update` deletes the old message; it was never imported, so this is a no-op for it.
   const deleted = await deleteEmailMessagesByProviderMessageIds({
     accountId: account.id,
     providerMessageIds: deletedChanges.map((change) => change.messageId),
@@ -282,9 +244,7 @@ async function applySyncChanges({
   });
 }
 
-// updateEmailMessagesFlags is keyed by our internal row id, but flagsChanged
-// events arrive keyed by the provider's message id, so every id in this
-// batch is resolved to a local row in one round trip first.
+// Flag events carry provider ids, so resolve them in one query.
 async function applyFlagsChanges({
   accountId,
   changes,
@@ -304,8 +264,7 @@ async function applyFlagsChanges({
     existing.map((message) => [message.providerMessageId, message]),
   );
 
-  // A flag change for a message we never indexed (e.g. pre-connect mail
-  // outside the seed window) has nothing local to update and is dropped.
+  // Unindexed messages have nothing to update.
   const updates = changes.flatMap((change) => {
     const message = existingByProviderId.get(change.messageId);
     if (!message) {
@@ -325,10 +284,7 @@ async function applyFlagsChanges({
   await updateEmailMessagesFlags({ updates });
 }
 
-// Graph delta can't tell "created" from "updated", so an `added` change may
-// name a message we already indexed.
-// Every message is upserted either way; only ones not
-// already indexed before the upsert get (re-)classified.
+// Graph delta can't tell created from updated, so only unindexed messages are classified.
 async function applyAddedChanges({
   account,
   changes,
@@ -355,7 +311,7 @@ async function applyAddedChanges({
   }
 }
 
-// Caps LLM cost when a sync surfaces old mail (initial import, reseed, provider bug, worker outage backlog).
+// Caps LLM cost when a sync surfaces old mail.
 function isRecentEnoughToClassify(
   account: EmailAccount,
   message: Pick<MailMessageMetadata, 'date'>,
@@ -367,12 +323,7 @@ function isRecentEnoughToClassify(
   return message.date.getTime() >= cutoff;
 }
 
-// A single new (or re-emitted) message: upsert its thread (denormalized
-// fields refreshed from this message, see participants.ts) and its own row,
-// then enqueue classification only when it's genuinely new — unlike the
-// seed path, this is new mail arriving after connect.
-// Sent/spam/trash mail is stored (so it still shows up in
-// its thread) but skips classification (see isNonClassifiableMessage).
+// Sent, spam and trash are stored but not classified.
 async function importAddedMessage({
   account,
   message,
@@ -424,14 +375,7 @@ async function importAddedMessage({
     );
 }
 
-// Reconciles email_drafts against Gmail's own drafts.list(). Diffing the full list, rather than
-// correlating individual DRAFT-labelled history events to a specific draft,
-// sidesteps a real gap: MailDraftSummary deliberately hides the draft's
-// contained message id from callers outside @repo/mail (mail-provider.ts),
-// so a messagesAdded/messagesDeleted pair for a draft can't be resolved back
-// to a draft id from here anyway. This also gives "disappeared from
-// drafts.list()" for free as the discard signal, instead of tracking it
-// separately.
+// Diffs the full drafts.list(), since history events can't be resolved to a draft id.
 async function reconcileDrafts({
   account,
   provider,
@@ -439,10 +383,7 @@ async function reconcileDrafts({
   account: EmailAccount;
   provider: MailProvider;
 }): Promise<void> {
-  // Captured before listDrafts() so discardVanishedDrafts below compares
-  // against a stable point: a draft the client just pushed to Gmail can
-  // persist providerDraftId locally without making it into a snapshot taken
-  // around the same moment (see DRAFT_RECONCILE_GRACE_MS).
+  // Captured before listDrafts(), a stable point for discardVanishedDrafts.
   const tickStartedAt = new Date();
   const draftSummaries = await provider.listDrafts();
 
@@ -471,10 +412,7 @@ async function upsertReconciledDraft({
     accountId: account.id,
   });
 
-  // A draft we already marked sent/discarded locally (e.g. our own
-  // sendDraft/deleteDraft call just landed) can still show up in one more
-  // drafts.list() page while Gmail catches up; leave the terminal row alone
-  // rather than resurrecting it.
+  // drafts.list() can lag behind our own send or discard; don't resurrect the row.
   if (existing && (existing.status === 'sent' || existing.status === 'discarded')) {
     return;
   }
@@ -487,13 +425,7 @@ async function upsertReconciledDraft({
   await createReconciledDraft({ account, provider, summary });
 }
 
-// Refreshes a known draft's content from Gmail only when Gmail is genuinely
-// ahead of our own last write. summary.date is the contained message's own
-// date, which Gmail bumps on every edit (create/update both replace the
-// message wholesale), so comparing it against the local row's updatedAt
-// tells a real Gmail-side edit (web/mobile, after our last save) apart from
-// this account's own write-back still landing. Skips the getDraft fetch
-// when nothing looks newer and the attachment list was already read.
+// Refreshes only when the provider's date is newer than our row.
 async function refreshReconciledDraft({
   account,
   provider,
@@ -517,10 +449,7 @@ async function refreshReconciledDraft({
   const full = await provider.getDraft(summary.id);
   const content = toCanonicalText(full.body) ?? '';
 
-  // origin/kind/threadId/replyToMessageId/agentId are set once at creation
-  // and rejected by the API's own PATCH;
-  // reconciling an already-known draft only refreshes what
-  // a Gmail-side edit can change.
+  // Only what a provider-side edit can change.
   await updateEmailDraft({
     id: existing.id,
     accountId: account.id,
@@ -529,7 +458,7 @@ async function refreshReconciledDraft({
     bcc: toParticipants(full.bcc),
     subject: full.subject,
     content,
-    // The mailbox text already contains the original, so keeping the quote would send it twice.
+    // The mailbox text already contains the original.
     quotedHtml: null,
     quotedText: null,
     attachments: mergeSyncedAttachments(existing, full),
@@ -537,7 +466,7 @@ async function refreshReconciledDraft({
   });
 }
 
-// For a draft whose list was never read: its text may be edited here, so only the list is taken.
+// Its text may be edited here, so only the list is taken.
 async function fillDraftAttachmentList({
   account,
   provider,
@@ -578,11 +507,7 @@ async function createReconciledDraft({
   const full = await provider.getDraft(summary.id);
   const content = toCanonicalText(full.body) ?? '';
 
-  // Gmail assigns every draft a threadId, including a brand-new standalone
-  // draft, and that id doesn't necessarily correspond to a real conversation
-  // we've indexed. Only attach the draft to a thread we already have; a
-  // draft on an unknown thread is stored thread-less rather than creating a
-  // phantom email_threads row.
+  // Never create a phantom thread for an unknown threadId.
   const thread = await getEmailThreadByProviderThreadId({
     accountId: account.id,
     providerThreadId: full.threadId,
@@ -591,9 +516,7 @@ async function createReconciledDraft({
   await createEmailDraft({
     accountId: account.id,
     origin: 'user',
-    // Gmail's draft resource doesn't say reply vs. forward; a draft on a
-    // thread we've indexed is treated as a reply, the more common case
-    // (undetectable from the data the provider exposes).
+    // The provider doesn't say reply or forward; assume reply.
     kind: thread ? 'reply' : 'new',
     threadId: thread?.id ?? null,
     replyToMessageId: null,
@@ -623,8 +546,7 @@ async function discardVanishedDrafts({
   tickStartedAt: Date;
   stillPresentProviderDraftIds: Set<string>;
 }): Promise<void> {
-  // listEmailDraftsByAccountId defaults to non-terminal statuses, so this
-  // never touches a draft that's already 'sent' or 'discarded'.
+  // Only non-terminal drafts.
   const nonTerminalDrafts = await listEmailDraftsByAccountId({ accountId: account.id });
 
   for (const draft of nonTerminalDrafts) {
@@ -632,11 +554,7 @@ async function discardVanishedDrafts({
       continue;
     }
 
-    // A push landing around the same time as this tick's listDrafts()
-    // snapshot (captured at tickStartedAt) can persist providerDraftId
-    // locally without making it into that snapshot. A row touched this
-    // recently is not evidence the Gmail draft is actually gone, so it's
-    // left for the next tick to judge instead of discarded here.
+    // A draft just pushed may be missing from this snapshot, so leave it for the next tick.
     const touchedRecently =
       draft.updatedAt.getTime() > tickStartedAt.getTime() - DRAFT_RECONCILE_GRACE_MS;
     if (touchedRecently) {
@@ -647,9 +565,7 @@ async function discardVanishedDrafts({
   }
 }
 
-// Rows that never reached Gmail (providerDraftId still null) and were left
-// empty and untouched past the cutoff are a plain local delete, no Gmail
-// call involved.
+// Never reached the provider, so a local delete is enough.
 async function sweepEmptyDrafts({ accountId }: { accountId: string }): Promise<void> {
   const staleDrafts = await listEmptyStaleEmailDrafts({
     accountId,

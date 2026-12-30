@@ -113,7 +113,7 @@ const WELL_KNOWN_FOLDER_NAMES: GraphWellKnownFolderName[] = [
   'archive',
 ];
 
-// Drafts aren't delta-synced; listDrafts/getDraft cover them instead.
+// Drafts aren't delta-synced.
 const SYNCED_FOLDER_NAMES: GraphSyncedFolderName[] = [
   'inbox',
   'sentitems',
@@ -145,7 +145,7 @@ export class GraphProvider implements MailProvider {
     return { emailAddress, cursor: JSON.stringify(cursor) };
   }
 
-  /** Graph ignores $deltatoken=latest for messages, so the initial delta returns the whole folder; drain it without emitting changes. */
+  /** Graph ignores $deltatoken=latest for messages, so drain the initial delta without emitting changes. */
   private async createCurrentDeltaLinks(): Promise<GraphSyncCursor['folders']> {
     const wellKnownFolderIds = await this.getWellKnownFolderIds();
     const folders: GraphSyncCursor['folders'] = {};
@@ -258,7 +258,7 @@ export class GraphProvider implements MailProvider {
   }
 
   async createDraft(input: SendMailInput): Promise<MailDraft> {
-    // The contract can't tell a reply from a forward; always createReply, which keeps the same conversationId.
+    // The contract can't tell reply from forward; createReply keeps the conversationId.
     const created = input.thread
       ? await this.request<Message>(
           `me/messages/${input.thread.replyToProviderMessageId}/createReply`,
@@ -272,7 +272,7 @@ export class GraphProvider implements MailProvider {
     return this.getDraft(messageId);
   }
 
-  /** Kept attachments get no request. Removals come last, so a failed upload loses nothing. */
+  /** Removals come last, so a failed upload loses nothing. */
   async updateDraft(draftId: MailProviderId, input: UpdateMailDraftInput): Promise<MailDraft> {
     await this.patchMessage(draftId, toGraphMessagePatch(input));
     const removedIds = await this.resolveAttachmentIds(draftId, input.removeAttachments ?? []);
@@ -282,7 +282,7 @@ export class GraphProvider implements MailProvider {
     return this.getDraft(draftId);
   }
 
-  /** Attachments are read even if `hasAttachments` is false: Graph doesn't count inline ones. */
+  /** Read even if `hasAttachments` is false: Graph doesn't count inline ones. */
   async getDraft(draftId: MailProviderId): Promise<MailDraft> {
     const raw = await this.request<Message>(
       `me/messages/${draftId}?$select=${DRAFT_FULL_SELECT_FIELDS.join(',')}`,
@@ -315,7 +315,7 @@ export class GraphProvider implements MailProvider {
     );
     const threadId = requireField(draftBeforeSend.conversationId, 'conversationId');
     await this.requestVoid(`me/messages/${draftId}/send`, { method: 'POST' });
-    // Sent Items gets a new id on send; messageId here is the pre-send draft id, returned best-effort.
+    // Sent Items gets a new id, so this is the pre-send draft id.
     return { messageId: draftId, threadId };
   }
 
@@ -408,8 +408,6 @@ export class GraphProvider implements MailProvider {
     return { size: raw.size ?? 0, data: Buffer.from(contentBytes, 'base64') };
   }
 
-  // --- internals ---------------------------------------------------------
-
   private request<T>(path: string, options?: VendorRequestOptions): Promise<T> {
     return this.client.request<T>(path, options);
   }
@@ -438,7 +436,7 @@ export class GraphProvider implements MailProvider {
   private async fetchAttachmentsMeta(
     messageId: MailProviderId,
   ): Promise<GraphAttachmentMetadata[]> {
-    // contentId only exists on the derived fileAttachment type, so it needs the OData type-cast prefix.
+    // contentId only exists on fileAttachment, hence the type cast.
     const params = new URLSearchParams({
       $select: 'id,name,contentType,size,isInline,microsoft.graph.fileAttachment/contentId',
     });
@@ -448,10 +446,7 @@ export class GraphProvider implements MailProvider {
     return response.value;
   }
 
-  /**
-   * Adds all of them, then runs `afterwards`. If either fails, what was added is deleted again,
-   * so a retry doesn't leave duplicates.
-   */
+  /** On failure the added ones are deleted, so a retry leaves no duplicates. */
   private async addAttachments(
     messageId: MailProviderId,
     attachments: MailAttachmentInput[],
@@ -497,7 +492,6 @@ export class GraphProvider implements MailProvider {
     }
   }
 
-  /** Returns the id of the new attachment. */
   private async addAttachment(
     messageId: MailProviderId,
     attachment: MailAttachmentInput,
@@ -519,7 +513,7 @@ export class GraphProvider implements MailProvider {
       contentBytes: attachment.content.toString('base64'),
       ...(attachment.contentId ? { contentId: attachment.contentId, isInline: true } : {}),
     };
-    // Not repeated on a server error: the file may already be there, and would be twice.
+    // No retry on server errors: the file may already be there.
     const added = await this.request<FileAttachment>(`me/messages/${messageId}/attachments`, {
       method: 'POST',
       body: JSON.stringify(body),
@@ -700,7 +694,7 @@ export class GraphProvider implements MailProvider {
         });
       } catch (error) {
         if (isMailNotFoundError(error)) {
-          // @removed only carries an id; conversationId is unrecoverable once the message is gone.
+          // @removed only carries an id.
           changes.push({ type: 'deleted', messageId: change.messageId, threadId: '' });
           continue;
         }
@@ -723,7 +717,7 @@ function parseGraphSyncCursor(cursor: string): GraphSyncCursor {
       return parsed;
     }
   } catch {
-    // Malformed or foreign cursor: fall through to a fresh one below.
+    // Malformed or foreign cursor: fall through to a fresh one.
   }
   return { v: 1, folders: {} };
 }

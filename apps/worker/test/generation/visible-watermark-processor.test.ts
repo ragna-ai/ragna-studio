@@ -26,7 +26,7 @@ import { useInMemoryStorage } from '../support/in-memory-storage';
 import type { InMemoryStorage } from '../support/in-memory-storage';
 import { buildJob } from '../support/job';
 
-/** Solid red PNG, 32 x 32 pixels. */
+/** Solid red, 32 x 32. */
 const PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAA1BMVEX/AAAZ4gk3AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVQ4y2NgGAWjYBSMAuwAAAQgAAFWu83mAAAAAElFTkSuQmCC';
 const RAW_IMAGE = await resizeImageToSquareWebp({

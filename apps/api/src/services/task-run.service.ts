@@ -59,7 +59,7 @@ async function assertWorkspaceHasRoomForRun(workspaceId: string): Promise<void> 
   }
 }
 
-/** The agent that will run: the requested one, which must live in the workspace, else the assigned one. */
+/** The requested agent, which must be in the workspace, else the assigned one. */
 async function resolveRunAgentId({
   workspaceId,
   requestedAgentId,
@@ -81,7 +81,7 @@ async function resolveRunAgentId({
   return assignedAgentId;
 }
 
-/** Marks the run failed so its task is not stuck in progress with no job behind it. */
+/** So the task isn't stuck in progress with no job behind it. */
 async function failRunAfterEnqueueError(target: TaskRunTarget, error: unknown): Promise<void> {
   logger.error('Failed to enqueue task run', error);
   await failTaskRun({
@@ -93,11 +93,10 @@ async function failRunAfterEnqueueError(target: TaskRunTarget, error: unknown): 
 
 export interface StartTaskRunParams extends TaskRunScope {
   userId: string;
-  /** Assigns this agent to the task before the run starts. */
+  /** Assigns this agent to the task before the run. */
   agentId?: string;
 }
 
-/** [POST] /workspace/:workspaceId/task/:taskId/runs */
 export async function startTaskRunForUser({
   workspaceId,
   taskId,
@@ -150,13 +149,11 @@ export async function startTaskRunForUser({
   return loadTaskRun(target);
 }
 
-/** [GET] /workspace/:workspaceId/task/:taskId/runs */
 export async function listTaskRuns(scope: TaskRunScope): Promise<TaskRunWithRelations[]> {
   await getTask(scope);
   return listTaskRunsWithRelations(scope);
 }
 
-/** [POST] /workspace/:workspaceId/task/:taskId/runs/:taskRunId/cancel */
 export async function cancelTaskRun(target: TaskRunTarget): Promise<TaskRunWithRelations> {
   const run = await getTaskRunById(target);
   if (!run || run.taskId !== target.taskId) throw new NotFoundException('Run not found');
@@ -171,7 +168,6 @@ export interface CanceledTaskRunsCount {
   canceledCount: number;
 }
 
-/** [POST] /workspace/:workspaceId/task-runs/cancel-all */
 export async function cancelAllTaskRuns({
   workspaceId,
   workspaceRole,

@@ -4,11 +4,6 @@ import EmailEmptyState from '~/features/email/components/EmailEmptyState.vue';
 import { usePersonalWorkspace } from '~/features/workspace/composables/usePersonalWorkspace';
 import { useWorkspaceScopeStore } from '~/features/workspace/stores/workspacescope.store';
 
-/**
- * Renders the mail UI only while the private workspace is active.
- * Otherwise shows a hint with an explicit switch button (no auto-switch).
- */
-
 // Composables
 const { t } = useI18n();
 const { selectWorkspace } = useWorkspaceScopeStore();

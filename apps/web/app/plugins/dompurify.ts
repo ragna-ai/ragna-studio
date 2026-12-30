@@ -5,9 +5,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName !== 'A' || !node.hasAttribute('href')) {
     return;
   }
-  // Open external links in a new tab/window.
   node.setAttribute('target', '_blank');
-  // Prevent the opened page from accessing window.opener.
   node.setAttribute('rel', 'noopener noreferrer');
 });
 

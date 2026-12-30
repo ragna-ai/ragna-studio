@@ -6,9 +6,6 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { seedMcpConnection, seedOAuthClient, TEST_MCP_CLIENT_ID } from './support/mcp-fixtures';
 
-// /mcp-settings: C4, session-authenticated REST for the
-// settings page slice 4 builds against.
-
 const mcpSettingsResponseSchema = z.strictObject({
   enabled: z.boolean(),
   access: z.strictObject({ datasets: z.enum(['off', 'read', 'write']).optional() }),

@@ -1,13 +1,4 @@
-// Records every migration in ./drizzle as already applied, without running
-// its SQL. Needed exactly once per database that already has the current
-// schema from `db:push` (this project's local dev workflow) but has never
-// gone through the `migrate` service: drizzle-orm's own tracking table is
-// empty there, so a real `migrate` run would try to recreate tables/enums
-// that already exist and fail with "already exists" errors.
-//
-// Uses drizzle-orm's own readMigrationFiles() so the recorded hash/name
-// match exactly what a real migrate() run would compute, then writes to its
-// tracking table using the same schema migrate() itself creates.
+// Needed once for a `db:push` database, or `migrate` would recreate existing tables and fail.
 import { Client } from 'pg';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';

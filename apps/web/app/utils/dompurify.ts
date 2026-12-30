@@ -4,9 +4,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName !== 'A' || !node.hasAttribute('href')) {
     return;
   }
-  // Open external links in a new tab/window.
   node.setAttribute('target', '_blank');
-  // Prevent the opened page from accessing window.opener.
   node.setAttribute('rel', 'noopener noreferrer');
 });
 
@@ -22,17 +20,15 @@ export interface SanitizedIframeHtml {
 export function sanitizeHtmlForIframe(html: string): SanitizedIframeHtml {
   const clean = DOMPurify.sanitize(html, {
     USE_PROFILES: { html: true },
-    // Keep <head> (e.g. newsletter <style> blocks) instead of dropping it:
-    // DOMPurify only returns <body>'s innerHTML unless this is set.
+    // Without it DOMPurify drops <head>, and with it newsletter <style> blocks.
     WHOLE_DOCUMENT: true,
-    // Protect against hostile id/name values in untrusted markup.
+    // Protects against hostile id/name values in untrusted markup.
     SANITIZE_DOM: true,
     SANITIZE_NAMED_PROPS: true,
-    // Allow <base> tags in the iframe, so that relative links can be resolved correctly.
+    // So relative links in the iframe resolve.
     ADD_TAGS: ['base'],
     ADD_ATTR: ['target', 'rel'],
-    // Intentionally do NOT forbid "style":
-    // email HTML commonly needs <style>...</style> and style="" attributes.
+    // "style" is deliberately allowed: email HTML needs it.
     FORBID_TAGS: [
       'script',
       'iframe',

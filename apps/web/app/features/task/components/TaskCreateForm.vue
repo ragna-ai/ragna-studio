@@ -134,8 +134,7 @@ function onTitleEnter(event: KeyboardEvent) {
   description.focusEnd();
 }
 
-// Capture phase: ProseMirror binds Mod-Enter to a hard break, so the
-// shortcut has to be taken before it reaches the editor.
+// Capture phase: ProseMirror binds Mod-Enter to a hard break, so take the shortcut first.
 function onSubmitShortcut(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) {
     return;

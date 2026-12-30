@@ -9,9 +9,7 @@ import {
 // Imports
 
 // Props
-// `idPrefix` keeps accordion item values unique across nesting levels: a
-// delegate call's own tool calls render through this same component again,
-// so a plain index would collide with the parent level's item values.
+// `idPrefix` keeps accordion values unique, since delegate calls render this component again.
 const props = withDefaults(
   defineProps<{
     toolCalls: WorkflowToolCall[];
@@ -24,8 +22,6 @@ const props = withDefaults(
 const { t } = useI18n();
 
 // Functions
-// Tool call input/output are opaque JSON values from the AI SDK (unlike a
-// step's plain-string input/output), so they need explicit pretty-printing.
 function formatToolValue(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }

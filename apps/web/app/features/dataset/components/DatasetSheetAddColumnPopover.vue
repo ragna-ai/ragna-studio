@@ -2,7 +2,7 @@
 import { PlusIcon } from '@lucide/vue';
 import type { DatasetColumnType } from '~/features/dataset/types';
 
-/** What the user entered. `options` is set for select columns only. */
+/** `options` is set for select columns only. */
 export interface NewColumnInput {
   name: string;
   type: DatasetColumnType;

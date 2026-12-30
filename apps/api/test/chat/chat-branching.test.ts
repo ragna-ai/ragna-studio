@@ -15,12 +15,6 @@ import {
   chatResponseSchema,
 } from './chat-schemas';
 
-// "Branch from here": copies a chat's messages up
-// to and including a given message into a brand new, independent chat.
-// Auth/authorization for /workspace/:workspaceId/* in general are covered
-// exhaustively in test/auth/; this file checks the branch endpoint's own
-// copy behavior.
-
 async function createAgent(cookieHeader: string, workspaceId: string): Promise<string> {
   const { aiModelId } = await seedTokenPricedAiModel();
 
@@ -47,11 +41,7 @@ async function createChat(
   return body.chat.id;
 }
 
-// runChatStream (the streaming pipeline) is the only current write path for
-// chat_messages and needs a live/mocked AI provider, out of scope here (same
-// as chats.test.ts). Branching doesn't need real streaming to test the copy
-// logic, so messages are seeded directly, one call per message so each gets
-// its own createdAt for a stable, testable ordering.
+// Messages are seeded one by one so createdAt gives a stable order.
 async function seedMessage(chatId: string, role: 'user' | 'assistant', text: string) {
   const [message] = await createChatMessages([{ chatId, role, parts: [{ type: 'text', text }] }]);
   if (!message) throw new Error('Failed to seed chat message');

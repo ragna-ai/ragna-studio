@@ -54,7 +54,6 @@ async function startCollapsed(page: Page) {
   );
 }
 
-/** Away from the app sidebar and its menu. */
 async function leaveWithMouse(page: Page) {
   await page.mouse.move(900, 500);
 }

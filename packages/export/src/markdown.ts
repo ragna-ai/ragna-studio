@@ -8,9 +8,7 @@ import type {
 
 const MARKDOWN_CONTENT_TYPE = 'text/markdown; charset=utf-8';
 
-// GFM table cell rules: `|` would otherwise split the cell, and a literal
-// newline would break the row onto multiple lines. Backslashes go first, so a
-// cell's own `\` can't turn the escaped `\|` back into a column split.
+// Backslashes go first, so a cell's own `\` can't undo the escaped `\|`.
 function escapeMarkdownCell(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
@@ -18,8 +16,6 @@ function escapeMarkdownCell(text: string): string {
     .replace(/\r\n|\r|\n/g, '<br>');
 }
 
-// `date` columns render European-style, `dd.mm.yyyy`;
-// every other type is unformatted.
 function formatMarkdownDataCell(
   value: TabularExportValue,
   columnType: TabularExportColumnType,
@@ -36,12 +32,6 @@ function toMarkdownRow(cells: string[]): string {
   return `| ${cells.join(' | ')} |`;
 }
 
-/**
- * Hand-rolled Markdown writer:
- * `# <dataset name>` heading, then a GFM table (header row,
- * `---` separator row, one line per data row). No dependency. An empty
- * dataset still writes its header row (open question 2).
- */
 export async function toMarkdown({ title, columns, rows }: TabularExport): Promise<ExportFile> {
   const lines = [
     `# ${title}`,

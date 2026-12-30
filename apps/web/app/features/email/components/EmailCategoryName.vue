@@ -9,7 +9,6 @@ import {
 // Props
 const props = defineProps<{
   name: string;
-  /** The names of the other categories. */
   otherNames: readonly string[];
   errorId: string;
 }>();

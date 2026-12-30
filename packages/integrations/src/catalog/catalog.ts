@@ -41,10 +41,7 @@ const CATALOG_ENTRIES = [
 
 export const INTEGRATION_CATALOG: readonly IntegrationDefinition[] = CATALOG_ENTRIES;
 
-/**
- * The integration ids of one category, read from the catalog. A capability registry typed as
- * `Record<IntegrationIdIn<'mail'>, ...>` fails type-checking until every entry has an implementation.
- */
+/** A `Record<IntegrationIdIn<'mail'>, ...>` registry fails type-checking until every entry is implemented. */
 export type IntegrationIdIn<C extends IntegrationCategory> = Extract<
   (typeof CATALOG_ENTRIES)[number],
   { category: C }

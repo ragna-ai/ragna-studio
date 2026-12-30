@@ -24,14 +24,9 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { stubToolExecutionOptions } from '../stub-tool-execution-options';
 
-// social-post.
-// Auth/authorization are covered exhaustively in test/auth/
-// and test/workspace/workspace-authorization.test.ts; this file only checks
-// the social-post feature's own behavior. CRUD needs no mock at all;
-// `/publish` runs the real LinkedIn publisher against the vendor HTTP fake
-// (@repo/testing's linkedin.routes.ts).
+// `/publish` runs the real publisher against the vendor fake.
 
-// userId, workspaceId and deletedAt never leave the API, so the schemas are strict.
+// userId, workspaceId and deletedAt never leave the API, so schemas are strict.
 const postSchema = z
   .object({
     id: z.string(),

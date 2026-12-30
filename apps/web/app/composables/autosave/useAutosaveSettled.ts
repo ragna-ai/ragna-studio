@@ -6,12 +6,7 @@ import {
   type AutosaveResource,
 } from '~/composables/autosave/autosave-queue';
 
-/**
- * True once no autosave of this resource is running, and its detail query was
- * refetched if one had been. A page shows its editor only then, so a refetch
- * can't show content older than a save that is still pending. Stays true
- * while the editor is open, even during its own saves.
- */
+/** A page shows its editor only then, so a refetch can't show content older than a pending save. */
 export function useAutosaveSettled(
   resource: AutosaveResource,
   id: MaybeRefOrGetter<string>,
@@ -38,7 +33,7 @@ export function useAutosaveSettled(
       if (sawRunningSave) {
         sawRunningSave = false;
         await refetch();
-        // A follow-up save cancels the read and `refetch` still resolves. The count above lags.
+        // A follow-up save cancels the read while `refetch` still resolves, and the count above lags.
         const mutationKey = autosaveMutationKey(resource, currentId);
         if (queryClient.isMutating({ mutationKey }) > 0) {
           sawRunningSave = true;

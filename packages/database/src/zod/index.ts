@@ -5,8 +5,6 @@ import z from 'zod';
 import { agent, agentReasoningEffortValues, aiModel, chat, chatMessage } from '../schema';
 import { user } from '../schema/user.schema';
 
-// USER
-
 export const userSelectSchema = createSelectSchema(user);
 export type UserSelectSchema = z.infer<typeof userSelectSchema>;
 export const userCreateSchema = createInsertSchema(user, { locale: userLocaleSchema.nullish() });
@@ -19,14 +17,7 @@ export const userUpdateSchema = createUpdateSchema(user, {
 export type UserUpdateSchema = z.infer<typeof userUpdateSchema>;
 export type IUpdateUser = Partial<UserUpdateSchema>;
 
-// AGENT
-
-/**
- * jsonb columns lose their `.$type<T>()` generic in drizzle-orm/zod (it only
- * sees "json" and falls back to a generic Json schema), so `toolGrants` and
- * `settings` need explicit refinements to come out as `StoredAgentToolGrant[]` /
- * `AgentSettings` instead of `Json`.
- */
+/** drizzle-zod drops `.$type<T>()` on jsonb, so these columns need explicit refinements. */
 export const agentSettingsSchema = z
   .object({
     temperature: z.number().nullish(),
@@ -51,24 +42,18 @@ export const agentUpdateSchema = createUpdateSchema(agent, agentRefine);
 export type AgentUpdateSchema = z.infer<typeof agentUpdateSchema>;
 export type IUpdateAgent = Partial<AgentUpdateSchema>;
 
-// AI MODEL
-// Same jsonb-typing gap as AGENT above: `capabilities`/`meta` need explicit
-// refinements to come out as `AiModelCapabilities` / `AiModelMeta`.
+// jsonb columns need explicit refinements to keep their types.
 const aiModelCapabilitiesSchema = z.object({
   canGenerateText: z.boolean().optional(),
   canGenerateImage: z.boolean().optional(),
   canGenerateVideo: z.boolean().optional(),
   canGenerateAudio: z.boolean().optional(),
-  // Image-generation inputs. Absent means unsupported (fail closed).
   supportsNegativePrompt: z.boolean().optional(),
   supportsSeed: z.boolean().optional(),
   supportsReferenceImages: z.boolean().optional(),
   maxReferenceImages: z.number().optional(),
 });
 const aiModelMetaSchema = z.record(z.string(), z.any());
-// Pricing: discriminated by `kind`, same
-// shape as AiModelPricing in aimodel.schema.ts. V1 only implements `token`;
-// `image`/`video` are declared so v2 is additive.
 const aiModelPricingSchema = z
   .discriminatedUnion('kind', [
     z.object({
@@ -98,17 +83,13 @@ export const aiModelUpdateSchema = createUpdateSchema(aiModel, aiModelRefine);
 export type AiModelUpdateSchema = z.infer<typeof aiModelUpdateSchema>;
 export type IUpdateAiModel = Partial<AiModelUpdateSchema>;
 
-// CHAT
-
 export const chatSelectSchema = createSelectSchema(chat);
 export type ChatSelectSchema = z.infer<typeof chatSelectSchema>;
 export const chatCreateSchema = createInsertSchema(chat);
 export type ChatCreateSchema = z.infer<typeof chatCreateSchema>;
 export type ICreateChat = Omit<ChatCreateSchema, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
-// CHAT MESSAGE
-// Same jsonb-typing gap as AGENT above: `metadata` needs an explicit
-// refinement to come out as `Record<string, any>` instead of `Json`.
+// jsonb columns need explicit refinements to keep their types.
 const chatMessageRefine = { metadata: z.record(z.string(), z.unknown()).nullish() };
 
 export const chatMessageSelectSchema = createSelectSchema(chatMessage, chatMessageRefine);
@@ -119,5 +100,5 @@ export type ICreateChatMessage = Omit<
   ChatMessageCreateSchema,
   'id' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;
-/** Upserts carry the client-generated UIMessage id so retries replace instead of duplicate. */
+/** Upserts carry the client's message id so retries replace instead of duplicate. */
 export type IUpsertChatMessage = ICreateChatMessage & { id: string };

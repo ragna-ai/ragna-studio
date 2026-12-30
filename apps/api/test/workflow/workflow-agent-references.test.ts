@@ -4,7 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// A workflow definition may only reference agents of its own workspace.
+// Only of its own workspace.
 
 const idSchema = z.object({ id: z.string() });
 const notFoundSchema = z.strictObject({

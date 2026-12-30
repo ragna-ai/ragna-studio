@@ -33,10 +33,7 @@ async function listPersonalWorkspaceObjects({
   return mediaRows.map((row) => ({ bucket: row.bucket, key: row.storageKey }));
 }
 
-/**
- * Splits objects into job-sized chunks. s3mini already batches R2 requests by 1000,
- * so the cap only bounds the job payload size.
- */
+/** The cap only bounds the job payload; s3mini already batches by 1000. */
 function chunkObjects(objects: MediaObjectRef[]): MediaObjectRef[][] {
   const chunks: MediaObjectRef[][] = [];
   for (let start = 0; start < objects.length; start += DELETE_MEDIA_OBJECTS_BATCH_SIZE) {
@@ -45,11 +42,7 @@ function chunkObjects(objects: MediaObjectRef[]): MediaObjectRef[][] {
   return chunks;
 }
 
-/**
- * Best-effort: the personal workspace rows cascade with the user, so their R2 objects are handed
- * to worker jobs first, enqueued together in one atomic call. A failure is logged and never
- * blocks the removal.
- */
+/** Best-effort and before the rows cascade away, else the storage objects are orphaned. */
 async function enqueuePersonalWorkspaceCleanup({ userId }: { userId: string }): Promise<void> {
   try {
     const objects = await listPersonalWorkspaceObjects({ userId });
@@ -66,11 +59,7 @@ async function enqueuePersonalWorkspaceCleanup({ userId }: { userId: string }): 
   }
 }
 
-/**
- * `user.delete.before` for the platform admin's remove-user. An owner with other active
- * members is blocked. A sole owner's organization is marked deleted and purged by a worker job,
- * since better-auth deletes only the user row.
- */
+/** A sole owner's organization is purged by a job, since better-auth deletes only the user row. */
 export async function prepareUserRemoval({ userId }: { userId: string }): Promise<void> {
   await removeUserConnections({ userId });
 

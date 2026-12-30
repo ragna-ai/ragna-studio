@@ -1,12 +1,9 @@
 import { db, sql } from '@repo/database';
 
-// Released after each test: a transaction left open by a failed test would block the next truncate.
+// A transaction left open would block the next truncate.
 const openTransactions: (() => Promise<void>)[] = [];
 
-/**
- * Runs one statement and keeps its transaction, and with it the lock, until `commit`. A request
- * started meanwhile still reads the old data.
- */
+/** Holds the lock until `commit`. Requests meanwhile read the old data. */
 export function holdLock(statement: ReturnType<typeof sql>) {
   const applied = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
@@ -28,10 +25,10 @@ export async function releaseHeldLocks(): Promise<void> {
   await Promise.all(openTransactions.splice(0).map((commit) => commit()));
 }
 
-/** What Postgres reports while a write waits for a row another transaction holds. */
+/** Wait events while a write waits on a locked row. */
 const ROW_WAIT_EVENTS = ['transactionid', 'tuple'];
 
-/** Resolves once this many queries wait on a lock, so the order of the queries is fixed. */
+/** Fixes the order of the queries. */
 export async function untilQueriesWait(
   expected: number,
   waitEvents: string[],

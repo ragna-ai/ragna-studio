@@ -3,9 +3,7 @@ import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import { createWorker, EMAIL_SYNC_JOB, EMAIL_SYNC_QUEUE, emailSyncJobSchema } from '@repo/queue';
 import { syncEmailAccount } from '../mail/email-sync.service';
 
-// The seed import (~50 threads, each a separate Gmail fetch) can take a
-// while on first connect, so the lock is stretched well past BullMQ's 30s
-// default, same reasoning as gen-images/gen-video's LOCK_DURATION_MS.
+// The seed import is slow, so the lock exceeds BullMQ's 30s default.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export function registerEmailSyncJobProcessor(): QueueWorker {
@@ -13,8 +11,7 @@ export function registerEmailSyncJobProcessor(): QueueWorker {
     name: EMAIL_SYNC_QUEUE,
     processor: processEmailSyncJob,
     opts: {
-      // Several accounts can poll in parallel; each account's own jobs
-      // still serialize via the cron's per-account jobId (email-sync.cron.ts).
+      // Each account is serialized by its jobId.
       concurrency: 5,
       lockDuration: LOCK_DURATION_MS,
     },

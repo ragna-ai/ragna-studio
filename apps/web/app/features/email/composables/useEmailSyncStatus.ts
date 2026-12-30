@@ -10,7 +10,7 @@ export interface EmailSyncStatus {
 
 const RELATIVE_TIME_REFRESH_MS = 30_000;
 
-/** Text and icon for a mailbox sync state. Only the icon carries the tone. */
+/** Only the icon carries the tone. */
 export function useEmailSyncStatus(
   syncState: () => EmailAccountSyncState,
   lastSyncedAt: () => string | null,

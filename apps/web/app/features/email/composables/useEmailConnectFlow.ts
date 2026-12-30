@@ -19,7 +19,7 @@ import type {
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
 
-/** Round-trips through the query string so the mail page knows which flow to finish on return from the provider. */
+/** Tells the mail page which flow to finish on return from the provider. */
 export const MAIL_CONNECT_CALLBACK_PARAM = 'mailConnect';
 export const MAIL_RECONNECT_CALLBACK_PARAM = 'mailReconnect';
 
@@ -50,11 +50,10 @@ function withCallbackParam(returnPath: string, param: string, value: string) {
   return `${path}?${params.toString()}`;
 }
 
-/** Provider-aware two-step connect flow: POST /integration/connect redirects to the provider and back, then POST /email/account/connect binds the mailbox to the connection. */
 export function useEmailConnectFlow() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  // The redirect starts without unloading the page yet, so stay busy until it does.
+  // The redirect starts before the page unloads, so stay busy until it does.
   const isRedirecting = ref(false);
 
   // A back-navigation can restore this page from the bfcache with the flag still set.
@@ -137,8 +136,7 @@ export function useEmailConnectFlow() {
       });
     },
     onSuccess: ({ account }, integrationId) => {
-      // The response predates the initial sync job, so poll until it settles (like "Sync now").
-      // Opened before setQueryData, which re-evaluates the account query's refetchInterval.
+      // The response predates the sync job, so poll. Before setQueryData, which re-evaluates refetchInterval.
       startAccountSyncForcePoll(account.lastSyncedAt);
       queryClient.setQueryData<EmailAccountStatusResponse>(
         emailKeys.account(),
@@ -154,8 +152,7 @@ export function useEmailConnectFlow() {
       );
     },
     onError: (error, integrationId) => {
-      // A 400 here almost always means the connection lacks the required scope;
-      // the connect prompt stays visible either way.
+      // A 400 here almost always means the connection lacks the required scope.
       toast.error(
         toErrorMessage(
           error,
@@ -167,11 +164,9 @@ export function useEmailConnectFlow() {
     },
   });
 
-  // Reuses the "Sync now" mutation (useEmailAccountApi.ts) so the reconnect finish also seeds the
-  // account cache and opens the sync-poll window, instead of a second hand-rolled POST.
   const { mutateAsync: syncAccount } = useSyncEmailAccount();
 
-  // Keyed instead of local isPending: the finish runs in EmailClient, but the connect prompt shows its progress.
+  // Keyed: the finish runs in EmailClient, but the connect prompt shows its progress.
   const finishingConnectCount = useIsMutating({
     mutationKey: emailKeys.connect(),
   });

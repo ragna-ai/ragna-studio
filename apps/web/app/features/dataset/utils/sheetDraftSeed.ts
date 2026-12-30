@@ -1,6 +1,5 @@
 import type { DatasetColumnType } from '~/features/dataset/types';
 
-/** The editor draft for text typed before the editor opened, or `undefined` if the column can't use it. */
 export function seedDraftFor(
   columnType: DatasetColumnType,
   typedText: string,

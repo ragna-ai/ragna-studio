@@ -1,5 +1,3 @@
-// packages/queue/src/index.ts
-
 export { UnrecoverableError } from 'bullmq';
 export type { JobsOptions, Worker } from 'bullmq';
 export * from './types/processor-job';

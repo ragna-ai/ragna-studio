@@ -1,22 +1,12 @@
 import { db } from '@repo/database';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-/** Postgres advisory lock key that serializes test runs on studio_test. */
+/** Advisory lock key that serializes test runs. */
 export const TEST_SUITE_LOCK_KEY = 7_301_202_604;
 
 const LOCK_POLL_INTERVAL_MS = 500;
 
-/**
- * Every run truncates the shared studio_test database, so two concurrent runs
- * (e.g. the API and worker suites, or parallel agents in separate worktrees)
- * would wipe each other's rows. Takes a session-level advisory lock on a
- * dedicated connection and keeps it for the whole process. Postgres releases it
- * when the connection closes, even if the process is killed, so no stale-lock
- * handling is needed.
- *
- * Polls instead of blocking in `pg_advisory_lock`: a statement that stays open
- * keeps Postgres from cleaning up after the running suite's truncates.
- */
+/** Concurrent runs would wipe each other's rows. Polls, since a blocking lock statement stops Postgres cleaning up truncates. */
 export async function acquireTestSuiteLock(): Promise<void> {
   const lockSession = await db.$client.connect();
 

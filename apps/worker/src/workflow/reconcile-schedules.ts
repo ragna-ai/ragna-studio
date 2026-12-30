@@ -9,13 +9,7 @@ import {
   workflowScheduleTickJobSchema,
 } from '@repo/queue';
 
-/**
- * Redis is treated as a cache of the DB's schedule state (workflows-scheduling.md,
- * decision 3). Run once at worker startup, after processors are registered,
- * so drift from a Redis flush or a failed publish sync heals without manual
- * intervention: every DB schedule gets an upserted scheduler (also fixing a
- * changed pattern), and every scheduler with no matching DB row is removed.
- */
+/** Redis is a cache of the DB's schedules, healed at startup. */
 export async function reconcileSchedules(): Promise<void> {
   const [scheduledWorkflows, existingSchedulers] = await Promise.all([
     getScheduledWorkflows(),

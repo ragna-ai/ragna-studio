@@ -52,7 +52,6 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-/** Answers every request to the image host and records its path. */
 async function recordRemoteRequests(page: Page): Promise<string[]> {
   const paths: string[] = [];
   await page.route(`${IMAGE_HOST}/**`, (route) => {

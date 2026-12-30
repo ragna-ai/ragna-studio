@@ -7,7 +7,6 @@ export const MARKDOWN_FIELD_VIEWS: readonly ViewOption<MarkdownFieldView>[] = [
   { value: 'raw', labelKey: 'editor.field.raw' },
 ];
 
-/** The view choice is remembered across fields, pages and reloads. */
 export function useMarkdownFieldView() {
   return useLocalStorage<MarkdownFieldView>('markdown-field:view', 'formatted');
 }

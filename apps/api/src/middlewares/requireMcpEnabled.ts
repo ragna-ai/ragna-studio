@@ -2,10 +2,7 @@ import { config } from '@repo/config';
 import { createMiddleware } from 'hono/factory';
 import { NotFoundException } from '../exceptions';
 
-/**
- * Kill switch: /mcp and /mcp-settings/* don't exist
- * when MCP is off, not just unauthorized.
- */
+/** Kill switch: the routes don't exist when MCP is off. */
 export const requireMcpEnabled = createMiddleware(async (c, next) => {
   if (!config.mcpEnabled) {
     throw new NotFoundException();

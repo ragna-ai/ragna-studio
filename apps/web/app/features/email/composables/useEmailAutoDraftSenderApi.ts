@@ -7,7 +7,6 @@ import type {
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
 
-/** [GET] /email/auto-draft-sender */
 export function useGetAutoDraftSenders() {
   const { $api } = useNuxtApp();
   return useQuery<EmailAutoDraftSenderListResponse>({

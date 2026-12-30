@@ -2,14 +2,7 @@
 import { useForm } from '@tanstack/vue-form';
 import { z } from 'zod';
 
-// Inline click-to-edit name, used as the editable page title (workflow
-// editor, dataset detail, document editor). Emits `save` only when the
-// submitted name actually changed.
-
 // Props
-// Named `label` (not `ariaLabel`): a prop whose camelCase form matches a
-// native `aria-*` attribute never receives kebab-case `aria-label` bindings
-// in Volar's checking — the binding is absorbed as the plain HTML attribute.
 const props = defineProps<{ label: string }>();
 
 // Emits

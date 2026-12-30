@@ -13,8 +13,6 @@ const { t, locale } = useI18n();
 const { formatDate } = useDateTimeFormat();
 
 // Computed
-// The calendar only understands calendar dates, so a full ISO timestamp is
-// trimmed to its date part.
 const isoDate = computed(() =>
   dueDate.value ? dueDate.value.slice(0, 10) : null,
 );

@@ -7,7 +7,6 @@ import {
 import { relayOutbox } from '@repo/queue';
 import { toKnowledgeIngestJob, toKnowledgeRemoveJob } from './knowledge-jobs';
 
-/** Stores new files as 'pending' and queues their ingestion. */
 export async function addKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
 ): Promise<KnowledgeFile[]> {
@@ -19,11 +18,11 @@ export async function addKnowledgeFiles(
 export interface ReingestKnowledgeFileInput {
   id: string;
   agentId: string;
-  /** Set when the user replaces the bytes. A retry leaves the stored file as it is. */
+  /** A retry leaves the stored file as is. */
   replacement?: { storageKey: string; mimeType: string; fileSize: number };
 }
 
-/** Sends a file through ingestion again, after a replace or a retry. Null when the file is gone. */
+/** Null when the file is gone. */
 export async function reingestKnowledgeFile({
   id,
   agentId,
@@ -41,7 +40,6 @@ export async function reingestKnowledgeFile({
   return file;
 }
 
-/** Deletes a file and queues the removal of its engine index entry. */
 export async function deleteKnowledgeFile({
   id,
   agentId,

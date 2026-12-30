@@ -19,8 +19,6 @@ import {
 import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
 
-// Full response bodies of the message and thread actions and the attachment list.
-
 beforeEach(async () => {
   await truncateAllTables();
   resetProviderMocks();
@@ -110,7 +108,7 @@ describe('thread actions', () => {
 
   test('a failed flag update leaves the message unchanged and without a body', async () => {
     const { cookieHeader, threadId, messageId } = await seedMessageWithStoredBody();
-    // Postgres rejects a NUL character in jsonb, so saving these labels fails.
+    // Postgres rejects NUL in jsonb, so saving these labels fails.
     setReadMock.mockImplementationOnce((providerMessageId: string) =>
       Promise.resolve({
         messageId: providerMessageId,

@@ -120,7 +120,6 @@ function userMessage(text: string) {
   return { id: Bun.randomUUIDv7(), role: 'user', parts: [{ type: 'text', text }] };
 }
 
-/** What the web client sends back: the assistant message with its approval answered. */
 function answered(message: z.infer<typeof messageSchema>, approvalId: string, approved: boolean) {
   const copy = structuredClone(message);
   for (const part of copy.parts) {
@@ -139,7 +138,7 @@ function pendingApprovalId(message: z.infer<typeof messageSchema>): string {
   return id;
 }
 
-/** A new chat asks the model for a title first, which takes the first scripted output. */
+/** A new chat's title call takes the first scripted output. */
 function scriptFirstTurn(): void {
   scriptModelOutput({ text: 'File summary' });
   scriptModelOutput({ toolCalls: [{ toolName: 'googleDriveCreateFile', input: FILE_INPUT }] });

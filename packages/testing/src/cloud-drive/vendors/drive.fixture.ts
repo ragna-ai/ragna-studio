@@ -1,8 +1,3 @@
-// packages/testing/src/cloud-drive/vendors/drive.fixture.ts
-//
-// The drive every vendor fake serves, in vendor-neutral terms. Each vendor's routes encode it
-// in that vendor's wire format, so the cloud drive contract suite asserts one parsed result.
-
 export interface DriveFixtureFile {
   id: string;
   name: string;
@@ -10,15 +5,13 @@ export interface DriveFixtureFile {
   parentId: string | null;
   modifiedAt: Date;
   webUrl: string;
-  /** Lives in a shared drive: invisible unless the request opts into shared drives. */
+  /** Invisible unless the request opts into shared drives. */
   shared: boolean;
-  /** Reported size. Native Google files have none. */
+  /** Native Google files have none. */
   sizeBytes: number | null;
-  /** What a download returns. */
   bytes: Buffer | null;
-  /** What an export returns, for native Google files. */
   exportText: string | null;
-  /** The connection may read the file but the vendor refuses writes to it. */
+  /** Readable, but the vendor refuses writes. */
   readOnly: boolean;
 }
 
@@ -28,7 +21,7 @@ export const DRIVE_SHEET_MIME_TYPE = 'application/vnd.google-apps.spreadsheet';
 export const DRIVE_SLIDES_MIME_TYPE = 'application/vnd.google-apps.presentation';
 export const DRIVE_FORM_MIME_TYPE = 'application/vnd.google-apps.form';
 
-/** The fake lists this many items per page. The cursor is `page-<offset>`. */
+/** The cursor is `page-<offset>`. */
 export const DRIVE_PAGE_SIZE = 2;
 
 function buildTinyPdf(text: string): Buffer {
@@ -140,14 +133,12 @@ export const DRIVE_SHARED_FILE = driveFile({
   bytes: DRIVE_SHARED_FILE_BYTES,
 });
 
-/** A native type the adapter does not export. */
 export const DRIVE_FORM = driveFile({
   id: '1fOrMfAkE0aSdFgHjKlQwErTyUiOpZxCvB',
   name: 'Feedback form',
   mimeType: DRIVE_FORM_MIME_TYPE,
 });
 
-/** Reports a size no tool should download. */
 export const DRIVE_LARGE_FILE = driveFile({
   id: '1lArGeFaKe0qAzWsXeDcRfVtGbYhNuJmI',
   name: 'archive.zip',
@@ -157,7 +148,6 @@ export const DRIVE_LARGE_FILE = driveFile({
 
 const DRIVE_NOTES_BYTES = Buffer.from('Meeting notes\n', 'utf-8');
 
-/** A plain text file the connection may update. */
 export const DRIVE_NOTES = driveFile({
   id: '1nOtEsFaKe0qWeAsZxCdRfVbGtYhNuJmK',
   name: 'notes.txt',
@@ -168,7 +158,6 @@ export const DRIVE_NOTES = driveFile({
 
 const DRIVE_READ_ONLY_BYTES = Buffer.from('Policy text\n', 'utf-8');
 
-/** A text file the connection can read but not change. */
 export const DRIVE_READ_ONLY_FILE = driveFile({
   id: '1rEaDoNlYfAkE0qWeAsZxCdRfVbGtYhNu',
   name: 'policy.txt',
@@ -178,12 +167,10 @@ export const DRIVE_READ_ONLY_FILE = driveFile({
   readOnly: true,
 });
 
-/** The id the fake gives every file it creates. */
 export const DRIVE_CREATED_FILE_ID = '1cReAtEdFaKe0qWeRtYuIoPaSdFgHjKlZ';
 
 export const DRIVE_MISSING_ID = '1mIsSiNgFaKe0doesNotExistAnywhere00';
 
-/** Every file the fake knows. Root holds the first four, the folder holds the next three. */
 export const DRIVE_FILES: readonly DriveFixtureFile[] = [
   DRIVE_FOLDER,
   DRIVE_DOC,
@@ -207,5 +194,4 @@ export const DRIVE_ROOT_CHILDREN: readonly DriveFixtureFile[] = [
 
 export const DRIVE_SEARCH_QUERY = "quarterly o'brien \\ plan";
 
-/** What the fake answers a search with. */
 export const DRIVE_SEARCH_RESULTS: readonly DriveFixtureFile[] = [DRIVE_DOC, DRIVE_SHARED_FILE];

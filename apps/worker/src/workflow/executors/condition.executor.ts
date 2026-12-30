@@ -2,8 +2,6 @@ import type { ConditionConfig } from '@repo/workflow';
 import { resolveTemplate } from '@repo/workflow';
 import type { Executor } from './types';
 
-// String-only comparator, no expression parser. The engine reads the
-// returned 'true'/'false' to pick which outgoing sourceHandle delivers.
 function applyOperator(
   left: string,
   operator: ConditionConfig['operator'],

@@ -8,12 +8,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { InternalServerErrorException, OutOfCreditsException } from '../../src/exceptions';
 import { assertCanSpend } from '../../src/services/credit.service';
 
-// assertCanSpend (apps/api/src/services/credit.service.ts) is the single
-// gate policy shared by creditGuard, the WS chat path, and its worker
-// mirror. None of its
-// callers are in scope for Phase 1 (streaming chat/WS and apps/worker are
-// both deferred), so it's exercised directly here
-// rather than through a route.
+// Tested directly, not through a route.
 describe('assertCanSpend', () => {
   beforeEach(async () => {
     await truncateAllTables();
@@ -37,18 +32,14 @@ describe('assertCanSpend', () => {
     const { userId, workspaceId } = await seedAuthenticatedUser();
     await seedCreditAccount({ userId, balanceMicroCredits: 5_000_000n });
 
-    // pricing omitted entirely: the enqueue-time creditGuard case,
-    // where no node's model is resolved yet.
+    // The enqueue-time case, before any model is resolved.
     const spendState = await assertCanSpend({ workspaceId });
 
     expect(spendState?.allowed).toBe(true);
     expect(spendState?.balanceMicroCredits).toBe(5_000_000n);
   });
 
-  // Regression: the gate never checked model pricing, so "fail closed" was
-  // not implemented. Fixed
-  // in the current code (assertCanSpend's `pricing` check, below); these
-  // tests lock that fix in.
+  // Regression: the gate didn't check model pricing.
   describe('pricing gate (review finding 1)', () => {
     test('refuses a model with a non-token pricing kind, even with a positive balance', async () => {
       const { userId, workspaceId } = await seedAuthenticatedUser();
@@ -59,8 +50,7 @@ describe('assertCanSpend', () => {
         pricing: { kind: 'image', nanoUsdPerImage: 100 },
       });
 
-      // Refused before the balance is even relevant: a platform
-      // configuration problem (500), not "out of credits" (402).
+      // A configuration problem (500), not out of credits (402).
       await expect(promise).rejects.toBeInstanceOf(InternalServerErrorException);
       await expect(promise).rejects.not.toBeInstanceOf(OutOfCreditsException);
     });

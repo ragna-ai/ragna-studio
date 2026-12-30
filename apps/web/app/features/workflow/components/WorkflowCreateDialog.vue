@@ -36,8 +36,7 @@ const form = useForm({
   defaultValues: { name: '', description: '' },
   validators: { onChange: workflowCreateSchema },
   onSubmit: async ({ value }) => {
-    // Every workflow needs exactly one trigger before it can be published.
-    // The editor asks which one it should be.
+    // Publishing needs exactly one trigger. The editor asks which one it should be.
     const triggerNode = createWorkflowNode('trigger', { x: 0, y: 0 }, t);
     const description = value.description.trim();
     const response = await createWorkflow({

@@ -10,17 +10,13 @@ export type { KnowledgeFile, KnowledgeFileStatus, NewKnowledgeFile } from '../sc
 
 type KnowledgeFileTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** A new file as callers know it: they name the agent, the repository finds its knowledge base. */
 export type NewAgentKnowledgeFile = Omit<NewKnowledgeFile, 'knowledgeBaseId' | 'workspaceId'> & {
   agentId: string;
 };
 
 export type KnowledgeFileWithAgentId = KnowledgeFile & { agentId: string };
 
-/**
- * Runs a knowledge file write while the agent is unlocked. The shared row lock conflicts with the
- * exclusive one a lock takes, so a write can't slip in after a lock read the file list.
- */
+/** Locking an agent takes an exclusive row lock, so no write slips in after it read the file list. */
 async function withUnlockedAgent<Result>(
   agentId: string,
   write: (tx: KnowledgeFileTransaction) => Promise<Result>,
@@ -36,10 +32,7 @@ async function withUnlockedAgent<Result>(
   });
 }
 
-/**
- * Every record of one batch belongs to the same agent: they come from one upload.
- * Each file gets its `ingest` outbox entry in the same transaction.
- */
+/** Each file gets its `ingest` outbox entry in the same transaction. */
 export async function createKnowledgeFiles(
   records: NewAgentKnowledgeFile[],
   toIngestJob: (file: KnowledgeFile) => OutboxJob,
@@ -70,10 +63,9 @@ export async function createKnowledgeFiles(
 
 export type KnowledgeFileListRow = Omit<KnowledgeFile, 'extractedText'> & { charCount: number };
 
-// Characters outside the basic plane: one for Postgres `length`, two for a JS string length.
+// Outside the basic plane: one char for Postgres `length`, two for JS.
 const SUPPLEMENTARY_CHARACTERS = '[\u{10000}-\u{10FFFF}]';
 
-/** The files without their text, and the text's length as JS counts it. */
 export async function getKnowledgeFilesByAgentId({
   agentId,
 }: {
@@ -89,7 +81,7 @@ export async function getKnowledgeFilesByAgentId({
     .orderBy(asc(knowledgeFile.createdAt));
 }
 
-/** Callers already resolved the agent via `getAgentByIdAndWorkspaceId`; this confirms the file belongs to it. */
+/** Confirms the file belongs to the agent. */
 export async function getKnowledgeFileByIdAndAgentId({
   id,
   agentId,
@@ -110,10 +102,6 @@ export async function getKnowledgeFileByIdAndAgentId({
   return found ?? null;
 }
 
-/**
- * Plain lookup by id, no ownership scoping. Used by the extraction worker,
- * which only ever receives a trusted `documentId` from its own job data.
- */
 export async function getKnowledgeFileById({
   id,
 }: {
@@ -133,7 +121,6 @@ export async function getKnowledgeFileById({
 
 type UpdateKnowledgeFileFields = Pick<NewKnowledgeFile, 'name'>;
 
-/** Renames a file for a user: refused on a locked agent. */
 export async function updateKnowledgeFileWhileUnlocked({
   id,
   agentId,
@@ -158,7 +145,7 @@ export async function updateKnowledgeFileWhileUnlocked({
   });
 }
 
-/** Deletes the row and writes the `remove` outbox entry for its engine index in the same transaction. */
+/** The `remove` outbox entry commits with the delete. */
 export async function deleteKnowledgeFileById({
   id,
   agentId,
@@ -185,10 +172,7 @@ export async function deleteKnowledgeFileById({
 
 type ReplacementFields = Partial<Pick<NewKnowledgeFile, 'storageKey' | 'mimeType' | 'fileSize'>>;
 
-/**
- * Sends a file through ingestion again (replace or retry): back to 'pending' with any new bytes,
- * plus its `ingest` outbox entry in the same transaction. Refused on a locked agent.
- */
+/** Refused on a locked agent. */
 export async function resetKnowledgeFileForIngestion({
   id,
   agentId,
@@ -228,7 +212,6 @@ export interface KnowledgeFileForIngestion extends KnowledgeFile {
   organizationId: string;
 }
 
-/** Plain lookup by id for the ingestion worker, with the organization that picks the engine. */
 export async function getKnowledgeFileForIngestion({
   id,
 }: {
@@ -243,7 +226,6 @@ export async function getKnowledgeFileForIngestion({
   return found ? { ...found.file, organizationId: found.organizationId } : null;
 }
 
-/** Characters of extracted text the ready files of a knowledge base hold, not counting one file. */
 export async function sumReadyKnowledgeFileChars({
   knowledgeBaseId,
   excludeFileId,
@@ -274,11 +256,7 @@ export interface KnowledgeFileIngestState {
   engineRef?: string | null;
 }
 
-/**
- * Writes what ingestion learned about a file, only while the file still points at the bytes that
- * were ingested. A replace that landed meanwhile keeps its 'pending' status and gets a fresh
- * `ingest` outbox entry, because the one job per file may have dropped its own. Returns false then.
- */
+/** A concurrent replace keeps 'pending' and gets a new `ingest` entry, since its job may have been deduplicated. Returns false then. */
 export async function updateKnowledgeFileIngestState({
   id,
   storageKey,
@@ -288,7 +266,6 @@ export async function updateKnowledgeFileIngestState({
   id: string;
   storageKey: string;
   state: KnowledgeFileIngestState;
-  /** Queued when a replace landed meanwhile. */
   ingestJob: OutboxJob;
 }): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -310,7 +287,7 @@ export async function updateKnowledgeFileIngestState({
   });
 }
 
-/** Files that have been `pending` or `ingesting` since before `before`: their job was lost. */
+/** Their job was lost. */
 export async function listStuckKnowledgeFileRefs({
   before,
 }: {
@@ -339,7 +316,6 @@ export async function listReadyKnowledgeFileRefs(): Promise<KnowledgeBaseFileRef
     .where(eq(knowledgeFile.status, 'ready'));
 }
 
-/** The subset of these ids that still has a file row, whatever its status. */
 export async function filterExistingKnowledgeFileIds({
   ids,
 }: {
@@ -353,10 +329,7 @@ export async function filterExistingKnowledgeFileIds({
   return rows.map((row) => row.id);
 }
 
-/**
- * Puts files back to 'pending' and writes their `ingest` outbox entries. Clears the content hash,
- * since the engine lost the file and an unchanged-bytes shortcut would skip the re-index.
- */
+/** Clears the content hash, else the unchanged-bytes shortcut would skip the re-index. */
 export async function queueKnowledgeFilesForReingestion({
   files,
   toIngestJob,
@@ -381,13 +354,7 @@ export async function queueKnowledgeFilesForReingestion({
 
 export type KnowledgeFileForPrompt = { name: string; extractedText: string };
 
-/**
- * Lean query for prompt assembly: only `ready` files, oldest first, only
- * the two fields `buildAgentInstructions()` renders. The extraction worker
- * reuses this same query to compute the agent's other ready files' total
- * text length for the per-agent budget check, since it's the same set of
- * rows either way.
- */
+/** Also used for the agent's extracted-text budget. */
 export async function getReadyKnowledgeFilesForPrompt({
   agentId,
 }: {
@@ -416,7 +383,7 @@ export interface KnowledgeFileToIndex {
   extractedText: string;
 }
 
-/** Ready files with text that have no chunk in this index version. Blank text yields no chunk. */
+/** Blank text yields no chunk. */
 function readyFilesMissingFromIndexVersion(indexVersion: string) {
   return and(
     eq(knowledgeFile.status, 'ready'),
@@ -437,12 +404,11 @@ function readyFilesMissingFromIndexVersion(indexVersion: string) {
 
 export interface ListReadyFilesMissingFromIndexVersionInput {
   indexVersion: string;
-  /** Keyset cursor: only files with a greater id, so a file that fails once is not fetched again. */
+  /** A file that fails once isn't fetched again. */
   afterFileId?: string;
   limit: number;
 }
 
-/** One batch of the files a new index version still has to cover, in id order. */
 export async function listReadyKnowledgeFilesMissingFromIndexVersion({
   indexVersion,
   afterFileId,
@@ -482,7 +448,7 @@ export async function countReadyKnowledgeFilesMissingFromIndexVersion({
   return row?.total ?? 0;
 }
 
-/** Files still on their way to `ready` or `failed`: an index switch waits for them. */
+/** An index switch waits for them. */
 export async function countInFlightKnowledgeFiles(): Promise<number> {
   const [row] = await db
     .select({ total: count() })

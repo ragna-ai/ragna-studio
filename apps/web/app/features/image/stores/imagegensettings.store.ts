@@ -4,7 +4,6 @@ import type {
   ImageResolution,
 } from '~/features/image/composables/useImageGenApi';
 
-/** Image generation settings, persisted in localStorage across sessions. */
 export const useImageGenSettingsStore = defineStore(
   'image-gen-settings',
   () => {
@@ -18,8 +17,7 @@ export const useImageGenSettingsStore = defineStore(
       '1K',
     );
     const count = useLocalStorage('image-gen-count', 1);
-    // Visible "AI generated" badge burn-in, off by
-    // default; provider-independent, so no capability gating in the form.
+    // Visible "AI generated" badge burn-in. Provider-independent, so no capability gating.
     const visibleWatermark = useLocalStorage(
       'image-gen-visible-watermark',
       false,

@@ -190,7 +190,6 @@ async function addStepAtEnd(page: Page, optionName: string) {
   await page.getByRole('option', { name: new RegExp(optionName) }).click();
 }
 
-// The workflow saves on its own; the top bar shows "Saving…" until the edit is stored.
 async function waitForAutosave(page: Page) {
   await closeStepPanel(page);
   await expect(page.getByText('Saving…')).toBeHidden();

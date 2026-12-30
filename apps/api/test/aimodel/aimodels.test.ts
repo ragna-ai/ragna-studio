@@ -6,11 +6,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// GET /aimodel. Not workspace-scoped,
-// just authMiddleware. Auth/authorization are covered exhaustively in
-// test/auth/; this file only checks the aimodel feature's own behavior:
-// listing models and deriving the deduped/capitalized providers list.
-
 const capabilitiesSchema = z.strictObject({
   canGenerateText: z.boolean().optional(),
   canGenerateImage: z.boolean().optional(),

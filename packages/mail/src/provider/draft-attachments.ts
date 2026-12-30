@@ -1,21 +1,14 @@
-// packages/mail/src/provider/draft-attachments.ts
-//
-// What a mailbox draft and the stored state say about a draft's attachments. The mailbox
-// draft is the source of truth; the stored state adds our ids and the changes not written yet.
-
 import type { MailAttachmentMeta } from './mail-provider';
 
-/** What identifies an attachment on a mailbox draft. */
 export type MailAttachmentRef = Pick<
   MailAttachmentMeta,
   'attachmentId' | 'partId' | 'filename' | 'mimeType' | 'size'
 >;
 
-/** An attachment as the database keeps it on an email draft. */
 export interface StoredDraftAttachment {
   /** Ours, stable across writes. */
   id: string;
-  /** Set: not on the mailbox draft yet, copy it from this message. Null: on the mailbox draft. */
+  /** Set: still to copy from that message. Null: on the mailbox draft. */
   providerMessageId: string | null;
   providerAttachmentId: string;
   partId: string;
@@ -31,10 +24,7 @@ export interface StoredDraftAttachments {
   removedAttachments: readonly StoredDraftAttachment[];
 }
 
-/**
- * Whether the stored changes (entries not written yet, removals) are on the mailbox draft.
- * `maybe-written` is for a list that was never read from the mailbox draft.
- */
+/** `maybe-written` is for a list never read from the mailbox draft. */
 export type LocalDraftChanges = 'unwritten' | 'maybe-written' | 'written';
 
 export interface MergeDraftAttachmentsOptions {
@@ -45,10 +35,7 @@ function sameFile(a: MailAttachmentRef, b: MailAttachmentRef): boolean {
   return a.filename === b.filename && a.mimeType === b.mimeType && a.size === b.size;
 }
 
-/**
- * The candidate that is the wanted attachment: by id (stable for Outlook), else by part id and
- * file, else by file when only one fits. Gmail can issue new attachment ids on every read.
- */
+/** Matches by id, then part id, then a unique file: Gmail can issue new attachment ids on every read. */
 export function findDraftAttachment<T extends MailAttachmentRef>(
   wanted: MailAttachmentRef,
   candidates: readonly T[],
@@ -65,7 +52,7 @@ export function findDraftAttachment<T extends MailAttachmentRef>(
   return alike.length === 1 ? alike[0] : undefined;
 }
 
-/** The attachments without the excluded ones. Each excluded one takes out at most one. */
+/** Each excluded one removes at most one. */
 export function excludeDraftAttachments<T extends MailAttachmentRef>(
   attachments: readonly T[],
   excluded: readonly MailAttachmentRef[],
@@ -104,10 +91,7 @@ function toStoredDraftAttachment(meta: MailAttachmentMeta, id: string): StoredDr
   };
 }
 
-/**
- * The list to store: what is on the mailbox draft, minus removed ones, plus entries not written
- * yet. Entries that were already known keep their id.
- */
+/** The mailbox draft is the source of truth. Known entries keep their id. */
 export function mergeDraftAttachments(
   { attachments, removedAttachments }: StoredDraftAttachments,
   onMailboxDraft: readonly MailAttachmentMeta[],
@@ -129,7 +113,7 @@ export function mergeDraftAttachments(
 
   const notWritten: StoredDraftAttachment[] = [];
   for (const entry of attachments.filter((candidate) => candidate.providerMessageId !== null)) {
-    // Name and type only: Outlook reports another size than the one of the file it was given.
+    // Name and type only: Outlook reports a different size than the uploaded file.
     const found =
       localChanges === 'unwritten'
         ? undefined

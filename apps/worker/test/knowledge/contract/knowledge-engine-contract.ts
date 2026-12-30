@@ -6,11 +6,11 @@ export interface ContractScope {
   knowledgeBaseId: string;
 }
 
-/** What a suite run needs from the engine under test. The ids must exist wherever the engine keeps references. */
+/** The ids must exist wherever the engine keeps references. */
 export interface KnowledgeEngineContractHarness {
   createEngine(): KnowledgeEngine;
   reset(): Promise<void>;
-  /** A knowledge base in a new workspace, or in the given one. */
+  /** In a new workspace, or the given one. */
   createScope(workspaceId?: string): Promise<ContractScope>;
   createFileId(scope: ContractScope): Promise<string>;
 }

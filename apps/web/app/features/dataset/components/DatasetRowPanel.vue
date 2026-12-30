@@ -59,9 +59,6 @@ function inputValueOf(event: Event): string {
   return (event.target as HTMLInputElement | HTMLTextAreaElement).value;
 }
 
-// The panel is only ever mounted while a row is selected (parent uses
-// v-else-if), so it's always open; closing it (X button, Escape, outside
-// click) just tells the parent to unmount it.
 function handleOpenChange(isOpen: boolean) {
   if (!isOpen) {
     emit('close');
@@ -109,10 +106,7 @@ function handleOpenChange(isOpen: boolean) {
             :model-value="(cellValue(column) as string) ?? ''"
             @blur="(e: Event) => commitText(column, inputValueOf(e))"
           />
-          <!-- Overrides the base Textarea's `field-sizing-content` (see
-               components/ui/textarea/Textarea.vue), which grows with
-               content but disables manual resizing: two rows by default,
-               user-resizable from there. -->
+          <!-- The base Textarea's `field-sizing-content` disables manual resizing, so override it. -->
           <Textarea
             v-else
             rows="2"

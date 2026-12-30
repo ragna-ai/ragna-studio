@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// Vue interpolation ends at the first '}}', so the raw placeholder cannot
-// be written inline in the template.
+// Vue interpolation ends at the first '}}', so the placeholder can't be written inline.
 const inputPlaceholder = '{{input}}';
 
 // Composables

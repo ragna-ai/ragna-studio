@@ -14,7 +14,6 @@ export interface OrganizationWithRoles {
   otherMember: SeededUser;
 }
 
-/** One organization with an org owner, an org admin and two plain org members. */
 export async function seedOrganizationWithRoles(): Promise<OrganizationWithRoles> {
   const owner = await seedAuthenticatedUser();
   const ownerMembership = await db.query.organizationMember.findFirst({
@@ -70,7 +69,7 @@ export async function deleteWorkspaceMember({
     );
 }
 
-/** GET /workspace/:id/folder: a route that only runs `workspaceGuard`, so its status is the guard's verdict. */
+/** Only `workspaceGuard` runs, so the status is its verdict. */
 export function requestFolders(workspaceId: string, cookieHeader: string) {
   return app.request(`/workspace/${workspaceId}/folder`, { headers: { cookie: cookieHeader } });
 }

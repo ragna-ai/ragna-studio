@@ -1,4 +1,4 @@
-/** A failure no retry can fix. `message` is shown to the user on the task. */
+/** `message` is shown to the user. */
 export class PermanentTaskRunError extends Error {
   constructor(message: string) {
     super(message);
@@ -13,7 +13,7 @@ const STOP_MESSAGES: Record<Exclude<TaskRunStopReason, 'canceled'>, string> = {
   agent_stuck: 'The agent was stuck: it repeated the same action three times in a row.',
 };
 
-/** Thrown between steps to end a run on purpose. `canceled` is a user stop, the rest are failures. */
+/** `canceled` is a user stop, the rest are failures. */
 export class TaskRunStoppedError extends Error {
   constructor(readonly reason: TaskRunStopReason) {
     super(reason === 'canceled' ? 'The run was canceled.' : STOP_MESSAGES[reason]);
@@ -21,7 +21,7 @@ export class TaskRunStoppedError extends Error {
   }
 }
 
-/** The run ended as failed. The processor turns it into an `UnrecoverableError`. */
+/** The processor turns it into an `UnrecoverableError`. */
 export class TaskRunFailed extends Error {
   constructor(message: string) {
     super(message);

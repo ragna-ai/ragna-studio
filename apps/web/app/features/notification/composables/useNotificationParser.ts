@@ -23,8 +23,7 @@ type TemplateBuilder<T extends NotificationType> = (
   data: NotificationDataMap[T],
 ) => NotificationTemplate;
 
-// Prompts can run to 5000 chars (generateVideoSchema); a notification title
-// or toast has room for a line, not a paragraph.
+// A notification title or toast has room for a line, not a 5000-char prompt.
 const PROMPT_PREVIEW_LENGTH = 60;
 
 function truncatePrompt(prompt: string): string {
@@ -111,8 +110,7 @@ function getTemplateForType<T extends NotificationType>(
   type: T,
   data: Record<string, unknown>,
 ): NotificationTemplate {
-  // `data` is untyped JSON. The producer writes `type` + `data` as a matched
-  // pair, so this cast safely restores the specific payload shape.
+  // `data` is untyped JSON, but the producer writes `type` and `data` as a matched pair.
   return templateBuilders[type](data as NotificationDataMap[T]);
 }
 

@@ -17,7 +17,7 @@ import {
 import { downloadObjectBuffer } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 
-// Starts across all enqueues (job retries and sweep re-queues) before a file counts as poisonous.
+// Across retries and sweeps, after which a file counts as poisonous.
 const MAX_EXTRACTION_STARTS = 5;
 const EXTRACTION_TIMEOUT_MS = 2 * 60 * 1000;
 
@@ -66,7 +66,7 @@ async function failPermanently(mediaId: string, reason: string): Promise<never> 
   throw new UnrecoverableError(`Text extraction for media ${mediaId} failed: ${reason}`);
 }
 
-/** Rejects after `timeoutMs`; the timer is always cleared. */
+/** The timer is always cleared. */
 async function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
@@ -80,11 +80,7 @@ async function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
   }
 }
 
-/**
- * Stores a pending media row's text and marks it 'ready'. A download error rethrows so BullMQ
- * retries (the last attempt marks the row 'failed'). A file that can't succeed on retry is
- * failed at once with an UnrecoverableError.
- */
+/** Download errors rethrow to retry. A file that can't succeed fails at once. */
 async function extractMediaText({
   mediaId,
   isLastAttempt,

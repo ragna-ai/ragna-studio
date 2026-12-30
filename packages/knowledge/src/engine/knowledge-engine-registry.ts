@@ -10,7 +10,7 @@ const ENGINE_FACTORIES: Record<KnowledgeEngineId, () => KnowledgeEngine> = {
   ragna: () => createRagnaKnowledgeEngine(),
 };
 
-/** One engine per installation today. A per-organization choice changes only this function. */
+/** One engine per installation today. */
 export function getKnowledgeEngine(_organizationId: string): KnowledgeEngine {
   return ENGINE_FACTORIES[knowledgeEngineIdSchema.parse(config.knowledgeEngine)]();
 }

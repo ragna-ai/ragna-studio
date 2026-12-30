@@ -1,8 +1,4 @@
-// apps/api/test/email/support/draft-attachment-route-contract.ts
-//
-// Shared scenarios for saving and sending a draft whose mailbox draft has attachments, run
-// through the API against the real adapter and the vendor HTTP fake. Assertions read what is
-// on the mailbox draft instead of counting vendor calls.
+// Assertions read the mailbox draft instead of counting vendor calls.
 import { getEmailDraftById, updateEmailDraft } from '@repo/database';
 import {
   failVendorEndpoint,
@@ -45,18 +41,18 @@ export interface DraftRouteVendor {
   drafts: VendorDraftStore;
   draftId: string;
   threadId: string;
-  /** The message whose attachment a forward carries over. */
+  /** The message a forward carries the attachment from. */
   sourceMessageId: string;
   sourceAttachmentId: string;
   sourcePartId: string;
   endpoints: {
-    /** Reads the content of an attachment. */
+    /** Reads an attachment's content. */
     attachment: VendorEndpoint;
-    /** The write that puts a new file on an existing draft. */
+    /** The write that adds a file to an existing draft. */
     addFile: VendorEndpoint;
     sendDraft: VendorEndpoint;
   };
-  /** Which draft a send request named, and the answer the vendor gives it. */
+  /** The draft a send request named and the vendor's answer. */
   answerDraftSend: (request: VendorRequest, match: RegExpMatchArray) => SentVendorDraft;
 }
 
@@ -82,7 +78,7 @@ export function createDraftRouteClient(vendor: DraftRouteVendor) {
     return { cookieHeader, accountId };
   }
 
-  /** A stored draft of a mailbox draft, its attachment list never read from the mailbox. */
+  /** A stored draft whose attachment list was never read from the mailbox. */
   async function seedMailboxBackedDraft(
     accountId: EmailAccount['id'],
     attachments: Parameters<typeof seedEmailDraft>[0]['attachments'] = [],
@@ -150,7 +146,7 @@ export function createDraftRouteClient(vendor: DraftRouteVendor) {
     });
   }
 
-  /** What each sent draft had attached at the moment it was sent. */
+  /** Attachments of each sent draft at send time. */
   function recordSentDrafts(): Array<Array<[string, string]>> {
     const sent: Array<Array<[string, string]>> = [];
     overrideVendorRoute({
@@ -165,13 +161,13 @@ export function createDraftRouteClient(vendor: DraftRouteVendor) {
     return sent;
   }
 
-  /** The next added file lands on the mailbox draft, but the answer to the write is an error. */
+  /** The file lands, but the write answers with an error. */
   function loseWriteResponse(file: DraftFile) {
     overrideVendorRoute(
       {
         ...vendor.endpoints.addFile,
         respond: () => {
-          // Pushed, not seeded: the files already there keep their ids.
+          // Pushed, not seeded, so existing files keep their ids.
           drafts.find(draftId)?.attachments.push({ ...file, id: 'added-by-lost-write' });
           return Response.json({ error: { code: 'fakeFailure' } }, { status: 400 });
         },
@@ -387,7 +383,7 @@ export function runDraftAttachmentRouteContract(vendor: DraftRouteVendor): void 
       expect(listedFiles(saved)).toEqual(['report.pdf']);
     });
 
-    // Same name, type and length as the forwarded file, so only the content tells them apart.
+    // Only the content tells it apart from the forwarded file.
     const ownFile = { ...FORWARDED, content: Buffer.alloc(FORWARDED.content.byteLength, 'x') };
 
     test('keeps a file of the same name when a removed forwarded one never got written', async () => {
@@ -487,7 +483,7 @@ export function runDraftAttachmentRouteContract(vendor: DraftRouteVendor): void 
     });
   });
 
-  // A forward entry that is not written yet, next to what the draft holds already.
+  // A forward entry not written yet.
   async function updateStoredForward(cookieHeader: string, id: string): Promise<string> {
     const current = await client.getDraft(cookieHeader, id);
     const stored = await getEmailDraftById({ id, accountId: current.accountId });

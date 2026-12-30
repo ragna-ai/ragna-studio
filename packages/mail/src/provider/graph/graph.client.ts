@@ -14,17 +14,16 @@ export function createGraphMailClient(options: MailProviderOptions): VendorClien
   return createVendorClient(MICROSOFT_GRAPH_API, {
     getAccessToken: options.getAccessToken,
     sleep: options.sleep,
-    // Without this, a message's id changes when it moves folder, breaking our unique index on it.
+    // Without this a message's id changes on folder moves, breaking our unique index.
     headers: { Prefer: 'IdType="ImmutableId"' },
   });
 }
 
-/** For a Graph response that is missing something the mail contract needs. */
 export function graphResponseError(detail: string, status = 502): VendorApiError {
   return new VendorApiError({ vendor: MICROSOFT_GRAPH_API.name, status, detail });
 }
 
-/** 410, or a `syncStateNotFound`/`resyncRequired` error code: the delta link can no longer be resolved. */
+/** The delta link can no longer be resolved. */
 export function isGraphDeltaExpired(error: unknown): boolean {
   if (!(error instanceof VendorApiError)) return false;
   if (error.kind === 'gone') return true;
@@ -37,7 +36,7 @@ export interface GraphChunkUploadRange {
   total: number;
 }
 
-/** The upload URL is pre-authenticated; Graph rejects the chunk PUT if it carries an Authorization header. */
+/** The upload URL is pre-authenticated; Graph rejects an Authorization header. */
 export async function putUploadSessionChunk(
   client: VendorClient,
   uploadUrl: string,
@@ -46,7 +45,7 @@ export async function putUploadSessionChunk(
 ): Promise<GraphUploadChunkOutcome> {
   const response = await client.requestRaw(uploadUrl, {
     method: 'PUT',
-    // Buffer.buffer is ArrayBufferLike, narrower than BodyInit wants; copy into a fresh ArrayBuffer-backed view.
+    // Copy, since Buffer's ArrayBufferLike doesn't satisfy BodyInit.
     body: Uint8Array.from(chunk),
     headers: {
       'Content-Type': 'application/octet-stream',
@@ -56,7 +55,7 @@ export async function putUploadSessionChunk(
     authorize: false,
   });
 
-  // The final chunk returns 201 with an empty body and the attachment id only in the Location header.
+  // The final chunk returns an empty 201 with the id only in Location.
   if (response.status === 201) {
     const attachmentId = extractAttachmentIdFromLocation(response.headers.get('Location'));
     if (!attachmentId) {

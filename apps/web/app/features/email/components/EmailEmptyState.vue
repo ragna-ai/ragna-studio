@@ -15,7 +15,6 @@ const props = defineProps<{
   icon: `hugeicons:${string}` | 'spinner';
   title: string;
   description?: string;
-  /** The title's element where the state is the page's content. */
   headingTag?: 'h1' | 'h2';
   class?: HTMLAttributes['class'];
 }>();

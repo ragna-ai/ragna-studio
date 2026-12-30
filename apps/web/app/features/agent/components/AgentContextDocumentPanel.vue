@@ -85,9 +85,7 @@ function uploadedAtLabel(document: AgentContextDocument): string {
   return t('agent.context.uploadedAt', { date: formatUploadedAt(document) });
 }
 
-// Client-side mirror of the API's validation, so an obviously invalid batch
-// (too many files, an oversized file) never has to make a round trip. The
-// API re-checks everything regardless.
+// Mirrors the API's validation to save a round trip.
 function uploadFiles(files: File[] | null) {
   if (!files || files.length === 0) return;
 
@@ -324,8 +322,7 @@ function handleDelete(document: AgentContextDocument) {
       :agent-id="agentId"
       :document="renameTarget"
     />
-    <!-- Hidden inputs stay outside the dropzone/rows they belong to, so a
-         file input is never nested inside another interactive element. -->
+    <!-- Outside the dropzone, so a file input is never nested in another interactive element. -->
     <input
       ref="uploadInputRef"
       type="file"

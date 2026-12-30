@@ -65,12 +65,7 @@ import { toProblemDetails } from '../exceptions/problem-details';
 import { answerPendingApprovals, denyOpenApprovals } from './chat-approval.service';
 import { assertCanSpend } from './credit.service';
 
-// CHAT CRUD
-//
-// Every function below is called after the workspace guard has already
-// verified the caller belongs to `:workspaceId`. Chats are private to their
-// author, so access is scoped by userId and workspaceId together. The
-// streaming pipeline further down has no workspace id and checks userId.
+// Chats are private to their author, so access is scoped by userId and workspaceId.
 
 export type ListedChat = Awaited<ReturnType<typeof getChats>>[number];
 
@@ -79,10 +74,6 @@ export interface ChatList {
   totalCount: number;
 }
 
-/**
- * [GET] /workspace/:workspaceId/chat
- * Lists the caller's chats in a workspace, paginated, most recently active first.
- */
 export async function listChatsForWorkspace({
   userId,
   workspaceId,
@@ -129,13 +120,7 @@ export interface ChatSearch {
   totalCount: number;
 }
 
-/**
- * [GET] /workspace/:workspaceId/chat/search
- * Substring search (pg_trgm) across the caller's chats in a workspace: matches by title or
- * by message content. Results are one row per
- * matching chat, most-recently-matching first; each row carries up to
- * `snippetsPerChat` highlighted message excerpts, most recent first.
- */
+/** One row per chat, newest match first. */
 export async function searchChatsForWorkspace({
   userId,
   workspaceId,
@@ -205,9 +190,6 @@ export async function searchChatsForWorkspace({
 
 export type ChatDetail = NonNullable<Awaited<ReturnType<typeof getChatById>>>;
 
-/**
- * [GET] /workspace/:workspaceId/chat/:chatId
- */
 export async function getChatForWorkspace({
   userId,
   workspaceId,
@@ -233,10 +215,6 @@ export async function getChatForWorkspace({
   return chatRecord;
 }
 
-/**
- * [POST] /workspace/:workspaceId/chat
- * Creates a chat for an agent of the workspace. 404 when the agent isn't there.
- */
 export async function createChatForWorkspace({
   workspaceId,
   userId,
@@ -262,11 +240,7 @@ export async function createChatForWorkspace({
   return chatRecord;
 }
 
-/**
- * [POST] /workspace/:workspaceId/chat/:chatId/branch
- * Copies chatId's messages up to and including messageId into a brand new
- * chat. The source chat is never modified.
- */
+/** The source chat is never modified. */
 export async function branchChatForWorkspace({
   userId,
   workspaceId,
@@ -294,9 +268,6 @@ export async function branchChatForWorkspace({
   return branchedChat;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/chat/:chatId
- */
 export async function renameChatForWorkspace({
   userId,
   workspaceId,
@@ -324,12 +295,7 @@ export async function renameChatForWorkspace({
   return chatRecord;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/chat/:chatId
- * The chat_attachment rows cascade-delete with the chat row, so their
- * mediaIds must be captured before the delete to run the refcount check
- * afterwards.
- */
+/** Capture mediaIds before the cascade deletes the attachment rows. */
 export async function deleteChatForWorkspace({
   userId,
   workspaceId,
@@ -366,9 +332,7 @@ export async function deleteChatForWorkspace({
   }
 }
 
-// Derived from `createUIMessageStream`'s own return type instead of naming
-// `UIMessageChunk` from the `ai` package directly, since apps/api only
-// depends on `@repo/ai`, not `ai` itself.
+// Derived because apps/api doesn't depend on `ai` directly.
 type ChatStreamChunk =
   ReturnType<typeof createUIMessageStream> extends ReadableStream<infer Chunk> ? Chunk : never;
 
@@ -377,19 +341,11 @@ export type ChatStreamChunkSink = (chunk: ChatStreamChunk) => void;
 export type RunChatStreamParams = {
   chatId: string;
   userId: string;
-  /**
-   * Only the newest UIMessage; the rest of the conversation is rebuilt from
-   * `userChat.messages` (the persisted history) below.
-   */
+  /** Only the newest message is used; history is rebuilt from the database. */
   message: unknown;
 };
 
-// A turn that errored or was aborted persists its user message but no
-// assistant response, so history can contain consecutive user messages.
-// Providers like Anthropic and Google reject non-alternating turns, so each
-// run of user messages is collapsed into one message with the parts
-// concatenated. Only the model-facing view is merged; the persisted rows and
-// the UI keep the messages separate.
+// Failed turns leave consecutive user messages, which some providers reject. Only the model-facing view is merged.
 function mergeConsecutiveUserMessages(messages: UIMessage[]): UIMessage[] {
   const merged: UIMessage[] = [];
 
@@ -407,21 +363,7 @@ function mergeConsecutiveUserMessages(messages: UIMessage[]): UIMessage[] {
   return merged;
 }
 
-// CHAT ATTACHMENT MODEL RESOLUTION
-//
-// File parts carry URLs the client got back from the upload/download routes.
-// The persisted UIMessage rows always keep those original parts unchanged,
-// so message history renders the same chips/images it always has; only the
-// copy handed to convertToModelMessages below is transformed:
-//   - image parts pass through untouched (the public CDN URL is
-//     model-fetchable directly);
-//   - pdf parts are re-downloaded from the private documents bucket and
-//     inlined as a base64 data URL, since no URL would work for the model;
-//   - docx/pptx/xlsx/csv/txt/md parts are replaced with a text part holding
-//     the extraction done at upload time (mimeType-driven, not a hand-listed
-//     kind set, so a newly extractable document kind needs no change here);
-//   - a file part whose mediaId isn't among the chat's current attachments
-//     (e.g. removed since) is dropped instead of sent to the model broken.
+// Model-facing copy only: PDFs are inlined as base64, other documents become extracted text, removed attachments are dropped.
 
 type UIMessagePartLike = UIMessage['parts'][number];
 type FilePartLike = Extract<UIMessagePartLike, { type: 'file' }>;
@@ -499,9 +441,6 @@ async function resolveModelFacingUserMessage(
   };
 }
 
-// Resolves every user message's file parts against the chat's current
-// attachments. Never mutates `messages`; the caller persists that original
-// array as-is.
 async function resolveModelFacingMessages(
   messages: UIMessage[],
   attachmentsByMediaId: Map<string, Media>,
@@ -525,11 +464,7 @@ const FINISHED_TOOL_STATES: readonly string[] = [
   'output-denied',
 ];
 
-/**
- * The reply as it is kept after the user stopped it: tool calls without a result are dropped
- * (the model API rejects them in the next turn) and the message is marked `endedBy: 'stop'`.
- * Returns null when nothing the user could read is left.
- */
+/** Drops tool calls without a result, which the model API rejects next turn. Null when nothing readable is left. */
 function toStoppedReply(message: UIMessage): UIMessage | null {
   const parts = message.parts.filter(
     (part) => !isToolUIPart(part) || FINISHED_TOOL_STATES.includes(part.state),
@@ -548,13 +483,13 @@ function toStoppedReply(message: UIMessage): UIMessage | null {
   };
 }
 
-/** The AI SDK types metadata as unknown. Anything but an object counts as none. */
+/** Anything but an object counts as none. */
 function readMessageMetadata(message: UIMessage): Record<string, unknown> | null {
   const metadata = z.record(z.string(), z.unknown()).safeParse(message.metadata);
   return metadata.success ? metadata.data : null;
 }
 
-/** What the credit ledger needs to charge one chat turn, known once the spend gate passed. */
+/** Known once the spend gate passed. */
 interface ChatUsageBilling {
   userId: string;
   workspaceId: string;
@@ -570,10 +505,7 @@ interface ChatUsageSettlement extends ChatUsageBilling {
   usageSource: CreditUsageSource;
 }
 
-/**
- * Settlement must never break a finished turn: the response is already streamed by then.
- * A dropped charge is a bug to fix in reconciliation, not a reason to fail a chat turn.
- */
+/** Never fail a finished turn over settlement: the response is already streamed. */
 async function settleChatUsage(settlement: ChatUsageSettlement): Promise<void> {
   const { usage } = settlement;
   const { error } = await tryCatch(() =>
@@ -593,8 +525,7 @@ async function settleChatUsage(settlement: ChatUsageSettlement): Promise<void> {
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
       reasoningTokens: usage.reasoningTokens,
-      // Deliberately no noCacheInputTokens: it's a display-only breakdown of inputTokens,
-      // derivable as inputTokens - cacheReadTokens.
+      // noCacheInputTokens is deliberately left out: display-only.
       cacheReadTokens: usage.cacheReadTokens,
       cacheWriteTokens: usage.cacheWriteTokens,
     }),
@@ -605,7 +536,7 @@ async function settleChatUsage(settlement: ChatUsageSettlement): Promise<void> {
   }
 }
 
-/** The model step a stop interrupted: what was sent, and the text the user saw of its answer. */
+/** The step a stop interrupted. */
 interface CutOffStep {
   prompt: string;
   seenOutput: string;
@@ -616,14 +547,14 @@ function serializePromptForEstimate(call: {
   messages: unknown;
   tools: unknown;
 }): string {
-  // Binary attachments would serialize to one number per byte and are not text the model reads.
+  // Binary would serialize to one number per byte.
   return JSON.stringify(
     { instructions: call.instructions, messages: call.messages, tools: call.tools },
     (_key, value: unknown) => (value instanceof Uint8Array ? '[binary]' : value),
   );
 }
 
-/** All input counts as uncached: the estimate has no cache-read share. */
+/** The estimate has no cache-read share, so all input counts as uncached. */
 async function estimateStepUsage(step: CutOffStep): Promise<NormalizedUsage> {
   const [inputTokens, outputTokens] = await Promise.all([
     estimateTokenCount(step.prompt),
@@ -651,8 +582,7 @@ function toChatMessageRow(message: UIMessage, chatId: string) {
   };
 }
 
-// Auto-continue (sendAutomaticallyWhen in ChatConversation.vue) resends the
-// already-persisted last message instead of a new one; skip re-appending it.
+// Auto-continue resends the persisted last message, so don't append it again.
 function isEchoOfLastPersistedMessage(message: unknown, lastPersisted: { id: string } | undefined) {
   return (
     lastPersisted !== undefined &&
@@ -665,7 +595,6 @@ function isEchoOfLastPersistedMessage(message: unknown, lastPersisted: { id: str
 
 const newUserMessageSchema = z.looseObject({ id: primaryIdSchema, role: z.literal('user') });
 
-/** A new message from the client must be a user turn with a primary id. */
 function isNewUserMessage(message: unknown): boolean {
   return newUserMessageSchema.safeParse(message).success;
 }
@@ -678,7 +607,7 @@ interface GeneratedTitleStream {
   writer: UIMessageStreamWriter;
 }
 
-/** Saves the generated title and streams it. Never rejects; skips both when the title is the fallback or the user renamed meanwhile. */
+/** Never rejects. Skipped for the fallback title or a meanwhile rename. */
 async function saveAndStreamGeneratedTitle({
   titlePromise,
   chatId,
@@ -702,21 +631,12 @@ async function saveAndStreamGeneratedTitle({
   writer.write({ type: 'data-chatTitle', data: { title }, transient: true });
 }
 
-// The client maps the problem type URI to its own text; never server prose.
+// The client maps the problem type to its own text; never send server prose.
 function toStreamErrorText(error: unknown): string {
   return toProblemDetails(error).type;
 }
 
-/**
- * Runs the full chat streaming pipeline for one turn of `run`: validates the
- * incoming messages, builds agent instructions, generates a title for new
- * chats, streams the model response, and persists the result. Every chunk
- * of the resulting UIMessage stream is handed to `onChunk` as it arrives;
- * this is transport-agnostic (the WS chat handler stores and publishes each
- * chunk on `chat:<chatId>`). The caller owns the run: it starts it and
- * finishes it after publishing the terminal frame. A run aborted before it
- * began returns without a model call or credit check.
- */
+/** A run aborted before it began makes no model call or credit check. */
 export async function streamChatRun(
   run: ChatRun,
   { chatId, userId, message }: RunChatStreamParams,
@@ -741,19 +661,13 @@ export async function streamChatRun(
 
   const { agent } = userChat;
 
-  // Refuse before any model call happens if the workspace owner is out of
-  // credits, or if the chat's model has no chargeable pricing.
-  // Throws OutOfCreditsException or InternalServerErrorException, which
-  // ws.controller.ts already maps to an error frame. `null` means
-  // CREDITS_ENABLED is off; settlement in streamText's onEnd below is
-  // skipped together with this gate.
+  // `null` means CREDITS_ENABLED is off.
   const creditSpendState = await assertCanSpend({
     workspaceId: userChat.workspaceId,
     pricing: agent.aiModel.pricing,
   });
 
-  // Rebuild the full conversation from persisted history plus the one new
-  // message the client sent, rather than trusting a client-sent history.
+  // Rebuild from persisted history rather than trusting the client's.
   const isEcho = isEchoOfLastPersistedMessage(message, userChat.messages.at(-1));
   if (!isEcho && !isNewUserMessage(message)) {
     throw new BadRequestException('Invalid messages format');
@@ -800,10 +714,7 @@ export async function streamChatRun(
 
   const lastUiMessage = validUiMessages.at(-1);
 
-  // Persist the user message before streaming starts. `onEnd` skips
-  // persistence on abort/error, and the next turn rebuilds history from the
-  // DB alone, so saving it only on success would silently drop the message
-  // from the conversation.
+  // Persist first: abort or error skips saving in `onEnd`, which would drop the user message.
   if (lastUiMessage?.role === 'user') {
     const rows = deniedMessages
       .concat(lastUiMessage)
@@ -859,8 +770,7 @@ export async function streamChatRun(
       const needsApproval = Object.keys(toolApproval).length > 0;
 
       let cutOffStep: CutOffStep | null = null;
-      // No gate result means CREDITS_ENABLED is off: gating and settling are skipped together,
-      // or accounts that were never checked would get charged.
+      // Gate and settlement are skipped together, or unchecked accounts would be charged.
       const usageBilling: ChatUsageBilling | null = creditSpendState
         ? {
             userId,
@@ -872,7 +782,6 @@ export async function streamChatRun(
           }
         : null;
 
-      // Stream the response from the language model
       const result = streamText({
         abortSignal: abortController.signal,
         timeout: {
@@ -892,7 +801,6 @@ export async function streamChatRun(
         tools,
         toolApproval,
         experimental_toolApprovalSecret: needsApproval ? getToolApprovalSecret() : undefined,
-        // Matches the workflow/team-node agent step caps.
         stopWhen: stepCountIs(15),
         onStart(st) {
           logger.debug('Request started', {
@@ -909,8 +817,7 @@ export async function streamChatRun(
             usage: res.usage,
           });
 
-          // A provider-side error mid-generation still consumes input tokens, but V1
-          // charges nothing for it, same as the persistence onEnd below skips 'error' turns.
+          // V1 charges nothing for errored turns.
           if (!usageBilling || res.finishReason === 'error') {
             return;
           }
@@ -941,8 +848,7 @@ export async function streamChatRun(
           logger.warn('Request aborted by user');
           if (!usageBilling) return;
 
-          // The SDK reports usage only for steps that finished before the stop. The step
-          // that was cut off has none, so it is counted with a tokenizer and flagged.
+          // The SDK reports no usage for the cut-off step, so estimate it.
           if (event.steps.length > 0) {
             await settleChatUsage({
               ...usageBilling,
@@ -969,8 +875,6 @@ export async function streamChatRun(
         },
       });
 
-      // result.consumeStream(); // consume stream even if user has disconnected/aborted
-
       dataStream.merge(
         toUIMessageStream({
           stream: result.stream,
@@ -993,9 +897,7 @@ export async function streamChatRun(
         return;
       }
 
-      // The user message was already persisted before streaming; only the
-      // assistant response is saved here. Upsert by message id so retries
-      // replace instead of duplicate.
+      // Upsert by message id so retries don't duplicate.
       const { error } = await tryCatch(() =>
         upsertChatMessages([toChatMessageRow(savedMessage, userChat.id)]),
       );
@@ -1006,15 +908,12 @@ export async function streamChatRun(
     },
   });
 
-  // This loop only ends after `onEnd` above has resolved: the SDK awaits it
-  // in the stream's flush. The caller publishes `done` after this returns,
-  // so a client that got `done` can reload this turn's persisted messages.
+  // `onEnd` has resolved by now, so a client that got `done` can reload the persisted messages.
   for await (const uiMessageChunk of uiMessageStream) {
     onChunk(uiMessageChunk);
   }
 }
 
-/** Starts, streams and finishes one run, for callers that need no frames of their own. */
 export async function runChatStream(
   params: RunChatStreamParams,
   onChunk: ChatStreamChunkSink,

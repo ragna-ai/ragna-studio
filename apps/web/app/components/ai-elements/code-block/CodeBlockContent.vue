@@ -23,7 +23,6 @@ const props = withDefaults(
 );
 
 const rawTokens = computed(() => createRawTokens(props.code));
-// Try to get cached result synchronously, otherwise use raw tokens
 const tokenized = ref<TokenizedCode>(
   highlightCode(props.code, props.language) ?? rawTokens.value,
 );
@@ -31,10 +30,8 @@ const tokenized = ref<TokenizedCode>(
 watch(
   () => [props.code, props.language],
   () => {
-    // Reset to raw tokens or cached result
     tokenized.value =
       highlightCode(props.code, props.language) ?? rawTokens.value;
-    // Trigger async highlight
     highlightCode(props.code, props.language, (result) => {
       tokenized.value = result;
     });
@@ -94,7 +91,7 @@ const lineNumberClasses = cn(
           'font-mono text-xs',
           showLineNumbers && '[counter-increment:line_0] [counter-reset:line]',
         )"
-      ><template v-for="line in keyedLines" :key="line.key"><!-- Line rendering component --><span :class="showLineNumbers ? lineNumberClasses : 'block'"><template v-if="line.tokens.length === 0">{{ '\n' }}</template><template v-else><!-- Token rendering component --><span
+      ><template v-for="line in keyedLines" :key="line.key"><span :class="showLineNumbers ? lineNumberClasses : 'block'"><template v-if="line.tokens.length === 0">{{ '\n' }}</template><template v-else><span
                 v-for="tokenObj in line.tokens"
                 :key="tokenObj.key"
                 class="dark:bg-(--shiki-dark-bg)! dark:text-(--shiki-dark)!"

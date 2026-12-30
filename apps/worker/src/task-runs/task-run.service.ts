@@ -50,17 +50,16 @@ const UNEXPECTED_FAILURE_MESSAGE = 'The run failed unexpectedly.';
 
 export interface TaskRunAttempt {
   taskRunId: string;
-  /** 1 for the first try. */
   attempt: number;
   isFinalAttempt: boolean;
 }
 
-/** Nothing more to do: the run was canceled, deleted or finished elsewhere. */
+/** Canceled, deleted or finished elsewhere. */
 export type TaskRunAttemptResult = 'done' | 'skipped';
 
 interface FailureDescription {
   message: string;
-  /** A retry may succeed, if no write tool has run yet. */
+  /** Only if no write tool has run yet. */
   retryable: boolean;
 }
 
@@ -68,7 +67,7 @@ function timeLimitMessage(): string {
   return `The run hit its time limit of ${config.taskRunTimeLimitMinutes} minutes.`;
 }
 
-/** The time limit covers the whole run, so a retry only gets what earlier attempts left. */
+/** The time limit covers the whole run, retries included. */
 function remainingTimeBudgetMs(run: TaskRun): number {
   const budgetMs = config.taskRunTimeLimitMinutes * 60_000;
   const elapsedMs = run.startedAt ? Date.now() - run.startedAt.getTime() : 0;
@@ -103,7 +102,7 @@ function describeFailure(error: unknown, timeLimitReached: boolean): FailureDesc
   return { message: UNEXPECTED_FAILURE_MESSAGE, retryable: true };
 }
 
-/** The usage of earlier attempts plus this attempt's progress. Each attempt is charged on its own. */
+/** Each attempt is charged on its own. */
 function addUsage(earlier: TaskRunUsage, progress: UnattendedAgentProgress | null): TaskRunUsage {
   return {
     inputTokens: earlier.inputTokens + (progress?.usage.inputTokens ?? 0),
@@ -134,7 +133,7 @@ function buildFailureComment({
   return `The run failed: ${message}\n\n${actionsText}`;
 }
 
-/** The write tools of an approved version, plus the run's own tools. */
+/** Includes the run's own tools. */
 function listWriteToolNamesOfRun({
   run,
   versionConfig,
@@ -142,7 +141,7 @@ function listWriteToolNamesOfRun({
   run: Pick<TaskRun, 'id' | 'taskId' | 'workspaceId'>;
   versionConfig: AgentVersionConfig;
 }): Set<string> {
-  // Only tool names are read from the definitions, so an agent that was deleted since needs no id.
+  // Only tool names are read, so no id is needed.
   const agentId = '';
   return listWriteToolNames({
     versionConfig,
@@ -152,10 +151,7 @@ function listWriteToolNamesOfRun({
   });
 }
 
-/**
- * Tells the user on each task that the sweeper failed its run, and which actions it took. The
- * versions of all runs load in one query. A run without a version row lists no actions.
- */
+/** A run without a version row lists no actions. */
 export async function commentOnStaleTaskRuns(staleRuns: TaskRun[]): Promise<void> {
   const versions = await listAgentVersionsByIds({
     versionIds: [...new Set(staleRuns.map((run) => run.agentVersionId))],
@@ -183,7 +179,7 @@ function fitCommentBody(body: string): string {
   return `${body.slice(0, MAX_TASK_COMMENT_BODY_LENGTH - ELLIPSIS.length)}${ELLIPSIS}`;
 }
 
-/** Writes the run's result or failure on the task. These comments are never refused for the task's comment cap. */
+/** These comments are exempt from the task's comment cap. */
 async function postAgentComment({
   run,
   body,
@@ -212,7 +208,6 @@ async function postAgentComment({
   }
 }
 
-/** Fails the run and tells the user on the task. Does nothing when the run already ended. */
 export async function failTaskRunWithComment({
   run,
   message,
@@ -266,7 +261,7 @@ interface FinishedWork {
   summary: string;
 }
 
-/** What the agent said in `finishTaskRun`, or its closing text when it never called it. */
+/** Falls back to the closing text without `finishTaskRun`. */
 function readFinishedWork(result: UnattendedAgentResult): FinishedWork {
   const finishCall = listToolCalls(result.trace).find(
     (call) => call.toolName === FINISH_TASK_RUN_TOOL_NAME,
@@ -278,7 +273,6 @@ function readFinishedWork(result: UnattendedAgentResult): FinishedWork {
   return { outcome: 'completed', summary: text || 'The agent finished without a summary.' };
 }
 
-/** Pickup: moves a queued run to running, or lets a retry of a running run continue. */
 async function claimRun({ run, attempt }: { run: TaskRun; attempt: number }): Promise<boolean> {
   if (run.status === 'queued') {
     return startTaskRun({ workspaceId: run.workspaceId, taskRunId: run.id, attempt });
@@ -385,10 +379,7 @@ async function finishRun({
   }
 }
 
-/**
- * One BullMQ attempt of a task run. Returns when the run ended or has nothing left to do. Throws
- * the original error when the job should be retried, or `TaskRunFailed` when the run failed.
- */
+/** Throws to retry, or `TaskRunFailed` when the run failed. */
 export async function executeTaskRunAttempt({
   taskRunId,
   attempt,
@@ -483,7 +474,7 @@ function isFinishCall(call: { toolName: string }): boolean {
   return call.toolName === FINISH_TASK_RUN_TOOL_NAME;
 }
 
-/** The attempt failed: ask for a retry when that is safe, otherwise fail the run. */
+/** Retry only when safe. */
 async function handleAttemptFailure({
   run,
   error,

@@ -18,24 +18,12 @@ export interface PendingTaskAttachment {
   id: string;
   file: File;
   status: PendingTaskAttachmentStatus;
-  /** Local preview while uploading; swapped for `attachment.url` on success. */
   previewUrl?: string;
   attachment?: TaskAttachment;
   errorMessage?: string;
 }
 
-/**
- * Owns the task detail page's attachment upload flow: client-side
- * validation, eager upload, and the pending chip's local state. Ported from
- * ~/features/chat/composables/useChatAttachments.ts; simpler because the
- * task already exists whenever its detail page is open, so uploads never
- * need a chat-style "ensureChat" lazy-creation step.
- *
- * A finished item stays in `items` (surfaced via `finishedAttachments`)
- * rather than being dropped once uploaded: `TaskAttachments.vue` uses that
- * to filter the freshly-invalidated `useGetTaskAttachments` list so the same
- * attachment never renders twice while that refetch is still in flight.
- */
+/** Finished items stay in `items`, so TaskAttachments.vue doesn't render them twice. */
 export function useTaskAttachments(taskId: MaybeRefOrGetter<string>) {
   const { t } = useI18n();
   const { mutateAsync: uploadAttachments } = useUploadTaskAttachments();
@@ -43,10 +31,7 @@ export function useTaskAttachments(taskId: MaybeRefOrGetter<string>) {
 
   const items = ref<PendingTaskAttachment[]>([]);
 
-  // Ids removed by the user while their upload was still in flight. The
-  // in-flight fetch can't be cancelled, so `runUpload` checks this set once
-  // the response lands and deletes the attachment server-side instead of
-  // leaving one the user never sees again.
+  // The upload can't be cancelled, so it's deleted server-side once the response lands.
   const removedWhileUploading = new Set<string>();
 
   const isUploading = computed(() =>
@@ -129,9 +114,7 @@ export function useTaskAttachments(taskId: MaybeRefOrGetter<string>) {
     if (acceptedFiles.length === 0) return;
 
     for (const file of acceptedFiles) {
-      // `reactive`, not a plain object: see the matching comment in
-      // useChatAttachments.ts for why a plain object here leaves the
-      // "uploading" spinner stuck.
+      // `reactive`, or `runUpload` mutates the raw object and the spinner gets stuck.
       const item = reactive<PendingTaskAttachment>({
         id: createPrimaryId(),
         file,
@@ -141,7 +124,6 @@ export function useTaskAttachments(taskId: MaybeRefOrGetter<string>) {
           : undefined,
       });
       items.value.push(item);
-      // Fire-and-forget: uploads run concurrently, `items` tracks progress.
       runUpload(item);
     }
   }

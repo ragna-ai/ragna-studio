@@ -39,9 +39,7 @@ export function useWorkspaceSwitcher() {
     createInitials(activeLabel.value, { firstNameOnly: true }),
   );
 
-  // A workspace is always active once the list has loaded: fall back to the
-  // first one when the persisted id is empty or points at a workspace that
-  // no longer exists (e.g. deleted in another session).
+  // The persisted id may point at a workspace that no longer exists.
   watch(data, (result) => {
     if (!result) return;
     ensureActiveWorkspace(result.workspaces);

@@ -1,8 +1,4 @@
-// apps/api/test/email/support/mail-contract.ts
-//
-// Shared scenarios every mail vendor must pass, run through the API against the real
-// adapter and the vendor HTTP fake. Each vendor's contract test file calls
-// runMailContract once, then adds its vendor-only cases.
+// Run by each vendor's contract test against the real adapter and vendor fake.
 import { getEmailDraftById, getEmailMessageById } from '@repo/database';
 import {
   failVendorEndpoint,
@@ -44,11 +40,11 @@ export interface ContractMailbox {
 }
 
 export interface ContractEndpoints {
-  /** The call that loads a thread's messages. */
+  /** Loads a thread's messages. */
   thread: VendorEndpoint;
   search: VendorEndpoint;
   star: VendorEndpoint;
-  /** The call that sends a message, never safe to repeat. */
+  /** Never safe to repeat. */
   send: VendorEndpoint;
   deleteDraft: VendorEndpoint;
 }
@@ -70,11 +66,10 @@ export interface MailContractVendor {
   mailbox: ContractMailbox;
   endpoints: ContractEndpoints;
   notFoundBody: unknown;
-  /** 403 bodies the vendor uses to signal a rate limit, for vendors that do not answer 429. */
+  /** For vendors that signal rate limits with 403 instead of 429. */
   forbiddenRateLimitBodies?: readonly ForbiddenRateLimitCase[];
-  /** The search text as the vendor received it, unwrapped from the vendor's query syntax. */
+  /** Unwrapped from the vendor's query syntax. */
   readSearchQuery: (request: VendorRequest) => string | null;
-  /** What the vendor was asked to send, read from the recorded vendor requests. */
   readSentMessage: () => SentMessageSummary;
 }
 

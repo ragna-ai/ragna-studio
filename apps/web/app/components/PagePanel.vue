@@ -1,7 +1,7 @@
 <script setup lang="ts">
 interface PagePanelProps {
   crumbs?: PageCrumb[];
-  /** The page fills the panel and scrolls its own regions; the panel never scrolls. */
+  /** The page scrolls its own regions, never the panel. */
   fill?: boolean;
 }
 

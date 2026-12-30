@@ -68,11 +68,7 @@ const form = useForm({
         resolution: resolution.value,
         duration: duration.value,
         generateAudio: generateAudio.value,
-        // The form only ever renders/mutates these when the selected
-        // provider's capability allows it (see the template and the
-        // reconciliation watcher below), but a model swap can leave stale
-        // form/store state around, so gate here too: the server rejects an
-        // unsupported combination outright, the form should never send one.
+        // A model swap can leave stale state, and the server rejects unsupported combinations.
         negativePrompt: capability.value.supportsNegativePrompt
           ? value.negativePrompt.trim() || undefined
           : undefined,
@@ -100,10 +96,7 @@ const selectedModel = computed(() =>
   videoModels.value.find((model) => model.id === modelId.value),
 );
 
-// Per-provider constraints for the selected model:
-// Veo and BFL disagree on aspect ratios, duration range, seed/
-// negative-prompt, and draft support, so the form renders and reconciles
-// against this rather than a single fixed set of controls.
+// Veo and BFL disagree on aspect ratios, duration range, seed, negative prompt and drafts.
 const capability = computed(() =>
   getVideoGenCapability(selectedModel.value?.provider),
 );
@@ -117,8 +110,7 @@ const showAdvancedOptions = computed(
     capability.value.supportsNegativePrompt || capability.value.supportsSeed,
 );
 
-// Only a completed row has a media object to animate: pending/processing/
-// failed rows 404 server-side (apps/api's videogen.service.ts resolveFrame).
+// Only completed rows have a media object. Others 404 server-side.
 const genImages = computed(
   () =>
     genImageData.value?.genImages.filter(
@@ -184,9 +176,6 @@ function handleFileChange(event: Event) {
 }
 
 // Hooks
-// Fall back to the first video model when none (or a removed one) is
-// selected. Skip while the model list is still loading, so a persisted
-// modelId isn't wiped out before the fetch resolves.
 watch(
   videoModels,
   (models) => {
@@ -197,10 +186,7 @@ watch(
   { immediate: true },
 );
 
-// Reconciles persisted settings that are no longer valid when the selected
-// model's provider changes: the
-// server rejects an out-of-capability combination outright, so the form
-// never submits one instead of leaving it to a 4xx round trip.
+// Resets settings the new provider would reject.
 watch(
   capability,
   (cap) => {
@@ -220,9 +206,7 @@ watch(
   { immediate: true },
 );
 
-// 1080p only exists for 16:9 on Veo; clamp a
-// persisted or user-picked combination that's no longer valid. Runs after
-// the watcher above, which is what may have just changed aspectRatio.
+// Veo has 1080p only for 16:9. Must run after the watcher above, which may change aspectRatio.
 watch(
   [aspectRatio, availableResolutions],
   ([, supported]) => {
@@ -299,8 +283,6 @@ watch(
         </SelectContent>
       </Select>
 
-      <!-- Veo keeps today's fixed 4/6/8s picker; BFL's 5-20s range drives a
-      slider instead. -->
       <Select v-if="!capability.supportsDraft" v-model="duration">
         <SelectTrigger class="w-24 border-0 shadow-none">
           <SelectValue :placeholder="t('videogen.form.duration')" />

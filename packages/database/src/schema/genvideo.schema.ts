@@ -6,17 +6,10 @@ import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 
 export type GenVideoStatus = 'pending' | 'processing' | 'completed' | 'failed';
-/** '16:9' / '9:16' are Veo's ratios; the rest are BFL flux-3-video's. */
+/** '16:9' and '9:16' are Veo's, the rest BFL's. */
 export type GenVideoAspectRatio = '21:9' | '2:1' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16' | 'auto';
 export type GenVideoResolution = '720p' | '1080p';
-/**
- * 'upload' rows own their object under <userId>/videos/frames/; 'genImage'
- * rows reference a gen_images object they don't own (no copy). Same split
- * as social_post_media's origin (social-post.schema.ts).
- */
 export type GenVideoFrameOrigin = 'upload' | 'genImage';
-
-// GENERATED VIDEO
 
 export const genVideo = pgTable(
   'gen_videos',
@@ -27,11 +20,9 @@ export const genVideo = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
     status: text('status').notNull().$type<GenVideoStatus>().default('pending'),
-    // The rendered output's media row. Null until the worker uploads the mp4
-    // and creates it; no onDelete
-    // action, same as chat_attachment.media_id.
+    // No onDelete: the DB refuses to delete referenced media.
     mediaId: text('media_id').references(() => media.id),
-    // Set on failure, cleared on a retry.
+    // Cleared on retry.
     error: text('error'),
     prompt: text('prompt').notNull(),
     negativePrompt: text('negative_prompt'),
@@ -43,25 +34,16 @@ export const genVideo = pgTable(
     duration: integer('duration'),
     generateAudio: boolean('generate_audio').notNull().default(true),
     seed: integer('seed'),
-    // EU AI Act Art. 50(4) visible-disclosure toggle:
-    // whether the "AI generated" badge was burned into this output. Enhance
-    // rows copy this from their parent draft (requestEnhanceGenVideo).
+    // EU AI Act Art. 50(4): whether the "AI generated" badge was burned in.
     visibleWatermark: boolean('visible_watermark').notNull().default(false),
     frameOrigin: text('frame_origin').$type<GenVideoFrameOrigin>(),
-    // The first-frame image's media row. Set together with frameOrigin; no
-    // onDelete action, same as mediaId above.
+    // Set together with frameOrigin.
     frameMediaId: text('frame_media_id').references(() => media.id),
-    // Draft/enhance. A draft is a normal
-    // row with isDraft: true; enhance is a separate row pointing back at it
-    // via parentGenVideoId, never an in-place upgrade.
+    // An enhance is a separate row pointing back via parentGenVideoId, never an in-place upgrade.
     isDraft: boolean('is_draft').notNull().default(false),
-    // R2 key of the persisted encrypted .bin bundle, set when a draft
-    // completes. The enhance path downloads it from here instead of BFL's
-    // time-limited draftCache URL.
+    // Used instead of BFL's time-limited draftCache URL.
     draftCacheKey: text('draft_cache_key'),
-    // Nullable self-FK, set only on enhance rows. The AnyPgColumn return-type
-    // annotation breaks the circular type reference (`genVideo` referring to
-    // itself), same as task.schema.ts's parentTaskId.
+    // The return type breaks the circular type reference.
     parentGenVideoId: text('parent_gen_video_id').references((): AnyPgColumn => genVideo.id, {
       onDelete: 'set null',
     }),

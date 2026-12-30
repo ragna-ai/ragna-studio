@@ -45,7 +45,7 @@ const { t } = useI18n();
           class="relative cursor-pointer align-top"
         >
           <TableCell>
-            <!-- Stretched link: the row is `relative`, so this anchor covers it and gives real `<a>` semantics. -->
+            <!-- Stretched link over the `relative` row. -->
             <NuxtLinkLocale
               :to="chatUrl(result.id)"
               :aria-label="result.title"

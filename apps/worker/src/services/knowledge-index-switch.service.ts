@@ -7,11 +7,7 @@ import { logger } from '@repo/logger';
 import { buildSwitchKnowledgeIndexJob, queue } from '@repo/queue';
 import { tryCatch } from '@repo/utils';
 
-/**
- * Queues the one-time index switch when the configured index version isn't the active one.
- * Returns after queueing: the run itself happens in the worker. Never throws, a failed check
- * only delays the switch to the next start.
- */
+/** Never throws: a failed check only delays the switch. */
 export async function enqueueKnowledgeIndexSwitchIfNeeded(): Promise<boolean> {
   if (config.knowledgeEngine !== 'ragna') return false;
 

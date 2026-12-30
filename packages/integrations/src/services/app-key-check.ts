@@ -1,10 +1,7 @@
 import { checkAppKeys, InvalidAppKeyError } from '@repo/crypto';
 import { logger } from '@repo/logger';
 
-/**
- * Run before the API or worker starts. A missing APP_KEY only disables integrations; a malformed
- * one would fail every connect and token read, so it stops startup.
- */
+/** A missing APP_KEY only disables integrations; a malformed one stops startup. */
 export function checkAppKeysAtStartup(): void {
   const { appKey, invalidPreviousKeyPositions } = checkAppKeys();
 

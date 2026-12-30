@@ -18,8 +18,7 @@ import type { DocumentExport, ExportFile } from './types';
 
 const DOCX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-// Twips (1/1440 inch) per nesting/quote level: 720 = 0.5in, docx's usual
-// list-indent unit.
+// Twips: 720 = 0.5in.
 const INDENT_PER_LEVEL = 720;
 
 const HEADING_LEVELS: Record<number, (typeof HeadingLevel)[keyof typeof HeadingLevel]> = {
@@ -31,9 +30,7 @@ const HEADING_LEVELS: Record<number, (typeof HeadingLevel)[keyof typeof HeadingL
   6: HeadingLevel.HEADING_6,
 };
 
-// A block or nested list may need italics/indent forced onto it by an
-// ancestor (blockquote, list nesting). Threaded through instead of mutating
-// already-built Paragraph instances, which docx doesn't support.
+// docx can't mutate built Paragraphs, so ancestor styling is passed down.
 interface BlockContext {
   indentLevel: number;
   forceItalic: boolean;
@@ -47,11 +44,7 @@ function paragraphIndent(context: BlockContext): { left: number } | undefined {
   return context.indentLevel > 0 ? { left: context.indentLevel * INDENT_PER_LEVEL } : undefined;
 }
 
-// A span whose text is exactly a single newline only ever comes from a `br`
-// token (an explicit hard break, e.g. a trailing-double-space or `<br>`):
-// ordinary text spans never contain a raw "\n" (soft breaks are normalized
-// to spaces in `markdown-tokens.ts`). docx doesn't treat "\n" inside a
-// `TextRun`'s text specially, so it needs its own break run instead.
+// A lone "\n" span is a hard break, which docx needs as its own break run.
 function spanToRun(span: InlineSpan, context: BlockContext): ParagraphChild {
   if (span.text === '\n') {
     return new TextRun({ break: 1 });
@@ -101,8 +94,6 @@ function blockquoteBlocks(token: Tokens.Blockquote, context: BlockContext): Docx
   return token.tokens.flatMap((child) => blockToDocx(child, quotedContext));
 }
 
-// A list item's own text lives in its `text`/`paragraph` content tokens; a
-// nested list lives in a `list` token alongside them.
 function listItemBlocks(
   list: Tokens.List,
   item: Tokens.ListItem,
@@ -159,8 +150,6 @@ function tableNode(table: Tokens.Table, context: BlockContext): Table {
   });
 }
 
-// Walks one block-level token into docx nodes. Unsupported tokens degrade
-// to a plain paragraph of their raw markdown.
 function blockToDocx(rawToken: Token, context: BlockContext): DocxBlock[] {
   const token = asMarkedToken(rawToken);
 
@@ -189,14 +178,7 @@ function blockToDocx(rawToken: Token, context: BlockContext): DocxBlock[] {
   }
 }
 
-/**
- * `docx` writer for documents:
- * same token walk as the text and PDF
- * writers, mapped to `Paragraph`/`TextRun`/`HeadingLevel`/table nodes.
- * Lists render as indented paragraphs with a literal marker rather than
- * Word's native numbering (same degrade rule, kept simple on purpose). An
- * empty document still exports a title-only file (decision 3).
- */
+/** Lists use a literal marker, not Word's native numbering. */
 export async function toDocumentDocx({ title, markdown }: DocumentExport): Promise<ExportFile> {
   const tokens = parseMarkdownTokens(markdown);
 

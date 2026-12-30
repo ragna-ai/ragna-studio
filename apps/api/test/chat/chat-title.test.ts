@@ -81,7 +81,7 @@ function isTitleCall({ prompt }: ModelCallOptions): boolean {
   );
 }
 
-/** Lets `handleTitleCall` answer title calls; reply calls keep the default behaviour. */
+/** Other calls keep the default behaviour. */
 function interceptTitleCalls(
   handleTitleCall: (options: ModelCallOptions) => Promise<LanguageResult>,
 ): void {
@@ -105,7 +105,6 @@ function failTitleCall(): void {
   interceptTitleCalls(() => Promise.reject(new Error('title model down')));
 }
 
-/** Runs the first turn; `onChunkType` sees every chunk type as it streams. */
 async function runFirstTurn(
   { chatId, userId }: TitleFixture,
   onChunkType: (type: string) => void = () => undefined,
@@ -126,7 +125,7 @@ async function runFirstTurn(
   return chunks;
 }
 
-/** Points titles at Mistral and takes its key away. The agent's model keeps its provider. */
+/** The agent's model keeps its provider. */
 function removeTitleProviderKey(): Mock<typeof config.getSecret> {
   Object.defineProperty(config, 'chatTitleModelProvider', {
     get: () => 'mistral',

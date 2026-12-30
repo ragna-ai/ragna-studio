@@ -2,7 +2,6 @@ import type { WorkflowNode, WorkflowNodeType } from '@repo/workflow';
 import { nanoid } from 'nanoid';
 import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
 
-/** Builds a new node with a sensible default config, ready to drop on the canvas. */
 export function createWorkflowNode(
   type: WorkflowNodeType,
   position: { x: number; y: number },
@@ -14,9 +13,7 @@ export function createWorkflowNode(
       ? t('workflow.addStep.agent.title')
       : t(NODE_TYPE_LABEL_KEYS[type]);
 
-  // A switch (rather than a lookup keyed by config type) lets TypeScript
-  // narrow each returned object against the matching member of the
-  // WorkflowNode discriminated union.
+  // A switch lets TypeScript narrow each object against its WorkflowNode union member.
   switch (type) {
     case 'trigger':
       return {
@@ -74,12 +71,7 @@ export function createWorkflowNode(
 const VERTICAL_SPACING = 180;
 const ORIGIN = { x: 80, y: 80 };
 
-/**
- * Places a new node directly below the most recently added one, keeping all
- * nodes stacked along the left side of the canvas. This avoids the grid
- * layout's wide columns, which used to land new nodes underneath the
- * right-side config panel. Falls back to the origin when the canvas is empty.
- */
+/** Stacks nodes down the left side, so new ones don't land under the config panel. */
 export function nextFreePosition(existingNodes: WorkflowNode[]): {
   x: number;
   y: number;

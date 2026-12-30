@@ -20,7 +20,7 @@ const state = ref<ConfirmDialogState>({
   resolve: null,
 });
 
-// From `confirm()` until the dialog has given up the focus, which is after its exit animation.
+// Held until the exit animation ends.
 let isHoldingFocus = false;
 let closeWaiters: (() => void)[] = [];
 
@@ -49,17 +49,14 @@ export function useConfirmDialog() {
     state.value.open = false;
   }
 
-  /**
-   * Resolves once no dialog holds the focus any more. A caller that moves the focus
-   * right after this wins over the dialog handing it back to the trigger.
-   */
+  /** A caller that moves the focus after this wins over the dialog handing it back to the trigger. */
   function whenClosed(): Promise<void> {
     if (!isHoldingFocus) return Promise.resolve();
     return new Promise((resolve) => closeWaiters.push(resolve));
   }
 
   function onClosed() {
-    // A dialog that a second `confirm()` replaced closes while the new one is open.
+    // A second `confirm()` reopens the dialog while the replaced one closes.
     if (state.value.open) return;
     isHoldingFocus = false;
     closeWaiters.forEach((resolve) => resolve());

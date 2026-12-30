@@ -16,17 +16,13 @@ export interface KnowledgeFileMeta {
   charCount: number;
 }
 
-/**
- * Returns sizes only, never `extractedText` itself (up to 5MB per file),
- * so prompt building can decide injection vs. retrieval mode without loading
- * the text it might not even use.
- */
+/** Leaves out `extractedText`, which can be 5MB per file. */
 export async function getReadyKnowledgeFileMeta({
   agentId,
   fileIds,
 }: {
   agentId: string;
-  /** Only these files, when the run is pinned to approved ones. */
+  /** Only these files, when the run is pinned. */
   fileIds?: string[];
 }): Promise<KnowledgeFileMeta[]> {
   if (fileIds?.length === 0) return [];
@@ -55,7 +51,6 @@ export interface PinnedKnowledgeFilesInput {
   fileIds: string[];
 }
 
-/** The ready files of the agent's knowledge base among these ids, oldest first, with their text. */
 export async function getReadyPinnedKnowledgeFilesForPrompt({
   agentId,
   fileIds,
@@ -79,7 +74,7 @@ export async function getReadyPinnedKnowledgeFilesForPrompt({
     .map((row) => ({ name: row.name, extractedText: row.extractedText }));
 }
 
-/** Ids of the knowledge bases the agent owns. */
+/** Only bases the agent owns. */
 export async function listKnowledgeBaseIdsOfAgent(agentId: string): Promise<string[]> {
   const rows = await knowledgeBaseIdsOfAgent(db, agentId);
   return rows.map((row) => row.id);
@@ -99,10 +94,7 @@ export interface AuthorizedKnowledgeFile {
   name: string;
 }
 
-/**
- * The candidate files a search may show: ready, in the workspace, in one of the knowledge bases and
- * among the pinned files when there are any. The security boundary of retrieval: engine filters only narrow.
- */
+/** The security boundary of retrieval: engine filters only narrow. */
 export async function listAuthorizedKnowledgeFiles({
   workspaceId,
   knowledgeBaseIds,
@@ -133,7 +125,7 @@ export interface ListReadyKnowledgeFileIdsInput {
   pinnedFileIds?: string[];
 }
 
-/** Ids of the ready files in the workspace's knowledge bases, narrowed to the pinned files when given. */
+/** Narrowed to the pinned files when given. */
 export async function listReadyKnowledgeFileIds({
   workspaceId,
   knowledgeBaseIds,
@@ -167,14 +159,11 @@ export interface ReplaceFileChunksInIndexVersionInput {
   knowledgeBaseId: string;
   indexVersion: string;
   chunks: EngineChunkInput[];
-  /** Writes only while the file is `ready` with this storage key, else it writes nothing. */
+  /** Writes only while the file is `ready` with this key. */
   onlyIfReadyWithStorageKey?: string;
 }
 
-/**
- * Replaces the file's chunks in one index version. Chunks of other versions stay. Returns false
- * when the storage key guard found the file changed: the row stays locked until the write ends.
- */
+/** False when the storage key changed. The row stays locked until the write ends. */
 export async function replaceKnowledgeFileChunksInIndexVersion({
   fileId,
   knowledgeBaseId,
@@ -243,10 +232,7 @@ interface HybridSearchRow {
   content: string;
 }
 
-/**
- * One statement: the nearest chunks by cosine distance and the best by full-text rank, fused by
- * reciprocal rank. Exact scan. Callers authorise the scope, this only narrows.
- */
+/** Exact scan. Callers authorise the scope. */
 export async function hybridSearchKnowledgeChunks({
   knowledgeBaseIds,
   fileIds,
@@ -314,7 +300,6 @@ export interface ListFileChunksInRangeInput {
   toChunkIndex: number;
 }
 
-/** Chunks of one file between two positions, in reading order. */
 export async function listKnowledgeChunksInRange({
   knowledgeBaseIds,
   fileId,
@@ -343,7 +328,6 @@ export async function listKnowledgeChunksInRange({
     .orderBy(asc(knowledgeChunk.chunkIndex));
 }
 
-/** Ids of the files that have chunks in an index version, optionally of one knowledge base. */
 export async function listFileIdsInKnowledgeIndexVersion({
   indexVersion,
   knowledgeBaseId,

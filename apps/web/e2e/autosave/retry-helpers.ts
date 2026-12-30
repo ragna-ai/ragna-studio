@@ -21,7 +21,6 @@ export function editor(page: Page) {
   return page.locator('[contenteditable="true"]').first();
 }
 
-/** True when closing the tab now would make the browser ask first. */
 export function warnsBeforeClosing(page: Page) {
   return page.evaluate(
     () =>
@@ -29,7 +28,6 @@ export function warnsBeforeClosing(page: Page) {
   );
 }
 
-/** Holds the next save until the returned function rejects it. */
 export async function failNextSaveLater(page: Page, pattern: string) {
   let isTaken = false;
   let reject = () => {};

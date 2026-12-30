@@ -1,6 +1,6 @@
 import type { AgentMarkTone } from '@repo/ai/client';
 
-/** The tones a category can have, in the order they are offered. */
+/** In the order they are offered. */
 export const CATEGORY_TONES = [
   'sage',
   'ochre',
@@ -26,7 +26,6 @@ export const CATEGORY_TONE_HEX: Record<CategoryTone, string> = {
 
 export const DEFAULT_CATEGORY_COLOR = CATEGORY_TONE_HEX.stone;
 
-/** Undefined for a stored colour that is none of the offered ones. */
 export function findCategoryTone(color: string): CategoryTone | undefined {
   const wanted = color.toLowerCase();
   return CATEGORY_TONES.find(

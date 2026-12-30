@@ -1,7 +1,7 @@
 import { FOREIGN_REFERENCE_RESOURCE_LABEL, getForeignReferenceResource } from '@repo/database';
 import { NotFoundException } from '../exceptions';
 
-/** Turns a rejected cross-workspace reference into a 404; other errors pass through. */
+/** Cross-workspace references become a 404. */
 export function throwIfForeignReference(error: unknown): void {
   const resource = getForeignReferenceResource(error);
   if (resource === null) {

@@ -1,5 +1,3 @@
-// file: channel.service.ts
-
 import { auth } from '@repo/auth/server';
 import { getChatByIdForUser, getWorkspaceAccess } from '@repo/database';
 import { StatusCodes } from 'http-status-codes';
@@ -10,9 +8,7 @@ type ChannelResourceType = 'chat';
 
 type ChannelAuthorizer = (resourceId: string, userId: string) => Promise<boolean>;
 
-// One entry per channel-type prefix (`chat:<id>`; phase 2 adds `room:<id>`).
-// Each authorizer reuses the same ownership check as the matching REST
-// route, so a WS subscribe can't become a side door with weaker rules.
+// Same ownership check as the REST route, so a WS subscribe isn't a weaker side door.
 async function canAccessChat(chatId: string, userId: string): Promise<boolean> {
   const chatRecord = await getChatByIdForUser({ chatId, userId });
   if (!chatRecord) {
@@ -49,20 +45,13 @@ function parseChannel(channel: string): ParsedChannel | null {
   return { type, resourceId };
 }
 
-/**
- * Extracts the chatId from a channel string, but only if it's actually a
- * chat channel. Used by the `message`/`abort` frame handlers, which are
- * chat-specific in phase 1.
- */
+/** Null for non-chat channels. */
 export function chatIdFromChannel(channel: string): string | null {
   const parsed = parseChannel(channel);
   return parsed?.type === 'chat' ? parsed.resourceId : null;
 }
 
-/**
- * The server authorizes every subscribe against the database; a channel
- * string from the client is a request, never a grant.
- */
+/** A client's channel string is a request, never a grant. */
 export async function authorizeChannel(channel: string, userId: string): Promise<boolean> {
   const parsed = parseChannel(channel);
   if (!parsed) {
@@ -72,28 +61,19 @@ export async function authorizeChannel(channel: string, userId: string): Promise
   return channelAuthorizers[parsed.type](parsed.resourceId, userId);
 }
 
-/** Point-to-point: only the requesting socket needs this frame (acks, errors). */
+/** For acks and errors to the requesting socket only. */
 export function sendFrame(ws: ChatServerWebSocket, frame: OutgoingWsFrame): void {
   ws.send(JSON.stringify(frame));
 }
 
-/**
- * Fan-out to every subscriber of the channel's topic, including the sending
- * socket itself (the server enables `publishToSelf`, see index.ts) so every
- * tab watching a chat, including the one that sent the `message` frame,
- * gets the chunks. Single seam all frame broadcasting goes through, so a
- * later Redis bridge for multi-instance scale-out only touches this function.
- */
+/** The one seam for all broadcasting, so a Redis bridge only touches this. */
 export function publishFrame(ws: ChatServerWebSocket, frame: OutgoingWsFrame): void {
   ws.publish(frame.channel, JSON.stringify(frame));
 }
 
 const WS_POLICY_VIOLATION_CODE = 1008;
 
-/**
- * Re-checks the upgrade session against better-auth. False when it is gone,
- * expired, or replaced by a different session.
- */
+/** False when the session is gone, expired or replaced. */
 export async function isSocketSessionValid(
   upgradeHeaders: Headers,
   openedSessionId: string,
@@ -102,7 +82,7 @@ export async function isSocketSessionValid(
   return current?.session.id === openedSessionId;
 }
 
-/** Sends a 401 error frame and closes the socket. */
+/** Sends a 401 frame and closes. */
 export function closeExpiredSocket(ws: ChatServerWebSocket, channel: string): void {
   const message = 'Session expired';
   sendFrame(ws, {

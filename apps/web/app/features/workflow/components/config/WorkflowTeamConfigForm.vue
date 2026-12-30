@@ -18,8 +18,6 @@ const MIN_MEMBERS = 1;
 const MAX_MEMBERS = 5;
 
 // Props
-// The panel only renders this form when node.type === 'team', so the
-// narrowed node (and therefore its config) is guaranteed to be TeamConfig.
 const props = defineProps<{
   node: Extract<WorkflowNode, { type: 'team' }>;
   issues: readonly WorkflowFieldIssue[];

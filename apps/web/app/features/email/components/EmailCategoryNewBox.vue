@@ -70,7 +70,7 @@ onMounted(focusName);
 </script>
 
 <template>
-  <!-- Escape in the colour popover never gets here: the popover is portalled. -->
+  <!-- Escape in the portalled colour popover never gets here. -->
   <li
     class="rounded-lg border bg-background p-3.75"
     @keydown.esc="handleCancel"

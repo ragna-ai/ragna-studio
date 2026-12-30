@@ -42,7 +42,6 @@ export interface CancelTaskRunVariables {
   runId: string;
 }
 
-/** Polls every 5 s while the newest run is queued or running. */
 export function useGetTaskRuns(taskId: TaskId) {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();

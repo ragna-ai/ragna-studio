@@ -4,18 +4,13 @@ import type { DocumentExport, ExportFile } from './types';
 
 const TEXT_CONTENT_TYPE = 'text/plain; charset=utf-8';
 
-// Links render as "text (url)";
-// every other style (bold/italic/code) is
-// formatting the text writer intentionally drops.
+// Other inline styles are dropped on purpose.
 function spansToText(spans: InlineSpan[]): string {
   return spans
     .map((span) => (span.linkHref ? `${span.text} (${span.linkHref})` : span.text))
     .join('');
 }
 
-// A list item's own text lives in its `text`/`paragraph` content tokens; a
-// nested list lives in a `list` token alongside them (marked.js puts both in
-// `item.tokens` for a loose list item).
 function listItemText(item: Tokens.ListItem): string {
   return item.tokens
     .filter(
@@ -44,10 +39,7 @@ function listItemLines(
   ];
 }
 
-// No trailing blank line here, unlike the other block renderers: a list is
-// only ever "done" once its top-level `blockLines` case appends one, so a
-// nested list (recursing through this, not `blockLines`) doesn't inject a
-// blank line in the middle of its parent's items.
+// No trailing blank line, so nested lists don't split their parent's items.
 function listLines(list: Tokens.List, depth: number): string[] {
   return list.items.flatMap((item, index) => listItemLines(list, item, index, depth));
 }
@@ -63,8 +55,6 @@ function tableLines(table: Tokens.Table): string[] {
   return [headerLine, '-'.repeat(headerLine.length), ...rowLines];
 }
 
-// Walks one block-level token into plain-text lines. `depth` only matters
-// for (nested) list items; every other block ignores it.
 function blockLines(rawToken: Token, depth = 0): string[] {
   const token = asMarkedToken(rawToken);
 
@@ -77,8 +67,7 @@ function blockLines(rawToken: Token, depth = 0): string[] {
     case 'code':
       return [token.text, ''];
     case 'blockquote':
-      // `.split('\n')` guards against a hard break (`br`) inside the quote:
-      // without it, only the first physical line would get the `>` prefix.
+      // A hard break inside a quote needs its own `>` prefix.
       return [
         ...token.tokens
           .flatMap((child) => blockLines(child, depth))
@@ -97,17 +86,10 @@ function blockLines(rawToken: Token, depth = 0): string[] {
     case 'html':
       return [];
     default:
-      // Unsupported block token: degrade to its raw markdown, never an error.
       return token.raw.trim() ? [token.raw.trim(), ''] : [];
   }
 }
 
-/**
- * Plain-text writer for documents:
- * a token walk that strips formatting but
- * keeps structure (headings, list markers, verbatim code blocks, links as
- * "text (url)"). An empty document still exports a title-only file.
- */
 export async function toDocumentText({ title, markdown }: DocumentExport): Promise<ExportFile> {
   const tokens = parseMarkdownTokens(markdown);
   const lines = [title, '', ...tokens.flatMap((token) => blockLines(token))];

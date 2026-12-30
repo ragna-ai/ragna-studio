@@ -33,10 +33,6 @@ export interface ListGenVideosResult {
   meta: { totalCount: number };
 }
 
-/**
- * [GET] /workspace/:workspaceId/gen-video
- * Lists a workspace's generated videos, newest first by default.
- */
 export async function listGenVideos({
   workspaceId,
   page,
@@ -61,7 +57,7 @@ export async function listGenVideos({
     throw new InternalServerErrorException('Failed to list generated videos');
   }
 
-  // Same filter as the list query above, so meta.totalCount matches it exactly.
+  // Same filter as the list query.
   const { error: countError, data: totalCount } = await tryCatch(() =>
     getGenVideoCountByWorkspaceId({ workspaceId }),
   );
@@ -74,14 +70,7 @@ export async function listGenVideos({
   return { genVideos: records, meta: { totalCount } };
 }
 
-/**
- * Resolves the optional first-frame input into the `frameOrigin` /
- * `frameMediaId` pair `requestGenVideo` (@repo/ai) expects. An `upload`
- * frame is a workspace-owned image media row (from the frame-upload endpoint
- * below); a `genImage` frame links the referenced gen
- * image's existing media row (no copy), and is a workspace-scoped lookup so
- * a caller can't animate another workspace's image.
- */
+/** A genImage frame is looked up in the workspace, so another workspace's image can't be animated. */
 async function resolveFrame({
   frame,
   userId,
@@ -109,9 +98,7 @@ async function resolveFrame({
     throw new InternalServerErrorException('Failed to load frame image');
   }
 
-  // mediaId is null for a pending/processing/failed row:
-  // a generation that
-  // hasn't produced an object yet has no frame to animate.
+  // A pending or failed row has no frame to animate.
   if (!genImage || !genImage.mediaId) {
     throw new NotFoundException('Frame image not found in this workspace');
   }
@@ -119,28 +106,12 @@ async function resolveFrame({
   return { frameOrigin: 'genImage', frameMediaId: genImage.mediaId };
 }
 
-// createGenVideoRecord (@repo/ai) throws a plain Error (repo convention,
-// no typed error classes there) when the resolved provider's capability map
-// rejects the request: unsupported aspect ratio, out-of-range duration, or
-// a seed/negativePrompt/draft the provider doesn't support.
-// All of these messages start with
-// "Provider ", which is the only signal available to tell them apart from
-// a genuine infra failure, mirroring isInvalidAfterTaskIdError in
-// task.service.ts. They are a bad request, not a server error, so they
-// surface as 400 instead of falling into the generic 500 below.
+// These messages all start with "Provider ": a bad request (400), not a server error.
 function isCapabilityViolationError(error: Error): boolean {
   return error.message.startsWith('Provider ');
 }
 
-/**
- * [POST] /workspace/:workspaceId/gen-video
- * Requests a video generation: inserts a pending row and enqueues the
- * render job (requestGenVideo in @repo/ai), then responds immediately. The
- * worker does the slow part. `requestGenVideo`'s own
- * result only carries a few fields (id/status/prompt/error/videoUrl/
- * createdAt), so the full row is re-read here to fill out the response
- * contract's aspectRatio/resolution/duration/generateAudio/model.
- */
+/** Only enqueues. The row is re-read because the DTO lacks fields of the response. */
 export async function generateVideoForWorkspace({
   userId,
   workspaceId,
@@ -208,16 +179,7 @@ export async function generateVideoForWorkspace({
   return record;
 }
 
-// requestEnhanceGenVideo (@repo/ai) throws a plain Error for each of its
-// three failure cases (repo convention, no typed error classes there);
-// matched by message the same way, since that is the only signal available:
-// - not found in the caller's workspace -> 404, same as any other
-//   workspace-scoped lookup miss in this file.
-// - not a completed BFL draft -> 400, an invalid-state request, mirroring
-//   isInvalidAfterTaskIdError/isInvalidAfterRowIdError in task.service.ts
-//   and dataset.service.ts.
-// - already has a pending/completed enhance -> 409, the same conflict
-//   status runChatStream uses for its own one-in-flight check.
+// @repo/ai throws plain Errors, so match by message: 404, 400 or 409.
 function isEnhanceTargetNotFoundError(error: Error): boolean {
   return error.message.includes('not found in workspace');
 }
@@ -233,15 +195,7 @@ function isNotEnhanceableDraftError(error: Error): boolean {
   );
 }
 
-/**
- * [POST] /workspace/:workspaceId/gen-video/:genVideoId/enhance
- * Turns a completed BFL draft into a new pending row that re-renders it at
- * full quality (requestEnhanceGenVideo in @repo/ai), then responds
- * immediately like generateVideoForWorkspace above. Reloads the full row
- * for the same reason: requestEnhanceGenVideo's own GenVideoDto only
- * carries a few fields, and the response contract needs
- * aspectRatio/resolution/duration/generateAudio/model too.
- */
+/** The row is re-read because the DTO lacks fields of the response. */
 export async function enhanceGenVideoForWorkspace({
   genVideoId,
   userId,
@@ -284,15 +238,7 @@ export async function enhanceGenVideoForWorkspace({
   return record;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/gen-video/:genVideoId
- * Deletes the row, then refcount-deletes its output media and its frame
- * media: a 'genImage'
- * frame shares its media row with that gen_images row, so it only
- * disappears once nothing references it anymore, mirroring imagegen's
- * deleteGenImage. Either mediaId may be null (a pending row has no output
- * yet; a text-to-video request has no frame at all).
- */
+/** A shared frame image survives while referenced. Either mediaId may be null. */
 export async function deleteGenVideo({
   workspaceId,
   genVideoId,
@@ -320,11 +266,7 @@ export async function deleteGenVideo({
   await deleteMediaIfUnreferenced({ mediaIds });
 }
 
-/**
- * [POST] /workspace/:workspaceId/gen-video/frame-upload
- * Stores a first-frame image as a workspace media row ahead of an
- * image-to-video request, which then references it by mediaId.
- */
+/** Stored ahead of the request, which references it by mediaId. */
 export async function uploadGenVideoFrame({
   workspaceId,
   file,

@@ -1,11 +1,3 @@
-// packages/mail/src/provider/gmail/gmail.parse.ts
-//
-// Maps Gmail's `messages.get` / `threads.get` resource shape onto the
-// provider-agnostic `MailMessageMetadata` / `MailMessage` types, including
-// walking the MIME part tree for the body and attachment metadata. The
-// provider does not sanitize HTML or fetch attachment bytes here; callers
-// sanitize, and `getAttachment` fetches bytes on demand.
-
 import type {
   MailAttachmentMeta,
   MailBody,
@@ -32,7 +24,7 @@ const LABEL_INBOX = 'INBOX';
 const LABEL_SENT = 'SENT';
 const LABEL_CHAT = 'CHAT';
 
-/** First-match-wins mapping from Gmail's label set to the provider-neutral folder. */
+/** First match wins. */
 export function toMailFolder(labelIds: string[]): MailFolder {
   if (labelIds.includes(LABEL_DRAFT)) return 'draft';
   if (labelIds.includes(LABEL_TRASH)) return 'trash';
@@ -42,7 +34,7 @@ export function toMailFolder(labelIds: string[]): MailFolder {
   return 'archive';
 }
 
-/** Google Chat messages surface in the Gmail API but aren't real mail. */
+/** Google Chat messages show up in the Gmail API but aren't mail. */
 export function hasChatLabel(labelIds: string[]): boolean {
   return labelIds.includes(LABEL_CHAT);
 }
@@ -93,7 +85,6 @@ function parseReferencesHeader(value: string | null): string[] {
   return value ? value.split(/\s+/).filter(Boolean) : [];
 }
 
-/** Maps a `drafts.get`(`format=metadata`) response onto the Drafts-folder listing shape. */
 export function toMailDraftSummary(raw: GmailDraftResource): MailDraftSummary {
   const metadata = toMailMessageMetadata(raw.message);
 
@@ -109,7 +100,6 @@ export function toMailDraftSummary(raw: GmailDraftResource): MailDraftSummary {
   };
 }
 
-/** Maps a `drafts.get`(`format=full`) response onto the full draft shape, body included. */
 export function toMailDraft(raw: GmailDraftResource): MailDraft {
   const summary = toMailDraftSummary(raw);
 
@@ -129,17 +119,13 @@ function parseGmailDraftPayload(payload: GmailMessagePart): MailBody {
 
 type IsAttachmentPart = (part: GmailMessagePart) => boolean;
 
-/** Recursively walks a MIME part tree, collecting the text/HTML bodies and attachment metadata. */
 export function parseGmailPayload(payload: GmailMessagePart): MailBody {
   const body: MailBody = { text: null, html: null, attachments: [] };
   walkPart(payload, body, isNamedPart);
   return body;
 }
 
-/**
- * The parts a draft would lose if they were not carried into its next version: everything but
- * the text and HTML bodies, named or not.
- */
+/** Everything a draft would lose if not carried into its next version. */
 export function listDraftAttachmentParts(payload: GmailMessagePart): GmailMessagePart[] {
   if (isDraftAttachmentPart(payload)) return [payload];
   return (payload.parts ?? []).flatMap(listDraftAttachmentParts);
@@ -166,8 +152,7 @@ function walkPart(part: GmailMessagePart, body: MailBody, isAttachment: IsAttach
   }
 }
 
-// A part with a filename is Gmail's signal for "attachment" (inline or not),
-// regardless of its mimeType; multipart/* container parts never carry one.
+// A filename is how Gmail marks an attachment, inline or not.
 function isNamedPart(part: GmailMessagePart): boolean {
   return Boolean(part.filename);
 }
@@ -180,7 +165,7 @@ function isDraftAttachmentPart(part: GmailMessagePart): boolean {
   return disposition?.toLowerCase().startsWith('attachment') ?? false;
 }
 
-/** A name for a part without one, which only drafts list. */
+/** Only drafts list parts without a name. */
 function fallbackFilename(mimeType: string): string {
   if (mimeType === 'message/rfc822') return 'attached-message.eml';
   const [type, subtype] = mimeType.split('/');

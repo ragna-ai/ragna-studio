@@ -64,7 +64,6 @@ function onRemove() {
       </span>
     </template>
 
-    <!-- Uploading -->
     <div
       v-if="item.status === 'uploading'"
       class="absolute inset-0 flex items-center justify-center bg-background/70"
@@ -72,7 +71,6 @@ function onRemove() {
       <Spinner class="size-5" />
     </div>
 
-    <!-- Failed: message plus retry, remove stays reachable via the corner button -->
     <div
       v-else-if="item.status === 'error'"
       class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/90 p-1"

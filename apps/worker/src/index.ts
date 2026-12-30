@@ -12,22 +12,18 @@ async function main() {
   checkAppKeysAtStartup();
   checkEnvConfiguredAiFeatures(['email-sorting', 'embeddings']);
 
-  // Check Redis connection
   const isHealthy = await queueHealthCheck();
   if (!isHealthy) {
     logger.error('Redis connection failed, exiting');
     process.exit(1);
   }
 
-  // Register job processors
   registerJobProcessors();
   await enqueueKnowledgeIndexSwitchIfNeeded();
 
-  // Reconcile per-workflow schedule job schedulers against the DB. Must run
-  // after processors are registered so the schedule worker/queue exist.
+  // Must run after processors are registered.
   await reconcileSchedules();
 
-  // Register and start cron jobs
   registerCronJobs();
   await startCronJobs();
 

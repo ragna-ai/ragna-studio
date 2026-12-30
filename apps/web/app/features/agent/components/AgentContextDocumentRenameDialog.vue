@@ -8,7 +8,6 @@ import type { AgentContextDocument } from '~/features/agent/types';
 // Props
 interface Props {
   agentId: string;
-  /** The document to rename; the dialog does nothing while it's `null`. */
   document: AgentContextDocument | null;
 }
 const props = defineProps<Props>();

@@ -4,10 +4,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD for /workspace/:workspaceId/folder.
-// Auth/authorization are covered exhaustively in test/auth/;
-// this file only checks the folder feature's own behavior.
-
 const folderShape = {
   id: z.string(),
   workspaceId: z.string(),

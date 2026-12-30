@@ -8,25 +8,23 @@ import {
 
 export interface RetryMessageActions {
   retry: () => void;
-  /** The user closed the message. Ignored when the message was removed from code. */
+  /** Ignored when the message was removed from code. */
   giveUp: () => void;
 }
 
-/** The stored text that rejected a save. */
 export interface TextConflict {
   readonly text: string;
   readonly version: number;
-  /** False when the record takes no edits any more, so the user's text can't replace it. */
+  /** False when the record takes no edits any more. */
   readonly isReplaceable: boolean;
 }
 
-/** Which stored version the edits are based on. It travels with unsaved text to a new form. */
+/** Travels with unsaved text to a new form. */
 export interface TextBase {
   readonly version: Ref<number | undefined>;
   readonly conflict: Ref<TextConflict | undefined>;
 }
 
-/** What one autosave saves: a record and field. Its text left behind is typed by it. */
 export interface AutosaveKey<T> {
   readonly id: string;
   readonly recordId: string;
@@ -37,7 +35,6 @@ export interface AutosaveKey<T> {
 interface HandedOverText<T> {
   value: T;
   error: unknown;
-  /** A send of exactly this value that is still under way. */
   running?: Promise<unknown>;
   textBase: TextBase | undefined;
   hasConflict: boolean;
@@ -53,40 +50,35 @@ interface LeftBehindAutosave<T> extends OpenAutosave {
 
 export interface KeyedAutosaveOptions<T> extends AutosaveOptions<T> {
   autosaveKey: AutosaveKey<T>;
-  /** The record's name for the retry message, read when the component goes. */
+  /** Read when the component goes. */
   getItemName?: () => string | undefined;
-  /** Runs when the user gives up unsaved edits, by leaving or by closing the retry message. */
+  /** Runs when the user gives up, by leaving or by closing the retry message. */
   onLeaveWithoutSaving?: () => void;
-  /** Reports a save that failed after the component went. Returns how to remove the message. */
   showRetryMessage: (
     error: unknown,
     actions: RetryMessageActions,
     itemName: string | undefined,
   ) => () => void;
-  /** `showRetryMessage` for a conflict, which no retry can solve. */
   showConflictMessage?: (
     actions: Pick<RetryMessageActions, 'giveUp'>,
     itemName: string | undefined,
   ) => () => void;
-  /** The base of versioned text, handed on together with the unsaved text. */
   getTextBase?: () => TextBase;
 }
 
 export interface KeyedAutosave<T>
   extends Autosave, Pick<AutosaveQueue<T>, 'sendOverConflict' | 'adoptStored'> {
-  /** Text taken over from a form that was left. The new form must start with it. */
+  /** The new form must start with it. */
   restoredValue: T | undefined;
-  /** The base that text was written on. */
   restoredTextBase: TextBase | undefined;
-  /** The component is gone: unsaved text stays retryable until saved, taken over or given up. */
+  /** Unsaved text stays retryable until saved, taken over or given up. */
   leaveBehind: () => void;
 }
 
-/** Every autosave whose text is not yet dropped, mounted or left behind. */
+/** Mounted or left behind, until their text is dropped. */
 const openAutosaves = new Set<OpenAutosave>();
 const lastTurns = new Map<string, Promise<void>>();
 
-/** The keys of one kind of text, e.g. `defineAutosaveKeys<string>('task-title')`. */
 export function defineAutosaveKeys<T>(kind: string) {
   const leftBehind = new Map<string, LeftBehindAutosave<T>>();
   return (recordId: string): AutosaveKey<T> => ({
@@ -96,17 +88,15 @@ export function defineAutosaveKeys<T>(kind: string) {
   });
 }
 
-/** Drops the text left behind under this key and removes its message. */
 export function discardLeftBehindAutosave<T>(autosaveKey: AutosaveKey<T>) {
   autosaveKey.leftBehind.get(autosaveKey.recordId)?.discard();
 }
 
-/** Drops all unsaved text, e.g. when the user signs out. */
 export function discardAllAutosaves() {
   [...openAutosaves].forEach((autosave) => autosave.discard());
 }
 
-/** Saves of one key run one after another, so older text never lands after newer text. */
+/** One save per key at a time, so older text never lands after newer text. */
 function saveInTurn(keyId: string, save: () => Promise<void>): Promise<void> {
   const previous = lastTurns.get(keyId);
   const turn = previous ? previous.then(save, save) : save();
@@ -120,10 +110,7 @@ function saveInTurn(keyId: string, save: () => Promise<void>): Promise<void> {
   return turn;
 }
 
-/**
- * An autosave queue that can still be retried after its component is gone. A new one of the
- * same key takes the unsaved text over, so it has one owner: the message or the open form.
- */
+/** A new queue of the same key takes unsaved text over, so it has one owner. */
 export function createKeyedAutosave<T>({
   autosaveKey,
   getItemName,
@@ -267,7 +254,7 @@ export function createKeyedAutosave<T>({
     queue.detach();
     isLeftBehind = true;
     itemName = getItemName?.();
-    // Text the form never touched goes back to the message, without being sent.
+    // Untouched text goes back to the message without being sent.
     const isUntouched = queue.isRestored() && !options.isRecordDiscarded?.();
     if (!isUntouched) {
       void saveLeftBehind();
@@ -278,7 +265,7 @@ export function createKeyedAutosave<T>({
     }
     discardLeftBehindAutosave(autosaveKey);
     leftBehind.set(recordId, self);
-    // A conflict found before leaving is not sent again, so nothing else would report it.
+    // A conflict found before leaving isn't resent, so nothing else would report it.
     const waitsForUser = queue.hasConflict() && !queue.isSaving();
     if ((isUntouched || waitsForUser) && !restoredRunning) {
       showMessage();

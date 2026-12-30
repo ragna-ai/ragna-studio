@@ -9,7 +9,6 @@ import {
 
 interface FilterChip {
   label: string;
-  /** What removing the chip changes. */
   removal: Partial<EmailQuickFilters>;
 }
 

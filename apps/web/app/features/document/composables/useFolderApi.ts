@@ -99,7 +99,7 @@ export function useRenameFolder() {
   });
 }
 
-/** Deleting a folder moves its documents to root; it never deletes them. */
+/** Moves the folder's documents to root, never deletes them. */
 export function useDeleteFolder() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();

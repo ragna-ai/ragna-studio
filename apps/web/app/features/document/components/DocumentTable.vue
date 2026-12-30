@@ -11,9 +11,7 @@ export interface MoveDocumentPayload {
 // Props
 interface Props {
   documents: DocumentListItem[];
-  /** Folder rows shown above the documents (top level only). */
   folderRows: Folder[];
-  /** Targets offered by the "Move to folder" menu. */
   moveTargets: Folder[];
   isLoading: boolean;
 }

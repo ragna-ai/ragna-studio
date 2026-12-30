@@ -10,13 +10,6 @@ import type {
 } from '~/features/image/composables/useImageGenApi';
 
 interface Props {
-  /**
-   * Fetched once by the /text-to-image page and shared with the form's
-   * reference picker, rather than this grid running its own query for the
-   * same list. Already includes pending/processing/
-   * failed rows: the form's mutation prepends them into the cached list on
-   * submit, and useGetGenImages polls while any are unfinished.
-   */
   genImages: GeneratedImage[];
   isError: boolean;
 }
@@ -25,9 +18,6 @@ interface Props {
 const props = defineProps<Props>();
 
 // Emits
-// Relayed up to the /text-to-image page, which owns the form ref that
-// applies these settings; the grid and the dialog have no direct access
-// to the form.
 const emit = defineEmits<{
   reuse: [settings: ReuseImageSettings];
 }>();
@@ -45,7 +35,6 @@ const { mutateAsync: deleteGenImage } = useDeleteGenImage();
 const isEmpty = computed(() => props.genImages.length === 0);
 
 // Functions
-// A pending/processing/failed tile has no image to preview yet.
 function openPreview(image: GeneratedImage) {
   if (image.status === 'completed') {
     previewImage.value = image;
@@ -73,9 +62,7 @@ async function deleteFailedImage(image: GeneratedImage) {
   }
 }
 
-// Placeholder tiles (pending/processing/failed) don't have a real image to
-// size themselves off of yet, so they fall back to the settings the request
-// was made with, the same way VideoGenGrid.vue's TILE_ASPECT_CLASS does.
+// Tiles without an image yet are sized from the requested settings.
 const TILE_ASPECT_CLASS: Record<ImageAspectRatio, string> = {
   '1:1': 'aspect-square',
   '4:3': 'aspect-[4/3]',

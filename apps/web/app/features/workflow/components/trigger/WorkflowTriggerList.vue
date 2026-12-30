@@ -19,7 +19,6 @@ const TRIGGER_ROWS: readonly TriggerRow[] = [
 
 interface Props {
   modelValue?: TriggerKind | null;
-  /** Search field above the rows. The new-workflow card turns it off. */
   searchable?: boolean;
 }
 

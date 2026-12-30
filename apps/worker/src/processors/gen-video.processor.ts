@@ -5,9 +5,7 @@ import { createWorker, GEN_VIDEO_JOB, GEN_VIDEOS_QUEUE, genVideoJobSchema } from
 import { tryCatch } from '@repo/utils';
 import { notifyVideoGenerationBestEffort } from '../services/generation-notifications';
 
-// Veo renders take 1-6 minutes. The
-// default 30s lock would let BullMQ's stalled checker reclaim an in-flight
-// render, so the lock is stretched to comfortably outlast a 10-minute job.
+// Renders take minutes; the 30s default lock would let BullMQ reclaim them.
 const LOCK_DURATION_MS = 10 * 60 * 1000;
 
 export function registerGenVideoJobProcessor(): QueueWorker {
@@ -15,8 +13,7 @@ export function registerGenVideoJobProcessor(): QueueWorker {
     name: GEN_VIDEOS_QUEUE,
     processor: processGenVideoJob,
     opts: {
-      // Low on purpose: Veo renders are slow and expensive, so only a
-      // couple can run at once.
+      // Veo renders are slow and expensive.
       concurrency: 2,
       lockDuration: LOCK_DURATION_MS,
     },
@@ -47,12 +44,7 @@ export async function processGenVideoJob(job: ProcessorJob): Promise<ProcessorSu
   return { success: true };
 }
 
-// runGenVideo already leaves the row 'failed' with an error message before
-// it rethrows, so this only needs to notify and propagate. The enqueuer
-// (requestGenVideo in @repo/ai) never sets a retry count above the BullMQ
-// default of one attempt: a failed multi-minute render must surface as a
-// failed job, not silently re-render and double the cost. A labeled video is
-// notified by the visible-watermark job once it completes.
+// No retries: a re-render would double the cost.
 async function processGenVideo(genVideoId: string): Promise<void> {
   const { error, data: result } = await tryCatch(() => runGenVideo({ genVideoId }));
 

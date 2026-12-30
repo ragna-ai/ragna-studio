@@ -1,6 +1,5 @@
 import * as z from 'zod';
 
-/** Hugeicons names an agent can use as its icon, in picker order. */
 export const AGENT_MARK_ICONS = [
   'robotic',
   'invoice-01',
@@ -35,7 +34,6 @@ export const AGENT_MARK_ICONS = [
 export const agentMarkIconSchema = z.enum(AGENT_MARK_ICONS);
 export type AgentMarkIcon = z.infer<typeof agentMarkIconSchema>;
 
-/** Colour pairs an agent can use behind its icon, in picker order. */
 export const AGENT_MARK_TONES = [
   'sea',
   'sage',

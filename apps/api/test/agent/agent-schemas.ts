@@ -58,7 +58,7 @@ export const agentDetailSchema = agentSchema.extend({
   lockActions: lockActionsSchema,
 });
 
-/** The list selects a narrower column set. */
+/** The list selects fewer columns. */
 export const agentListItemSchema = z.strictObject({
   id: z.string(),
   name: z.string(),

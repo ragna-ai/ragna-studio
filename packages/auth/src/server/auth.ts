@@ -31,23 +31,8 @@ import { prepareUserRemoval } from './organization-removal';
 import { pickUserLocale, readStoredLocale } from './user-locale';
 import { shortenUserName } from './user-name';
 
-// Real permissions come from mcp_settings; offline_access
-// is only here because OAuth Provider gates refresh-token issuance on it.
+// offline_access only gates refresh tokens; real permissions come from mcp_settings.
 const MCP_SCOPES = ['mcp', 'offline_access'] as const;
-
-// import { importPKCS8, SignJWT } from 'jose';
-// async function generateAppleClientSecret() {
-//   const privateKey = await importPKCS8(config.getSecret('APPLE_PRIVATE_KEY'), 'ES256');
-//   const now = Math.floor(Date.now() / 1000);
-//   return new SignJWT({})
-//     .setProtectedHeader({ alg: 'ES256', kid: config.appleKeyId })
-//     .setIssuer(config.appleTeamId)
-//     .setSubject(config.appleClientId)
-//     .setAudience('https://appleid.apple.com')
-//     .setIssuedAt(now)
-//     .setExpirationTime(now + 180 * 24 * 60 * 60)
-//     .sign(privateKey);
-// }
 
 const DEFAULT_BANNED_MESSAGE =
   'You have been banned from this application. Please contact support if you believe this is an error.';
@@ -65,7 +50,7 @@ interface SessionToCreate {
   userId: string;
 }
 
-// Runs for every sign-in method, so the allowlist also covers passkeys.
+// Runs for every sign-in method, so the allowlist covers passkeys too.
 async function prepareSession<T extends SessionToCreate>(session: T) {
   const user = await getUserById({ userId: session.userId });
   if (!isLoginEmailAllowed(user?.email)) {
@@ -79,13 +64,9 @@ async function prepareSession<T extends SessionToCreate>(session: T) {
 }
 
 export const auth = betterAuth({
-  // testUtils has no HTTP routes; it only adds ctx.test, the seam
-  // packages/testing/src/auth/auth-seed.ts uses to mint session cookies for
-  // integration tests (better-auth has no email/password provider, so
-  // tests can't sign up through the API). Gated on NODE_ENV so it's absent
-  // in dev and production.
+  // testUtils only adds ctx.test so tests can mint sessions. Off outside tests.
   plugins: [
-    // Conditional plugins go last: a spread before this would drop all plugin fields from the types.
+    // Conditional plugins go last: a spread before this drops all plugin types.
     admin({ bannedUserMessage: bannedUserMessageFor }),
     lastLoginMethod(),
     passkey({
@@ -131,7 +112,7 @@ export const auth = betterAuth({
     '/organization/accept-invitation',
     '/organization/leave',
     '/organization/remove-member',
-    // Takes any body; names change through PATCH /user/profile, which validates them.
+    // Names change through PATCH /user/profile, which validates them.
     '/update-user',
   ],
   baseURL: config.apiBaseUrl.replace(/\/$/, ''),
@@ -142,7 +123,6 @@ export const auth = betterAuth({
     schema,
     transaction: true,
   }),
-  // session: { cookieCache: { enabled: true } },
   socialProviders: {
     google: {
       clientId: config.googleClientId,
@@ -152,27 +132,19 @@ export const auth = betterAuth({
       clientId: config.microsoftClientId,
       clientSecret: config.getSecret('MICROSOFT_CLIENT_SECRET'),
       tenantId: config.microsoftTenantId,
-      // Entra sends no email_verified; xms_edov (optional ID-token claim in the app registration) is Microsoft's nOAuth-safe signal.
+      // Entra sends no email_verified; xms_edov is Microsoft's nOAuth-safe signal.
       mapProfileToUser: (profile) => ({ emailVerified: profile.xms_edov === true }),
     },
-    // apple: async () => ({
-    //   clientId: config.appleClientId,
-    //   clientSecret: await generateAppleClientSecret(),
-    // }),
   },
-  // On in development too. Tests sign in far more often than the limit allows.
+  // Off in tests, which sign in far more often than the limit allows.
   rateLimit: { enabled: !config.isTest },
-  // MIDDLEWARE
   hooks: { before: beforeAuthHook, after: afterAuthHook },
   user: {
-    // Read-only for clients: the language changes through PATCH /user/profile.
+    // Read-only: the language changes through PATCH /user/profile.
     additionalFields: {
       locale: { type: 'string', required: false, input: false },
     },
-    // Runs on every sign-up, account link, and OAuth sign-in (with the fresh
-    // provider email each time), so removing an email from the allowlist
-    // locks out an already-registered user on their next login too.
-    // Only registered with an allowlist: better-auth requires an endpoint context for it.
+    // Also runs on later OAuth sign-ins, so removing an email from the allowlist locks that user out.
     validateUserInfo:
       config.allowedLoginEmails.length > 0
         ? ({ user }) => {
@@ -191,11 +163,10 @@ export const auth = betterAuth({
       allowDifferentEmails: false,
     },
   },
-  // DATABASE
   databaseHooks: {
     user: {
       create: {
-        // Only sign-up runs this, so later sign-ins never overwrite the stored language.
+        // Only on sign-up, so later sign-ins never overwrite the language.
         before: async (user, context) => {
           const oauthState = context ? await getOAuthState() : null;
           const acceptLanguage =
@@ -210,8 +181,7 @@ export const auth = betterAuth({
           };
         },
         after: async (user) => {
-          // Everyone belongs to exactly one organization with a workspace
-          // (workspaceId is a required container): the inviting one, or their own.
+          // Everyone belongs to exactly one organization with a workspace.
           const joinedInvitingOrganization = await joinOrganizationFromPendingInvitation({
             userId: user.id,
             email: user.email,
@@ -246,24 +216,20 @@ export const auth = betterAuth({
       },
     },
   },
-  // ADVANCED
   advanced: {
     database: {
       generateId: false,
     },
     ipAddress: {
-      // One header with one IP, set by the proxy in front: there is no fallback to a second one.
+      // A single header, set by the proxy in front, with no fallback.
       ipAddressHeaders: [config.trustedClientIpHeader],
     },
     cookiePrefix: 'app',
-    // Needed so cookies are visible across app.* and api.* subdomains in prod.
+    // Lets app.* and api.* subdomains share cookies.
     ...(config.cookieDomain
       ? { crossSubDomainCookies: { enabled: true, domain: config.cookieDomain } }
       : {}),
   },
-  // EXPERIMENTAL
-  // experimental: { joins: true },
-  // TELEMETRY
   telemetry: {
     enabled: false,
   },

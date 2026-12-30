@@ -47,7 +47,6 @@ export function useGetDocuments(
   });
 }
 
-/** Lists the documents of one folder, or of the top level for `root`. */
 export function useGetDocumentsInFolder(
   folderFilter: MaybeRefOrGetter<string>,
 ) {
@@ -101,7 +100,6 @@ export function useGetDocument(
   });
 }
 
-/** Returns a function that warms the cache with a document's detail. */
 export function usePrefetchDocument() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -142,10 +140,7 @@ interface UpdateDocumentVariables extends UpdateDocumentRequest {
   documentId: string;
 }
 
-/**
- * Move and rename. No success toast here: callers that represent a deliberate
- * action pass their own `onSuccess` to `mutate()` to surface one.
- */
+/** No success toast here: callers with a deliberate action pass their own `onSuccess`. */
 export function useUpdateDocument() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -177,14 +172,13 @@ export function useUpdateDocument() {
 }
 
 interface AutosaveDocumentVariables {
-  /** The workspace the document belongs to, fixed when the save is queued. */
+  /** Fixed when the save is queued. */
   workspaceId: string;
   documentId: string;
   content: string;
   expectedContentVersion?: number;
 }
 
-/** Writes a text and its version into the detail cache, so a reopened document starts from them. */
 export function useCacheDocumentContent() {
   const queryClient = useQueryClient();
   return (
@@ -202,12 +196,7 @@ export function useCacheDocumentContent() {
     );
 }
 
-/**
- * Saves the content of the open document. Unlike `useUpdateDocument` it
- * refetches no folder or list, and writes the sent content into the detail
- * cache at once, so reopening the document during a save shows the latest
- * edits. Failures are retried and reported by `useAutosave`, not toasted here.
- */
+/** Writes the sent content to the cache at once and refetches no list. `useAutosave` reports failures. */
 export function useAutosaveDocument(documentId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
@@ -256,7 +245,7 @@ export function useAutosaveDocument(documentId: MaybeRef<string>) {
   });
 }
 
-/** Makes the next visit read the document from the server, not from unsaved text in the cache. */
+/** Makes the next visit read the server, not unsaved text in the cache. */
 export function useRemoveCachedDocument() {
   const queryClient = useQueryClient();
   return (workspaceId: string, documentId: string) =>
@@ -293,12 +282,6 @@ interface ExportDocumentVariables {
   format: DocumentExportFormat;
 }
 
-/**
- * Downloads the document as Markdown/Text/PDF/Word, same mechanics as
- * `useExportDataset`: fetch through the authenticated API client as a blob
- * (not `window.open`), name it from Content-Disposition when present, then
- * save it via a temporary object URL.
- */
 export function useExportDocument(
   documentId: MaybeRefOrGetter<string>,
   documentTitle: MaybeRefOrGetter<string>,

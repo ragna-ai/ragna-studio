@@ -14,10 +14,6 @@ const { t, n } = useI18n();
 const session = useAuthSession();
 const { data: organization } = useGetOrganization();
 
-// Fetched once per session (staleTime: Infinity in the composable) and
-// refetched by ChatConversation.vue after a chat turn ends.
-// Rounded to whole credits for display;
-// the exact fractional amount only matters on the usage table.
 const { data: creditBalance } = useGetCreditBalance();
 const displayedCredits = computed(() => {
   const credits = creditBalance.value?.credit.balanceCredits;
@@ -33,8 +29,7 @@ const roleLabel = computed(() =>
 async function signOut() {
   await useAuth().signOut();
   await navigateTo('/auth/login');
-  // info: we don't clear the session state here to avoid a UI flash. The
-  // global middleware will refresh it on the next navigation.
+  // The session state isn't cleared, to avoid a UI flash. The middleware refreshes it.
 }
 </script>
 

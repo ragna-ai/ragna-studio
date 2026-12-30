@@ -21,7 +21,7 @@ const DRIVE_DISPLAY_NAMES: Record<CloudDriveIntegrationId, string> = {
   'google-drive': 'Google Drive',
 };
 
-// Providers hand these back already decoded: native files are exported to them.
+// Providers return these already decoded, since native files are exported to them.
 const PLAIN_TEXT_MIME_TYPES: readonly string[] = ['text/markdown', 'text/csv', 'text/plain'];
 
 const EXTRACTABLE_MEDIA_KINDS: readonly MediaKind[] = [
@@ -163,7 +163,7 @@ interface RunOnDriveParams<Result> {
   run: (provider: CloudDriveProvider) => Promise<Result>;
 }
 
-/** Resolves the run user's own drive, runs the call and turns every failure into a result. */
+/** Every failure becomes a tool result. */
 async function runOnDrive<Result>({
   integrationId,
   userId,
@@ -189,7 +189,7 @@ function toBareMimeType(mimeType: string): string {
   return mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
 }
 
-/** Returns null when the content is not text the agent can read (images, archives, ...). */
+/** Null for content the agent can't read as text. */
 async function decodeContentText(content: CloudDriveFileContent): Promise<string | null> {
   const mimeType = toBareMimeType(content.mimeType);
   if (PLAIN_TEXT_MIME_TYPES.includes(mimeType)) return content.bytes.toString('utf-8');
@@ -228,7 +228,6 @@ function toWriteOutput(item: CloudDriveItem): CloudDriveWriteOutput {
   return { status: 'ok', id: item.id, name: item.name, webUrl: item.webUrl };
 }
 
-/** Every tool the given drive offers. */
 export function cloudDriveToolDefinitions(
   integrationId: CloudDriveIntegrationId,
 ): AnyToolDefinition[] {
@@ -363,7 +362,6 @@ export function cloudDriveToolDefinitions(
 const CLOUD_DRIVE_INTEGRATION_IDS =
   Object.keys(DRIVE_DISPLAY_NAMES).filter(isCloudDriveIntegrationId);
 
-/** Asks the user before any cloud drive write tool in `tools` runs. */
 export function buildCloudDriveToolApproval(tools: ToolSet): Record<string, 'user-approval'> {
   const approval: Record<string, 'user-approval'> = {};
   for (const integrationId of CLOUD_DRIVE_INTEGRATION_IDS) {

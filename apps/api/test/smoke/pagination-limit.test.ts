@@ -6,7 +6,6 @@ import { expectValidationProblem } from '../expect-validation-problem';
 
 const MAX_PAGE_LIMIT = 100;
 
-// The first route extends the shared pagination schema, the second uses it as is.
 describe.each(['agent', 'workflow'])('page and page size of the %s list', (resource) => {
   beforeEach(async () => {
     await truncateAllTables();

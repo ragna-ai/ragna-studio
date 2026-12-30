@@ -7,7 +7,7 @@ import { byteOrderDesc } from '../utils/sort-order';
 
 export type TaskTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Appends to the bottom of the target status column: one key past the column's current last row. */
+/** One key past the column's last row. */
 export async function sortOrderAtBottomOfColumn(
   tx: TaskTransaction,
   { workspaceId, status }: { workspaceId: string; status: TaskStatus },
@@ -22,10 +22,7 @@ export async function sortOrderAtBottomOfColumn(
   return generateKeyBetween(lastTask?.sortOrder ?? null, null);
 }
 
-/**
- * Puts the task at the bottom of `status`, only while it is still in `onlyFromStatus` when given.
- * Used by agent runs, which must not override a status the user chose.
- */
+/** Agent runs pass `onlyFromStatus` so they never override a status the user chose. */
 export async function moveTaskToBottomOfColumn(
   tx: TaskTransaction,
   {

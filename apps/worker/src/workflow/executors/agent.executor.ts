@@ -8,7 +8,7 @@ export const executeAgent: Executor = async (node, ctx) => {
   const agentId = requireAgentId(config.agentId);
   const prompt = resolveTemplate(config.prompt, ctx);
 
-  // Runs exactly like chat: same tool loop, temperature, and step budget.
+  // Same tool loop, temperature and step budget as chat.
   const { text, trace } = await runReferencedAgent({
     agentId,
     userId: ctx.userId,
@@ -16,8 +16,7 @@ export const executeAgent: Executor = async (node, ctx) => {
     prompt,
     runId: ctx.runId,
     nodeId: node.id,
-    // One call per agent node, so a fixed suffix is enough to make the
-    // idempotencyKey unique per node.
+    // One call per agent node, so a fixed id is unique.
     callId: 'agent',
     feature: 'workflow',
   });

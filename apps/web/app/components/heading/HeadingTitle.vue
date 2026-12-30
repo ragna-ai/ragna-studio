@@ -12,9 +12,6 @@ defineProps<{
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <!-- min-h-8 matches the button height, so title and buttons share a centre line. -->
       <div class="flex min-h-8 items-center">
-        <!-- Pages that show a breadcrumb trail (e.g. a detail page's parent
-             list + its own name) pass #title to replace the plain <h1> with
-             it, in place, so no extra bar/row is added. -->
         <slot name="title">
           <h1 class="min-w-0 text-title font-semibold">
             {{ title ?? '' }}

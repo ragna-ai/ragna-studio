@@ -16,12 +16,7 @@ export async function getEmailMessageBody({
   return found ?? null;
 }
 
-/**
- * Lazy-persist write path: the first
- * fetch for any reason (classify job, thread-view live fetch) upserts here,
- * so a second fetch of the same message is a plain read with no provider
- * call.
- */
+/** Stored on first fetch, so later reads need no provider call. */
 export async function upsertEmailMessageBody({
   messageId,
   textBody,
@@ -51,7 +46,7 @@ export async function upsertEmailMessageBody({
   return upserted;
 }
 
-/** Multi-row variant of the upsert above. Repeated `messageId`s keep the last occurrence. */
+/** Repeated `messageId`s keep the last occurrence. */
 export async function upsertEmailMessageBodies(
   records: NewEmailMessageBody[],
 ): Promise<EmailMessageBody[]> {

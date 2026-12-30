@@ -49,17 +49,11 @@ export async function processWorkflowScheduleJob(job: ProcessorJob): Promise<voi
   logger.info(`Completed workflow schedule jobId: ${job.id} name: ${job.name}`);
 }
 
-// Mirrors the manual run endpoint (POST /workflow/:workflowId/run): creates a
-// run row from the published definition and enqueues the existing run job.
-// The engine itself is untouched, a scheduled run is just another way to
-// create a workflow_runs row.
+// A scheduled run is created like a manual one.
 async function processScheduleTick({ workflowId }: { workflowId: string }): Promise<void> {
   const workflow = await getWorkflowForScheduledRun({ workflowId });
 
-  // Orphan guard: the workflow was deleted, or no longer carries a schedule
-  // (republished manual, or a scheduler that survived a failed publish
-  // sync). Removing the scheduler here self-heals both cases without manual
-  // intervention (workflows-scheduling.md, decision 8).
+  // Self-heals schedulers of deleted or unscheduled workflows.
   if (!workflow || !workflow.scheduleCron || !workflow.publishedDefinition) {
     logger.info(`Workflow ${workflowId} has no active schedule, removing its job scheduler`);
     await removeQueueJobScheduler({
@@ -75,8 +69,7 @@ async function processScheduleTick({ workflowId }: { workflowId: string }): Prom
     return;
   }
 
-  // Overlap guard (decision 5): skip rather than stack. A crashed/stuck run
-  // is bounded by the stale-run sweeper, not retried here.
+  // Skip rather than stack.
   if (await hasActiveRun({ workflowId })) {
     logger.info(`Workflow ${workflowId} already has an active run, skipping this tick`);
     return;
@@ -102,9 +95,7 @@ async function processScheduleTick({ workflowId }: { workflowId: string }): Prom
   } catch (error) {
     logger.error(`Failed to enqueue scheduled workflow run ${run.id}:`, error);
 
-    // Best-effort: the run row would otherwise stay 'pending' forever with
-    // no job behind it (e.g. Redis is down), mirroring the run endpoint's
-    // fail-fast enqueue handling.
+    // Best-effort: else the run stays 'pending' with no job.
     try {
       await updateRunStatus({
         runId: run.id,

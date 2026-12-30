@@ -38,7 +38,6 @@ export function useUpdateUserProfile() {
           body,
         }),
       onSuccess: async () => {
-        // Invalidate the user query to refetch the updated user data
         queryClient.invalidateQueries({ queryKey: ['user'] });
         await refreshAuthSession();
         toast.success(t('user.toast.profileUpdated'));

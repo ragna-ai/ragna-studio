@@ -1,5 +1,3 @@
-// packages/testing/src/vendor-http/vendor-route.ts
-
 export const VENDOR_HOSTS = [
   'api.linkedin.com',
   'gmail.googleapis.com',
@@ -17,7 +15,7 @@ export interface VendorRequest {
   url: URL;
   headers: Headers;
   body: string | null;
-  /** The body as sent, for binary uploads that `body` can't hold. */
+  /** For binary uploads `body` can't hold. */
   bytes: Uint8Array | null;
 }
 
@@ -26,7 +24,7 @@ export type VendorResponder = (
   match: RegExpMatchArray,
 ) => Response | Promise<Response>;
 
-/** Answers one vendor endpoint. `path` is matched against the URL pathname, query excluded. */
+/** `path` matches the pathname, query excluded. */
 export interface VendorRoute {
   method: VendorHttpMethod;
   host: VendorHost;
@@ -34,7 +32,7 @@ export interface VendorRoute {
   respond: VendorResponder;
 }
 
-/** Identifies an endpoint without an answer, so a test can override it with a failure. */
+/** Lets a test override an endpoint with a failure. */
 export type VendorEndpoint = Pick<VendorRoute, 'method' | 'host' | 'path'>;
 
 export interface VendorJsonOptions {

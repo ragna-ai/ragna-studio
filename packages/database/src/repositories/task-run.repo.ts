@@ -28,7 +28,7 @@ type TaskRunExecutor = typeof db | TaskTransaction;
 
 type TaskRunTarget = 'running' | 'succeeded' | 'failed' | 'canceled';
 
-/** The statuses a run may leave when it moves to the key. A late writer never overwrites a terminal state. */
+/** A late writer never overwrites a terminal state. */
 const TASK_RUN_ALLOWED_FROM: Record<TaskRunTarget, readonly TaskRunStatus[]> = {
   running: ['queued'],
   succeeded: ['running'],
@@ -49,7 +49,7 @@ function inActiveStatuses() {
   return inArray(taskRun.status, [...taskRunActiveStatuses]);
 }
 
-/** The one place that writes `task_runs.status`: updates the rows of `scope` that may make the move. */
+/** The only place that writes `task_runs.status`. */
 async function transitionWhere(
   executor: TaskRunExecutor,
   scope: SQL | undefined,
@@ -76,10 +76,7 @@ export interface TransitionTaskRunInput extends TaskRunChange {
   taskRunId: string;
 }
 
-/**
- * Moves one run to `to` if its current status allows it. Returns whether this call won.
- * It does not touch the task: use `startTaskRun`, `succeedTaskRun` or `failTaskRun` for that.
- */
+/** Doesn't touch the task: use `startTaskRun`, `succeedTaskRun` or `failTaskRun` for that. */
 export async function transitionTaskRun({
   workspaceId,
   taskRunId,
@@ -93,7 +90,7 @@ function matchesTaskRun({ workspaceId, taskRunId }: { workspaceId: string; taskR
   return and(eq(taskRun.id, taskRunId), eq(taskRun.workspaceId, workspaceId));
 }
 
-/** Task status a finished run leaves behind. The caller applies it only while the task is `in_progress`. */
+/** Applied only while the task is `in_progress`. */
 function taskStatusAfterRun(run: TaskRun): TaskStatus {
   if (run.status === 'succeeded') {
     return run.outcome === 'needs_input' ? 'todo' : 'in_review';
@@ -127,8 +124,6 @@ async function transitionAndSettle(
   return executor ? run(executor) : db.transaction(run);
 }
 
-// START
-
 export interface CreateTaskRunInput {
   workspaceId: string;
   taskId: string;
@@ -142,11 +137,7 @@ export type CreateTaskRunResult =
   | { status: 'task-not-found' }
   | { status: 'run-active' };
 
-/**
- * Inserts a `queued` run and moves the task to `in_progress` in one transaction. The task row is
- * locked first, so a parallel edit or start sees the result. A second active run for the task
- * hits the partial unique index and comes back as `run-active`.
- */
+/** Locks the task row first. A second active run hits the partial unique index and returns `run-active`. */
 export async function createTaskRun(input: CreateTaskRunInput): Promise<CreateTaskRunResult> {
   const { workspaceId, taskId, agentId, agentVersionId, startedByUserId } = input;
   try {
@@ -210,17 +201,12 @@ export async function countActiveTaskRunsOfAgent({
   return row?.total ?? 0;
 }
 
-// READ
-
 export interface TaskRunWithContext extends TaskRun {
   task: Task & { labels: TaskLabel[]; subtasks: Task[] };
   agentVersion: AgentVersion;
 }
 
-/**
- * Everything the worker needs to run a job, which carries only the run id. Not scoped by
- * workspace: the id comes from our own queue, and the row's own workspaceId scopes what follows.
- */
+/** Not workspace-scoped: the id comes from our own queue. */
 export async function getTaskRunWithContext({
   taskRunId,
 }: {
@@ -253,7 +239,6 @@ export interface TaskRunWithRelations extends TaskRun {
   startedByUser: { id: string; name: string } | null;
 }
 
-/** Runs of the task with their agent, version and starter, newest first. One query, for the run list. */
 export async function listTaskRunsWithRelations({
   workspaceId,
   taskId,
@@ -274,7 +259,6 @@ export async function listTaskRunsWithRelations({
   });
 }
 
-/** Every run of the task, newest first. */
 export async function listTaskRunsByTaskId({
   workspaceId,
   taskId,
@@ -291,7 +275,6 @@ export async function listTaskRunsByTaskId({
 
 export const PREVIOUS_TASK_RUNS_IN_PROMPT = 3;
 
-/** The latest finished runs of the task (any end state), newest first, for the run prompt. */
 export async function listRecentFinishedTaskRuns({
   workspaceId,
   taskId,
@@ -315,7 +298,7 @@ export async function listRecentFinishedTaskRuns({
     .limit(limit);
 }
 
-/** Id of the task's queued or running run, read inside the caller's transaction. */
+/** Read inside the caller's transaction. */
 export async function findActiveTaskRunId(
   tx: TaskTransaction,
   { workspaceId, taskId }: { workspaceId: string; taskId: string },
@@ -329,12 +312,10 @@ export async function findActiveTaskRunId(
   return active?.id ?? null;
 }
 
-// CANCEL
-
-/** What a cancel call stopped. Each run's task is back at its previous status unless a user moved it. */
+/** Each task is back at its previous status unless a user moved it. */
 export type CanceledTaskRuns = TaskRun[];
 
-/** Cancels the task's active run inside the caller's transaction. Used when its agent is reassigned. */
+/** Used when the task's agent is reassigned. */
 export async function cancelActiveTaskRunOfTask(
   tx: TaskTransaction,
   { workspaceId, taskId }: { workspaceId: string; taskId: string },
@@ -377,14 +358,12 @@ export async function cancelActiveTaskRunsInWorkspace({
   return transitionAndSettle(eq(taskRun.workspaceId, workspaceId), { to: 'canceled' });
 }
 
-// WORKER
-
 interface TaskRunScope {
   workspaceId: string;
   taskRunId: string;
 }
 
-/** `queued` to `running` at pickup. False when the run was canceled or finished meanwhile. */
+/** False when the run was canceled or finished meanwhile. */
 export async function startTaskRun({
   workspaceId,
   taskRunId,
@@ -397,11 +376,11 @@ export interface SaveTaskRunProgressInput extends TaskRunScope {
   trace?: WorkflowAgentTraceStep[];
   usage?: TaskRunUsage;
   attempt?: number;
-  /** Set once: later calls keep the first value. */
+  /** Later calls keep the first value. */
   firstWriteAt?: Date;
 }
 
-/** Saves what a running attempt has done so far. Ignored once the run is no longer `running`. */
+/** Ignored once the run is no longer `running`. */
 export async function saveTaskRunProgress({
   workspaceId,
   taskRunId,
@@ -429,7 +408,7 @@ export interface SucceedTaskRunInput extends TaskRunScope {
   usage: TaskRunUsage;
 }
 
-/** `running` to `succeeded`, and the task to `in_review` or `todo` while it is still `in_progress`. */
+/** The task only changes while it is still `in_progress`. */
 export async function succeedTaskRun({
   workspaceId,
   taskRunId,
@@ -448,7 +427,7 @@ export interface FailTaskRunInput extends TaskRunScope {
   usage?: TaskRunUsage;
 }
 
-/** `queued` or `running` to `failed`, and the task back to its previous status while it is still `in_progress`. */
+/** The task only changes while it is still `in_progress`. */
 export async function failTaskRun({
   workspaceId,
   taskRunId,
@@ -463,10 +442,7 @@ export async function failTaskRun({
 
 export const STALE_TASK_RUN_ERROR = 'The run did not finish in time.';
 
-/**
- * Fails runs stuck `running` since `runningBefore`, and `queued` since `queuedBefore` when given.
- * Returns them so the caller can write the failure comment.
- */
+/** Returns them so the caller can write the failure comment. */
 export async function failStaleTaskRuns({
   queuedBefore,
   runningBefore,
@@ -486,7 +462,6 @@ export async function failStaleTaskRuns({
   return transitionAndSettle(stale, { to: 'failed', error: STALE_TASK_RUN_ERROR });
 }
 
-/** The oldest runs still `queued` since `queuedBefore`, at most `limit`. */
 export async function listStaleQueuedTaskRuns({
   queuedBefore,
   limit,
@@ -502,7 +477,6 @@ export async function listStaleQueuedTaskRuns({
     .limit(limit);
 }
 
-/** Fails the given runs if they are still `queued` or `running`. Returns the ones that failed. */
 export async function failTaskRunsByIds({
   taskRunIds,
   error,

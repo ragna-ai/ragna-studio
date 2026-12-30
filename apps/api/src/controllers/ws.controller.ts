@@ -1,5 +1,3 @@
-// file: ws.controller.ts
-
 import { logger } from '@repo/logger';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
@@ -65,7 +63,7 @@ function parseSubscribePayload(payload: unknown): ReplayRequest {
   return result.success ? { kind: 'replay', request: result.data } : { kind: 'invalid' };
 }
 
-/** Sends `subscribed`, then what the client missed of its run, or `gone` when the server no longer holds it. */
+/** `gone` when the server no longer holds the run. */
 function acknowledgeAndReplay(
   raw: ChatServerWebSocket,
   channel: string,
@@ -94,7 +92,7 @@ function acknowledgeAndReplay(
   }
 }
 
-/** Aborts the run named in the payload, or the chat's running run when there is no payload. */
+/** Without a payload, aborts the chat's running run. */
 function abortChatRun(chatId: string, payload: unknown): void {
   const named = abortFramePayloadSchema.safeParse(payload);
   if (named.success) {
@@ -108,15 +106,11 @@ function abortChatRun(chatId: string, payload: unknown): void {
   }
 }
 
-/** Appends the frame to the run, then fans it out to every subscriber of the chat. */
 function publishRunFrame(raw: ChatServerWebSocket, run: ChatRun, frame: ChatRunFrameBody): void {
   publishFrame(raw, chatRunStore.append(run, frame));
 }
 
-/**
- * Streams one run to the chat's subscribers and ends it with a `done` or `error`
- * frame. Never throws: it runs detached from the socket's frame chain.
- */
+/** Never throws: it runs detached from the socket's frame chain. */
 async function streamChatRunToSubscribers(
   raw: ChatServerWebSocket,
   run: ChatRun,
@@ -146,9 +140,7 @@ export const wsController = new Hono()
       const session = c.get('session');
       const reqRawHeaders = c.req.raw.headers;
 
-      // Granted channels for this socket only, populated on a successful
-      // `subscribe`. A topic string from the client is a request, never a
-      // grant: only the server calls `raw.subscribe`.
+      // A client's topic is a request, never a grant: only the server calls `raw.subscribe`.
       const grantedChannels = new Set<string>();
       let sessionExpiryTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -191,8 +183,7 @@ export const wsController = new Hono()
                 return;
               }
 
-              // No `await` from here on: a run frame can't be published
-              // between the subscribe and the replay.
+              // No `await` from here on: a run frame can't be published between the subscribe and the replay.
               raw.subscribe(channel);
               grantedChannels.add(channel);
               acknowledgeAndReplay(raw, channel, replayRequest);
@@ -264,8 +255,7 @@ export const wsController = new Hono()
 
       return {
         onOpen(_event, ws) {
-          // The socket is scheduled to close at session expiry; reconnect
-          // re-runs full cookie auth via authMiddleware.
+          // Close at session expiry; reconnect re-runs cookie auth.
           const msUntilExpiry = session.expiresAt.getTime() - Date.now();
           sessionExpiryTimer = setTimeout(
             () => ws.close(1000, 'Session expired'),
@@ -274,21 +264,13 @@ export const wsController = new Hono()
         },
 
         async onMessage(event, ws) {
-          // `ws.raw` comes through as `any` from Hono's singleton
-          // `upgradeWebSocket` (see ws/socket.ts); assign it to Bun's real
-          // ServerWebSocket type once here so everything downstream is typed.
+          // Hono's `ws.raw` is `any`, so type it once here.
           const raw: ChatServerWebSocket | undefined = ws.raw;
           if (!raw) {
             return;
           }
 
-          // Raw heartbeat, deliberately outside the JSON envelope protocol
-          // (see PRD "Liveness"). The web client's `useWebSocket` heartbeat
-          // sends this as a plain text frame every 30s; Bun delivers text
-          // frames as `string` (binary frames come through as
-          // `ArrayBufferLike`, which can never equal this string). Reply
-          // directly to this socket, not published to any topic, and skip
-          // envelope parsing entirely so it never produces an error frame.
+          // Plain-text heartbeat outside the envelope protocol; skips parsing so it never yields an error frame.
           if (event.data === 'ping') {
             raw.send('pong');
             return;
@@ -304,8 +286,7 @@ export const wsController = new Hono()
             return;
           }
 
-          // Control frames of one socket run one after another, so a `message`
-          // right behind a `subscribe` sees the grant. A run itself is detached.
+          // One after another, so a `message` behind a `subscribe` sees the grant.
           frameChain = frameChain
             .then(() => handleEnvelope(raw, envelope))
             .catch((error: unknown) => logger.error('Unhandled error in WS frame chain', error));

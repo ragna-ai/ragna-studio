@@ -9,11 +9,9 @@ import { Button } from '~/components/ui/button';
 
 // Props
 interface Props {
-  /** Names the text that was changed elsewhere. */
   title: string;
-  /** False when the record takes no edits any more: only loading is left. */
+  /** False when the record takes no edits any more. */
   isReplaceable: boolean;
-  /** True while an agent run keeps the record read-only. */
   isLocked?: boolean;
   isKeepDisabled?: boolean;
   isKeeping?: boolean;
@@ -44,7 +42,7 @@ const message = computed(() => {
 });
 
 // Functions
-/** Asks first, because the typed text can't be brought back. */
+/** Asks first: typed text can't be brought back. */
 async function handleLoadCurrent() {
   const isConfirmed = await confirm({
     title: t('common.editConflict.confirmTitle'),
@@ -56,7 +54,7 @@ async function handleLoadCurrent() {
   if (!isConfirmed) {
     return;
   }
-  // The parent moves the focus to the text, which the closing dialog would take back.
+  // The parent moves focus, which the closing dialog would take back.
   await whenClosed();
   emit('loadCurrent');
 }

@@ -55,7 +55,6 @@ async function persistedMessages(chat: SeededChat) {
 const isStreamChunk = (chunkType: string) => (frame: Frame) =>
   z.looseObject({ type: z.literal(chunkType) }).safeParse(frame.payload).success;
 
-/** Sends the next user message on the chat and waits for its run to end. */
 async function sendFollowUp(chat: SeededChat, text: string): Promise<Frame[]> {
   const client = await openSocket(server, chat.cookieHeader);
   await subscribe(client, chat.channel);
@@ -65,13 +64,11 @@ async function sendFollowUp(chat: SeededChat, text: string): Promise<Frame[]> {
   return client.frames;
 }
 
-/** The prompt of the latest model call, as text. */
 function lastModelPrompt(): string {
   const [options] = languageModelStreamMock.mock.calls.at(-1) ?? [];
   return JSON.stringify(options?.prompt);
 }
 
-/** Sends a message, waits until the reply has started, stops it and waits for the run to end. */
 async function sendAndStop(chat: SeededChat, waitForStart: (frame: Frame) => boolean) {
   const chatRunId = Bun.randomUUIDv7();
   const client = await openSocket(server, chat.cookieHeader);

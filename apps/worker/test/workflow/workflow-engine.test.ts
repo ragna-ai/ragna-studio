@@ -204,7 +204,7 @@ describe('workflow engine', () => {
   });
 
   describe('a stored node without an agent', () => {
-    // Definitions saved before agents became required carry an empty agent id.
+    // From before agents became required.
     const NO_AGENT_ID = '';
 
     async function expectNodeFailsWithoutCharge(node: WorkflowDefinition['nodes'][number]) {

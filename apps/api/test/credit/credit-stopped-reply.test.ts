@@ -67,7 +67,7 @@ async function ledgerKeys(): Promise<string[]> {
   return rows.map((row) => row.idempotencyKey);
 }
 
-/** Sends a message, waits until text arrived, then stops the run `abortCount` times. */
+/** Stops the run `abortCount` times. */
 async function stopAfterText(chat: SeededChat, abortCount = 1): Promise<void> {
   const chatRunId = Bun.randomUUIDv7();
   const client = await openSocket(server, chat.cookieHeader);

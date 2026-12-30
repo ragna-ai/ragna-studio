@@ -27,7 +27,7 @@ export interface WorkerStorageStatePaths {
   member: string;
 }
 
-/** Playwright sets this in every worker process; the same index is reused after a worker restart. */
+/** The same index is reused after a worker restart. */
 function currentParallelIndex(): number {
   return Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 }
@@ -41,7 +41,7 @@ export function storageStatePathsFor(
   };
 }
 
-/** Runs the Bun seed script. `reset` truncates the database; otherwise it seeds one owner and one member. */
+/** `reset` truncates the database. */
 function runSeedScript(mode: 'reset' | 'accounts'): string {
   return execFileSync('bun', ['test/e2e/seed-user.ts', mode], {
     cwd: API_DIR,
@@ -50,12 +50,10 @@ function runSeedScript(mode: 'reset' | 'accounts'): string {
   });
 }
 
-/** Empties the test database and seeds the data every worker shares (the language model). */
 export function resetDatabase(): void {
   runSeedScript('reset');
 }
 
-/** Writes a Playwright storage state holding the session cookie and the active workspace. */
 function writeStorageState(
   path: string,
   cookieHeader: string,
@@ -100,7 +98,6 @@ function writeStorageState(
   writeFileSync(path, JSON.stringify(storageState));
 }
 
-/** Seeds a fresh owner and member for one worker and writes their storage states. */
 export function seedWorkerAccounts(
   parallelIndex: number,
 ): WorkerStorageStatePaths {
@@ -115,7 +112,6 @@ export function seedWorkerAccounts(
   return paths;
 }
 
-/** Id of the shared workspace of this worker's owner. */
 export function readWorkspaceId(): string {
   const state = storageStateSchema.parse(
     JSON.parse(

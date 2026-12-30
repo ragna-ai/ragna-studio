@@ -56,10 +56,7 @@ export async function updateEmailCategory({
   return updated ?? null;
 }
 
-/**
- * FK on email_messages.categoryId is `onDelete: 'set null'`, so deleting a
- * category just uncategorizes its messages, it never touches them.
- */
+/** Messages only become uncategorized (FK `set null`). */
 export async function deleteEmailCategory({
   id,
   accountId,

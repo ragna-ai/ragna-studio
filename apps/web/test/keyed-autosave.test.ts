@@ -22,10 +22,9 @@ interface ShownMessage extends RetryMessageActions {
   isOpen: boolean;
 }
 
-/** Saves a test left running. Finished after it, or they would hold the tab warning on. */
+/** Finished after each test, or they would hold the tab warning on. */
 const unfinished: Array<() => void> = [];
 
-/** A save the test finishes by hand, in the order the saves started. */
 function controlledSave() {
   const sent: string[] = [];
   const pending: Array<{ resolve: () => void; reject: () => void }> = [];
@@ -78,7 +77,6 @@ function createAutosave(
   });
 }
 
-/** Edits, leaves the component and lets the save fail. */
 async function leaveWithFailedSave(
   api: ReturnType<typeof controlledSave>,
   text: string,

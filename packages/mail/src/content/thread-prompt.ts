@@ -1,8 +1,4 @@
-// packages/mail/src/content/thread-prompt.ts
-//
-// Shared thread-to-prompt formatter for classify and draft. Takes a plain
-// input shape rather than DB row types, so callers don't couple this
-// package to @repo/database's schema.
+// Plain input shape, so callers don't couple this package to the DB schema.
 
 import type { MailAddress } from '../provider/mail-provider';
 import { formatMailAddress } from './mail-address-display';
@@ -16,13 +12,13 @@ export interface ThreadPromptMessageInput {
 }
 
 export interface ThreadPromptOptions {
-  /** Character budget for the assembled prompt (a proxy for tokens; caller picks the ratio). */
+  /** A proxy for tokens; the caller picks the ratio. */
   maxCharacters: number;
 }
 
 const DEFAULT_OPTIONS: ThreadPromptOptions = { maxCharacters: Number.POSITIVE_INFINITY };
 
-/** Thrown when the newest message alone exceeds `maxCharacters` — there's no older content left to drop. */
+/** The newest message alone exceeds the budget. */
 export class MessageExceedsPromptBudgetError extends Error {
   constructor(characters: number, maxCharacters: number) {
     super(
@@ -32,7 +28,6 @@ export class MessageExceedsPromptBudgetError extends Error {
   }
 }
 
-/** Renders `messages` oldest-to-newest into one prompt string, budgeted by `options.maxCharacters`. */
 export function formatThreadForPrompt(
   messages: ThreadPromptMessageInput[],
   options: ThreadPromptOptions = DEFAULT_OPTIONS,
@@ -45,9 +40,7 @@ export function formatThreadForPrompt(
   return notice + kept.join('\n\n---\n\n');
 }
 
-// Walks newest-to-oldest; the newest message must fit the budget alone
-// (throws otherwise), then stops at the first older message that would
-// overflow it, so the kept set is a contiguous, most-recent suffix.
+// Keeps a contiguous, most recent suffix. Throws when the newest message alone doesn't fit.
 function keepWithinBudget(blocks: string[], maxCharacters: number): string[] {
   const kept: string[] = [];
   let usedCharacters = 0;

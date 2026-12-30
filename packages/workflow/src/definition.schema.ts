@@ -16,7 +16,6 @@ const positionSchema = z.object({
   y: z.number(),
 });
 
-// vue-flow node shape: id/type/position/data, with `data.config` typed per node type.
 const workflowNodeSchema = z.discriminatedUnion('type', [
   z.object({
     id: z.string(),
@@ -56,7 +55,7 @@ const workflowNodeSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-/** Branching uses sourceHandle 'true'/'false' on edges leaving a condition node. */
+/** Condition edges use sourceHandle 'true'/'false'. */
 export const workflowEdgeSchema = z.object({
   id: z.string(),
   source: z.string(),
@@ -73,7 +72,6 @@ export type WorkflowNode = z.infer<typeof workflowNodeSchema>;
 export type WorkflowEdge = z.infer<typeof workflowEdgeSchema>;
 export type WorkflowDefinition = z.infer<typeof workflowDefinitionSchema>;
 
-/** Where a node stores an agent id, as a path inside `node.data.config`. */
 export interface NodeAgentReference {
   path: (string | number)[];
   agentId: string;
@@ -96,7 +94,6 @@ export function getNodeAgentReferences(node: WorkflowNode): NodeAgentReference[]
   return [];
 }
 
-/** Distinct agent ids referenced by any node of the definition. */
 export function getWorkflowAgentIds(definition: WorkflowDefinition): string[] {
   const references = definition.nodes.flatMap(getNodeAgentReferences);
   return [...new Set(references.map((reference) => reference.agentId))];

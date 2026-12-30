@@ -11,7 +11,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Datasets are shared work: any workspace member may append and reorder rows.
+// Any workspace member may append and reorder rows.
 
 const nameColumn = { id: 'col-name', name: 'Name', type: 'text' as const };
 const rowSchema = z.strictObject({

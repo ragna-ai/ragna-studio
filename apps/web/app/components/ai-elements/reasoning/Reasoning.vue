@@ -50,12 +50,10 @@ const startTime = ref<number | null>(null);
 const MS_IN_S = 1000;
 const AUTO_CLOSE_DELAY = 1000;
 
-// Track duration when streaming starts and ends
 watch(
   () => props.isStreaming,
   (streaming) => {
     if (streaming) {
-      // Auto-open when streaming starts
       isOpen.value = true;
 
       if (startTime.value === null && props.duration === undefined) {
@@ -72,7 +70,6 @@ watch(
   { immediate: true },
 );
 
-// Auto-close logic
 watch(
   [() => props.isStreaming, isOpen, () => props.defaultOpen, hasAutoClosed],
   (_, __, onCleanup) => {

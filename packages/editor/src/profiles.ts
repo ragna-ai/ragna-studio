@@ -4,13 +4,13 @@ import type { SlashCommandId } from './slash-command';
 export type EditorProfileId = 'document' | 'email' | 'prompt';
 
 interface EditorMenuOptions {
-  /** What the `/` menu offers, in menu order. */
+  /** In menu order. */
   slashCommands: readonly SlashCommandId[];
-  /** The list, quote and code toggles the bubble menu offers, in order. */
+  /** In menu order. */
   blockToggles: readonly BlockType[];
-  /** Typing rewrites `--`, `...`, `(c)`, quotes and similar into typographic characters. */
+  /** Typography rewrites such as `--` and `(c)`. */
   smartTypography: boolean;
-  /** Typing or pasting `*x*`, `**x**`, `~~x~~` or backticks around text turns it into a mark. */
+  /** Markdown shortcuts that turn text into marks. */
   markShortcuts: boolean;
 }
 
@@ -20,7 +20,7 @@ export interface HtmlEditorProfile extends EditorMenuOptions {
 
 export interface MarkdownEditorProfile extends EditorMenuOptions {
   contentType: 'markdown';
-  /** 'verbatim' writes text nodes as typed: no HTML entities, no backslash escapes. */
+  /** 'verbatim' writes text without HTML entities or backslash escapes. */
   textEncoding: 'escaped' | 'verbatim';
 }
 

@@ -12,7 +12,6 @@ import {
   switchKnowledgeIndexJobSchema,
 } from '@repo/queue';
 
-/** Throws while the switch is incomplete, so BullMQ retries it with backoff. */
 export async function processKnowledgeIndexSwitchJob(
   job: ProcessorJob,
   options?: KnowledgeIndexSwitchOptions,

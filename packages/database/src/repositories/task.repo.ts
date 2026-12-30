@@ -40,7 +40,6 @@ export type {
   TaskStatus,
 } from '../schema';
 
-/** The agent run in progress on a task, as the board shows it. */
 export interface ActiveTaskRunSummary {
   id: string;
   status: TaskRunStatus;
@@ -50,7 +49,7 @@ export type TaskWithBoardInfo = Task & {
   labels: TaskLabel[];
   activeRun: ActiveTaskRunSummary | null;
   assignedAgent: { id: string; name: string } | null;
-  /** Board progress badge ("2/5"): subtaskDoneCount / subtaskCount. */
+  /** Board progress badge. */
   subtaskCount: number;
   subtaskDoneCount: number;
 };
@@ -64,11 +63,7 @@ export type TaskWithDetails = Task & {
 
 const assignedAgentColumns = { columns: { id: true, name: true } } as const;
 
-/**
- * Board/list query: every task in the workspace with its labels, assigned
- * agent, and subtask count, ordered by `sortOrder`.
- * Not paginated on purpose, a board needs every card.
- */
+/** Not paginated on purpose: a board needs every card. */
 export async function listTasks({
   workspaceId,
   status,
@@ -125,10 +120,6 @@ async function getTaskIdsForLabel({ taskLabelId }: { taskLabelId: string }): Pro
 
 type SubtaskCounts = { total: number; done: number };
 
-/**
- * One grouped query (total count plus a `done`-filtered count) instead of
- * N+1, used by `listTasks` above to render the board's "2/5" subtask badge.
- */
 async function getSubtaskCounts({
   parentTaskIds,
 }: {
@@ -275,13 +266,12 @@ type UpdateTaskFields = Partial<
   >
 >;
 
-/** Why a task write came back with no task: it is missing, or an agent run holds it. */
 export type TaskWriteResult =
   | { status: 'written'; task: Task }
   | { status: 'not-found' }
   | { status: 'run-active' };
 
-/** An update also fails when a sent text is based on another version than the stored one. */
+/** An update also fails when a sent text is based on an outdated version. */
 export type TaskUpdateResult = TaskWriteResult | { status: 'conflict'; conflict: TextConflict };
 
 type LockedTask = Pick<
@@ -289,10 +279,7 @@ type LockedTask = Pick<
   'assignedAgentId' | 'title' | 'titleVersion' | 'description' | 'descriptionVersion'
 > & { activeRunId: string | null };
 
-/**
- * Locks the task row and answers whether a run may block the write. Returns the task's current
- * agent so the caller can tell a reassignment from a plain edit.
- */
+/** Returns the current agent so a reassignment can be told from a plain edit. */
 async function lockTaskForWrite(
   tx: TaskTransaction,
   { id, workspaceId }: { id: string; workspaceId: string },
@@ -314,19 +301,7 @@ async function lockTaskForWrite(
   return { ...locked, activeRunId };
 }
 
-/**
- * Partial update, shared by the API's PATCH endpoint and the agent's
- * updateTask tool. `status`/`sortOrder` are intentionally excluded, moving a
- * task is `moveTask` below. If `labelIds` is given, the task's label set is
- * replaced (delete + insert) in the same transaction.
- *
- * A task with an active run is locked: the result is `run-active`. Giving the task another agent
- * is the exception for users, it cancels the run in the same transaction. Agent tools pass
- * `onReassignWithActiveRun: 'refuse'`.
- *
- * With an expected version, a title or description based on another version than the stored one is
- * a `conflict` and nothing is written. Without it, the sent text overwrites.
- */
+/** An active run locks the task, except that a user's reassignment cancels it. */
 export async function updateTask({
   id,
   workspaceId,
@@ -339,7 +314,7 @@ export async function updateTask({
   id: string;
   workspaceId: string;
   labelIds?: string[];
-  /** What a reassignment does to an active run: users stop it, agents are refused. */
+  /** Users cancel the active run, agents are refused. */
   onReassignWithActiveRun?: 'cancel' | 'refuse';
   expectedTitleVersion?: number;
   expectedDescriptionVersion?: number;
@@ -377,17 +352,12 @@ export async function updateTask({
     const updateValues = { ...fields, ...reminderRearmFields(fields) };
     const hasScalarChanges = Object.keys(updateValues).length > 0;
 
-    // A theoretically empty PATCH (no scalar fields, no labelIds): nothing
-    // to write, so skip straight to returning the task as-is rather than
-    // running an update at all.
     if (!hasScalarChanges && labelIds === undefined) {
       const currentTask = await tx.query.task.findFirst({ where: { id, workspaceId } });
       return currentTask ? { status: 'written', task: currentTask } : { status: 'not-found' };
     }
 
-    // A label-only PATCH has no scalar fields, and `set({})` throws ("No
-    // values to set"), so bump `updatedAt` alone instead. Keeps list
-    // sorting/staleness honest for a label-only change.
+    // `set({})` throws, so a label-only change bumps `updatedAt`.
     const [updatedTask] = await tx
       .update(task)
       .set(
@@ -414,7 +384,7 @@ export async function updateTask({
   });
 }
 
-/** The first outdated text of a save, title before description. */
+/** Title is checked before description. */
 function findTaskTextConflict({
   title,
   description,
@@ -450,12 +420,7 @@ async function replaceTaskLabels(
   }
 }
 
-// Reminder re-arm rule, shared by the API's
-// PATCH endpoint and the agent's updateTask tool since both call this
-// function: touching dueDate or remindDaysBeforeDue clears reminderSentAt so
-// a rescheduled reminder fires again. `'dueDate' in fields` (rather than
-// `fields.dueDate !== undefined`) is what tells "the caller sent dueDate" apart
-// from "the caller omitted it", since a caller may legitimately send `null`.
+// `'dueDate' in fields` separates an explicit null from an omitted field.
 function reminderRearmFields(
   fields: Pick<UpdateTaskFields, 'dueDate' | 'remindDaysBeforeDue'>,
 ): Partial<Pick<NewTask, 'remindDaysBeforeDue' | 'reminderSentAt'>> {
@@ -464,7 +429,7 @@ function reminderRearmFields(
     return {};
   }
 
-  // Clearing the due date makes the offset meaningless, so clear it too.
+  // The offset is meaningless without a due date.
   if ('dueDate' in fields && fields.dueDate === null) {
     return { remindDaysBeforeDue: null, reminderSentAt: null };
   }
@@ -472,13 +437,7 @@ function reminderRearmFields(
   return { reminderSentAt: null };
 }
 
-/**
- * Server-side rank computation for a drag or an agent move:
- * loads the target
- * column's neighbors and slots the task in right after `afterTaskId`
- * (omitted = top of column), then writes status + sortOrder in one call. A task with an active
- * run is locked: the result is `run-active`.
- */
+/** `afterTaskId` omitted means top of column. An active run locks the task. */
 export async function moveTask({
   id,
   workspaceId,
@@ -491,11 +450,7 @@ export async function moveTask({
   afterTaskId?: string | null;
 }): Promise<TaskWriteResult> {
   return db.transaction(async (tx): Promise<TaskWriteResult> => {
-    // Locks the workspace row for the duration of the transaction, the same
-    // pattern `moveDatasetRow` uses on its parent dataset row, so concurrent
-    // moves (and `createTask`'s append, see `sortOrderAtBottomOfColumn`) in
-    // this workspace serialize instead of racing to compute colliding sort
-    // keys.
+    // Locks the workspace row so concurrent moves and appends can't compute colliding sort keys.
     const [lockedWorkspace] = await tx
       .select()
       .from(workspace)
@@ -516,10 +471,7 @@ export async function moveTask({
       .where(and(eq(task.workspaceId, workspaceId), eq(task.status, status), ne(task.id, id)))
       .orderBy(byteOrderAsc(task.sortOrder), asc(task.id));
 
-    // Pre-existing tasks can share a `sortOrder` (same risk as
-    // `moveDatasetRow` in dataset.repo.ts). `generateKeyBetween` throws on
-    // equal bounds, so repair any duplicates in place before computing the
-    // move.
+    // `generateKeyBetween` throws on equal bounds, so repair duplicate sort keys first.
     if (hasDuplicateSortOrder(columnTasks)) {
       let previousSortOrder: string | null = null;
       for (const columnTask of columnTasks) {
@@ -547,17 +499,13 @@ export async function moveTask({
   });
 }
 
-// `columnTasks` is sorted by `sortOrder` (with `id` as tiebreaker), so a
-// duplicate only ever shows up as two adjacent equal values.
 function hasDuplicateSortOrder(columnTasks: { sortOrder: string }[]): boolean {
   return columnTasks.some(
     (columnTask, index) => index > 0 && columnTask.sortOrder === columnTasks[index - 1]?.sortOrder,
   );
 }
 
-// `columnTasks` is already scoped to the target workspace + status, so
-// finding `afterTaskId` in it is also the "belongs to the same
-// workspace/status" validation the PRD asks for.
+// Finding `afterTaskId` here also validates its workspace and status.
 function resolveMoveSortOrder(
   columnTasks: { id: string; sortOrder: string }[],
   afterTaskId: string | null | undefined,
@@ -594,12 +542,7 @@ export type TaskDueForReminder = {
   ownerUserId: string;
 };
 
-/**
- * For the reminder cron: tasks with a due
- * date and an offset, not yet reminded, not done/canceled, whose fire time
- * (`dueDate - remindDaysBeforeDue days`) has passed. Joins the workspace to
- * resolve the organization owners, the notification recipients.
- */
+/** Due means `dueDate - remindDaysBeforeDue` days has passed. Organization owners are the recipients. */
 export async function listTasksDueForReminder(): Promise<TaskDueForReminder[]> {
   return db
     .select({
@@ -634,8 +577,6 @@ export async function listTasksDueForReminder(): Promise<TaskDueForReminder[]> {
 export async function markTaskReminderSent({ id }: { id: string }): Promise<void> {
   await db.update(task).set({ reminderSentAt: new Date() }).where(eq(task.id, id));
 }
-
-// TASK ATTACHMENT
 
 export async function createTaskAttachment(values: NewTaskAttachment): Promise<TaskAttachment> {
   const [created] = await db.insert(taskAttachment).values(values).returning();

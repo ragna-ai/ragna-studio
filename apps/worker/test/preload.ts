@@ -1,9 +1,4 @@
-// apps/worker/test/preload.ts (registered in bunfig.toml [test].preload)
-//
-// Re-registers every module mock from the worker's own resolution context.
-// With injected workspace packages, @repo/testing is a frozen copy whose
-// mock.module calls key on a different resolved path than the one the worker
-// imports. See apps/api/test/preload.ts.
+// The injected copy of @repo/testing resolves modules to other paths, so re-register here.
 import {
   acquireTestSuiteLock,
   aiSdkProviderModuleMocks,

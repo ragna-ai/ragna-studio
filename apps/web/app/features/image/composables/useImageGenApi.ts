@@ -35,11 +35,7 @@ export interface GeneratedImageReference {
   imgUrl: string;
 }
 
-/**
- * Mirrors @repo/database's GenImageStatus (genimage.schema.ts). Kept as a
- * local copy so the web bundle never imports the server database package,
- * the same reasoning as GenVideoStatus in useVideoGenApi.ts.
- */
+/** Local copy of GenImageStatus: the web bundle must not import the server database package. */
 export type GenImageStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
 export interface GeneratedImage {
@@ -47,16 +43,10 @@ export interface GeneratedImage {
   status: GenImageStatus;
   error: string | null;
   prompt: string;
-  /**
-   * Undefined until the row completes:
-   * a pending/processing/failed row has no object yet.
-   */
+  /** Undefined until the row completes. */
   imgUrl?: string;
   createdAt: string;
-  /**
-   * Nullable on the wire (the DB columns have no default), even though
-   * createGenImageBatch always fills them in.
-   */
+  /** The DB columns have no default, so these are nullable on the wire. */
   aspectRatio: ImageAspectRatio | null;
   resolution: ImageResolution | null;
   seed: number | null;
@@ -93,12 +83,7 @@ export interface ReferenceUploadResponse {
   imgUrl: string;
 }
 
-/**
- * The subset of a generated image's settings the preview dialog can hand
- * back to the form. Reference images are deliberately excluded: the response
- * only carries a display `imgUrl` for each one, not the `genImageId` /
- * `mediaId` a new request would need to resubmit it.
- */
+/** Reference images are excluded: the response lacks the ids needed to resubmit them. */
 export interface ReuseImageSettings {
   provider: string;
   model: string;
@@ -109,9 +94,7 @@ export interface ReuseImageSettings {
   visibleWatermark: boolean;
 }
 
-// The grid polls while any row on the fetched page is still generating: the
-// temporary stand-in for WS push, mirrors useVideoGenApi.ts's own poll
-// (shorter interval since a batch usually finishes in seconds, not minutes).
+// Polling stands in for WS push.
 const IMAGE_GEN_POLL_INTERVAL_MS = 2000;
 
 function hasInFlightRow(genImages: GeneratedImage[]): boolean {
@@ -159,10 +142,6 @@ export function useGenerateImages() {
         },
       ),
     onSuccess: ({ genImages }) => {
-      // Prepend the batch's pending rows straight into every cached list
-      // page so they show up immediately, without waiting for a refetch
-      // round trip. The conditional refetchInterval then takes over polling
-      // them to completion (mirrors useVideoGenApi.ts's useGenerateVideo).
       queryClient.setQueriesData<GenImagesResponse>(
         { queryKey: genImageKeys.all(workspaceId) },
         (old) =>

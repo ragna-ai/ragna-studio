@@ -1,11 +1,7 @@
-// src/repositories/user.repository.ts
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
 import { user, type User } from '../schema';
 import type { IUpdateUser, UserCreateSchema } from '../zod';
-/**
- * Create a new user
- */
 export async function createUser(payload: UserCreateSchema): Promise<User> {
   const [createdUser] = await db.insert(user).values(payload).returning();
 
@@ -16,9 +12,6 @@ export async function createUser(payload: UserCreateSchema): Promise<User> {
   return createdUser;
 }
 
-/**
- * Get user by ID
- */
 export async function getUserById({ userId }: { userId: string }): Promise<User | null> {
   const userRecord = await db.query.user.findFirst({
     where: { id: userId },
@@ -27,10 +20,7 @@ export async function getUserById({ userId }: { userId: string }): Promise<User 
   return userRecord || null;
 }
 
-/**
- * Get user by email. Used by the credits grant script
- * to resolve a human-provided email to a userId before granting.
- */
+/** Used by the credits grant script. */
 export async function getUserByEmail({ email }: { email: string }): Promise<User | null> {
   const userRecord = await db.query.user.findFirst({
     where: { email },
@@ -39,18 +29,6 @@ export async function getUserByEmail({ email }: { email: string }): Promise<User
   return userRecord || null;
 }
 
-// export async function getUserCreditBalance({ userId }: { userId: string }): Promise<number> {
-//   const userRecord = await db.query.user.findFirst({
-//     columns: { creditBalance: true },
-//     where: { id: userId },
-//   });
-
-//   return userRecord?.creditBalance || 0;
-// }
-
-/**
- * Update user
- */
 export async function updateUser(params: IUpdateUser): Promise<User> {
   const { id: userId, ...updateData } = params;
 

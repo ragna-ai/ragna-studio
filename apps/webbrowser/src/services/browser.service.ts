@@ -30,12 +30,10 @@ puppeteer.use(
 );
 puppeteer.use(anonymizeUaPlugin());
 
-// Caps how many pages navigate concurrently. Each scrape is a real Chromium
-// tab; without this, a burst of agent calls could spawn unbounded tabs and
-// exhaust the container's memory/CPU.
+// Each scrape is a real Chromium tab, so bursts must be bounded.
 const scrapeSlots = new Semaphore(config.browserMaxConcurrency, config.browserMaxQueue);
 
-// Elements that only add navigation/decoration noise to the extracted markdown.
+// Navigation and decoration noise.
 const REMOVED_ELEMENTS_SELECTOR =
   'script, footer, .footer, #footer, header, .header, #header, nav, .nav, #nav, ' +
   'banner, .banner, #banner, aside, .aside, #aside, sidebar, .sidebar, #sidebar, ' +
@@ -60,7 +58,6 @@ export type ScrapeResult = {
   truncated: boolean;
 };
 
-/** Scrapes a page; `signal` cancels it when the caller has gone away. */
 export async function scrapePage(url: string, signal: AbortSignal): Promise<ScrapeResult> {
   markScrapeStarted();
   try {
@@ -74,7 +71,7 @@ export async function scrapePage(url: string, signal: AbortSignal): Promise<Scra
   }
 }
 
-// Counts queued scrapes too, so the browser is never closed while one waits for a slot.
+// Includes queued scrapes, so the browser isn't closed while one waits.
 let pendingScrapes = 0;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -86,8 +83,7 @@ function markScrapeStarted(): void {
   }
 }
 
-// Scrapes are rare, so an idle Chromium would hold a few hundred MB for nothing.
-// A close-after of 0 keeps the browser running.
+// An idle Chromium holds a few hundred MB. 0 keeps it running.
 function markScrapeFinished(): void {
   pendingScrapes--;
   if (pendingScrapes > 0 || config.browserIdleCloseAfter === 0) {
@@ -99,15 +95,10 @@ function markScrapeFinished(): void {
   }, config.browserIdleCloseAfter);
 }
 
-// One Chromium process is shared across requests while scrapes keep coming;
-// each request gets its own incognito context. Launching a fresh browser per
-// request was costing hundreds of ms of startup and CPU on every single scrape.
+// Shared across requests to avoid a launch per scrape.
 let browserPromise: Promise<Browser> | null = null;
 
-/**
- * Returns the shared browser, relaunching it after a crash or a failed launch.
- * Concurrent callers share one relaunch instead of each starting their own.
- */
+/** Concurrent callers share one relaunch. */
 async function getBrowser(): Promise<Browser> {
   const current = browserPromise;
   if (current) {
@@ -115,7 +106,7 @@ async function getBrowser(): Promise<Browser> {
     if (browser?.connected) {
       return browser;
     }
-    // Another caller may already have replaced it while we awaited.
+    // Another caller may already have replaced it.
     if (browserPromise === current) {
       browserPromise = null;
     }
@@ -133,7 +124,7 @@ function launchBrowser(): Promise<Browser> {
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-gpu',
-      // Safe because the sandbox is already off; saves two zygote processes.
+      // Safe because the sandbox is already off.
       '--no-zygote',
       '--js-flags=--jitless',
     ],
@@ -144,8 +135,7 @@ export async function closeBrowser(): Promise<void> {
   if (!browserPromise) {
     return;
   }
-  // Cleared before awaiting so a scrape arriving meanwhile launches a new browser
-  // instead of reusing the one being closed.
+  // Cleared before awaiting, so new scrapes don't reuse a closing browser.
   const closingBrowser = browserPromise;
   browserPromise = null;
   const browser = await closingBrowser.catch(() => null);
@@ -158,16 +148,14 @@ async function getPageContents(
   url: string,
   signal: AbortSignal,
 ): Promise<{ meta: PageMeta; bodyHtml: string }> {
-  // Reject before a tab is opened. Redirect hops and sub-requests are checked
-  // again in the request handler below.
+  // Redirects and sub-requests are checked again in the request handler.
   await assertPublicUrl(url);
 
   const browser = await getBrowser();
   signal.throwIfAborted();
-  // A throwaway context per scrape keeps cookies and cache from leaking
-  // between users' scrapes and from piling up in a long-lived browser.
+  // A context per scrape keeps cookies and cache from leaking between users.
   const context = await browser.createBrowserContext();
-  // Closing the context makes the pending page calls reject, which ends the scrape.
+  // Makes pending page calls reject, which ends the scrape.
   const closeContext = () => {
     context.close().catch(() => {});
   };
@@ -178,9 +166,7 @@ async function getPageContents(
     page.setDefaultNavigationTimeout(config.browserNavigationTimeout);
     await page.setViewport({ width: 800, height: 600 });
     await blockNonEssentialRequests(page);
-    // Puppeteer's own accept() promise isn't awaited by the caller — swallow
-    // rejections (e.g. page already closed) so they don't surface as an
-    // unhandled rejection and take down the whole service.
+    // Swallow rejections so they can't take down the service.
     page.on('dialog', (dialog) => {
       dialog.accept().catch(() => {});
     });
@@ -188,9 +174,7 @@ async function getPageContents(
     logger.info('Navigating to', url);
     await page.goto(url, { waitUntil: ['domcontentloaded', 'networkidle2'] });
 
-    // `domcontentloaded`/`networkidle2` above don't guarantee `readyState` has
-    // already flipped to `complete` by the time we check it here, so wait a
-    // little longer instead of failing the whole scrape on that race.
+    // readyState may not be `complete` yet, so wait instead of failing.
     await page
       .waitForFunction(() => document.readyState === 'complete', {
         timeout: config.browserBodyLoadTimeout,
@@ -212,8 +196,7 @@ async function getPageContents(
 
 async function blockNonEssentialRequests(page: Page): Promise<void> {
   await page.setRequestInterception(true);
-  // Page scripts often hit the same host many times. Cache the verdict per
-  // tab so each host is resolved once.
+  // Resolve each host once per tab.
   const verdicts = new Map<string, Promise<boolean>>();
   page.on('request', (request) => handleRequest(request, verdicts));
 }
@@ -249,7 +232,6 @@ async function handleRequest(
   } catch {}
 }
 
-// Verdicts are per scheme, host and port. Non-URL strings get their own key.
 function hostKey(url: string): string {
   try {
     return new URL(url).origin;
@@ -278,7 +260,7 @@ async function removeUnwantedElements(page: Page): Promise<void> {
 
 async function extractBodyHtml(page: Page): Promise<string> {
   return page.$eval('body', (body) => {
-    // Some sites store the real content in a `content`/`text` attribute on custom elements.
+    // Some sites keep content in `content`/`text` attributes.
     for (const element of Array.from(body.querySelectorAll('[content]'))) {
       element.innerHTML = element.getAttribute('content') ?? '';
     }
@@ -290,8 +272,7 @@ async function extractBodyHtml(page: Page): Promise<string> {
 }
 
 async function getMetaInfo(page: Page): Promise<PageMeta> {
-  // Collected in a single browser-side pass instead of one round-trip per
-  // <meta> tag — pages can easily have 20-30+ of these.
+  // One browser-side pass instead of a round-trip per <meta> tag.
   return page.evaluate((allowedKeys) => {
     const meta: Record<string, string | null> = {};
     for (const tag of Array.from(document.querySelectorAll('meta'))) {

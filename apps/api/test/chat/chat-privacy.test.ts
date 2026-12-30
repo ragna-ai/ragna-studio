@@ -18,8 +18,6 @@ import {
   chatSearchResponseSchema,
 } from './chat-schemas';
 
-// Chats are private to their author, even inside a shared workspace.
-
 const idSchema = z.object({ id: z.string() });
 const overviewChatsSchema = z.object({
   chats: z.object({ items: z.array(idSchema.loose()), total: z.number() }).loose(),

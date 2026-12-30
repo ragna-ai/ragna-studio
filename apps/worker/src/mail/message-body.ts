@@ -1,11 +1,4 @@
-// apps/worker/src/mail/message-body.ts
-//
-// Lazy body persistence: the first fetch for any reason stores the
-// canonical LLM-facing text (plain-text part preferred, else markdown from
-// HTML), so every later reader (thread view, classify, draft) is a plain DB
-// read with no provider call. Shared by the sync seed import, the
-// classifier, and the draft context builder, so there is exactly one
-// lazy-persist path.
+// The one lazy-persist path for bodies.
 
 import type { EmailMessageWithBody } from '@repo/database';
 import { upsertEmailMessageBody } from '@repo/database';
@@ -20,12 +13,7 @@ export function toPersistedBody(body: MailBody): PersistedMessageBody {
   return { textBody: body.text, htmlBody: body.html };
 }
 
-/**
- * Callers (classify, draft) load messages via getEmailMessageWithBodyById /
- * listEmailMessagesByThreadId, both of which already join the stored body,
- * so the "is it stored?" check is just reading `.body` off what they
- * already fetched — no extra round trip to find that out.
- */
+/** Callers already join the body, so no extra query. */
 export async function ensureMessageBody({
   provider,
   message,

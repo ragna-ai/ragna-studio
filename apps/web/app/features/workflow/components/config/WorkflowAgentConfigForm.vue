@@ -12,12 +12,9 @@ import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
 import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
 
 // Props
-// The panel only renders this form when node.type === 'agent', so the
-// narrowed node (and therefore its config) is guaranteed to be AgentConfig.
 const props = defineProps<{
   node: Extract<WorkflowNode, { type: 'agent' }>;
   issues: readonly WorkflowFieldIssue[];
-  /** Where the step input comes from, named in the input chip. */
   inputSource: InputSource;
 }>();
 

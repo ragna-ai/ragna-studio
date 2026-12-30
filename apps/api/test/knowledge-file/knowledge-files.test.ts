@@ -14,15 +14,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// knowledge-file.
-// Auth/authorization are covered
-// exhaustively in test/auth/ and test/workspace/workspace-authorization.
-// test.ts; this file only checks the feature's own behavior. Every route
-// goes through the faked storage upload (@repo/testing's
-// storage-provider.mock.ts); no `ai` mock is needed, extraction itself is
-// a worker concern
-// (apps/worker/src/processors/knowledge-file.processor.ts), out
-// of scope here.
+// Extraction is a worker concern and isn't tested here.
 
 const documentSchema = z.strictObject({
   id: z.string(),
@@ -93,9 +85,7 @@ async function uploadDocument(
   const json = await response.json();
   return {
     status: response.status,
-    // A rejected upload (e.g. an unsniffable file type) returns the plain
-    // error envelope, not `{ documents }`, so this only validates the
-    // shape on success; callers asserting a rejection just check `status`.
+    // Rejected uploads return an error envelope, so parse only on success.
     documents: response.ok ? uploadResponseSchema.parse(json).documents : [],
   };
 }
@@ -199,10 +189,7 @@ describe('POST /workspace/:workspaceId/agent/:agentId/context-document', () => {
     expect(uploadObjectBufferMock).not.toHaveBeenCalled();
   });
 
-  // Agent context documents now accept every DOCUMENT_KINDS entry, not just
-  // pdf/docx/txt/md (unified-media-prd.md, decision 6): a csv that the old,
-  // narrower sniffKnowledgeFileKind would have rejected must now be
-  // accepted.
+  // Every DOCUMENT_KINDS entry is accepted, not just pdf/docx/txt/md.
   test('accepts a csv, widened from DOCUMENT_KINDS (unified-media-prd.md decision 6)', async () => {
     const { workspaceId, agentId, cookieHeader } = await seedAgent();
 

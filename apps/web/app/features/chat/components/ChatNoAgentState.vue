@@ -15,8 +15,7 @@ const emit = defineEmits<{
 
 // Composables
 const { t } = useI18n();
-// This component is only mounted while the workspace has no agents,
-// so the template request only runs then.
+// Only mounted while there are no agents, so templates are only fetched then.
 const { data: templatesData } = useGetAgentTemplates();
 const {
   mutate: createFromTemplate,

@@ -74,7 +74,6 @@ test('a reply survives the socket dropping after its first chunk', async ({
   const message = `Drop message ${crypto.randomUUID().slice(0, 8)}`;
   await seedAgent(request, agentName);
 
-  // Only the first connection drops; the reconnect passes every frame.
   let isDropped = false;
   await page.routeWebSocket(/\/ws$/, (pageSocket) => {
     const serverSocket = pageSocket.connectToServer();

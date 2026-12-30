@@ -1,8 +1,4 @@
-// packages/testing/src/social/vendors/linkedin.routes.ts
-//
-// LinkedIn versioned REST API answers for the publish flow: register an image upload, PUT its
-// bytes, read its status, create the post. Paths match under /rest and /dms-uploads only, so any
-// other LinkedIn path falls through to "no route" and throws.
+// Only /rest and /dms-uploads match, so other paths throw.
 import {
   vendorEmpty,
   vendorJson,

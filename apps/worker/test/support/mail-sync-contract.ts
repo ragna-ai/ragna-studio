@@ -1,8 +1,4 @@
-// apps/worker/test/support/mail-sync-contract.ts
-//
-// Sync scenarios every mail vendor must pass, run through the sync processor against the
-// real adapter and the vendor HTTP fake. Each vendor's contract test file calls
-// runMailSyncContract once.
+// Run by each vendor's contract test against the real adapter and vendor fake.
 import type { EmailDraft, EmailDraftAttachment, EmailIntegrationId } from '@repo/database';
 import {
   createEmailDraft,
@@ -33,19 +29,17 @@ export interface MailSyncContractVendor {
   integrationId: EmailIntegrationId;
   threadId: string;
   newMessageId: string;
-  /** The cursor the vendor hands out on a fresh sync. */
+  /** Handed out on a fresh sync. */
   initialCursor: string;
   isInitialCursor: (cursor: string | null) => boolean;
   isAdvancedCursor: (cursor: string | null) => boolean;
-  /** Makes the vendor reject the next incremental sync as an expired cursor. */
   expireCursor: () => void;
-  /** Makes the vendor reject the token on the first call of an incremental sync. */
   rejectToken: () => void;
   draftId: string;
   drafts: VendorDraftStore;
-  /** The size the vendor reports for an attachment with this content. */
+  /** The size the vendor reports. */
   attachmentSize: (content: Buffer) => number;
-  /** How often the whole draft was read, as opposed to listed. */
+  /** Full reads, not listings. */
   countDraftReads: () => number;
 }
 
@@ -67,7 +61,7 @@ const NOTE = {
   content: Buffer.from('a note'),
 };
 
-// Both vendor fakes date their drafts in October 2026.
+// Both fakes date drafts in October 2026.
 const BEFORE_MAILBOX_DATE = new Date('2026-01-01T00:00:00.000Z');
 const AFTER_MAILBOX_DATE = new Date('2026-11-01T00:00:00.000Z');
 
@@ -75,7 +69,6 @@ function listedNames(attachments: readonly EmailDraftAttachment[] | undefined): 
   return (attachments ?? []).map((attachment) => attachment.filename);
 }
 
-/** Makes the mailbox draft count as newer than the stored one on the next sync. */
 async function dateBeforeMailbox(draft: EmailDraft): Promise<void> {
   const updatedAt = BEFORE_MAILBOX_DATE.toISOString();
   await db.execute(sql`update email_drafts set updated_at = ${updatedAt} where id = ${draft.id}`);
@@ -179,7 +172,7 @@ export function runMailSyncContract(vendor: MailSyncContractVendor): void {
         return { account, draft };
       }
 
-      /** A draft as imported before attachment lists were read from the mailbox. */
+      /** Imported before attachment lists were read. */
       async function seedUnsyncedDraft(params: {
         updatedAt: Date;
         attachments?: EmailDraftAttachment[];
@@ -292,7 +285,7 @@ export function runMailSyncContract(vendor: MailSyncContractVendor): void {
         return { quotedHtml, quotedText };
       }
 
-      /** A synced draft whose original message is still stored apart from the text. */
+      /** The original message is still stored apart from the text. */
       async function syncQuotingDraft() {
         const { account, draft } = await syncMailboxDraft();
         await updateEmailDraft({ id: draft.id, accountId: account.id, ...QUOTE });

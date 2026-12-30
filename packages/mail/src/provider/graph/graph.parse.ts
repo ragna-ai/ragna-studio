@@ -32,7 +32,7 @@ const FOLDER_NAME_TO_MAIL_FOLDER: Record<GraphWellKnownFolderName, MailFolder> =
   archive: 'archive',
 };
 
-/** Custom (non-well-known) folders, and folders whose id we couldn't resolve, map to 'archive'. */
+/** Custom and unresolved folders map to 'archive'. */
 export function resolveMailFolder(
   parentFolderId: string | null | undefined,
   wellKnownFolderIds: GraphWellKnownFolderIds,
@@ -174,7 +174,7 @@ function toGraphBody(input: Pick<SendMailInput, 'html' | 'text'>): ItemBody {
     : { contentType: 'text', content: input.text ?? '' };
 }
 
-/** PATCH body that writes `input`'s addressing/subject/body onto a message; attachments are reconciled separately. */
+/** Attachments are reconciled separately. */
 export function toGraphMessagePatch(
   input: SendMailInput,
 ): Pick<Message, 'toRecipients' | 'ccRecipients' | 'bccRecipients' | 'subject' | 'body'> {

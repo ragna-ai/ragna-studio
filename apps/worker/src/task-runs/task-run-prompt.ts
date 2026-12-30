@@ -4,7 +4,7 @@ import { listToolCalls } from './task-run-guards';
 
 export interface PreviousRunForPrompt {
   run: TaskRun;
-  /** The last comment the run wrote: its summary or its failure text. */
+  /** The run's summary or failure text. */
   summary: string | null;
 }
 
@@ -51,7 +51,6 @@ function listActionsTaken(run: TaskRun, writeToolNames: ReadonlySet<string>): st
     .map((call) => call.toolName);
 }
 
-/** The write tools a run called, as "name (count)" lines. */
 export function summarizeActions(toolNames: readonly string[]): string[] {
   const counts = new Map<string, number>();
   for (const name of toolNames) {
@@ -73,10 +72,7 @@ function formatPreviousRun(
   ].join('\n');
 }
 
-/**
- * The prompt of one task run. The task is untrusted content, wrapped in tags like an email thread.
- * The due date and reminder are left out on purpose: they are planning notes for people.
- */
+/** The task is untrusted, so it is tagged. Dates are left out: they are planning notes for people. */
 export function buildTaskRunPrompt(input: TaskRunPromptInput): string {
   const previousRuns = input.previousRuns.map((previous) =>
     formatPreviousRun(previous, input.writeToolNames),

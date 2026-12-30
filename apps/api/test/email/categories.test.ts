@@ -11,12 +11,6 @@ import {
   senderResponseSchema,
 } from './email-schemas';
 
-// Email categories + auto-draft senders.
-// Both are per-account CRUD with a
-// uniqueness constraint scoped to the account (email.schema.ts's
-// emailCategory_accountId_name_idx / emailAutoDraftSender_accountId_
-// senderEmail_idx).
-
 beforeEach(async () => {
   await truncateAllTables();
   resetProviderMocks();

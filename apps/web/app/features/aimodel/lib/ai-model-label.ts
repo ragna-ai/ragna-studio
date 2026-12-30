@@ -5,7 +5,7 @@ interface LabelledAiModel {
   displayName: string;
 }
 
-/** The provider is shortened to its first word: `local-llm` reads as "Local". */
+/** `local-llm` reads as "Local". */
 export function formatAiModelLabel({
   provider,
   displayName,

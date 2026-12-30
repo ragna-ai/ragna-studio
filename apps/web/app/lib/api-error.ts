@@ -15,7 +15,6 @@ type JsonKeyPaths<T> = {
     : `${K}.${JsonKeyPaths<T[K]>}`;
 }[keyof T & string];
 
-/** Every dotted key path of the English locale file, e.g. `credit.outOfCredits`. */
 export type MessageKey = JsonKeyPaths<typeof enUK>;
 
 export const PROBLEM_MESSAGE_KEYS: Record<ProblemType, MessageKey> = {
@@ -53,11 +52,7 @@ interface ErrorWithData {
   data?: unknown;
 }
 
-/**
- * Reads the problem body off an ofetch error or a `ChatStreamError`, both
- * of which carry it on `data`. Returns null for anything else (a proxy
- * page, a network failure).
- */
+/** An ofetch error and a `ChatStreamError` both carry the problem body on `data`. */
 export function parseProblem(error: unknown): ProblemDetails | null {
   if (typeof error !== 'object' || error === null) return null;
   const { data }: ErrorWithData = error;
@@ -65,11 +60,7 @@ export function parseProblem(error: unknown): ProblemDetails | null {
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * The known problem type of an error, or null (unknown types behave like
- * `about:blank`). A failed chat stream carries only the type URI as the
- * error message, so that is read too.
- */
+/** A failed chat stream carries only the type URI as its error message. */
 export function getProblemType(error: unknown): ProblemType | null {
   const problem = parseProblem(error);
   if (problem) return problemTypeFromUri(problem.type);
@@ -90,11 +81,6 @@ function translateWorkflowRules(problem: ProblemDetails): string | null {
   return messages.size > 0 ? [...messages].join(' ') : null;
 }
 
-/**
- * Turns a failed request or chat stream into a user-facing message: the
- * translated message of its problem type, or `fallback` for unknown types,
- * server errors and anything that is not a problem body.
- */
 export function toErrorMessage(error: unknown, fallback: string): string {
   const type = getProblemType(error);
   if (!type) return fallback;
@@ -107,7 +93,6 @@ export function toErrorMessage(error: unknown, fallback: string): string {
   return useNuxtApp().$i18n.t(PROBLEM_MESSAGE_KEYS[type]);
 }
 
-/** True for an ofetch error whose HTTP status is 404. */
 export function isNotFoundError(error: unknown): boolean {
   return (
     typeof error === 'object' &&

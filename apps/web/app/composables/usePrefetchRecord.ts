@@ -2,11 +2,7 @@ import { noop } from '@vueuse/core';
 import { useQueryClient, type UseQueryOptions } from '@tanstack/vue-query';
 import { hasPendingAutosave } from '~/composables/autosave/autosave-queue';
 
-/**
- * Returns a function that warms the cache with a record's detail query. It
- * never retries or reports errors, and skips a record whose save is still
- * running, because a read taken now would cache old content as fresh.
- */
+/** Skips a record whose save is running, or old content would be cached as fresh. */
 export function usePrefetchRecord() {
   const queryClient = useQueryClient();
   return <TData>(recordId: string, options: UseQueryOptions<TData>) => {

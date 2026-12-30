@@ -69,7 +69,6 @@ export function useGetWorkflow(
   });
 }
 
-/** Returns a function that warms the cache with a workflow's detail. */
 export function usePrefetchWorkflow() {
   const { $api } = useNuxtApp();
   const workspaceId = useActiveWorkspaceId();
@@ -111,7 +110,6 @@ interface UpdateWorkflowVariables extends UpdateWorkflowRequest {
 }
 
 interface UpdateWorkflowOptions {
-  /** Autosave turns this off: a toast on every save would be noise. */
   showSuccessToast?: boolean;
 }
 
@@ -153,7 +151,7 @@ interface AutosaveWorkflowVariables extends UpdateWorkflowRequest {
   workflowId: string;
 }
 
-/** The active workspace at the moment a save starts. Throws so the save fails instead of hitting a wrong URL. */
+/** Throws so the save fails instead of hitting a wrong URL. */
 export function requireActiveWorkspaceId(
   workspaceId: MaybeRefOrGetter<string | null | undefined>,
 ): string {
@@ -164,11 +162,7 @@ export function requireActiveWorkspaceId(
   return id;
 }
 
-/**
- * Update for the autosaves. The workspace comes in the variables so a retry
- * after a workspace switch still hits the workflow's own workspace.
- * Failures are retried and reported by `useAutosave`, not toasted here.
- */
+/** The workspace is in the variables, so a retry after a switch still hits the right one. */
 export function useAutosaveWorkflow(workflowId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();

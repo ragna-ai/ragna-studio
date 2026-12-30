@@ -26,20 +26,16 @@ export const chat = pgTable(
       .notNull()
       .references(() => agent.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
-    // Branching provenance only, never read to
-    // reconstruct content: a branch is a full copy of its source's messages.
-    // Nullable self-FK, set null on delete so a branch survives its source
-    // being deleted. AnyPgColumn breaks the circular type reference.
+    // Provenance only: a branch is a full copy and survives its source.
     forkedFromChatId: text('forked_from_chat_id').references((): AnyPgColumn => chat.id, {
       onDelete: 'set null',
     }),
-    // References chatMessage, declared further down this file; AnyPgColumn
-    // breaks that forward-reference type cycle too.
+    // AnyPgColumn breaks the forward-reference type cycle.
     forkedFromMessageId: text('forked_from_message_id').references(
       (): AnyPgColumn => chatMessage.id,
       { onDelete: 'set null' },
     ),
-    // Bumped only when a message is saved, so renames never reorder chat lists.
+    // Bumped only when a message is saved, so renames never reorder chats.
     lastMessageAt: timestamp('last_message_at', { precision: 3 }).defaultNow().notNull(),
     ...timestamps,
   },
@@ -52,7 +48,6 @@ export const chat = pgTable(
       table.workspaceId,
       table.lastMessageAt,
     ),
-    // Trigram GIN index backing substring ILIKE search on chat titles.
     // Requires the pg_trgm extension.
     index('chat_title_trgm_idx').using('gin', table.title.op('gin_trgm_ops')),
   ],
@@ -66,8 +61,6 @@ export type ChatMessageRole = (typeof chatMessageRoles)[number];
 
 export const pgRoleEnum = pgEnum('role', chatMessageRoles);
 
-// CHAT MESSAGE
-
 export const chatMessage = pgTable(
   'chat_messages',
   {
@@ -76,10 +69,9 @@ export const chatMessage = pgTable(
       .notNull()
       .references(() => chat.id, { onDelete: 'cascade' }),
     role: pgRoleEnum().notNull(),
-    // UIMessage parts stored 1:1 (text, reasoning, tool calls, files, ...)
+    // UIMessage parts stored 1:1.
     parts: jsonb('parts').notNull().$type<unknown[]>(),
     metadata: jsonb('metadata').default('{}').$type<Record<string, unknown>>(),
-    // embedding: vector('embedding', { dimensions: 1024 }),
     ...timestamps,
   },
   (table) => [index('chatMessage_chatId_idx').on(table.chatId)],

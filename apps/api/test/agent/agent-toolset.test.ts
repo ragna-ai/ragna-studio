@@ -86,7 +86,7 @@ const ALL_GRANTS: AgentToolGrant[] = [
   { id: 'google-drive', access: 'write' },
 ];
 
-/** Paths of JSON Schema objects that accept any extra key. Records constrain theirs with a value schema. */
+/** Records constrain extra keys with a value schema. */
 function objectsAllowingUnknownKeys(node: unknown, path: string): string[] {
   if (Array.isArray(node)) {
     return node.flatMap((child, index) => objectsAllowingUnknownKeys(child, `${path}[${index}]`));

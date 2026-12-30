@@ -1,8 +1,3 @@
-// packages/testing/src/mail/vendors/graph.routes.ts
-//
-// Microsoft Graph v1.0 answers for the shared test mailbox. Payload shapes are trimmed copies
-// of real /me/messages, /me/mailFolders and delta responses, ids and people replaced.
-// GET /v1.0/me is answered by the OAuth profile fake in provider-http.mock.ts.
 import {
   vendorEmpty,
   vendorJson,
@@ -44,7 +39,7 @@ const FOLDER_IDS: Record<GraphFolderName, string> = {
 };
 
 export const GRAPH_MAILBOX = {
-  /** The address the OAuth profile fake reports for a Microsoft account. */
+  /** As the OAuth profile fake reports it. */
   emailAddress: 'user@microsoft.test',
   conversationId: 'AAQkAGI2THVSAAAQAKfakeConversationQ3report=',
   firstMessageId: 'AAMkAGI2THVSAAABGAAAAAAfakeFirstMessage001AAA=',
@@ -172,7 +167,7 @@ const GRAPH_MESSAGES: readonly GraphMessageFixture[] = [
   },
 ];
 
-/** Messages in the conversation before the next sync brings the new one. */
+/** Before the next sync adds the new one. */
 const CONVERSATION_MESSAGE_IDS: readonly string[] = [
   GRAPH_MAILBOX.firstMessageId,
   GRAPH_MAILBOX.replyMessageId,
@@ -233,7 +228,7 @@ function messageResource(fixture: GraphMessageFixture, overrides: GraphMessageOv
 
 export const graphDrafts = createVendorDraftStore();
 
-/** Graph reports the size of the stored attachment resource, which is larger than the file. */
+/** Graph reports the attachment resource size, larger than the file. */
 export const GRAPH_ATTACHMENT_SIZE_OVERHEAD = 120;
 
 function draftResource(draftId: string) {
@@ -293,7 +288,6 @@ function notFound(): Response {
   return vendorJson(GRAPH_NOT_FOUND_BODY, { status: 404 });
 }
 
-/** An absolute delta link the way Graph returns it in `@odata.deltaLink`. */
 export function graphDeltaLink(folderId: string, token: string): string {
   return `${GRAPH_URL}/mailFolders/${folderId}/messages/delta?$deltatoken=${token}`;
 }
@@ -525,7 +519,6 @@ function answerCreateUploadSession(request: VendorRequest, match: RegExpMatchArr
   });
 }
 
-/** Answers each chunk with the next expected range; the last one completes with a Location. */
 function answerUploadChunk(request: VendorRequest, match: RegExpMatchArray): Response {
   const session = uploadSessions.get(match[1] ?? '');
   if (!session) return notFound();

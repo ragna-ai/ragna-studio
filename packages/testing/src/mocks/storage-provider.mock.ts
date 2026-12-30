@@ -1,26 +1,4 @@
-// packages/testing/src/mocks/storage-provider.mock.ts
-//
-// Mocks `@repo/storage`'s network-touching surface: `uploadObjectBuffer`,
-// `downloadObjectBuffer`, and `deleteObjects` are thin wrappers around a
-// real S3-compatible client with no business logic of their own worth
-// preserving in tests (mocked at the package boundary). Everything else the
-// package exports (`toPublicMediaUrl`, the bucket-name
-// helpers) is a pure function with no I/O, so it stays real via the spread
-// below rather than being reimplemented here.
-//
-// `@repo/media`'s sniffing/extraction (`sniffMediaKind`, `extractText`) are
-// also pure/local (anydoc runs on the libuv threadpool, not over the
-// network) and stay real and unmocked; only `@repo/storage`'s bytes-over-
-// the-wire calls need faking.
-//
-// Lives here (not app-local) so both apps/api and apps/worker's test
-// suites can register the same fake: apps/worker's agent-context-document
-// processor calls `extractDocumentText` (@repo/storage), which downloads
-// through this same package.
-//
-// This package is imported directly by apps/api and apps/worker (not indirectly through another
-// bundled workspace package), so mocking `@repo/storage` itself, not some
-// npm dependency underneath it, is the right boundary here.
+// Only the network calls are faked; the pure helpers stay real.
 import { mock } from 'bun:test';
 import * as storagePackage from '@repo/storage';
 

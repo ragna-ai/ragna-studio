@@ -12,7 +12,7 @@ import * as z from 'zod';
 import { app } from '../../src/app';
 import { insertWorkspace, insertWorkspaceMember } from '../workspace/workspace-access-fixtures';
 
-// A schedule is paused when its author can no longer open the workflow's workspace.
+// Paused when the author loses access to the workspace.
 
 const definitionSchema = z.strictObject({
   nodes: z.array(z.unknown()),

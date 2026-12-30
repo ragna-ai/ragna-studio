@@ -23,7 +23,7 @@ const ALT_TEXT_ERROR_ID = 'social-post-media-alt-text-error';
 // Props
 interface Props {
   postId: string;
-  /** The image being edited. The dialog is open while this is set. */
+  /** The dialog is open while this is set. */
   media: SocialPostMedia | null;
 }
 const props = defineProps<Props>();

@@ -16,13 +16,6 @@ import { seedConnectedGmailAccount } from './support/email-fixtures';
 import { resetEmailQueueMock } from './support/email-queue.mock';
 import { bulkTrashResponseSchema, messageResponseSchema } from './email-schemas';
 
-// Mailbox actions: archive, trash, star, read/unread (Gmail write + local
-// update). Every assertion below checks
-// both halves of applyMessageAction/applyThreadAction (email.service.ts):
-// the fake MailProvider method was called with the right providerMessageId,
-// and the local email_messages row reflects the result immediately
-// (updateEmailMessageFlags), without waiting for the next sync poll.
-
 beforeEach(async () => {
   await truncateAllTables();
   resetProviderMocks();
@@ -196,10 +189,6 @@ describe('POST /email/message/:messageId/read', () => {
     expect(row?.isUnread).toBe(true);
   });
 
-  // The response body is what the web client actually
-  // reads to update the UI (useSetMessageRead's onSuccess) - asserting only
-  // the DB row, like the two tests above, would miss a bug where the flag
-  // persists correctly but the JSON payload sent back doesn't reflect it.
   test('the response body itself carries the flipped flag, not just the DB row', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const seeded = await seedEmailThreadWithMessage({ accountId, isUnread: true });
@@ -214,10 +203,6 @@ describe('POST /email/message/:messageId/read', () => {
     expect(body.message.isUnread).toBe(false);
   });
 
-  // Exercises both directions back to back on the
-  // same message, proving the toggle isn't a one-way "always ends up read"
-  // bug - each call's persisted flag must match that call's own `read`
-  // value, not just the first one.
   test('toggling read -> unread -> read on the same message flips the flag every time', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const seeded = await seedEmailThreadWithMessage({ accountId, isUnread: true });
@@ -296,10 +281,7 @@ describe('thread-level actions loop every message', () => {
     }
   });
 
-  // A thread where only one of two messages is
-  // unread must still flip the flag on the one that's actually unread -
-  // applyThreadAction calls setRead on every message regardless of its
-  // current state, so this proves the mixed case doesn't get lost.
+  // setRead runs on every message, so the mixed case must not get lost.
   test('POST /email/thread/:threadId/read on a mixed-state thread flips the still-unread message', async () => {
     const { cookieHeader, accountId } = await connectAccount();
     const providerThreadId = `provider-thread-${crypto.randomUUID()}`;
@@ -344,11 +326,7 @@ describe('thread-level actions loop every message', () => {
   });
 });
 
-// A fake but well-formed uuidv7 string (8-4-4-4-12 hex, version nibble '7',
-// variant nibble in [8-b]) - primaryId (email.schema.ts) checks shape via
-// z.uuidv7(), not real v7 semantics, so this is enough to pass validation
-// for ids that don't need to resolve to a real row (over-cap/empty-array
-// cases below).
+// Well-formed uuidv7 for ids that needn't resolve.
 function fakeThreadId(index: number): string {
   return `00000000-0000-7000-8000-${index.toString(16).padStart(12, '0')}`;
 }

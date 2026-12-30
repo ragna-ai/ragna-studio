@@ -1,6 +1,6 @@
 import type { EvalReport } from './eval.types';
 
-/** Exact two-sided McNemar test: a binomial sign test on the questions that flipped. */
+/** Exact two-sided test on the questions that flipped. */
 export function exactMcNemarPValue(fixedCount: number, brokenCount: number): number {
   const flips = fixedCount + brokenCount;
   if (flips === 0) return 1;
@@ -16,9 +16,9 @@ export function exactMcNemarPValue(fixedCount: number, brokenCount: number): num
 }
 
 export interface Comparison {
-  /** Missed in the reference report, hit in the candidate. */
+  /** Missed in the reference, hit in the candidate. */
   fixed: string[];
-  /** Hit in the reference report, missed in the candidate. */
+  /** Hit in the reference, missed in the candidate. */
   broken: string[];
   pValue: number;
 }

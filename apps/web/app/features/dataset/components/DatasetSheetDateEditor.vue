@@ -23,7 +23,7 @@ const displayText = computed(() =>
 );
 
 // Functions
-/** A draft that isn't a real calendar day (typed text, 2026-02-31) opens the calendar on today. */
+/** A draft that isn't a real calendar day opens the calendar on today. */
 function toCalendarDate(text: string): DateValue | undefined {
   if (!ISO_DATE_PATTERN.test(text)) {
     return undefined;

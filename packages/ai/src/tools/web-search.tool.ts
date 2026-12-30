@@ -5,7 +5,7 @@ import type { ToolDefinition, ToolFailure, ToolOutput } from './tool-definition'
 
 const SERPAPI_SEARCH_URL = 'https://serpapi.com/search.json';
 const SEARCH_TIMEOUT_MS = 30_000;
-// SerpAPI's status for a bad parameter; with a location set, that is the location.
+// SerpAPI's bad-parameter status; with a location set, the location is the bad one.
 const BAD_REQUEST_STATUS = 400;
 
 const webSearchInputSchema = z.object({
@@ -29,7 +29,6 @@ const organicResultSchema = z.object({
   date: z.string().optional(),
 });
 
-// Google's direct answer, e.g. a fact, a calculation or a definition.
 const answerBoxSchema = z.object({
   answer: z.string().optional(),
   result: z.string().optional(),
@@ -54,9 +53,7 @@ const webSearchResultSchema = z.strictObject({
   date: z.string().nullable(),
 });
 
-/** What a successful web search returns to the model. */
 export const webSearchOutputSchema = z.strictObject({
-  /** Google's direct answer when it shows one, so the model needn't open a page for a simple fact. */
   answer: z.string().nullable(),
   results: z.array(webSearchResultSchema),
 });

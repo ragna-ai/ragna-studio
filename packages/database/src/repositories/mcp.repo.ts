@@ -31,10 +31,7 @@ export interface McpConnectionSummary {
   lastUsedAt: Date | null;
 }
 
-/**
- * Settings are read on every tools/list and tools/call (P1), so a user who
- * never opted in gets the off-by-default shape instead of a missing row.
- */
+/** Read on every tools call, so a user who never opted in gets the off defaults. */
 export async function getMcpSettings({ userId }: { userId: string }): Promise<McpSettingsRecord> {
   const record = await db.query.mcpSettings.findFirst({ where: { userId } });
   if (!record) {
@@ -65,7 +62,7 @@ export async function upsertMcpSettings({
   return { userId: record.userId, enabled: record.enabled, access: record.access };
 }
 
-/** Unique on (userId, clientId) (P9): approving consent again replaces the workspace. */
+/** Approving consent again replaces the workspace (unique on userId, clientId). */
 export async function upsertMcpConnection({
   userId,
   clientId,
@@ -152,12 +149,7 @@ export async function deleteAllMcpConnections({ userId }: { userId: string }): P
   await db.delete(mcpConnection).where(eq(mcpConnection.userId, userId));
 }
 
-/**
- * Mirrors the OAuth Provider plugin's own `invalidateRefreshFamily`: deletes
- * the client's access tokens issued off a refresh token, the refresh tokens
- * themselves, and the consent record, so a revoked connection can't be
- * silently resumed by an unexpired refresh token still sitting in the client.
- */
+/** Also deletes tokens and consent, so an unexpired refresh token can't resume the connection. */
 export async function revokeMcpClientGrants({
   userId,
   clientId,

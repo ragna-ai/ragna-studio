@@ -8,11 +8,9 @@ import {
 
 // Props
 interface Props {
-  /** Null while the post is not created yet. */
   post: SocialPost | null;
   canPublish: boolean;
   isPublishing: boolean;
-  /** Who the post goes out as, shown next to the publish date. */
   accountName: string;
 }
 const props = defineProps<Props>();

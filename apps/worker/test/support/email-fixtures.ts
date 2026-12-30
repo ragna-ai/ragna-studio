@@ -19,11 +19,10 @@ export interface SeedMailUserParams {
   integrationId?: EmailIntegrationId;
   syncCursor?: string;
   accessToken?: string;
-  /** Scopes granted to the connection. Defaults to the mail scopes of the integration. */
+  /** Defaults to the mail scopes. */
   scopes?: string[];
 }
 
-/** A user with an email account row. The mail provider itself is mocked. */
 export async function seedMailUser(params: SeedMailUserParams = {}): Promise<SeededMailUser> {
   const { userId, personalWorkspaceId, workspaceId } = await seedAuthenticatedUser();
   const integrationId = params.integrationId ?? 'gmail';

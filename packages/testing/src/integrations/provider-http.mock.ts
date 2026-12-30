@@ -1,6 +1,4 @@
-// Fakes the OAuth provider HTTP endpoints (token, profile, revoke) that @repo/integrations calls,
-// and routes vendor API calls to vendor-http.mock.ts. Installed once on import; any other URL
-// falls through to the real fetch.
+// Installed on import; other URLs reach the real fetch.
 import { INTEGRATION_CATALOG, type ProviderId } from '@repo/integrations';
 import {
   answerVendorBaseRoute,
@@ -123,34 +121,30 @@ export function resetProviderHttpMock(): void {
   Object.assign(providerHttp, emptyState());
 }
 
-/** The profile the provider reports for the next connect. */
 export function setProviderProfile(provider: ProviderId, profile: FakeProviderProfile): void {
   providerHttp.profiles[provider] = profile;
 }
 
-/** The scopes the provider reports as granted on the next code exchange. */
 export function setProviderGrantedScopes(provider: ProviderId, scopes: string[]): void {
   providerHttp.grantedScopes[provider] = scopes;
 }
 
-/** Records the scopes of an authorize URL: the provider then grants what was asked for. */
+/** The provider then grants what was asked for. */
 export function recordAuthorizeRequest(provider: ProviderId, authorizeUrl: URL): void {
   providerHttp.requestedScopes[provider] = (authorizeUrl.searchParams.get('scope') ?? '')
     .split(/[ ,]/)
     .filter((scope) => scope.length > 0);
 }
 
-/** Makes every refresh for the provider fail the way a revoked grant does. */
+/** Fails like a revoked grant. */
 export function rejectProviderRefresh(provider: ProviderId): void {
   providerHttp.refreshRejected.add(provider);
 }
 
-/** Makes every profile read for the provider fail with a server error. */
 export function failProviderProfile(provider: ProviderId): void {
   providerHttp.profileFailing.add(provider);
 }
 
-/** Makes every revoke for the provider fail with a server error. */
 export function failProviderRevoke(provider: ProviderId): void {
   providerHttp.revokeFailing.add(provider);
 }
@@ -171,7 +165,7 @@ function base64Url(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
-// better-auth decodes the ID token of a sign-in grant without verifying its signature.
+// better-auth doesn't verify this ID token's signature.
 function buildIdToken(provider: ProviderId): string {
   const profile = providerHttp.profiles[provider] ?? defaultProfile(provider);
   const claims = {
@@ -191,7 +185,6 @@ function grantedScopes(provider: ProviderId): string[] {
   return providerHttp.grantedScopes[provider] ?? defaultScopes(provider);
 }
 
-// Response shapes follow what each provider documents for its token endpoint.
 function codeGrantBody(provider: ProviderId): Record<string, unknown> {
   const accessToken = `granted-access-token-${provider}`;
   const idToken = buildIdToken(provider);

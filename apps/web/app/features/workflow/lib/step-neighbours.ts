@@ -15,13 +15,9 @@ function nameOf(graph: GraphPart, nodeId: string): string[] {
   return node ? [node.data.label] : [];
 }
 
-/** Where a step's `{{input}}` comes from: the run input, or the output of these steps. */
 export type InputSource = { kind: 'run' } | { kind: 'steps'; names: string[] };
 
-/**
- * Mirrors the engine: a step receives the outputs of the steps feeding it, looking through
- * conditions. Without any step feeding it (right after the trigger), it receives the run input.
- */
+/** Mirrors the engine: looks through conditions, and falls back to the run input. */
 export function describeInputSource(
   graph: GraphPart,
   nodeId: string,
@@ -51,7 +47,6 @@ export function describeInputSource(
   return names.length === 0 ? { kind: 'run' } : { kind: 'steps', names };
 }
 
-/** The names of the steps a condition continues with on each branch. */
 export function findBranchTargets(
   graph: GraphPart,
   nodeId: string,

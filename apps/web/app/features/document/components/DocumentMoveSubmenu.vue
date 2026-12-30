@@ -3,7 +3,6 @@ import type { Folder } from '~/features/document/types';
 
 // Props
 interface Props {
-  /** The document's current folder, `null` at the top level. */
   currentFolderId: string | null;
   folders: Folder[];
 }

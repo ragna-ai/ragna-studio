@@ -35,10 +35,7 @@ export async function getMcpSettingsForUser({
   return toMcpSettingsView(settings);
 }
 
-/**
- * Turning the master toggle off revokes every connection and its grants
- * (P3): the next time it's turned on, the user starts from zero.
- */
+/** Turning MCP off revokes every connection and grant. */
 export async function updateMcpSettingsForUser({
   userId,
   enabled,

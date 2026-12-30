@@ -12,8 +12,7 @@ export type {
   NewEmailDraft,
 } from '../schema';
 
-// A draft has reached its terminal state once discarded or sent; every list
-// view that means "still being worked on" excludes these two.
+// Excludes discarded and sent drafts.
 const NON_TERMINAL_STATUSES: EmailDraftStatus[] = ['generating', 'ready'];
 
 export async function createEmailDraft(values: NewEmailDraft): Promise<EmailDraft> {
@@ -38,11 +37,6 @@ export async function getEmailDraftById({
   return found ?? null;
 }
 
-/**
- * Keyed lookup for the worker's Gmail reconciliation pass: it learns a
- * draft's providerDraftId from drafts.list and needs the local row back to
- * decide whether to upsert content or just confirm it's still there.
- */
 export async function getEmailDraftByProviderDraftId({
   providerDraftId,
   accountId,
@@ -74,11 +68,6 @@ type UpdateEmailDraftFields = Partial<
   >
 >;
 
-/**
- * Shared by the worker (writes generated content, flips 'generating' ->
- * 'ready', stores providerDraftId once pushed to Gmail) and the review UI
- * (recipients/subject/body edits, discard, send).
- */
 export async function updateEmailDraft({
   id,
   accountId,
@@ -93,11 +82,7 @@ export async function updateEmailDraft({
   return updated ?? null;
 }
 
-/**
- * Every draft on a thread (newest first), for the inline draft panel next to
- * the thread view. `kind: 'new'` drafts never match this (their threadId is
- * null), so they never show up here, only in listEmailDraftsByAccountId.
- */
+/** `kind: 'new'` drafts have no threadId, so they never match. */
 export async function listEmailDraftsByThreadId({
   threadId,
   accountId,
@@ -111,11 +96,6 @@ export async function listEmailDraftsByThreadId({
   });
 }
 
-/**
- * The Drafts folder:
- * every non-terminal draft for the account, newest first, whoever wrote it
- * and whether or not it has a thread yet.
- */
 export async function listEmailDraftsByAccountId({
   accountId,
   statuses = NON_TERMINAL_STATUSES,
@@ -129,12 +109,7 @@ export async function listEmailDraftsByAccountId({
   });
 }
 
-/**
- * Drafts awaiting attention across the account: 'generating' by default (a
- * status poll from the review UI while a draft job is still running), or
- * whatever `statuses` the caller passes — e.g. the review inbox also wants
- * 'ready' drafts, not just in-flight ones.
- */
+/** Defaults to 'generating' only. */
 export async function listPendingEmailDraftsByAccountId({
   accountId,
   statuses = ['generating'],
@@ -148,13 +123,7 @@ export async function listPendingEmailDraftsByAccountId({
   });
 }
 
-/**
- * The sync cron's abandoned-draft sweep:
- * rows that never reached Gmail (no providerDraftId to delete
- * there) with no body and no recipients, left untouched past `olderThan`.
- * Callers pass the result straight to deleteEmailDraft, row by row, since a
- * never-pushed draft is a plain local delete.
- */
+/** Never pushed to Gmail, so deleting locally is enough. */
 export async function listEmptyStaleEmailDrafts({
   accountId,
   olderThan,
@@ -168,9 +137,7 @@ export async function listEmptyStaleEmailDrafts({
       providerDraftId: { isNull: true },
       content: '',
       updatedAt: { lt: olderThan },
-      // jsonb equality against the empty-array default; `to`/`cc`/`bcc`
-      // are bound as query parameters via drizzle's sql tag, not
-      // concatenated.
+      // Bound as query parameters.
       RAW: (table) =>
         sql`${table.to} = '[]'::jsonb AND ${table.cc} = '[]'::jsonb AND ${table.bcc} = '[]'::jsonb`,
     },

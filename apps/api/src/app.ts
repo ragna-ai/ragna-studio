@@ -38,9 +38,7 @@ import { allowedOrigins } from './utils/allowed-origins';
 
 export const app = new Hono()
   .basePath('/')
-  // Logger middleware
   .use(honoLogger((message, ...rest) => logger.log(message, ...rest)))
-  // Cors middleware
   .use(
     cors({
       origin: allowedOrigins,
@@ -51,15 +49,10 @@ export const app = new Hono()
       credentials: true,
     }),
   )
-  // Timeout middleware (15 minutes)
-  // .use('*', timeout(15 * 60 * 1000))
-  // Auth handler
   .on(['POST', 'GET'], '/auth/*', ({ req }) => auth.handler(req.raw))
   // MCP clients look for OAuth discovery at the root, not under /auth.
   .get('/.well-known/*', ({ req }) => auth.handler(req.raw))
-  // Health check
   .get('/health', (c) => c.json({ status: 'ok' }))
-  // Controllers
   .route('/', userController)
   .route('/', chatController)
   .route('/', creditController)
@@ -88,16 +81,10 @@ export const app = new Hono()
   .route('/', mcpController)
   .route('/', mcpSettingsController)
   .route('/', wsController)
-  // Error
   .onError((err) => {
     if (!(err instanceof HTTPException)) logger.error('Unhandled error in API', err);
     return toProblemResponse(err);
   })
   .notFound(() => toProblemResponse(new NotFoundException()));
-
-// showRoutes(app, {
-//   verbose: true,
-//   colorize: true,
-// });
 
 export type AppType = typeof app;

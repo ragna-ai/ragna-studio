@@ -16,7 +16,7 @@ interface ChatAttachmentUrlSource {
   kind: MediaKind;
 }
 
-// Only images have a public URL. Documents go through the authenticated download route.
+// Only images have a public URL.
 function toChatAttachmentUrl({ workspaceId, mediaId, kind }: ChatAttachmentUrlSource): string {
   if (IMAGE_KINDS.includes(kind)) {
     return toChatUploadImageUrl({ ownerId: workspaceId, mediaId });

@@ -28,12 +28,7 @@ export type GenImageReferenceInput =
   | { origin: 'genImage'; genImageId: string }
   | { origin: 'upload'; mediaId: string };
 
-/**
- * The HTTP body swaps generateImagesSchema's provider + model pair for a
- * single aiModelId, and its resolved-storage-key referenceImages for the
- * origin/id union above (validation/gen-image.schema.ts). Both get resolved
- * back into GenerateImagesInput's shape before calling requestGenImages.
- */
+/** Resolved back into GenerateImagesInput before requestGenImages. */
 export type GenerateImagesForWorkspaceInput = Omit<
   GenerateImagesInput,
   'provider' | 'model' | 'referenceImages'
@@ -47,10 +42,6 @@ export interface ListGenImagesResult {
   meta: { totalCount: number };
 }
 
-/**
- * [GET] /workspace/:workspaceId/gen-image
- * Lists a workspace's generated images, newest first by default.
- */
 export async function listGenImages({
   workspaceId,
   page,
@@ -75,7 +66,7 @@ export async function listGenImages({
     throw new InternalServerErrorException('Failed to list generated images');
   }
 
-  // Same filter as the list query above, so meta.totalCount matches it exactly.
+  // Same filter as the list query.
   const { error: countError, data: totalCount } = await tryCatch(() =>
     getGenImageCountByWorkspaceId({ workspaceId }),
   );
@@ -88,15 +79,7 @@ export async function listGenImages({
   return { genImages: records, meta: { totalCount } };
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/gen-image/:genImageId
- * Deletes the row (its gen_image_reference links cascade with it), then
- * refcount-deletes the output media and every referenced media:
- * a reference may still
- * be shared by a sibling row from the same batch request, another gen_images
- * row entirely, or a social post, so only a zero reference count actually
- * removes the R2 object.
- */
+/** Referenced media may be shared, so only unreferenced media is removed. */
 export async function deleteGenImage({
   workspaceId,
   genImageId,
@@ -104,8 +87,7 @@ export async function deleteGenImage({
   workspaceId: string;
   genImageId: string;
 }): Promise<void> {
-  // Read before deleting: the delete below cascades gen_image_reference rows
-  // away, so their media ids must be collected first (gen-image.repo.ts).
+  // Read before the delete cascades the reference rows away.
   const { error: refError, data: referenceMediaIds } = await tryCatch(() =>
     getGenImageReferenceMediaIds({ genImageId }),
   );
@@ -128,9 +110,7 @@ export async function deleteGenImage({
     throw new NotFoundException('Generated image not found');
   }
 
-  // deleted.mediaId is null for a pending/processing/failed row:
-  // nothing to
-  // refcount-delete for those, same filter as videogen's deleteGenVideo.
+  // A pending or failed row has no media.
   const mediaIds = [deleted.mediaId, ...referenceMediaIds].filter(
     (mediaId): mediaId is string => mediaId !== null,
   );
@@ -138,20 +118,12 @@ export async function deleteGenImage({
   await deleteMediaIfUnreferenced({ mediaIds });
 }
 
-// Not exported from @repo/ai (it's a private guard for imagen.service.ts's
-// own provider param), so a request-time equivalent lives here: an
-// ai_models row is free-text on provider/model, but requestGenImages only
-// accepts the three providers it knows how to call.
+// ai_models.provider is free text, so check it here.
 function isImageGenProvider(provider: string): provider is GenerateImagesInput['provider'] {
   return (imageGenProviders as readonly string[]).includes(provider);
 }
 
-/**
- * Narrows an ai_models row's free-text provider down to the literal union
- * requestGenImages expects, or 500s. A right-modality image row with a
- * provider outside imageGenProviders is a seed/data problem, not something
- * the caller did wrong, so it isn't a 400.
- */
+/** A bad provider on an image model is a data problem, so 500 not 400. */
 function assertImageGenProvider(provider: string): GenerateImagesInput['provider'] {
   if (isImageGenProvider(provider)) {
     return provider;
@@ -161,12 +133,7 @@ function assertImageGenProvider(provider: string): GenerateImagesInput['provider
   throw new InternalServerErrorException('Image model has an unsupported provider');
 }
 
-/**
- * Loads the ai_models row a generate request names and guards it down to
- * "usable as an image model": missing rows and wrong-modality rows (e.g. a
- * text or video model id) both 404, since neither is a valid image model
- * from the caller's point of view.
- */
+/** Missing and wrong-modality rows both 404. */
 async function loadImageAiModel(aiModelId: string): Promise<AiModel> {
   const { error, data: aiModel } = await tryCatch(() => getAiModelById({ aiModelId }));
 
@@ -182,13 +149,7 @@ async function loadImageAiModel(aiModelId: string): Promise<AiModel> {
   return aiModel;
 }
 
-/**
- * Server-side half of the capability gating the form applies client-side:
- * fail closed, so a flag that is absent,
- * null or false means the field is rejected rather than silently dropped.
- * Naming both the field and the model in the message keeps a hand-crafted
- * request as debuggable as a UI-driven one.
- */
+/** Fail closed: an absent or false flag rejects the field. */
 function assertCapabilitiesSupportRequest({
   aiModel,
   seed,
@@ -233,13 +194,7 @@ interface ResolvedReferenceImage {
   storageKey: string;
 }
 
-/**
- * Resolves one reference entry into the mediaId/storageKey pair
- * requestGenImages (@repo/ai) expects: mediaId to link once the output rows
- * exist, storageKey to download the bytes to condition the generation on. A
- * 'genImage' entry is a workspace-scoped lookup so a caller can't condition
- * on another workspace's image.
- */
+/** Workspace-scoped, so another workspace's image can't be used. */
 async function resolveReferenceImage({
   reference,
   userId,
@@ -263,10 +218,7 @@ async function resolveReferenceImage({
     throw new InternalServerErrorException('Failed to load reference image');
   }
 
-  // mediaId/media are null for a pending/processing/failed row:
-  // a generation that
-  // hasn't produced an object yet has nothing to condition on, so it's
-  // rejected the same as a genImageId that doesn't exist at all.
+  // A pending or failed row has nothing to condition on.
   if (!genImage || !genImage.mediaId || !genImage.media) {
     throw new NotFoundException('Reference image not found in this workspace');
   }
@@ -274,12 +226,7 @@ async function resolveReferenceImage({
   return { origin: 'genImage', mediaId: genImage.mediaId, storageKey: genImage.media.storageKey };
 }
 
-/**
- * Resolves every reference entry independently, so 'upload' and 'genImage'
- * origins can be mixed in one request. Promise.all keeps each result at the
- * same index as its input regardless of resolution order, which matters
- * here: reference order is meaningful to the image providers.
- */
+/** Order matters to the image providers; Promise.all keeps it. */
 async function resolveReferenceImages({
   referenceImages,
   userId,
@@ -298,26 +245,12 @@ async function resolveReferenceImages({
   );
 }
 
-// Mirrors videogen.service.ts's isCapabilityViolationError: any @repo/ai
-// error message starting with "Provider " is a capability violation, not an
-// infra failure, and maps to 400 like assertCapabilitiesSupportRequest's own
-// checks above. imagen.service.ts throws no such error today (its
-// capability gating happens entirely in assertCapabilitiesSupportRequest,
-// before any row is inserted), but keeping the same convention here means a
-// future provider-side check added there surfaces correctly without another
-// API-layer change.
+// Messages starting with "Provider " are capability violations (400).
 function isCapabilityViolationError(error: Error): boolean {
   return error.message.startsWith('Provider ');
 }
 
-/**
- * [POST] /workspace/:workspaceId/gen-image
- * Requests image generation from a prompt: inserts pending rows and
- * enqueues the render job (requestGenImages in @repo/ai), then responds
- * immediately. The worker (gen-images.processor.ts) does the slow part; no
- * await, no timeout mapping.
- * Mirrors generateVideoForWorkspace's shape.
- */
+/** Only enqueues; the worker renders. */
 export async function generateImagesForWorkspace({
   userId,
   workspaceId,
@@ -384,11 +317,6 @@ export async function generateImagesForWorkspace({
   return created;
 }
 
-/**
- * [POST] /workspace/:workspaceId/gen-image/reference-upload
- * Stores a reference image as a workspace media row ahead of a generate
- * request, which then references it by mediaId.
- */
 export async function uploadGenImageReference({
   workspaceId,
   file,

@@ -118,11 +118,7 @@ function collectReferenceIssues(
   }
 }
 
-/**
- * Checks the draft the way the API will: shape, agent references, then graph.
- * Pass `null` as `knownAgentIds` while the agent list is loading or incomplete
- * to skip the reference layer.
- */
+/** Pass `null` as `knownAgentIds` while the agent list is incomplete, to skip the reference check. */
 export function validateDraft(
   definition: WorkflowDefinition,
   knownAgentIds: ReadonlySet<string> | null,
@@ -158,7 +154,6 @@ export function getFirstInvalidNodeId(
   return validation.nodeIssues.keys().next().value;
 }
 
-/** The single message explaining why Save/Publish is blocked; the translator pluralizes on `count`. */
 export function getBlockingMessage(
   validation: WorkflowDraftValidation,
 ): WorkflowBlockingMessage {

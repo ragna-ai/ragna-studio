@@ -22,16 +22,9 @@ import {
   TEST_MCP_CLIENT_ID,
 } from './support/mcp-fixtures';
 
-// /mcp: the Streamable HTTP JSON-RPC endpoint.
-// RequireMcpAuth verifies the bearer token against the auth
-// server's own JWKS over a real fetch to `${baseURL}/jwks`; see
-// support/jwks-fetch-bridge.ts for why that needs a bridge rather than a
-// real listening port. The OAuth dance itself (CIMD, consent, token
-// exchange) is manual-tested with Claude Desktop, not here.
+// JWKS is fetched over HTTP, see support/jwks-fetch-bridge.ts.
 
-// Protocol revision 2026-07-28 carries its envelope per request rather than
-// once at `initialize`: every request needs the
-// protocol version and client capabilities under reserved `_meta` keys.
+// This revision wants protocol version and capabilities in `_meta` on every request.
 const MCP_PROTOCOL_VERSION = '2026-07-28';
 
 const mcpErrorResponseSchema = z.strictObject({

@@ -11,7 +11,7 @@ import { VueFlow } from '@xyflow/vue';
 import '@xyflow/vue/base.css';
 import { useForwardPropsEmits } from 'reka-ui';
 
-// onBeforeDelete is `| null` in VueFlowProps, which clashes with the `on*` handler signature when spreading onto <VueFlow>.
+// VueFlowProps types `onBeforeDelete` as `| null`, which breaks spreading onto <VueFlow>.
 type CanvasProps = Omit<VueFlowProps, 'onBeforeDelete'>;
 
 const props = withDefaults(defineProps<CanvasProps>(), {
@@ -33,10 +33,7 @@ type EmitByName = (name: string, ...args: unknown[]) => void;
 // oxlint-disable-next-line slop/no-chained-type-assertions -- relating VueFlowEmits' overloads to reka-ui's emit parameter took ~265 s of type-check time
 const forwarded = useForwardPropsEmits(props, emits as unknown as EmitByName);
 
-// VueFlow's dynamic slots each carry a different, mutually incompatible props
-// shape, so the union can't be assigned to any single slot's expected type.
-// Casting through the intersection <slot> actually expects keeps this typed
-// without resorting to `any`.
+// VueFlow's slot props are mutually incompatible, so cast to what <slot> expects.
 type ForwardedSlotProps = NodeProps & EdgeProps & ConnectionLineProps;
 function forwardSlotProps(slotProps: unknown) {
   return slotProps as ForwardedSlotProps;
@@ -45,12 +42,7 @@ function forwardSlotProps(slotProps: unknown) {
 
 <template>
   <VueFlow data-slot="canvas" v-bind="forwarded">
-    <!--
-      Forward every slot passed to Canvas (default, connection-line, zoom-pane,
-      and the dynamic `node-<type>` / `edge-<type>` slots VueFlow looks up by
-      name) straight through to VueFlow. A static list would need editing
-      every time a new node/edge type is added.
-    -->
+    <!-- Forwards every slot, including the dynamic `node-<type>` and `edge-<type>` ones. -->
     <template
       v-for="(_, slotName) in slots"
       :key="slotName"

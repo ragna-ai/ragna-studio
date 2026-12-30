@@ -82,7 +82,6 @@ export function useDeleteWorkspace() {
       toast.success(t('workspace.toast.deleteSuccess'));
     },
     onError: (error) => {
-      // The API answers with a readable message (e.g. a personal workspace can't be deleted).
       toast.error(toErrorMessage(error, t('workspace.toast.deleteError')));
     },
   });

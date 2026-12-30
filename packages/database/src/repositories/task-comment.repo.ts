@@ -5,7 +5,7 @@ import { agent, task, taskComment, user } from '../schema';
 
 export type { TaskComment, TaskCommentAuthorKind } from '../schema';
 
-/** A comment with its author's current profile. The author fields are null once the author is gone. */
+/** Author fields are null once the author is gone. */
 export interface TaskCommentWithAuthor {
   id: string;
   workspaceId: string;
@@ -60,7 +60,6 @@ function selectTaskCommentsWithAuthor() {
     );
 }
 
-/** Every comment of the task, oldest first, authors joined in the same query. */
 export async function listTaskCommentsByTaskId({
   workspaceId,
   taskId,
@@ -98,7 +97,6 @@ export async function getTaskCommentById({
   return row;
 }
 
-/** Who wrote a comment: a user, or an agent. */
 export type TaskCommentAuthor =
   | { kind: 'user'; userId: string }
   | { kind: 'agent'; agentId: string };
@@ -108,11 +106,10 @@ export interface CreateTaskCommentInput {
   taskId: string;
   author: TaskCommentAuthor;
   body: string;
-  /** The agent run that wrote the comment, if any. */
   taskRunId?: string;
-  /** Refuses the comment once the run has written this many. Unset means no cap. */
+  /** Unset means no cap. */
   maxCommentsOfRun?: number;
-  /** For the run's own result and failure comments: they are never refused by the per-task cap. */
+  /** The run's own result and failure comments are never capped. */
   skipTaskCommentCap?: boolean;
 }
 
@@ -136,10 +133,7 @@ function toNewTaskComment({
   return { workspaceId, taskId, body, taskRunId, authorKind: 'user', authorUserId: author.userId };
 }
 
-/**
- * Inserts a comment unless the task already holds `MAX_COMMENTS_PER_TASK`. The task row is locked
- * first, so parallel posts on one task are counted one after the other.
- */
+/** Locks the task row so parallel posts are counted one after the other. */
 export async function createTaskComment({
   workspaceId,
   taskId,

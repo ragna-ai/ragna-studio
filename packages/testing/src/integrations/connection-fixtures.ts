@@ -17,14 +17,14 @@ export interface SeedIntegrationConnectionParams {
   userId: string;
   provider: IntegrationProviderId;
   scopes?: string[];
-  /** Exactly these integrations are enabled. Default scopes are the union of their catalog scopes. */
+  /** Default scopes are the union of their catalog scopes. */
   integrationIds?: IntegrationId[];
-  /** What the connection has switched on, regardless of the grant. `[]` is a connected account with every integration off. */
+  /** `[]` is a connected account with every integration off. */
   enabledIntegrations?: IntegrationId[];
   externalEmail?: string | null;
   accessToken?: string;
   refreshToken?: string | null;
-  /** Defaults to an hour out. Pass a past date to force a refresh. */
+  /** Defaults to an hour out. */
   accessTokenExpiresAt?: Date;
   status?: IntegrationConnectionStatus;
 }
@@ -101,7 +101,7 @@ export async function seedIntegrationConnection(
   return { connection, accessToken, refreshToken };
 }
 
-/** A Google connection with the gmail.modify scope, the state every mailbox route needs. */
+/** With the gmail.modify scope. */
 export function seedGmailConnection(
   params: Omit<SeedIntegrationConnectionParams, 'provider'>,
 ): Promise<SeededIntegrationConnection> {
@@ -156,7 +156,6 @@ export function seedLinkedinConnection(
   });
 }
 
-/** Backdates the stored access token so the next use must refresh it. */
 export async function expireConnectionAccessToken({
   connectionId,
 }: {

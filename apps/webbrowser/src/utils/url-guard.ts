@@ -1,7 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
 
-// Address ranges that must never be fetched on behalf of a caller.
 const blockedRanges = new BlockList();
 
 const BLOCKED_IPV4: ReadonlyArray<readonly [string, number]> = [
@@ -34,9 +33,7 @@ const BLOCKED_IPV6: ReadonlyArray<readonly [string, number]> = [
   ['ff00::', 8], // multicast
 ];
 
-// IPv4-mapped IPv6 (::ffff:0:0/96) is kept in its own list. Node and Bun both
-// compare plain IPv4 addresses as mapped IPv6, so adding this range to the
-// main list would block every IPv4 address. It is only checked for IPv6 input.
+// Node and Bun compare IPv4 as mapped IPv6, so this range would block all IPv4 in the main list.
 const mappedRange = new BlockList();
 mappedRange.addSubnet('::ffff:0:0', 96, 'ipv6');
 
@@ -68,14 +65,11 @@ export function isPublicIp(address: string): boolean {
   if (family === 4) {
     return !blockedRanges.check(address, 'ipv4');
   }
-  // Mapped addresses are blocked as a whole, whatever IPv4 they embed.
+  // Mapped addresses are blocked whatever IPv4 they embed.
   return !blockedRanges.check(address, 'ipv6') && !mappedRange.check(address, 'ipv6');
 }
 
-/**
- * Throws UrlNotAllowedError unless the URL is http(s) and every address its
- * host resolves to is public. IP literals are checked without a DNS lookup.
- */
+/** IP literals are checked without DNS. */
 export async function assertPublicUrl(
   rawUrl: string,
   resolve: HostResolver = defaultResolver,
@@ -91,8 +85,7 @@ export async function assertPublicUrl(
     throw new UrlNotAllowedError();
   }
 
-  // URL.hostname keeps the brackets around IPv6 literals; a trailing dot
-  // marks a fully qualified name and is not part of the address.
+  // Strip IPv6 brackets and the FQDN trailing dot.
   const hostname = parsed.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (!hostname) {
     throw new UrlNotAllowedError();

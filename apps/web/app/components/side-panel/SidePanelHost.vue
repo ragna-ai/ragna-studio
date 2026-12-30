@@ -5,10 +5,7 @@ import {
   type SidePanelView,
 } from '~/stores/sidepanel.store';
 
-// A view only needs to know which component to render and which route area
-// it belongs to, so the panel can close itself when navigation leaves that
-// area. Keyed by SidePanelView so adding a view without an entry here is a
-// type error instead of a silent no-op.
+// Keyed by SidePanelView, so a view without an entry is a type error.
 interface SidePanelEntry {
   component: Component;
   routePrefix: string;

@@ -1,7 +1,4 @@
-/**
- * Returns to `/mail` when the open thread leaves the list (archived or trashed):
- * the reading pane would otherwise keep showing it.
- */
+/** Otherwise the reading pane keeps showing an archived or trashed thread. */
 export function useCloseActiveThread(
   activeThreadId: MaybeRefOrGetter<string | null>,
 ): (threadId: string) => void {

@@ -25,7 +25,6 @@ const props = defineProps<{
   account: EmailAccount;
   threads: EmailThreadSummary[];
   categories: EmailCategory[];
-  /** Every active draft on the account, for the per-row "Draft" badge. */
   drafts: EmailDraft[];
   activeThreadId: string | null;
   selectedIds: string[];
@@ -33,7 +32,7 @@ const props = defineProps<{
   isFetchingNextPage: boolean;
   hasNextPage: boolean;
   filters: EmailThreadListFilters;
-  /** The search results are shown for this query; empty outside a search. */
+  /** Empty outside a search. */
   searchQuery: string;
   isAwaitingFirstSync: boolean;
 }>();
@@ -140,7 +139,7 @@ function categoryFor(thread: EmailThreadSummary): EmailCategory | null {
       {{ t('email.thread.empty') }}
     </p>
     <ul v-else class="min-h-0 flex-1 overflow-y-auto">
-      <!-- The `read` value to send is the current `isUnread`: unread sends read=true. -->
+      <!-- `read` takes the current `isUnread`: unread sends read=true. -->
       <EmailThreadListItem
         v-for="thread in props.threads"
         :key="thread.id"

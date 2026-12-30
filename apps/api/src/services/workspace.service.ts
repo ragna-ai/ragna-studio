@@ -21,10 +21,6 @@ import {
 } from '../exceptions';
 import { requireActiveOrganizationId as requireOrganizationId } from './organization.service';
 
-/**
- * [GET] /workspace
- * Lists the workspaces the authenticated user can switch to, with their role in each.
- */
 export async function listWorkspacesForUser({
   userId,
 }: {
@@ -48,12 +44,7 @@ export interface CreateWorkspaceInput {
   memberUserIds?: string[];
 }
 
-/**
- * [POST] /workspace
- * Creates a workspace in the caller's organization. The caller becomes workspace manager and
- * `memberUserIds` (restricted only) join as workspace editors. The caller's own id in the list
- * is dropped, so they keep the manager row.
- */
+/** The caller is dropped from `memberUserIds` so they keep the manager row. */
 export async function createWorkspaceForUser({
   userId,
   name,
@@ -93,7 +84,7 @@ export async function createWorkspaceForUser({
   return workspaceRecord;
 }
 
-/** Loads the workspace for a manager-only action: 404 without access, 403 for editors. */
+/** 404 without access, 403 for editors. */
 async function requireWorkspaceManagerAccess({
   userId,
   workspaceId,
@@ -108,10 +99,7 @@ async function requireWorkspaceManagerAccess({
   return access;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId
- * Renames a workspace. Workspace managers only.
- */
+/** Managers only. */
 export async function renameWorkspaceForUser({
   userId,
   workspaceId,
@@ -138,11 +126,7 @@ export async function renameWorkspaceForUser({
   return workspaceRecord;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId
- * Deletes a workspace. Workspace managers only; personal workspaces cannot be deleted.
- * Contained resources (agents, chats, documents, ...) cascade-delete with it.
- */
+/** Managers only; personal workspaces can't be deleted. */
 export async function deleteWorkspaceForUser({
   userId,
   workspaceId,
@@ -156,9 +140,7 @@ export async function deleteWorkspaceForUser({
     throw new BadRequestException('A personal workspace cannot be deleted');
   }
 
-  // Best-effort R2 cleanup for every media row this workspace owns, before
-  // the FK cascade below wipes the rows for free but leaves the objects
-  // orphaned.
+  // Clean up objects before the cascade wipes the rows and orphans them.
   await deleteWorkspaceMediaObjects({ workspaceId: workspace.id });
 
   const { error: deleteError, data: deletedWorkspace } = await tryCatch(() =>

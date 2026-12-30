@@ -1,6 +1,6 @@
 import { customType } from 'drizzle-orm/pg-core';
 
-/** pgvector `vector` without fixed dimensions, so index versions with different dimensions can share a table. */
+/** No fixed dimensions, so index versions can share a table. */
 export const unsizedVector = customType<{ data: number[]; driverData: string }>({
   dataType() {
     return 'vector';
@@ -13,7 +13,7 @@ export const unsizedVector = customType<{ data: number[]; driverData: string }>(
   },
 });
 
-/** Full-text search vector. Only used as a generated column, so it is read-only. */
+/** Generated column only, so read-only. */
 export const tsvector = customType<{ data: string }>({
   dataType() {
     return 'tsvector';

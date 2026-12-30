@@ -10,38 +10,12 @@ export type WorkspaceGuardEnv = AuthEnv & {
   Variables: AuthEnv['Variables'] & {
     workspace: Workspace;
     workspaceRole: WorkspaceRole;
-    /** The user's raw organization role (comma-separated), for rank checks above the workspace roles. */
+    /** Comma-separated, for rank checks above the workspace roles. */
     organizationRole: string;
   };
 };
 
-/**
- * Guards every `/workspace/:workspaceId/...` route.
- * Generalizes the `loadOwnedWorkspace()` helper that used
- * to live in `document.service.ts`.
- *
- * Reads the `:workspaceId` route param, loads the workspace, and throws
- * `NotFoundException` unless the authenticated user can open it (see `getWorkspaceAccess`). On
- * success the workspace and the user's role in it are stashed in context as
- * `c.get('workspace')` and `c.get('workspaceRole')`, so services no longer need to re-fetch them.
- *
- * Usage: mount after `authMiddleware` on any controller whose base path
- * contains `:workspaceId`, e.g.
- *
- * ```ts
- * export const agentController = new Hono()
- *   .basePath('/workspace/:workspaceId/agent')
- *   .use(authMiddleware)
- *   .use(workspaceGuard)
- *   .get('/', async (c) => {
- *     const workspace = c.get('workspace');
- *     // ...
- *   });
- * ```
- *
- * Validates the id is a uuidv7 before querying; a malformed or unknown id
- * both 404 as "Workspace not found".
- */
+/** Mount after `authMiddleware`. A malformed or unknown id both 404. */
 export const workspaceGuard = createMiddleware<WorkspaceGuardEnv>(async (c, next) => {
   const user = c.get('user');
   const workspaceId = c.req.param('workspaceId');

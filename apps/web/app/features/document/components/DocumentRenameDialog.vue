@@ -7,7 +7,6 @@ import type { DocumentListItem } from '~/features/document/types';
 
 // Props
 interface Props {
-  /** The document to rename; the dialog does nothing while it's `null`. */
   document: DocumentListItem | null;
 }
 const props = defineProps<Props>();

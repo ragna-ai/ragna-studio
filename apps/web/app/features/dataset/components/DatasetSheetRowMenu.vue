@@ -14,7 +14,7 @@ interface Props {
   isMcpRow: boolean;
   isFirst: boolean;
   isLast: boolean;
-  /** Sort or filters are active: moving is not offered. */
+  /** Sort or filters are active, so moving isn't offered. */
   hasActiveView: boolean;
   isMovingRow: boolean;
 }

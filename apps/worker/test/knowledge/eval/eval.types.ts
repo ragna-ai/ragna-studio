@@ -9,16 +9,16 @@ export const QUESTION_KINDS: readonly QuestionKind[] = [
 ];
 export const CORPUS_LANGUAGES: readonly CorpusLanguage[] = ['de', 'en'];
 
-/** Passages that count for a question: the eval asks for this many and no more. */
+/** The eval asks for this many passages. */
 export const RETRIEVE_LIMIT = 8;
 
 export interface EvalQuestion {
   id: string;
   kind: QuestionKind;
-  /** Language of the question text itself. */
+  /** Of the question text. */
   language: CorpusLanguage;
   question: string;
-  /** Short verbatim spans from the corpus. A passage containing one is a hit. */
+  /** Verbatim spans; a passage containing one is a hit. */
   answers: string[];
 }
 
@@ -40,15 +40,13 @@ export interface EvalInputs {
 export interface QuestionResult {
   id: string;
   kind: QuestionKind;
-  /** Question language, an arrow, then the document language of the first answer span. */
   languagePair: string;
   hit: boolean;
-  /** Share of the question's spans found in the returned passages. */
   recall: number;
-  /** 1 / rank of the first passage containing a span, 0 when none does. */
+  /** 1 / rank of the first hit, 0 when none. */
   reciprocalRank: number;
   charsReturned: number;
-  /** Truncated top passages, kept for misses only. */
+  /** Kept for misses only. */
   topPassages: string[];
 }
 

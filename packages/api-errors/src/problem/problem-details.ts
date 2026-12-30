@@ -9,7 +9,7 @@ export const problemErrorSchema = z.object({
 
 export type ProblemError = z.infer<typeof problemErrorSchema>;
 
-/** The stored text that rejected a save, sent as `current` on `edit-conflict`. */
+/** The stored text that rejected a save. */
 export const editConflictSchema = z.object({
   field: z.enum(['content', 'title', 'description']),
   text: z.string(),
@@ -19,7 +19,7 @@ export const editConflictSchema = z.object({
 
 export type EditConflictCurrent = z.infer<typeof editConflictSchema>;
 
-/** Unknown extension members are stripped on parse, as clients must ignore them. */
+/** Unknown extension members are stripped, as clients must ignore them. */
 export const problemDetailsSchema = z.object({
   type: z.union([z.literal(ABOUT_BLANK), z.url()]),
   title: z.string(),

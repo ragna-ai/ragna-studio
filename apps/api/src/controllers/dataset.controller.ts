@@ -38,10 +38,6 @@ export const datasetController = new Hono()
   .basePath('/workspace/:workspaceId/dataset')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/dataset
-   * Paginated list of the workspace's datasets, newest first by default.
-   */
   .get('/', validPaginationQuery, async (c) => {
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
@@ -55,10 +51,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetListResponse(datasetPage));
   })
-  /**
-   * [POST] /workspace/:workspaceId/dataset
-   * Create a dataset in this workspace.
-   */
   .post('/', validCreateDatasetBody, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');
@@ -74,10 +66,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetResponse(dataset), StatusCodes.CREATED);
   })
-  /**
-   * [GET] /workspace/:workspaceId/dataset/:datasetId
-   * Get a specific dataset (with its columns) by ID.
-   */
   .get('/:datasetId', validDatasetIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -89,10 +77,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetResponse(dataset));
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/dataset/:datasetId
-   * Update a dataset's name, description, and/or columns.
-   */
   .patch('/:datasetId', validDatasetIdParam, validUpdateDatasetBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -108,10 +92,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetResponse(dataset));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/dataset/:datasetId
-   * Delete a specific dataset (and its rows via cascade) by ID.
-   */
   .delete('/:datasetId', validDatasetIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -120,10 +100,6 @@ export const datasetController = new Hono()
 
     return c.body(null, StatusCodes.NO_CONTENT);
   })
-  /**
-   * [GET] /workspace/:workspaceId/dataset/:datasetId/export
-   * Downloads the dataset as CSV, Excel (xlsx), PDF, or Markdown.
-   */
   .get('/:datasetId/export', validDatasetIdParam, validDatasetExportQuery, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -140,11 +116,6 @@ export const datasetController = new Hono()
       'Content-Disposition': buildAttachmentContentDisposition(file.filename),
     });
   })
-  /**
-   * [GET] /workspace/:workspaceId/dataset/:datasetId/row
-   * Get all (non-deleted) rows of a dataset, oldest first. Unpaginated:
-   * rows within one dataset are bounded by MAX_ROWS_PER_DATASET.
-   */
   .get('/:datasetId/row', validDatasetIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -156,10 +127,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetRowListResponse(rows));
   })
-  /**
-   * [POST] /workspace/:workspaceId/dataset/:datasetId/row
-   * Append a new row to a dataset.
-   */
   .post('/:datasetId/row', validDatasetIdParam, validCreateDatasetRowBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -173,10 +140,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetRowResponse(row), StatusCodes.CREATED);
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
-   * Partially update a dataset row.
-   */
   .patch('/:datasetId/row/:rowId', validDatasetRowIdParam, validUpdateDatasetRowBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -191,10 +154,6 @@ export const datasetController = new Hono()
 
     return c.json(toDatasetRowResponse(row));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/dataset/:datasetId/row/:rowId
-   * Soft delete a dataset row.
-   */
   .delete('/:datasetId/row/:rowId', validDatasetRowIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -207,11 +166,7 @@ export const datasetController = new Hono()
 
     return c.body(null, StatusCodes.NO_CONTENT);
   })
-  /**
-   * [POST] /workspace/:workspaceId/dataset/:datasetId/row/:rowId/move
-   * One atomic call per reorder: server computes the new sortOrder from the
-   * dataset's row order. Omitted afterRowId means top of the dataset.
-   */
+  /** Omitted afterRowId means top of the dataset. */
   .post(
     '/:datasetId/row/:rowId/move',
     validDatasetRowIdParam,

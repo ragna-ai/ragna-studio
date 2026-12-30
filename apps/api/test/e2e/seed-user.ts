@@ -15,18 +15,12 @@ interface SeedResult {
   memberWorkspaceId: string;
 }
 
-/** Empties the test database and seeds the language model all workers share. */
 async function reset(): Promise<void> {
   await truncateAllTables();
   await seedTokenPricedAiModel({ displayName: 'E2E Model' });
 }
 
-/**
- * Seeds one signed-in user with a funded credit account, plus an organization
- * member without a management role. Both users have no stored language, like
- * accounts that existed before it was introduced. Emails are random, so every
- * call adds a separate pair. Prints the result.
- */
+/** No stored language, like accounts older than the feature. Random emails. */
 async function seedAccounts(): Promise<SeedResult> {
   const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
   await seedCreditAccount({ userId, balanceMicroCredits: 200_000_000n });

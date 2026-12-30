@@ -15,9 +15,6 @@ import type { ICreateAgent } from '../zod';
 
 export type { Agent, AgentReasoningEffort, AgentSettings, StoredAgentToolGrant } from '../schema';
 
-// Every agent now lives in exactly one workspace (workspaceId is NOT NULL),
-// so "scope" is always a concrete (userId, workspaceId) pair; there is no
-// more "unassigned" scope to fall back to.
 type UpdateAgentFields = Partial<
   Pick<
     ICreateAgent,
@@ -35,20 +32,14 @@ type UpdateAgentFields = Partial<
   >
 >;
 
-/**
- * Relation to load wherever an agent's mark is shown. The API turns the storage key into the
- * image URL; the database package has no storage dependency.
- */
+/** The API builds the image URL: this package has no storage dependency. */
 export const agentImageMediaWith = { imageMedia: { columns: { storageKey: true } } } as const;
 
 export interface AgentMarkMedia {
   imageMedia: { storageKey: string } | null;
 }
 
-/**
- * Relation to load wherever an agent's lock is shown: the locked version and who locked and
- * approved it. Names only, no other user columns.
- */
+/** Names only, no other user columns. */
 export const agentLockedVersionWith = {
   lockedVersion: {
     columns: {
@@ -65,7 +56,7 @@ export const agentLockedVersionWith = {
   },
 } as const;
 
-/** Sorted by id so equal grants always serialize to equal jsonb. */
+/** Sorted so equal grants serialize to equal jsonb. */
 export function sortToolGrantsById(toolGrants: StoredAgentToolGrant[]): StoredAgentToolGrant[] {
   return toolGrants.toSorted((first, second) => first.id.localeCompare(second.id, 'en'));
 }
@@ -80,7 +71,7 @@ function unchangedJson(column: AnyPgColumn, value: unknown): SQL | undefined {
     : sql`${column} is not distinct from ${JSON.stringify(value)}::jsonb`;
 }
 
-/** True when every field in `fields` already holds that value in the row. */
+/** True when every field already holds that value. */
 function fieldsUnchanged(fields: UpdateAgentFields): SQL | undefined {
   const comparisons = {
     name: unchangedValue(agent.name, fields.name),
@@ -132,7 +123,7 @@ export async function createAgent(values: ICreateAgent): Promise<Agent> {
         icon,
         tone,
         imageMediaId,
-        // Omit when unset so the column's $defaultFn default applies.
+        // Omit when unset so the column default applies.
         ...(settings !== undefined ? { settings } : {}),
       })
       .returning();
@@ -160,7 +151,7 @@ function escapeLikePattern(term: string): string {
   return term.replace(/[\\%_]/g, '\\$&');
 }
 
-/** Every whitespace-separated term must match the agent's name or description, case-insensitively. */
+/** Every term must match name or description, case-insensitively. */
 function agentListFilter(
   columns: Pick<typeof agent, 'workspaceId' | 'name' | 'description'>,
   { workspaceId, searchQuery }: { workspaceId: string; searchQuery?: string },
@@ -175,10 +166,7 @@ function agentListFilter(
   );
 }
 
-/**
- * Plain lookup by id (with its model and mark image), scoped by workspace only: the workspace guard already
- * proved the caller owns `workspaceId`, so access control ends there.
- */
+/** Workspace-scoped only: the workspace guard already proved ownership. */
 export async function getAgentByIdAndWorkspaceId({
   agentId,
   workspaceId,
@@ -198,7 +186,7 @@ export async function getAgentByIdAndWorkspaceId({
   return agentRecord ?? null;
 }
 
-/** Looks up an agent by id, only if it lives in the user's private workspace. */
+/** Only if it lives in the user's private workspace. */
 export async function getAgentInPersonalWorkspace({
   agentId,
   userId,
@@ -222,10 +210,7 @@ export interface ResolveEmailDraftAgentParams {
   defaultAgentId?: string | null;
 }
 
-/**
- * Picks the agent that drafts an email reply: the override, else the stored default.
- * Candidates outside the private workspace are skipped. Returns null when neither resolves.
- */
+/** Candidates outside the private workspace are skipped. */
 export async function resolveEmailDraftAgent({
   userId,
   overrideAgentId,
@@ -294,15 +279,7 @@ export async function getAgentsByWorkspaceId({
   return agents;
 }
 
-/**
- * `agentId`/`workspaceId` are always required in the WHERE clause, even
- * though the caller already resolved the agent once via
- * `getAgentByIdAndWorkspaceId()` to check ownership, so a mismatched id can
- * never update a row outside the caller's workspace. Fields left out of
- * `fields` are left untouched (partial update).
- * On a locked agent the same WHERE clause also requires every field in `fields` to equal
- * the stored value, so a save that repeats the locked values passes and a change throws.
- */
+/** Always scoped by workspace. On a locked agent only a save that repeats the stored values passes. */
 export async function updateAgent({
   agentId,
   workspaceId,
@@ -338,10 +315,7 @@ export async function updateAgent({
   return null;
 }
 
-/**
- * DELETE an agent by ID, scoped to its workspace. Refuses a locked agent. Its versions stay
- * behind with no agent.
- */
+/** Refuses a locked agent. Its versions stay behind. */
 export async function deleteAgentById({
   agentId,
   workspaceId,
@@ -349,7 +323,6 @@ export async function deleteAgentById({
 }: {
   agentId: string;
   workspaceId: string;
-  /** Builds the job that clears a deleted knowledge file from its engine. */
   toKnowledgeRemoveJob: (file: KnowledgeFileRemoval) => OutboxJob;
 }): Promise<void> {
   await db.transaction(async (tx) => {

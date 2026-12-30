@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 import { myzValidator } from '../utils/validator-wrapper';
 
-// 3 or 6 digit hex color, e.g. #f00 or #ff0000.
+// 3 or 6 digit hex color.
 const hexColor = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'color must be a hex string, e.g. #4287f5');

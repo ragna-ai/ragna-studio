@@ -11,12 +11,12 @@ export interface FlowPoint {
   y: number;
 }
 
-/** An open end where the "+" and the end dot go: a node without an outgoing edge, or a condition handle without one. */
+/** Where the "+" and end dot go. */
 export interface FlowEndSlot {
   id: string;
   sourceId: string;
   sourceHandle?: 'true' | 'false';
-  /** Centre x and top y of the "+" button, half a row gap below the node (below the branch header for a condition). */
+  /** Centre x, top y. */
   position: FlowPoint;
 }
 
@@ -24,7 +24,6 @@ export interface FlowLayout {
   /** Top-left of every node. */
   positions: Record<string, FlowPoint>;
   endSlots: FlowEndSlot[];
-  /** Node ids in reading order: by layer, then left to right. */
   order: string[];
 }
 
@@ -68,7 +67,7 @@ export function layoutFlow(
   const layerOf = computeLayers(definition, outgoing, incoming);
   const layers = groupByLayer(definition, layerOf);
 
-  // Spanning tree: a node hangs under its first incoming edge.
+  // A node hangs under its first incoming edge.
   const treeParent = new Map<string, string>();
   for (const node of definition.nodes) {
     const first = incoming.get(node.id)?.find((edge) => edge.source !== node.id);
@@ -165,7 +164,6 @@ export function layoutFlow(
     rootCursor += measure(rootId) + branchGap;
   }
 
-  // Layer by layer: merges centre under their parents, the rest follow their tree parent, then no overlaps.
   const centre = new Map<string, number>();
   const shiftOf = (id: string) => (centre.get(id) ?? 0) - (treeCentre.get(id) ?? 0);
   for (const layer of layers) {
@@ -275,7 +273,7 @@ function blockWidth(widths: number[], gap: number): number {
   return widths.reduce((total, width) => total + width, 0) + gap * (widths.length - 1);
 }
 
-/** Longest path from a root. Nodes a cycle keeps from resolving fall back to their parents' deepest layer + 1. */
+/** Nodes in a cycle fall back to their parents' deepest layer + 1. */
 function computeLayers(
   graph: WorkflowGraph,
   outgoing: ReturnType<typeof outgoingEdgesByNode>,

@@ -22,9 +22,6 @@ import type {
 } from '~/features/task/types';
 
 // Refs
-// View choice persists across visits;
-// filters are in-memory only and shared between both views so switching
-// never refetches differently.
 const view = useLocalStorage<TaskView>('tasks:view', 'board');
 const statusFilter = ref<TaskStatus | null>(null);
 const priorityFilter = ref<TaskPriority | null>(null);

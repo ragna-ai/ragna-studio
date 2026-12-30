@@ -4,7 +4,7 @@ import { EDITOR_PROFILES, type EditorProfileId } from '../src/profiles';
 import { disableTextEscaping } from '../src/verbatim-markdown';
 import type { TemplateInputOptions } from '../src/template-input';
 
-/** Builds the manager the way `createRichTextEditor` does for a markdown profile, without a DOM. */
+/** Without a DOM. */
 export function createMarkdownManager(
   profileId: EditorProfileId,
   templateInput?: TemplateInputOptions,

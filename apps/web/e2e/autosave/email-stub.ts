@@ -28,7 +28,6 @@ const CORS_HEADERS = {
 const NOW = '2026-01-01T12:00:00.000Z';
 const OWN_EMAIL = 'me@example.com';
 
-/** One thread with its reply draft. */
 export interface StubThread {
   threadId: string;
   draftId: string;
@@ -50,40 +49,26 @@ export interface CategoryRequest {
 }
 
 export interface StubMailbox {
-  /** Every request that changes a category. Later reads report the change. */
   categoryRequests: CategoryRequest[];
-  /** Rejects the next category change. */
   failNextCategorySave: () => void;
-  /** Holds the next category change until the returned function is called. */
   holdNextCategorySave: () => () => void;
-  /** Rejects every category read until the returned function is called. */
   failCategoryLoads: () => () => void;
   patches: DraftPatch[];
-  /** Replaces the attachments of the draft in the mailbox. The next save reports them. */
   changeAttachments: (
     draftId: string,
     attachments: EmailDraftAttachment[],
   ) => void;
-  /** Holds the next draft save until the returned function is called. */
   holdNextSave: () => () => void;
-  /** Holds the next discard until the returned function is called. */
   holdNextDiscard: () => () => void;
   failNextDiscard: () => void;
-  /** Rejects the next draft save with an error that is never retried. */
   failNextSave: () => void;
-  /** Later reads report the draft as being written again, which closes its composer. */
+  /** A draft being written again closes its composer. */
   markGenerating: (draftId: string) => void;
-  /** The thread ids of every bulk trash request. */
   bulkTrashed: string[][];
-  /** The body of every request to have an agent draft a reply. */
   triggeredDrafts: TriggerEmailDraftRequest[];
-  /** One entry per request to disconnect the mailbox. Later reads report no mailbox. */
   disconnectRequests: string[];
-  /** Holds the next account read until the returned function is called. */
   holdNextAccount: () => () => void;
-  /** The body of every account settings change. Later reads report it. */
   settingsPatches: UpdateEmailAccountSettingsRequest[];
-  /** The address of every request to add an auto-draft sender. */
   addedSenders: string[];
 }
 
@@ -108,27 +93,18 @@ export const BRAVO: StubThread = {
 };
 
 export interface StubMailboxOverrides {
-  /** Who wrote the two seeded drafts. */
   draftOrigin?: EmailDraftOrigin;
-  /** Replaces the rows of the thread list. */
   threads?: EmailThreadSummary[];
-  /** What a search finds, matched against the subject. */
   searchResults?: EmailThreadSummary[];
-  /** Replaces the seeded drafts. */
   drafts?: EmailDraft[];
-  /** Replaces the opened conversation of these threads. */
   details?: EmailThreadDetailResponse[];
   defaultAgentId?: string;
-  /** The attachments every message reports. */
   attachments?: MailAttachmentMeta[];
-  /** Changes the state of the connected account. */
   account?: Partial<
     Pick<EmailAccount, 'integrationId' | 'syncState' | 'lastSyncedAt'>
   >;
-  /** No mailbox is connected yet. */
   disconnected?: boolean;
   categories?: EmailCategory[];
-  /** The addresses already on the auto-draft list. */
   senders?: string[];
 }
 
@@ -221,7 +197,6 @@ function problem(route: Route, status: number, title: string) {
   });
 }
 
-/** Records every connect request and keeps the browser on the page instead of leaving for the provider. */
 export async function stubConnect(page: Page): Promise<unknown[]> {
   const oauthUrl = 'https://oauth.example.com/authorize';
   const requests: unknown[] = [];
@@ -234,7 +209,6 @@ export async function stubConnect(page: Page): Promise<unknown[]> {
   return requests;
 }
 
-/** Answers every `/email/*` request from memory, so no mail account is needed. A PATCH changes later reads. */
 export async function stubMailbox(
   page: Page,
   overrides: StubMailboxOverrides = {},
@@ -485,7 +459,7 @@ export async function stubMailbox(
     }
     const detail = findDetail(thread.threadId) ?? toDetail(thread);
     const message = detail.messages.at(-1);
-    // Only a received message: the full rule belongs to the API.
+    // Simplified: the full rule belongs to the API.
     const others = [...(message?.to ?? []), ...(message?.cc ?? [])].filter(
       ({ email }) => email !== OWN_EMAIL,
     );

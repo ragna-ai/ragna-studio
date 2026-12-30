@@ -11,23 +11,19 @@ import {
 } from '~/features/workflow/composables/useWorkflowApi';
 
 export interface WorkflowSettingsAutosave extends Autosave {
-  /** The last saved name and description; the breadcrumb and panel title show these. */
   savedName: Ref<string>;
   savedDescription: Ref<string>;
   nameDraft: Ref<string>;
   descriptionDraft: Ref<string>;
-  /** Why the draft can't be saved, undefined when it can. */
   invalidReason: ComputedRef<string | undefined>;
-  /** Puts the saved name back when the draft name is empty, so the empty draft is dropped. */
   restoreEmptyName: () => void;
 }
 
-/** Saves the name and description of one workflow after typing stops. `blocked` means `invalidReason` is set. */
 export function useWorkflowSettingsAutosave(
   workflowId: MaybeRefOrGetter<string>,
   initial: WorkflowSettings,
 ): WorkflowSettingsAutosave {
-  // The workflow's workspace, also for a retry after the user switched to another one.
+  // Also used for a retry after the user switched to another workspace.
   const workflowWorkspaceId = useActiveWorkspaceId().value;
   const { n, t } = useI18n();
   const { mutateAsync: updateWorkflow } = useAutosaveWorkflow(workflowId);

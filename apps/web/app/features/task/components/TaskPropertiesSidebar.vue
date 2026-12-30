@@ -17,8 +17,7 @@ import {
 } from '~/features/task/lib/task-display';
 import type { TaskLabel, TaskWithDetails } from '~/features/task/types';
 
-// shadcn's Select can't use an empty string as an item value (see
-// AgentToolList's NO_DATASET), so "Unassigned" needs its own sentinel.
+// Select rejects an empty item value, so "Unassigned" needs a sentinel.
 const NO_AGENT = '__none__';
 const REMINDER_OFF = 'off';
 const REMINDER_CUSTOM = 'custom';
@@ -43,8 +42,6 @@ const selectedLabelIds = computed(
   () => new Set(props.task.labels.map((label) => label.id)),
 );
 
-// Reminder select's current value: a preset offset, the custom sentinel, or
-// off. Disabled entirely without a due date.
 const reminderSelectValue = computed(() => {
   if (props.task.remindDaysBeforeDue === null) {
     return REMINDER_OFF;
@@ -59,9 +56,6 @@ const customDays = ref(
 );
 
 // Functions
-// The Select emits its generic AcceptableValue, so each setter narrows it
-// through the shared type guards rather than a bare `as TaskStatus`/
-// `as TaskPriority` cast.
 function updateStatus(value: unknown) {
   if (!isTaskStatus(value)) {
     return;

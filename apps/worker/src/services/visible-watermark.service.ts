@@ -67,11 +67,7 @@ async function labelImage(
   };
 }
 
-/**
- * Labels every still-processing image of the batch and completes the rows. A failed
- * image throws so BullMQ retries; on the last attempt only the failed images keep
- * their raw output, the labeled ones keep their badge.
- */
+/** On the last attempt failed images keep their raw output. */
 export async function watermarkGenImages({
   data,
   isLastAttempt,
@@ -142,10 +138,7 @@ async function labelVideo(
   return { storageKey: key, size: labeled.buffer.byteLength };
 }
 
-/**
- * Labels the stored video and completes the row. A failure throws so BullMQ retries;
- * on the last attempt the raw video becomes the final output without the badge.
- */
+/** On the last attempt the raw video becomes final. */
 export async function watermarkGenVideo({
   data,
   isLastAttempt,

@@ -14,14 +14,9 @@ import { tryCatch } from '@repo/utils';
 export type DraftLinkedInPostInput = {
   userId: string;
   text: string;
-  /** Revise this existing draft instead of creating a new one. */
   draftId?: string;
   workspaceId: string;
-  /**
-   * gen_images ids to attach, in display order. Omit to leave a revised
-   * draft's images untouched; pass `[]` to clear them. New drafts with no
-   * imageIds are created without images.
-   */
+  /** Omit to keep the draft's images, pass `[]` to clear them. */
   imageIds?: string[];
 };
 
@@ -29,13 +24,10 @@ export type DraftLinkedInPostResult =
   | { id: string; status: SocialPost['status'] }
   | { error: string };
 
-// LinkedIn's own limit. Enforced here rather than only in the tool's Zod
-// schema, because the workflow tool node calls this service directly with a
-// resolved template string, skipping that schema entirely.
+// LinkedIn's limit, enforced here because the workflow tool node skips the tool's Zod schema.
 const LINKEDIN_POST_MAX_LENGTH = 3000;
 
-// LinkedIn's multiImage post cap. Enforced here for the same reason as
-// LINKEDIN_POST_MAX_LENGTH above.
+// LinkedIn's multiImage post cap.
 const LINKEDIN_MAX_IMAGES = 9;
 
 function validatePostText(text: string): string | null {
@@ -48,11 +40,7 @@ function validatePostText(text: string): string | null {
   return null;
 }
 
-/**
- * Creates a new LinkedIn draft, or revises an existing one, for the agent's
- * `linkedinDraft` tool. This is a pure DB write: publishing needs a token and
- * happens later, only when the user triggers it.
- */
+/** Pure DB write: publishing needs a token and only happens when the user triggers it. */
 export async function draftLinkedInPost({
   userId,
   text,
@@ -152,25 +140,12 @@ async function reviseDraft({
   return { id: result.post.id, status: result.post.status };
 }
 
-// Refcounted deletion
-// now lives in @repo/media's `deleteMediaIfUnreferenced`: reference count
-// decides deletion, not the `upload` vs. `genImage` origin split this used
-// to branch on. A package couldn't reach into apps/api's media.service.ts
-// before this package existed, which is why this used to be duplicated
-// here rather than shared.
+// The reference count decides deletion, not the media origin.
 async function refcountDeleteMedia(mediaIds: string[]): Promise<void> {
   await deleteMediaIfUnreferenced({ mediaIds });
 }
 
-/**
- * Replaces a draft's attached images with the given gen_images ids, in
- * order. Ownership is checked before anything is written: an id that isn't
- * a gen_images row belonging to userId fails the whole call instead of
- * silently attaching someone else's image. `existingMedia` is the draft's
- * media set before this call, passed in by the caller (already loaded to
- * check draft status) so its media rows can be refcount-deleted once the
- * links replacing them are written.
- */
+/** Ownership of every id is checked before anything is written. */
 async function attachImagesToDraft({
   postId,
   userId,
@@ -205,9 +180,7 @@ async function attachImagesToDraft({
     return 'One or more selected images could not be found.';
   }
 
-  // mediaId is null for a pending/processing/failed row:
-  // a generation that
-  // hasn't produced an object yet has nothing to attach.
+  // A pending or failed generation has no media yet.
   if (genImages.some((image) => image.media === null)) {
     return 'One or more selected images are still generating.';
   }
@@ -227,14 +200,9 @@ async function attachImagesToDraft({
 
   const { error: createError } = await tryCatch(() =>
     createSocialPostMediaRecords(
-      // Order follows imageIds (the order the model asked for), not the
-      // database query's return order.
+      // Order follows imageIds, not the query result.
       imageIds.map((imageId, index) => {
         const genImage = genImageById.get(imageId);
-        // Unreachable: every id was confirmed present in genImageById, and
-        // every media confirmed non-null, above. The media check is
-        // what narrows it from `Media | null` to `Media` here without a
-        // cast.
         if (!genImage || !genImage.media) {
           throw new Error(`Missing generated image ${imageId}`);
         }

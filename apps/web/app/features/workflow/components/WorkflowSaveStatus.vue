@@ -6,11 +6,9 @@ import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 interface Props {
   state: AutosaveStatus;
   hasUnpublishedChanges: boolean;
-  /** Steps with a problem; the steps are not saved while there are any. */
+  /** The steps are not saved while any of them has a problem. */
   stepsNeedingAttention: number;
-  /** Explains a `blocked` state that isn't about steps, e.g. an empty name. */
   blockedDetail?: string;
-  /** Keep the text next to the icon at every width. The top bar drops it when space is short. */
   alwaysShowText?: boolean;
 }
 
@@ -41,7 +39,6 @@ const detail = computed(
         )
       : t('workflow.editor.workflowNeedsAttention')),
 );
-// The bar shows the short text; the tooltip and the accessible name carry the rest.
 const label = computed(() => {
   switch (props.state) {
     case 'saving':
@@ -84,9 +81,7 @@ const toneClass = computed(() => {
   }
   return 'text-muted-foreground';
 });
-// One threshold for every label, sized for the longest (German) one: the text shows in full or
-// drops to the icon, never an ellipsis. The tooltip keeps the text. The pill is the container
-// (see WorkflowCanvasSummary).
+// One threshold for every label, sized for the German one, so there is never an ellipsis.
 const textClass = computed(() =>
   props.alwaysShowText
     ? 'truncate'
@@ -97,7 +92,7 @@ const textClass = computed(() =>
 <template>
   <TooltipProvider>
     <div class="flex min-w-0 items-center gap-2">
-      <!-- Remount when the trigger element changes, or the tooltip stays anchored to the removed one. -->
+      <!-- Remount with the trigger element, or the tooltip stays anchored to the removed one. -->
       <Tooltip :key="state === 'blocked' ? 'button' : 'text'">
         <TooltipTrigger as-child>
           <Button

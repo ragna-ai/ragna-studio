@@ -58,8 +58,7 @@ const { mutateAsync: discardDraft } = useDiscardEmailDraft();
 
 // Refs
 const expandedIds = ref<Set<string>>(new Set());
-// Guards the mark-read-on-open watcher below: the id of the thread it has
-// already fired for, so it runs exactly once per open (see the watcher).
+// Makes mark-read-on-open run only once per opened thread.
 const markedReadThreadId = ref<string | null>(null);
 const isStartingDraft = ref(false);
 const draftPanel =
@@ -67,16 +66,12 @@ const draftPanel =
 
 // Computed
 const thread = computed(() => data.value?.thread ?? null);
-// API returns messages oldest-first (sentAt asc) so lastMessage/reply-target
-// logic below keeps reading .at(-1) - only the render order is flipped
-// (newest-first, macOS Mail-style) via messagesNewestFirst.
+// The API returns oldest first. Only the render order is flipped.
 const messages = computed(() => data.value?.messages ?? []);
 const messagesNewestFirst = computed(() => [...messages.value].reverse());
 const lastMessage = computed(() => messages.value.at(-1) ?? null);
 
-// One active (non-terminal) draft per thread, whoever wrote it - AI or user.
-// Never needed an origin filter here in the first place since
-// `GET /email/draft?threadId=` now already returns both.
+// One non-terminal draft per thread, whether AI or user wrote it.
 const activeDraft = computed(
   () =>
     draftsData.value?.drafts.find(
@@ -111,10 +106,7 @@ function toggleExpanded(messageId: string) {
   expandedIds.value = next;
 }
 
-// The view now stays mounted across thread switches (pages/mail/[[threadId]].vue's
-// `key: false`), so expandedIds no longer resets for free between threads -
-// clear it explicitly whenever the open thread changes, before the lastMessage
-// watcher below re-expands the new thread's latest message.
+// The view stays mounted across threads, so reset before the watcher below expands the latest message.
 watch(
   () => props.threadId,
   () => {
@@ -132,14 +124,7 @@ watch(
   { immediate: true },
 );
 
-// Opening a thread marks it read, fired here as an
-// explicit action rather than a GET side effect (that was tried and
-// reverted: it made every refetch non-idempotent). Guarded by
-// markedReadThreadId so this runs exactly once per thread *becoming the
-// one shown here*, not on every reactive update of `thread` - firing again
-// whenever `thread.isUnread` flips (e.g. from the explicit toggle below, or
-// from patches other actions apply) would immediately re-mark-read a thread
-// the user just explicitly marked unread, right back to the original bug.
+// Explicit, not a GET side effect. Once per open, or marking unread would be undone at once.
 watch(
   thread,
   (value) => {
@@ -157,14 +142,7 @@ async function focusExistingDraft() {
   draftPanel.value?.scrollIntoView();
 }
 
-// Reply/Reply all/Forward live in the top bar (not per-message) and always
-// target the latest message - the same message the composer already
-// threads a reply against (replyToMessageId), so there's only ever one
-// "reply" concept for a thread rather than one per message row.
-//
-// One active draft per thread:
-// if one already exists and matches `kind`, focus it instead of opening
-// a second one; if it's a different kind, confirm discarding it first.
+// One active draft per thread: focus one of the same kind, else confirm discarding it.
 async function startCompose(
   kind: Exclude<EmailDraftKind, 'new'>,
   options: { includeAllRecipients?: boolean } = {},
@@ -199,9 +177,7 @@ async function startCompose(
       replyAll: options.includeAllRecipients,
     });
   } catch (error) {
-    // Someone else created a draft on this thread between the check above
-    // and this request landing (the 409 one-active-draft-per-thread rule) -
-    // focus that one instead of surfacing an error.
+    // 409: a draft appeared since the check above, so focus that one.
     if (extractConflictingDraft(error)) await focusExistingDraft();
   } finally {
     isStartingDraft.value = false;
@@ -230,12 +206,7 @@ function handleStar(starred: boolean) {
   starThread({ threadId: thread.value.id, starred });
 }
 
-// `read` and `isUnread` are opposites of the same flag: the target `read`
-// value to send is the thread's *current* `isUnread` (not its negation) -
-// isUnread=true means "send read=true" to flip it read. Marking unread just
-// works now that GET is a pure read again: nothing re-fetches this thread
-// on its own, and even if something did, a refetch can no longer flip it
-// back (see the mark-read-on-open watcher above, guarded per thread id).
+// `read` is the opposite of `isUnread`, so the current `isUnread` is sent as is.
 function handleToggleRead() {
   if (!thread.value) return;
   setThreadRead({ threadId: thread.value.id, read: thread.value.isUnread });

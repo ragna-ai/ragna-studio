@@ -11,9 +11,7 @@ import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick
 // Props
 const props = defineProps<{
   filters: EmailQuickFilters;
-  /** False where the filters don't apply to the list. */
   canFilter: boolean;
-  /** True while there is no mail to search or filter yet. */
   disabled: boolean;
 }>();
 

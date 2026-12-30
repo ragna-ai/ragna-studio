@@ -4,7 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { stubToolExecutionOptions } from '../stub-tool-execution-options';
 
-// SerpAPI is external to the API, so its HTTP responses are faked at `fetch`.
+// SerpAPI is external, so fake `fetch`.
 
 const fetchSpy = spyOn(globalThis, 'fetch');
 

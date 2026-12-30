@@ -19,10 +19,6 @@ import { validNotificationIdParam, validPaginationQuery } from '../validation';
 export const notificationController = new Hono()
   .basePath('/notification')
   .use(authMiddleware)
-  /**
-   * [GET] /notification
-   * Get paginated notifications for the authenticated user
-   */
   .get('/', validPaginationQuery, async (c) => {
     const user = c.get('user');
     const query = c.req.valid('query');
@@ -35,10 +31,6 @@ export const notificationController = new Hono()
 
     return c.json(toNotificationListResponse(notificationList));
   })
-  /**
-   * [GET] /notification/unread-count
-   * Get the unread notification count for the authenticated user
-   */
   .get('/unread-count', async (c) => {
     const user = c.get('user');
 
@@ -46,10 +38,6 @@ export const notificationController = new Hono()
 
     return c.json(toNotificationCountResponse(count));
   })
-  /**
-   * [PATCH] /notification/read-all
-   * Mark all notifications as read for the authenticated user
-   */
   .patch('/read-all', async (c) => {
     const user = c.get('user');
 
@@ -57,10 +45,6 @@ export const notificationController = new Hono()
 
     return c.json(toNotificationCountResponse(count));
   })
-  /**
-   * [PATCH] /notification/:id/read
-   * Mark a single notification as read
-   */
   .patch('/:id/read', validNotificationIdParam, async (c) => {
     const user = c.get('user');
     const param = c.req.valid('param');
@@ -72,10 +56,6 @@ export const notificationController = new Hono()
 
     return c.json(toNotificationResponse(notification));
   })
-  /**
-   * [DELETE] /notification
-   * Delete all notifications for the authenticated user
-   */
   .delete('/', async (c) => {
     const user = c.get('user');
 
@@ -83,10 +63,6 @@ export const notificationController = new Hono()
 
     return c.json(toNotificationCountResponse(count));
   })
-  /**
-   * [DELETE] /notification/:id
-   * Delete a single notification
-   */
   .delete('/:id', validNotificationIdParam, async (c) => {
     const user = c.get('user');
     const param = c.req.valid('param');

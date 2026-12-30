@@ -34,10 +34,6 @@ export const socialPostController = new Hono()
   .basePath('/workspace/:workspaceId/social-post')
   .use(authMiddleware)
   .use(workspaceGuard)
-  /**
-   * [GET] /workspace/:workspaceId/social-post
-   * Lists the workspace's posts with their media, paginated.
-   */
   .get('/', validPaginationQuery, async (c) => {
     const workspace = c.get('workspace');
     const query = c.req.valid('query');
@@ -51,11 +47,7 @@ export const socialPostController = new Hono()
 
     return c.json(toSocialPostListResponse(socialPostList));
   })
-  /**
-   * [POST] /workspace/:workspaceId/social-post
-   * Creates a new draft from the web editor. Content may start empty: the
-   * user fills it in on the upsert page. Publish rejects empty content.
-   */
+  /** Content may start empty; publish rejects empty content. */
   .post('/', validCreateSocialPostBody, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');
@@ -69,9 +61,6 @@ export const socialPostController = new Hono()
 
     return c.json(toSocialPostResponse(post), StatusCodes.CREATED);
   })
-  /**
-   * [GET] /workspace/:workspaceId/social-post/:socialPostId
-   */
   .get('/:socialPostId', validSocialPostIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -83,11 +72,7 @@ export const socialPostController = new Hono()
 
     return c.json(toSocialPostResponse(post));
   })
-  /**
-   * [PATCH] /workspace/:workspaceId/social-post/:socialPostId
-   * Edits a draft's content. Only drafts can be edited. With
-   * `expectedContentVersion`, an outdated save answers 409 edit-conflict.
-   */
+  /** Drafts only. */
   .patch('/:socialPostId', validSocialPostIdParam, validUpdateSocialPostBody, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -102,11 +87,7 @@ export const socialPostController = new Hono()
 
     return c.json(toSocialPostResponse(post));
   })
-  /**
-   * [DELETE] /workspace/:workspaceId/social-post/:socialPostId
-   * Cleans up any uploaded media objects in R2 before the row (and its
-   * media rows, via cascade) is deleted.
-   */
+  /** R2 objects don't cascade with the row. */
   .delete('/:socialPostId', validSocialPostIdParam, async (c) => {
     const workspace = c.get('workspace');
     const param = c.req.valid('param');
@@ -115,12 +96,7 @@ export const socialPostController = new Hono()
 
     return c.body(null, StatusCodes.NO_CONTENT);
   })
-  /**
-   * [POST] /workspace/:workspaceId/social-post/:socialPostId/media
-   * Attaches an image to a draft. Multipart upload: a `file` field plus an
-   * optional `altText` field. Drafts only, JPEG/PNG/GIF only, 10 MB cap, and
-   * at most 9 images per post (enforced in the service).
-   */
+  /** Drafts only, JPEG/PNG/GIF, 10 MB cap, 9 images per post. */
   .post(
     '/:socialPostId/media',
     singleUploadBodyLimit,
@@ -150,10 +126,6 @@ export const socialPostController = new Hono()
       return c.json(toSocialPostMediaResponse(attachment), StatusCodes.CREATED);
     },
   )
-  /**
-   * [PATCH] /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId
-   * Updates an attached image's alt text. Drafts only.
-   */
   .patch(
     '/:socialPostId/media/:mediaId',
     validSocialPostMediaParams,
@@ -173,11 +145,7 @@ export const socialPostController = new Hono()
       return c.json(toSocialPostMediaResponse(attachment));
     },
   )
-  /**
-   * [DELETE] /workspace/:workspaceId/social-post/:socialPostId/media/:mediaId
-   * Removes the media row and, for uploaded (not agent-attached) media, its
-   * R2 object too.
-   */
+  /** Only uploaded media loses its R2 object. */
   .delete('/:socialPostId/media/:mediaId', validSocialPostMediaParams, async (c) => {
     const workspace = c.get('workspace');
     const { socialPostId, mediaId } = c.req.valid('param');
@@ -186,10 +154,7 @@ export const socialPostController = new Hono()
 
     return c.body(null, StatusCodes.NO_CONTENT);
   })
-  /**
-   * [POST] /workspace/:workspaceId/social-post/:socialPostId/publish
-   * Publishes a draft (or retries a failed post) to LinkedIn.
-   */
+  /** Also retries a failed post. */
   .post('/:socialPostId/publish', validSocialPostIdParam, async (c) => {
     const user = c.get('user');
     const workspace = c.get('workspace');

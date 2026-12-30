@@ -34,7 +34,7 @@ const activeOptionId = computed(() => {
   const item = items.value[highlightedIndex.value];
   return item ? optionId(item.id) : undefined;
 });
-// A new object per rect makes the popper reposition as the caret moves.
+// A new object per rect makes the popper follow the caret.
 const virtualAnchor = computed(() => {
   const rect = anchorRect.value;
   return rect ? { getBoundingClientRect: () => rect } : undefined;

@@ -7,15 +7,14 @@ const LONGEST_OVERLAP_CHARS = 1_000;
 const SHORTEST_OVERLAP_CHARS = 20;
 const PASSAGE_SEPARATOR = '\n\n';
 
-/** What a search may reach: knowledge bases of one workspace, narrowed to pinned files when given. */
+/** Narrowed to pinned files when given. */
 export interface KnowledgeScope {
   workspaceId: string;
   knowledgeBaseIds: string[];
-  /** Approved files of an unattended run. Absent for live use of the whole knowledge base. */
+  /** Approved files of an unattended run. Absent for live use. */
   fileIds?: string[];
 }
 
-/** A passage with the name of its file, as the agent sees it. */
 export interface KnowledgeSearchPassage extends KnowledgePassage {
   fileName: string;
 }
@@ -23,7 +22,6 @@ export interface KnowledgeSearchPassage extends KnowledgePassage {
 export interface RetrieveKnowledgeInput {
   scope: KnowledgeScope;
   query: string;
-  /** Defaults to the installation's engine. Tests pass an in-memory one. */
   engine?: KnowledgeEngine;
 }
 
@@ -36,7 +34,6 @@ export interface ReadKnowledgePassagesInput {
   engine?: KnowledgeEngine;
 }
 
-/** Finds passages for a query: engine search over the ready files, authorization, then merging of neighbours. */
 export async function retrieveKnowledge({
   scope,
   query,
@@ -60,7 +57,7 @@ export async function retrieveKnowledge({
   return mergeNeighbouringPassages(authorized);
 }
 
-/** Reads the passages around a position. Returns none for a file outside the scope or not ready. */
+/** None for a file outside the scope or not ready. */
 export async function readKnowledgePassages({
   scope,
   fileId,
@@ -83,7 +80,7 @@ export async function readKnowledgePassages({
   return mergeNeighbouringPassages(authorized);
 }
 
-/** Drops every passage whose file is not ready, not in the scope or not in the workspace. One query. */
+/** The authorization check: ready, in scope and in the workspace. */
 async function authorizePassages(
   scope: KnowledgeScope,
   passages: KnowledgePassage[],
@@ -103,10 +100,7 @@ async function authorizePassages(
   });
 }
 
-/**
- * Joins passages that sit next to each other in one file into a single passage. Files keep the
- * rank of their best passage, passages read in document order.
- */
+/** Files keep the rank of their best passage, passages keep document order. */
 function mergeNeighbouringPassages(passages: KnowledgeSearchPassage[]): KnowledgeSearchPassage[] {
   const passagesByFile = new Map<string, KnowledgeSearchPassage[]>();
   for (const passage of passages) {
@@ -145,10 +139,7 @@ function normaliseWhitespace(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Drops the start of `next` that repeats the end of `previous`. Engines overlap passages in their
- * own ways, so this compares whitespace-normalised text and ignores short matches.
- */
+/** Engines overlap differently, so compare normalised whitespace and ignore short matches. */
 function withoutOverlap(previous: string, next: string): string {
   const previousText = normaliseWhitespace(previous);
   const nextText = normaliseWhitespace(next);
@@ -162,7 +153,6 @@ function withoutOverlap(previous: string, next: string): string {
   return next;
 }
 
-/** The index in `text` just after its first `length` characters once whitespace is normalised. */
 function endOfNormalisedPrefix(text: string, length: number): number {
   let counted = 0;
   let afterSpace = true;

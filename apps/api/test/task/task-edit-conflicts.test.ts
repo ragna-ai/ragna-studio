@@ -20,7 +20,7 @@ const savedTaskSchema = z.object({
   }),
 });
 
-/** A new task, seen by a client that loaded both texts at version 1. */
+/** Loaded by a client at version 1. */
 async function seedTask() {
   const { userId, workspaceId, cookieHeader } = await seedAuthenticatedUser();
   const headers = { cookie: cookieHeader, 'content-type': 'application/json' };
@@ -67,7 +67,7 @@ async function seedApprovedAgent({ userId, workspaceId }: { userId: string; work
   return { agentId: assignee.id, agentVersionId: approval.version.id };
 }
 
-/** A task that has an agent working on it. */
+/** With an agent working on it. */
 async function seedTaskWithActiveRun() {
   const setup = await seedTask();
   const { agentId, agentVersionId } = await seedApprovedAgent(setup);

@@ -1,4 +1,4 @@
-/** CIMD client ids are HTTPS URLs to the client's metadata document; show only the host. */
+/** CIMD client ids are HTTPS URLs to a metadata document, so show only the host. */
 export function clientHost(clientId: string): string {
   try {
     return new URL(clientId).host;
@@ -14,7 +14,6 @@ export interface RedirectTarget {
   isLoopback: boolean;
 }
 
-/** Where the authorization code is sent. Null when the value is missing or not a URL. */
 export function parseRedirectTarget(
   redirectUri: unknown,
 ): RedirectTarget | null {

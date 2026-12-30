@@ -66,11 +66,7 @@ async function resolveMcpConnectionScope({
 
 const jsonObjectOutputSchema = z.record(z.string(), z.unknown());
 
-// A `ToolFailure` output becomes
-// `isError: true` with the message as text; anything else becomes
-// `structuredContent` plus the same JSON as text. Returns the SDK's own
-// CallToolResult type directly rather than a hand-rolled shape, so it's
-// assignable to registerTool's callback without a cast.
+// Returns the SDK's CallToolResult so no cast is needed.
 function toMcpToolCallResult(output: unknown): CallToolResult {
   const failure = toolFailureSchema.safeParse(output);
   if (failure.success) {
@@ -91,7 +87,7 @@ function extractResourceId(input: unknown): string | null {
   return parsed.success ? parsed.data.datasetId : null;
 }
 
-// Best-effort: the tool already ran, so a failure here must not surface to the client.
+// Best-effort: the tool already ran.
 async function recordMcpToolCallOutcome(
   scope: McpConnectionScope,
   definition: AnyToolDefinition,
@@ -118,9 +114,7 @@ async function recordMcpToolCallOutcome(
   }
 }
 
-// The one MCP adapter: turns a transport-neutral
-// ToolDefinition into an MCP tool, recording every call and touching the
-// connection's last_used_at (P7).
+// Records every call and touches last_used_at.
 function registerMcpTool(
   server: McpServer,
   definition: AnyToolDefinition,
@@ -186,9 +180,7 @@ function methodNotAllowedMcpResponse(): Response {
   return new Response(null, { status: 405, headers: { Allow: 'POST' } });
 }
 
-// requireMcpAuth verifies the bearer token (signature, expiry, audience =
-// the /mcp resource) and hands us the claims. Everything after that -
-// connection lookup and settings - is ours.
+// requireMcpAuth verifies the token; connection and settings checks are ours.
 const mcpAuthGate = requireMcpAuth(
   auth,
   async (request, claims) => {
@@ -216,9 +208,7 @@ const mcpAuthGate = requireMcpAuth(
         clientId,
         scopes: typeof claims.scope === 'string' ? claims.scope.split(' ') : [],
         resource: new URL(config.mcpResourceUrl),
-        // A fresh object literal, not `scope` itself: a named interface
-        // instance (unlike a literal) isn't assignable to AuthInfo.extra's
-        // Record<string, unknown> without an index signature.
+        // A fresh literal: an interface instance isn't assignable to Record<string, unknown>.
         extra: {
           connectionId: scope.connectionId,
           userId: scope.userId,

@@ -19,9 +19,7 @@ import { cn } from '~/lib/utils';
 
 interface Props extends NodeProps<Node<WorkflowNodeData, WorkflowNodeType>> {
   issues?: readonly WorkflowFieldIssue[];
-  /** Run status badge in the title row; the run view turns it on. */
   showStatus?: boolean;
-  /** Spinner, failure dot and issue icon at the right; the run view turns it off. */
   showIndicator?: boolean;
 }
 
@@ -51,7 +49,6 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 // Composables
-// vue-query dedupes this by key: one shared fetch for the whole canvas.
 const { data: agentsData } = useGetAllAgents();
 const { t } = useI18n();
 const formatLocale = useFormatLocale();

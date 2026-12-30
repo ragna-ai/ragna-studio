@@ -77,7 +77,6 @@ function buildMediaTiles(media: SocialPostMedia[]): MediaTile[] {
   }));
 }
 
-/** Layout on a 6-column grid: a large 3:2 tile on top for 3 and 4 images. */
 function tileClassFor(imageCount: number, index: number): string {
   if (imageCount === 2) return 'col-span-3 aspect-square';
   if (imageCount <= 4 && index === 0) return 'col-span-6 aspect-3/2';

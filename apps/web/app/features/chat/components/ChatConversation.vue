@@ -82,8 +82,7 @@ const initialMessages = props.initialMessages
   ? structuredClone(toRaw(props.initialMessages))
   : undefined;
 
-// An opened chat shows its own agent. A new chat offers the workspace agents
-// until it is created, then keeps showing the chosen one, locked.
+// A new chat offers the workspace agents, then shows the chosen one, locked.
 const agentOptions = computed(() =>
   props.agent ? [props.agent] : newChatAgent.agents.value,
 );
@@ -106,11 +105,7 @@ const selectedAgentToolIds = computed(
       ?.toolGrants?.map((grant) => grant.id) ?? [],
 );
 
-// The imageGen/videoGen tools write a transient `data-imageGen` /
-// `data-videoGen` chunk the moment generation starts. Transient chunks never
-// land in message.parts (ai's stream reducer routes them straight to
-// `onData` and drops them), so this is the only place they're observable,
-// display-only, never persisted.
+// Transient data chunks only reach `onData`, never message.parts.
 type ActiveGeneration = {
   kind: 'imageGen' | 'videoGen';
   prompt: string;
@@ -120,17 +115,14 @@ function extractGenerationPrompt(data: unknown): string {
   return (data as { prompt?: string } | undefined)?.prompt ?? '';
 }
 
-// Set by onData below, latest generation wins. Read through the
-// `activeGeneration` computed, which is what actually clears it.
+// Read through `activeGeneration`, which clears it.
 const lastGenerationEvent = ref<ActiveGeneration | null>(null);
 
-// The saved message only carries its stopped mark after a reload, so the
-// reply stopped in this session is remembered by id.
+// The stopped mark only loads after a reload, so remember it by id.
 const liveStoppedMessageId = ref<string | null>(null);
 
 const isSubscribed = ref(false);
-// Set once a chat run was lost or a resume check found none. Together with an
-// unanswered last user message it means the reply was interrupted.
+// With an unanswered last user message this means the reply was interrupted.
 const hasNoRunningChatRun = ref(false);
 const chatTransport = new WebSocketChatTransport(() => chatId.value, {
   onSubscribedChange: (subscribed) => {
@@ -155,7 +147,6 @@ const {
 } = useChat({
   messages: initialMessages,
   generateId: createPrimaryId,
-  // Continue after tool results and after the user answered every approval.
   sendAutomaticallyWhen: ({ messages: current }) =>
     lastAssistantMessageIsCompleteWithToolCalls({ messages: current }) ||
     lastAssistantMessageIsCompleteWithApprovalResponses({
@@ -185,11 +176,7 @@ const {
         break;
     }
   },
-  // A turn that wasn't aborted just settled a charge server-side,
-  // so the cached balance is stale, and the chat is now the most recently
-  // active one in the chat lists.
-  // Aborted turns charge nothing (onEnd's early return on `isAborted`), so
-  // there's nothing new to fetch.
+  // A finished turn was charged, so the balance is stale. Aborted turns charge nothing.
   onFinish: ({ isAbort }) => {
     isTitlePending.value = false;
     if (isAbort) {
@@ -203,8 +190,6 @@ const {
     queryClient.invalidateQueries({ queryKey: chatKeys.all(workspaceId) });
     refreshNuxtData(homeOverviewKey(workspaceId.value));
   },
-  // Out of credits also gets a toast; every other error is rendered
-  // inline below.
   onError: (streamError) => {
     isTitlePending.value = false;
     if (getProblemType(streamError) === 'out-of-credits') {
@@ -222,11 +207,7 @@ const isBusy = computed(
   () => status.value === 'submitted' || status.value === 'streaming',
 );
 
-// Derived, not mutated directly: clears itself once the stream leaves
-// 'streaming' (finish, error, abort) or once the matching tool part
-// resolves, so the indicator never lingers next to an already-rendered
-// result. Doesn't distinguish multiple same-kind calls in one turn, an edge
-// case rare enough to skip for v1.
+// Clears itself once the stream ends or the tool part resolves. Same-kind calls aren't told apart.
 const activeGeneration = computed<ActiveGeneration | null>(() => {
   const generation = lastGenerationEvent.value;
   if (!generation || status.value !== 'streaming') return null;
@@ -280,9 +261,7 @@ function onAgentSelect(agentId: string) {
   chatInputRef.value?.focus();
 }
 
-// Chat creation is lazy: the first attachment or the first sent message is
-// what actually creates the chat. Both the attachments composable and
-// handleSubmit below call this, and it's a no-op once chatId is set.
+// Chats are created lazily, on the first attachment or message.
 async function ensureChat(): Promise<string> {
   if (chatId.value) return chatId.value;
 
@@ -298,8 +277,7 @@ async function ensureChat(): Promise<string> {
   return chatId.value;
 }
 
-// The detail entry feeds the top bar and the tab title. The chat lists show
-// the title straight away instead of waiting for the refetch.
+// So the chat lists show the title without waiting for the refetch.
 function applyGeneratedTitle(title: string) {
   const currentChatId = chatId.value;
   if (!currentChatId) return;
@@ -356,7 +334,6 @@ function toFilePart(attachment: ChatAttachment): FileUIPart {
 }
 
 async function handleSubmit(text: string) {
-  // if text is empty or whitespace, don't send it
   if (!text || text.trim().length === 0) return;
 
   try {
@@ -378,7 +355,6 @@ async function handleSubmit(text: string) {
     class="relative flex h-full w-full flex-col"
     :class="{ 'overflow-y-auto pt-16 pb-10': isNewChatEmpty }"
   >
-    <!-- Drag-n-drop overlay, covers the whole conversation while dragging -->
     <div
       v-if="isOverDropZone"
       class="pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/80 backdrop-blur-sm"
@@ -418,7 +394,6 @@ async function handleSubmit(text: string) {
               :scroll-anchor="message.role === 'user'"
               class="-m-1 p-1"
             >
-              <!-- Message -->
               <ChatMessage
                 v-if="chatId"
                 :key="message.id"
@@ -430,9 +405,7 @@ async function handleSubmit(text: string) {
                 :is-stopped-live="message.id === liveStoppedMessageId"
                 @approval-response="answerApproval"
               />
-              <!-- end chat message -->
             </MessageScrollerItem>
-            <!-- Generating image/video -->
             <Shimmer v-if="activeGeneration" class="text-small text-agent">
               {{
                 $t(`agent.tool.${activeGeneration.kind}.generating`, {
@@ -440,7 +413,6 @@ async function handleSubmit(text: string) {
                 })
               }}
             </Shimmer>
-            <!-- Loading -->
             <div v-else-if="isSubscribed" class="flex items-center gap-2">
               <Loader class="text-agent" />
             </div>
@@ -469,7 +441,6 @@ async function handleSubmit(text: string) {
       </MessageScroller>
     </MessageScrollerProvider>
 
-    <!-- input -->
     <div class="px-page" :class="{ 'pt-2 pb-4': !isNewChatEmpty }">
       <div class="mx-auto w-full max-w-3xl">
         <ChatInput

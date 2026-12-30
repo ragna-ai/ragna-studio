@@ -1,12 +1,5 @@
-// European date formatting:
-// hardcoded for now, no locale plumbing yet.
-
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/**
- * Renders a stored `date` column value (ISO `yyyy-mm-dd`) as `dd.mm.yyyy`. A value that doesn't match
- * the stored format passes through unchanged rather than throwing.
- */
 export function toEuropeanDate(value: string): string {
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) {
@@ -21,11 +14,7 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/**
- * Renders a timestamp as `dd.mm.yyyy HH:mm`, used for the dataset PDF's
- * export-date line (filenames stay ISO `yyyy-mm-dd` so they keep sorting
- * correctly).
- */
+/** For display only: filenames stay ISO so they sort. */
 export function toEuropeanDateTime(date: Date): string {
   const day = pad(date.getDate());
   const month = pad(date.getMonth() + 1);

@@ -1,6 +1,6 @@
 const NON_VISIBLE_SELECTOR = 'script, style, template';
 
-/** Drops the files of a text paste: Office adds a picture of the copied text as a file. */
+/** Office adds a picture of copied text as a file. */
 export function filesToAttachFromPaste(files: File[], html: string): File[] {
   return hasVisibleText(html) ? [] : files;
 }

@@ -6,8 +6,6 @@ import WorkflowTemplateField from '~/features/workflow/components/config/Workflo
 // Imports
 
 // Props
-// The panel only renders this form when node.type === 'transform', so the
-// narrowed node (and therefore its config) is guaranteed to be TransformConfig.
 defineProps<{
   node: Extract<WorkflowNode, { type: 'transform' }>;
   inputSource: InputSource;

@@ -19,7 +19,7 @@ interface FetchErrorWithStatus {
   status?: number;
 }
 
-/** True when `/mcp-settings` answered 404, i.e. MCP is disabled server-side (config.mcpEnabled = false). */
+/** A 404 from `/mcp-settings` means MCP is disabled server-side. */
 export function isMcpDisabledError(error: unknown): boolean {
   return (error as FetchErrorWithStatus | undefined)?.status === 404;
 }

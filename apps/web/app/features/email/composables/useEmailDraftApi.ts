@@ -20,36 +20,21 @@ import type {
 import { toErrorMessage, getProblemType, parseProblem } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 
-// Draft generation runs as an async worker job;
-// polling is the only way the UI learns a `generating`
-// draft turned `ready` (or failed back to a stale `generating` row).
+// Polling is the only way the UI learns that a `generating` draft settled.
 const DRAFT_POLL_INTERVAL_MS = 2500;
 
 function hasGeneratingDraft(data: EmailDraftListResponse | undefined): boolean {
   return data?.drafts.some((draft) => draft.status === 'generating') ?? false;
 }
 
-// Bridges the gap between POST /email/draft/trigger returning as soon as the
-// job is enqueued (apps/api/src/services/email.service.ts,
-// triggerEmailDraftForUser) and the worker actually creating the
-// 'generating' row (apps/worker/src/mail/email-draft.service.ts,
-// generateEmailDraft). Without this, useGetThreadDrafts's refetchInterval
-// below is gated purely on drafts it already has: the refetch that fires
-// right after the trigger call almost always lands before the worker's row
-// exists, finds nothing, and - since nothing is generating - never polls
-// again. The trigger button then just goes quiet with no loading state.
-// Module-level so useTriggerEmailDraft (fired from EmailDraftTriggerButton)
-// and useGetThreadDrafts (read from EmailThreadView, a different component)
-// can share it.
+// Keeps polling after a trigger until the worker has created the row. Module-level to share across components.
 /** The agent asked to draft, by thread id. */
 const pendingDraftTriggers = reactive(new Map<string, string | null>());
 const pendingDraftTriggerTimeouts = new Map<
   string,
   ReturnType<typeof setTimeout>
 >();
-// Safety net for a job that finishes without ever creating a row (e.g. no
-// agent configured on the account - generateEmailDraft returns early): stop
-// polling for it even though no draft ever showed up.
+// The worker may finish without creating a row, e.g. with no agent configured.
 const PENDING_DRAFT_TRIGGER_TIMEOUT_MS = 30_000;
 
 function markDraftTriggerPending(
@@ -76,13 +61,6 @@ function clearDraftTriggerPending(threadId: string): void {
   }
 }
 
-/**
- * Reactive read of whether a "Draft reply" trigger is still waiting on the
- * worker's row to show up. `useGetThreadDrafts`'s polling only surfaces a
- * draft once that row exists server-side; a view can watch this instead to
- * render an immediate placeholder for the gap between the click and the
- * first poll that actually finds something, rather than showing nothing.
- */
 export function useIsDraftTriggerPending(
   threadId: MaybeRefOrGetter<string | null>,
 ) {
@@ -92,7 +70,6 @@ export function useIsDraftTriggerPending(
   });
 }
 
-/** The agent of a pending trigger, so the placeholder can name it. */
 export function useDraftTriggerAgentId(
   threadId: MaybeRefOrGetter<string | null>,
 ) {
@@ -101,7 +78,6 @@ export function useDraftTriggerAgentId(
   );
 }
 
-/** [GET] /email/draft?threadId=... */
 export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
   const { $api } = useNuxtApp();
   const query = useQuery<EmailDraftListResponse>({
@@ -122,15 +98,7 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
     },
   });
 
-  // TanStack only re-evaluates/re-arms `refetchInterval` around an actual
-  // fetch on this query (onSubscribe, setOptions, or a state transition from
-  // its own fetch) - flipping the reactive `pendingDraftTriggers` map
-  // in markDraftTriggerPending doesn't by itself make an already-idle
-  // observer notice. Relying solely on the invalidateQueries call in
-  // useTriggerEmailDraft's onSuccess is a race: on a fresh thread view it can
-  // land before this query is done mounting, so polling silently never
-  // starts until the next full remount. Watching the flag here and calling
-  // `refetch()` directly closes that gap deterministically.
+  // Flipping the flag doesn't re-arm `refetchInterval` on an idle query, so refetch directly.
   watch(
     () => {
       const id = toValue(threadId);
@@ -141,9 +109,6 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
     },
   );
 
-  // Once the worker's row shows up (in any status), the check above already
-  // covers further polling - clear the pending flag so it doesn't also
-  // outlive the row via the timeout.
   watch(query.data, (data) => {
     const id = toValue(threadId);
     if (id && data && data.drafts.length > 0) clearDraftTriggerPending(id);
@@ -152,12 +117,6 @@ export function useGetThreadDrafts(threadId: MaybeRefOrGetter<string | null>) {
   return query;
 }
 
-/**
- * [GET] /email/draft - omitting `threadId` returns every non-terminal draft
- * on the account. Drives both the Drafts pseudo-folder's row list and, via a
- * `threadId` lookup, the small "Draft" indicator on thread rows in every
- * other folder (EmailClient.vue).
- */
 export function useGetAllDrafts() {
   const { $api } = useNuxtApp();
   return useQuery<EmailDraftListResponse>({
@@ -169,13 +128,7 @@ export function useGetAllDrafts() {
   });
 }
 
-/**
- * [GET] /email/draft/:draftId - the standalone `/mail/draft/:draftId` view
- * (new mail, no thread below it). 404 means the draft is gone (sent or
- * discarded elsewhere) - callers read `isError` for a "not found" state
- * rather than a toast; retries are disabled since a 404 won't turn into a
- * 200 on its own.
- */
+/** No retry: a 404 means the draft was sent or discarded elsewhere. */
 export function useGetEmailDraft(draftId: MaybeRefOrGetter<string | null>) {
   const { $api } = useNuxtApp();
   return useQuery<EmailDraftResponse>({
@@ -191,18 +144,12 @@ export function useGetEmailDraft(draftId: MaybeRefOrGetter<string | null>) {
 }
 
 interface DraftInvalidationTarget {
-  /** Omitted for `useTriggerEmailDraft`, whose 202 response carries no draft id to key a refetch on. */
+  /** Omitted for `useTriggerEmailDraft`, whose 202 response has no draft id. */
   draftId?: string;
-  /** Nullable because a `kind: 'new'` draft has no thread until it's sent. */
+  /** A `kind: 'new'` draft has no thread until it's sent. */
   threadId: string | null;
 }
 
-/**
- * Every draft mutation touches the same read models: the single-draft view
- * (only when the draft's own id is known), the thread's draft list (only
- * when the draft has a thread), and the account-wide `allDrafts` list that
- * backs both the Drafts pseudo-folder and the thread-row indicator.
- */
 function invalidateDraftQueries(
   queryClient: ReturnType<typeof useQueryClient>,
   { draftId, threadId }: DraftInvalidationTarget,
@@ -223,25 +170,13 @@ function isEmailDraft(value: unknown): value is EmailDraft {
   );
 }
 
-/**
- * Reads the existing draft off the `email-draft-exists` error of
- * `POST /email/draft` (one active draft per thread), so a caller can
- * focus it instead of surfacing the error as a toast. Returns `null` for
- * any other error.
- */
 export function extractConflictingDraft(error: unknown): EmailDraft | null {
   if (getProblemType(error) !== 'email-draft-exists') return null;
   const draft = parseProblem(error)?.draft;
   return isEmailDraft(draft) ? draft : null;
 }
 
-/**
- * [POST] /email/draft - creates the local row for any of the five entry
- * points (new/reply/reply-all/forward/AI); the caller routes to or renders
- * the returned draft. A 409 (thread already has a non-terminal draft) is
- * deliberately not toasted here - callers use `extractConflictingDraft` to
- * recover the existing draft and handle it themselves.
- */
+/** A 409 is not toasted: callers recover the existing draft with `extractConflictingDraft`. */
 export function useCreateEmailDraft() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -268,14 +203,14 @@ interface AutosaveEmailDraftVariables extends EmailDraftEditableFields {
   flush: boolean;
 }
 
-/** The cached draft lists a draft shows up in. A `new` draft has no thread. */
+/** A `new` draft has no thread. */
 function draftListKeys(threadId: string | null): QueryKey[] {
   return threadId
     ? [emailKeys.allDrafts(), emailKeys.drafts(threadId)]
     : [emailKeys.allDrafts()];
 }
 
-/** Writes the edits into every cached copy of the draft, so reopening it never shows older text. */
+/** So reopening the draft never shows older text. */
 async function writeDraftToCache(
   queryClient: ReturnType<typeof useQueryClient>,
   variables: AutosaveEmailDraftVariables,
@@ -314,10 +249,7 @@ async function writeDraftToCache(
   }
 }
 
-/**
- * Makes the next visit read the draft from the server, not from unsaved text in the cache.
- * The all-drafts list is shown beside the open thread, so it refetches instead of emptying.
- */
+/** The all-drafts list is shown beside the open thread, so it refetches instead of emptying. */
 export function useRemoveCachedEmailDraft() {
   const queryClient = useQueryClient();
   return (draftId: string, threadId: string | null) => {
@@ -335,10 +267,7 @@ export function useRemoveCachedEmailDraft() {
   };
 }
 
-/**
- * [PATCH] /email/draft/:draftId for the composer autosave. Failures are
- * retried and reported by `useAutosave`, not toasted here.
- */
+/** `useAutosave` reports failures, so nothing is toasted here. */
 export function useAutosaveEmailDraft(draftId: MaybeRef<string>) {
   const { $api } = useNuxtApp();
   const queryClient = useQueryClient();
@@ -374,11 +303,7 @@ function isVariablesOfDraft(variables: unknown, draftId: string): boolean {
   );
 }
 
-/**
- * True while the draft is being discarded and afterwards, false again when
- * discarding failed. Reads the mutation cache, so it holds from the moment
- * any caller of `useDiscardEmailDraft` starts.
- */
+/** Reads the mutation cache, so it holds as soon as any caller starts a discard. */
 function isDraftDiscarded(
   queryClient: ReturnType<typeof useQueryClient>,
   draftId: string,
@@ -400,11 +325,10 @@ export function useIsEmailDraftDiscarded(draftId: string): () => boolean {
 
 interface DiscardEmailDraftVariables {
   draftId: string;
-  /** Not sent to the API - only used locally to invalidate the right queries once the mutation settles. */
+  /** Not sent to the API, only for invalidation. */
   threadId: string | null;
 }
 
-/** [POST] /email/draft/:draftId/discard */
 export function useDiscardEmailDraft() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -437,16 +361,10 @@ export function useDiscardEmailDraft() {
 }
 
 interface SendEmailDraftMutationVariables extends SendEmailDraftVariables {
-  /**
-   * Not sent to the API (stripped before the request body is built) - only
-   * used locally to invalidate the right thread caches. Null for a
-   * `kind: 'new'` draft, which has no thread until this very send; the
-   * response's own `threadId` covers invalidation in that case.
-   */
+  /** Not sent to the API. Null for a `new` draft, then the response's `threadId` is used. */
   threadId: string | null;
 }
 
-/** [POST] /email/draft/:draftId/send - same multipart shape as /email/send. */
 export function useSendEmailDraft() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -477,15 +395,7 @@ export function useSendEmailDraft() {
   });
 }
 
-/**
- * [POST] /email/draft/trigger - manual "Draft reply", enqueues and returns
- * 202. The explicit `$api<void>` generic is required here: left to
- * contextual inference from `useMutation<void, ...>`, TS tries to unify the
- * (fairly complex) overloaded `$api` return type against `void` and blows
- * its recursion budget (TS2321 "Excessive stack depth"). Every other
- * mutation in this file infers fine because its TData is a real response
- * shape, not `void`.
- */
+/** `$api<void>` is required: inferred from useMutation<void> it hits TS2321 (excessive stack depth). */
 export function useTriggerEmailDraft() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -493,10 +403,7 @@ export function useTriggerEmailDraft() {
   return useMutation<void, unknown, TriggerEmailDraftRequest>({
     mutationFn: (body) =>
       $api<void>('/email/draft/trigger', { method: 'POST', body }),
-    // Marked pending before the request even settles, not just on success:
-    // the enqueue+row-creation race (see markDraftTriggerPending's doc
-    // comment) means useGetThreadDrafts needs to already be polling by the
-    // time onSuccess's invalidate fires its refetch.
+    // Pending before the request settles, so polling is on when onSuccess invalidates.
     onMutate: ({ threadId, agentId }) =>
       markDraftTriggerPending(threadId, agentId ?? null),
     onSuccess: (_, { threadId }) =>

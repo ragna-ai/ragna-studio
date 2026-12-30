@@ -1,11 +1,4 @@
-/**
- * Single source of truth for both the TS union type and runtime validation:
- * `as const` tuples so `z.enum(...)` (see TaskCreateDialog.vue and friends)
- * can derive a schema whose parsed output IS `TaskStatus`/`TaskPriority`,
- * instead of widening to `string` and forcing a cast at every call site.
- * Fixed Linear-style columns: no columns
- * table, this order drives both the board and the list view's grouping.
- */
+/** `as const` tuples, so `z.enum` parses to the union. This order drives the board and list. */
 export const TASK_STATUSES = [
   'backlog',
   'todo',
@@ -39,13 +32,12 @@ export interface TaskAssignedAgent {
   name: string;
 }
 
-/** Plain task row, as returned by create/update/move (no joined data). */
 export interface Task {
   id: string;
   workspaceId: string;
   number: number;
   title: string;
-  /** Missing from an API older than this build, like every version of a text. */
+  /** Missing from an API older than this build. */
   titleVersion?: number;
   description: string;
   descriptionVersion?: number;
@@ -71,23 +63,19 @@ export type TaskRunStatus =
 
 export type TaskRunOutcome = 'completed' | 'needs_input';
 
-/** The queued or running run of a task, if any. */
 export interface TaskActiveRun {
   id: string;
   status: 'queued' | 'running';
 }
 
-/** Board/list row: what GET /task returns. */
 export interface TaskWithBoardInfo extends Task {
   labels: TaskLabel[];
   assignedAgent: TaskAssignedAgent | null;
   activeRun: TaskActiveRun | null;
   subtaskCount: number;
-  /** Subtasks with status 'done', for the board card's "2/5" progress. */
   subtaskDoneCount: number;
 }
 
-/** Task detail: what GET /task/:taskId returns. */
 export interface TaskWithDetails extends Task {
   labels: TaskLabel[];
   assignedAgent: TaskAssignedAgent | null;
@@ -103,10 +91,6 @@ export interface TaskDetailResponse {
   task: TaskWithDetails;
 }
 
-/**
- * Create/update/move all return a bare Task (no joined data), matching
- * apps/api/src/controllers/task.controller.ts.
- */
 export interface TaskResponse {
   task: Task;
 }
@@ -143,7 +127,7 @@ export type UpdateTaskRequest = {
 
 export type MoveTaskRequest = {
   status: TaskStatus;
-  /** Omitted = top of the column. */
+  /** Omitted means top of the column. */
   afterTaskId?: string | null;
 };
 

@@ -56,7 +56,6 @@ function handleAdd() {
   });
 }
 
-/** The row now at this place, else the one before it, else the input. */
 function focusAfterRemoval(index: number) {
   const buttons = listEl.value?.querySelectorAll('button');
   const next = buttons?.[index] ?? buttons?.[index - 1];

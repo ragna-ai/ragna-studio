@@ -8,16 +8,11 @@ export interface R2Object {
 
 export interface ObjectStat {
   exists: boolean;
-  /** Byte size, or 0 when the object doesn't exist. */
+  /** 0 when the object doesn't exist. */
   size: number;
 }
 
-/**
- * HEAD-only lookup: existence plus byte size, without downloading the
- * object. Used by one-off backfill/maintenance scripts (e.g.
- * apps/api/scripts/backfill-media.ts) that need to size an already-uploaded
- * object for a new media row.
- */
+/** HEAD only, no download. */
 export async function getObjectStat(bucketName: string, key: string): Promise<ObjectStat> {
   if (!bucketName) throw new Error('Bucket name is required');
   if (!key) throw new Error('Object key is required');
@@ -189,12 +184,7 @@ export async function downloadObject(bucketName: string, key: string) {
   }
 }
 
-/**
- * Same as downloadObject, but returns the raw bytes instead of a base64
- * string. Base64 doubles the payload size in memory, which is wasted work
- * for callers that just re-upload the bytes elsewhere (e.g. LinkedIn media
- * publishing) instead of putting them in a JSON response.
- */
+/** Raw bytes: base64 doubles memory for callers that just re-upload. */
 export async function downloadObjectBuffer(bucketName: string, key: string) {
   if (!bucketName) throw new Error('Bucket name is required');
   if (!key) throw new Error('Object key is required');

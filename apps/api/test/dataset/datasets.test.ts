@@ -4,10 +4,6 @@ import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
 import { app } from '../../src/app';
 
-// Plain CRUD for /workspace/:workspaceId/dataset. Row endpoints live in dataset-rows.test.ts.
-// Auth/authorization are covered exhaustively in test/auth/; this file only
-// checks the dataset feature's own behavior.
-
 const datasetColumnSchema = z.strictObject({
   id: z.string(),
   name: z.string(),

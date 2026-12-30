@@ -45,7 +45,6 @@ function rejectOwnerRole(organizationRole: string): void {
   }
 }
 
-/** Runs before the plugin stores an invitation. Add new rejection reasons here. */
 export async function validateInvitation({ invitation }: InvitationToValidate): Promise<void> {
   rejectOwnerRole(invitation.role);
 
@@ -74,11 +73,7 @@ function readInviteMemberBody(body: unknown): InviteMemberBody | null {
   return { email, organizationId: typeof organizationId === 'string' ? organizationId : undefined };
 }
 
-/**
- * The plugin answers "already a member" before `beforeCreateInvitation` runs,
- * so the removed-member hint has to come from a hook ahead of the route.
- * Only owners and admins of that organization see it.
- */
+/** Must run before the route, which answers "already a member" first. */
 export async function rejectInvitingRemovedMember(ctx: AuthHookContext): Promise<void> {
   const body = readInviteMemberBody(ctx.body);
   const session = await getSessionFromCtx(ctx);
@@ -110,7 +105,7 @@ export async function enqueueInvitationEmail({
   organization,
 }: InvitationEmailInput): Promise<void> {
   try {
-    // Loaded by id: the plugin's inviter user is not guaranteed to carry additional fields.
+    // Loaded by id: the plugin's inviter may lack additional fields.
     const inviterUser = await getUserById({ userId: inviter.user.id });
     await queue.email().add(
       INVITATION_EMAIL_JOB,

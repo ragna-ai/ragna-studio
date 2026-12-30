@@ -13,10 +13,7 @@ import { runAgentUnattended } from '../../agents/unattended-agent';
 export type AiModelRef = { provider: string; model: string; pricing: AiModelPricing | null };
 type AgentSettingsRef = AgentSettings | null;
 
-/**
- * Stored definitions are not re-validated at run time, so a node saved before
- * agents became required can reach an executor without one.
- */
+/** Stored definitions aren't re-validated, so old nodes may lack an agent. */
 export function requireAgentId(agentId: string | undefined): string {
   if (!agentId) {
     throw new Error('Pick an agent for this node');
@@ -24,19 +21,12 @@ export function requireAgentId(agentId: string | undefined): string {
   return agentId;
 }
 
-/**
- * getAgentByIdAndWorkspaceId loads the `aiModel` relation, but its
- * declared return type doesn't carry it (see agent.repo.ts). Narrow locally
- * instead of widening the shared repo types.
- */
+/** The declared return type omits the loaded `aiModel` relation. */
 export function withAiModel<T>(record: T): T & { aiModel: AiModelRef } {
   return record as T & { aiModel: AiModelRef };
 }
 
-/**
- * Same narrowing as withAiModel, widened for the agentId path, which also
- * needs the agent's own `settings` column to run it like chat does.
- */
+/** Also needs `settings`. */
 export function withAgentConfig<T>(
   record: T,
 ): T & { aiModel: AiModelRef; settings: AgentSettingsRef } {
@@ -49,7 +39,6 @@ export type ReferencedAgentRun = {
   usage: WorkflowTokenUsage;
 };
 
-/** Settles one workflow call: a thin wrapper over the shared charge with the workflow's key. */
 export async function settleWorkflowUsage({
   spendState,
   workspaceId,
@@ -70,10 +59,7 @@ export async function settleWorkflowUsage({
   provider: string;
   steps: GenerateTextSteps;
   feature: CreditUsageFeature;
-  /**
-   * Stable across a BullMQ retry of the same run/node/call. callId is a constant for calls that
-   * happen once per node ('agent', 'lead') or the AI SDK's toolCallId for a team member's calls.
-   */
+  /** 'agent', 'lead', or the toolCallId of a member call: stable across retries. */
   runId: string;
   nodeId: string;
   callId: string;
@@ -96,12 +82,7 @@ export async function settleWorkflowUsage({
   });
 }
 
-/**
- * Runs a referenced agent exactly like it does in chat: same instructions,
- * full toolset (noop writer, workflow runs have no chat UI to stream to),
- * temperature, and step budget. Shared by the agent node (one agent) and
- * the team node (each member, run once per delegate call).
- */
+/** Same instructions, tools and settings as chat. */
 export async function runReferencedAgent({
   agentId,
   userId,
@@ -145,8 +126,7 @@ export async function runReferencedAgent({
       refId: runId,
       idempotencyKey: `workflow:${runId}:${nodeId}:${callId}`,
     },
-    // A plan-executing agent node can exhaust the chat-level step budget immediately (schema read
-    // + row list + work + row update already costs 4). Flat 15 for every workflow agent run.
+    // A plan-executing agent can exhaust the chat step budget.
     maxSteps: 15,
     logLabel: `agent "${agentRecord.name}"`,
   });

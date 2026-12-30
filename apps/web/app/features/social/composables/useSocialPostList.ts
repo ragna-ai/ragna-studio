@@ -10,8 +10,7 @@ export default function useSocialPostList() {
   const { $api } = useNuxtApp();
   const activeWorkspaceId = useActiveWorkspaceId();
 
-  // useState -> single shared instance keyed by name, so pagination is owned
-  // once instead of per-caller.
+  // Shared, so every caller sees the same page.
   const page = useState('social-post-list:page', () => 1);
   const limit = useState(
     'social-post-list:limit',

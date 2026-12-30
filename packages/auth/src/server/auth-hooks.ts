@@ -8,14 +8,14 @@ import {
 
 export type AuthHookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
-/** A before hook may override query keys the route then sees (merged, never removed). */
+/** Overrides are merged into the query, never removed from it. */
 export interface AuthHookResult {
   context: { query: Record<string, unknown> };
 }
 
 type AuthHook = (ctx: AuthHookContext) => Promise<AuthHookResult | void>;
 
-// better-auth accepts one before and one after middleware, so each phase dispatches by path.
+// better-auth accepts only one before and one after middleware.
 const beforeHooks: Record<string, AuthHook> = {
   '/organization/invite-member': rejectInvitingRemovedMember,
   '/passkey/generate-register-options': keepPasskeyNameOutOfUsername,

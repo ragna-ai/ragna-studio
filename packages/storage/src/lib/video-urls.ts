@@ -1,9 +1,6 @@
 import { config } from '@repo/config';
 
-/**
- * Same bucket as generated images, new prefix. Serves mp4s from the
- * existing public domain instead of a dedicated video bucket.
- */
+/** Same bucket as images, so mp4s use the public domain. */
 export function getVideoGenBucketNameForUser(userId: string): {
   bucketName: string;
   prefix: string;
@@ -14,10 +11,7 @@ export function getVideoGenBucketNameForUser(userId: string): {
   };
 }
 
-/**
- * First-frame uploads (as opposed to a gen_images frame, which reuses that
- * image's own storage key and never lands under this prefix).
- */
+/** A gen_images frame reuses that image's key instead. */
 export function getVideoFrameBucketNameForUser(userId: string): {
   bucketName: string;
   prefix: string;
@@ -28,12 +22,7 @@ export function getVideoFrameBucketNameForUser(userId: string): {
   };
 }
 
-/**
- * Persisted BFL draft bundles. No
- * public URL helper: the encrypted .bin is never served to the browser, the
- * worker is the only reader (it downloads its own upload for the enhance
- * path).
- */
+/** No public URL: the .bin is never served to the browser. */
 export function getVideoDraftBucketNameForUser(userId: string): {
   bucketName: string;
   prefix: string;

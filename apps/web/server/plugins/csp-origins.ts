@@ -10,10 +10,7 @@ function toOrigin(value: string | undefined): string | undefined {
   }
 }
 
-/**
- * Adds the deployment-specific API and media origins to the CSP at startup,
- * so one frontend image works on any domain.
- */
+/** So one frontend image works on any domain. */
 export default defineNitroPlugin(async (nitroApp) => {
   const { public: publicConfig } = useRuntimeConfig();
   const apiOrigin = toOrigin(publicConfig.apiBaseUrl);
@@ -22,7 +19,7 @@ export default defineNitroPlugin(async (nitroApp) => {
   const extraSources: Record<CspDirective, string[]> = {
     'connect-src': [
       ...(apiOrigin ? [apiOrigin, toWebSocketUrl(apiOrigin).origin] : []),
-      // download buttons fetch the media file as a blob to save it
+      // Download buttons fetch the media file as a blob.
       ...(mediaOrigin ? [mediaOrigin] : []),
     ],
     'img-src': mediaOrigin ? [mediaOrigin] : [],
@@ -45,6 +42,6 @@ export default defineNitroPlugin(async (nitroApp) => {
     }
   });
 
-  // 00-routeRules fires ready once at its own init; re-fire so our listener runs even if we load later
+  // 00-routeRules fires ready once at its init, so re-fire in case we load later.
   await nitroApp.hooks.callHook('nuxt-security:ready');
 });

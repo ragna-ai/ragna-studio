@@ -89,7 +89,6 @@ export function useDateTimeFormat() {
     return dateTimeFormatter.value.format(new Date(isoDate));
   }
 
-  /** Day, month and time like "2 Dec, 09:14"; the year is added when it isn't the current one. */
   function formatShortDateTime(isoDate: string | Date) {
     const date = new Date(isoDate);
     const isCurrentYear = date.getFullYear() === new Date().getFullYear();
@@ -99,7 +98,6 @@ export function useDateTimeFormat() {
     return formatter.format(date);
   }
 
-  /** Day and month like "16 Oct"; the year is added when it isn't the current one. */
   function formatShortDate(isoDate: string | Date) {
     const date = new Date(isoDate);
     const isCurrentYear = date.getFullYear() === new Date().getFullYear();
@@ -109,12 +107,11 @@ export function useDateTimeFormat() {
     return formatter.format(date);
   }
 
-  /** Like `formatShortDate`, for a day without a time zone (`2026-10-16`), which would otherwise be read as UTC. */
+  /** For a day without a time zone, which would otherwise be read as UTC. */
   function formatShortDay(isoDay: string) {
     return formatShortDate(`${isoDay.slice(0, 10)}T00:00:00`);
   }
 
-  /** 0 for today, -1 for yesterday, null for any other day. */
   function recentDayOffset(date: Date): 0 | -1 | null {
     const day = date.toDateString();
     const reference = new Date();
@@ -123,14 +120,12 @@ export function useDateTimeFormat() {
     return day === reference.toDateString() ? -1 : null;
   }
 
-  /** "Today" or "Yesterday" in the current language. */
   function formatCalendarDay(dayOffset: 0 | -1) {
     return firstToUpperCase(
       calendarDayFormatter.value.format(dayOffset, 'day'),
     );
   }
 
-  /** The time today, "Yesterday", then a day and month like "18 Dec". */
   function formatListTime(isoDate: string | Date) {
     const date = new Date(isoDate);
     const dayOffset = recentDayOffset(date);
@@ -139,7 +134,6 @@ export function useDateTimeFormat() {
     return formatShortDate(date);
   }
 
-  /** "Today, 09:12", "Yesterday, 16:20", then like `formatShortDateTime`. */
   function formatDayTime(isoDate: string | Date) {
     const date = new Date(isoDate);
     const dayOffset = recentDayOffset(date);
@@ -147,12 +141,10 @@ export function useDateTimeFormat() {
     return `${formatCalendarDay(dayOffset)}, ${timeFormatter.value.format(date)}`;
   }
 
-  /** Date-only (no time), for due dates and other day-granularity fields. */
   function formatDate(isoDate: string | Date) {
     return dateFormatter.value.format(new Date(isoDate));
   }
 
-  /** "5 min. ago" within a day, "yesterday", then a short date like "10 Nov". */
   function formatRelative(isoDate: string | Date) {
     const date = new Date(isoDate);
     const elapsedSeconds = (date.getTime() - Date.now()) / 1000;

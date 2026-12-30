@@ -8,7 +8,7 @@ import type { TransactionalEmail } from '../src/transactional';
 
 const sourceTemplates = join(import.meta.dir, '../src/templates');
 
-// Deployed images load templates from <app>/node_modules/@repo/mail/dist/templates.
+// Deployed images load templates from node_modules/@repo/mail/dist/templates.
 const scratch = await mkdtemp(join(tmpdir(), 'mail-templates-'));
 const installedTemplates = join(scratch, 'node_modules/@repo/mail/dist/templates');
 await mkdir(installedTemplates, { recursive: true });

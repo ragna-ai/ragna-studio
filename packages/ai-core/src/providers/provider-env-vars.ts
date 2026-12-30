@@ -1,7 +1,6 @@
 import { config } from '@repo/config';
 import type { ProviderId } from './provider-ids';
 
-/** The values each provider can't work without, keyed by env var name. */
 const REQUIRED_PROVIDER_ENV_VARS: Record<ProviderId, () => Record<string, string>> = {
   anthropic: () => ({ ANTHROPIC_API_KEY: config.getSecret('ANTHROPIC_API_KEY') }),
   'google-genai': () => ({ GOOGLE_GENAI_API_KEY: config.getSecret('GOOGLE_GENAI_API_KEY') }),
@@ -18,7 +17,6 @@ const REQUIRED_PROVIDER_ENV_VARS: Record<ProviderId, () => Record<string, string
   'openai-compatible': () => ({ EMBEDDING_API_BASE_URL: config.embeddingApiBaseUrl }),
 };
 
-/** Env var names still to set before the provider can be called. */
 export function listMissingProviderEnvVars(provider: ProviderId): string[] {
   return Object.entries(REQUIRED_PROVIDER_ENV_VARS[provider]())
     .filter(([, value]) => !value)

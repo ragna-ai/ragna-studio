@@ -24,11 +24,6 @@ import {
 const ONE_PX_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-// Plain CRUD + memory endpoints for /workspace/:workspaceId/agent.
-// Auth/authorization are covered
-// exhaustively in test/auth/ and test/workspace/workspace-authorization.test.ts;
-// this file only checks the agent feature's own behavior.
-
 async function createAgent(
   cookieHeader: string,
   workspaceId: string,
@@ -619,8 +614,7 @@ describe('PUT /workspace/:workspaceId/agent/:agentId/memory', () => {
       body: JSON.stringify({ content: 'First version' }),
     });
 
-    // A second PUT overwrites rather than appending, confirming this route
-    // replaces the memory document instead of accumulating it.
+    // A second PUT overwrites, not appends.
     const putResponse = await app.request(`/workspace/${workspaceId}/agent/${created.id}/memory`, {
       method: 'PUT',
       headers: { cookie: cookieHeader, 'content-type': 'application/json' },

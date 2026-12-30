@@ -17,7 +17,7 @@ const props = defineProps<Props>();
 
 // Emits
 const emit = defineEmits<{
-  /** A keyboard or pick commit. `null` means stay on the cell. */
+  /** `null` means stay on the cell. */
   (e: 'commit', move: CellSelectionDirection | null): void;
   (e: 'cancel'): void;
   (e: 'blur'): void;

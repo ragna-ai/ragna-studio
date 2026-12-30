@@ -6,7 +6,7 @@ export interface AiModelCapabilities {
   canGenerateImage?: boolean;
   canGenerateVideo?: boolean;
   canGenerateAudio?: boolean;
-  /** Image-generation inputs. Absent means unsupported (fail closed). */
+  /** Absent means unsupported (fail closed). */
   supportsNegativePrompt?: boolean;
   supportsSeed?: boolean;
   supportsReferenceImages?: boolean;
@@ -14,33 +14,23 @@ export interface AiModelCapabilities {
 }
 
 export interface AiModelMeta {
-  [key: string]: unknown; // Allow any additional metadata fields
+  [key: string]: unknown;
 }
 
-/**
- * Discriminated by `kind` so v2 (image/video) is additive, no migration
- * needed. V1 only implements `token`; a
- * model with no pricing, or a `kind` the charger doesn't implement yet, is
- * not chargeable and the credit gate refuses to start a run on it, same as
- * the `capabilities` fail-closed convention above.
- */
+/** A model without pricing, or with an unimplemented `kind`, can't be run (fail closed). */
 export type AiModelPricing =
   | {
       kind: 'token';
       nanoUsdPerInputToken: number;
       nanoUsdPerOutputToken: number;
-      /**
-       * Real platform cost of a cache hit / write. Used only for margin
-       * analytics, never for what the user is charged. Absent means caching
-       * is not modeled for this model.
-       */
+      /** For margin analytics only. Absent means caching isn't modeled. */
       nanoUsdPerCacheReadToken?: number;
       nanoUsdPerCacheWriteToken?: number;
-      /** Overrides config.creditMarkupBps for this model. */
+      /** Overrides config.creditMarkupBps. */
       markupBps?: number;
     }
-  | { kind: 'image'; nanoUsdPerImage: number } // v2
-  | { kind: 'video'; nanoUsdPerSecond: number }; // v2
+  | { kind: 'image'; nanoUsdPerImage: number }
+  | { kind: 'video'; nanoUsdPerSecond: number };
 
 export const aiModelModalities = ['text', 'image', 'video', 'audio'] as const;
 export type AiModelModality = (typeof aiModelModalities)[number];
@@ -75,8 +65,7 @@ export const aiModel = pgTable(
     description: text('description').notNull(),
     capabilities: jsonb('capabilities').default({}).notNull().$type<AiModelCapabilities>(),
     meta: jsonb('meta').default({}).notNull().$type<AiModelMeta>(),
-    // Set by hand, same as capabilities: no seeding here.
-    // Null means "not chargeable".
+    // Set by hand. Null means "not chargeable".
     pricing: jsonb('pricing').$type<AiModelPricing>(),
     ...timestamps,
   },

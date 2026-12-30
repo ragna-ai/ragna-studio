@@ -13,25 +13,15 @@ import type {
 } from '~/features/email/types';
 import { toErrorMessage } from '~/lib/api-error';
 
-/** [PATCH] /email/account/settings response. */
 interface UpdateEmailAccountSettingsResponse {
   account: EmailAccountStatusResponse['account'];
 }
 
-/** [POST] /email/account/sync response (202, see useSyncEmailAccount below). */
 interface SyncEmailAccountResponse {
   account: EmailAccount;
 }
 
-/**
- * [GET] /email/account - connection status, syncState, lastSyncedAt. The
- * worker (not any endpoint) flips syncState when it picks a sync job up, so
- * polling is the only way the UI learns a 'syncing' account settled back to
- * 'idle'/'error' - same pattern as the draft-generation poll in
- * useEmailDraftApi.ts. Also polls through the forced window a manual "Sync
- * now" opens (email-account-sync-poll.ts), since the trigger's own response
- * can't be trusted to already say 'syncing'.
- */
+/** The worker flips syncState, so polling is the only way to see a sync settle. */
 export function useGetEmailAccount(
   options: QueryOptionOverrides<EmailAccountStatusResponse> = {},
 ) {
@@ -75,18 +65,7 @@ export function useUpdateEmailAccountSettings() {
   });
 }
 
-/**
- * [POST] /email/account/sync - "Sync now". Deduped server-side against an
- * already-queued/running cron sync (email-api's note), so this is safe to
- * fire even if a background sync is already in flight. The 202 response's
- * syncState AND lastSyncedAt are only an enqueue-time snapshot (the worker
- * flips/bumps them once it actually picks the job up and finishes, not this
- * endpoint) - written into the account cache regardless, and
- * `startAccountSyncForcePoll()` (seeded with this same pre-sync
- * `lastSyncedAt`, so the poll can detect a fast completion even if
- * 'syncing' is never observed) covers the gap until a real settle shows up
- * from the account query's own polling.
- */
+/** The 202 is an enqueue-time snapshot, so the forced poll covers the gap until the sync settles. */
 export function useSyncEmailAccount() {
   const { $api } = useNuxtApp();
   const { t } = useI18n();
@@ -95,11 +74,7 @@ export function useSyncEmailAccount() {
     mutationFn: () =>
       $api<SyncEmailAccountResponse>('/email/account/sync', { method: 'POST' }),
     onSuccess: ({ account }) => {
-      // Opened *before* setQueryData below: writing the cache re-evaluates
-      // useGetEmailAccount's refetchInterval synchronously (TanStack
-      // dispatches a cache-update the same way a real fetch does), so the
-      // window has to already be active for that first re-evaluation to
-      // schedule a poll.
+      // Before setQueryData: the cache write re-evaluates refetchInterval synchronously.
       startAccountSyncForcePoll(account.lastSyncedAt);
       queryClient.setQueryData<EmailAccountStatusResponse>(
         emailKeys.account(),

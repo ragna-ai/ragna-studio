@@ -14,12 +14,8 @@ import {
   NotFoundException,
 } from '../exceptions';
 
-// Every function below runs after the workspace guard has verified the
-// caller owns `:workspaceId`.
+// The workspace guard already verified access.
 
-/**
- * [GET] /workspace/:workspaceId/task-label
- */
 export async function listTaskLabelsForWorkspace({
   workspaceId,
 }: {
@@ -35,9 +31,6 @@ export async function listTaskLabelsForWorkspace({
   return taskLabels;
 }
 
-/**
- * [POST] /workspace/:workspaceId/task-label
- */
 export async function createTaskLabelForWorkspace({
   workspaceId,
   name,
@@ -67,10 +60,6 @@ export async function createTaskLabelForWorkspace({
   return createdTaskLabel;
 }
 
-/**
- * [PATCH] /workspace/:workspaceId/task-label/:taskLabelId
- * Partial update of name/color.
- */
 export async function updateTaskLabelForWorkspace({
   workspaceId,
   taskLabelId,
@@ -102,10 +91,6 @@ export async function updateTaskLabelForWorkspace({
   return updatedTaskLabel;
 }
 
-/**
- * [DELETE] /workspace/:workspaceId/task-label/:taskLabelId
- * Cascades the join rows only, never touches tasks.
- */
 export async function deleteTaskLabelForWorkspace({
   workspaceId,
   taskLabelId,

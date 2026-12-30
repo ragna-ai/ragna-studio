@@ -1,13 +1,11 @@
 import type { WorkflowDefinition, WorkflowEdge, WorkflowNode } from './definition.schema';
 
-/** The subset of a node's fields that affect what a run actually does. */
 type ExecutionNode = {
   id: WorkflowNode['id'];
   type: WorkflowNode['type'];
   config: WorkflowNode['data']['config'];
 };
 
-/** The subset of an edge's fields that affect what a run actually does. */
 type ExecutionEdge = {
   source: WorkflowEdge['source'];
   target: WorkflowEdge['target'];
@@ -35,10 +33,7 @@ function toExecutionEdges(edges: WorkflowEdge[]): ExecutionEdge[] {
     );
 }
 
-// Object key order is not stable across the save/publish round trip: Zod
-// parse rebuilds configs in schema declaration order and Postgres jsonb
-// reorders keys again on storage. Sorting keys recursively makes the
-// stringify comparison order-insensitive; array order stays meaningful.
+// jsonb and Zod reorder keys, so sort them. Array order still matters.
 function toStableJson(value: unknown): string {
   return JSON.stringify(value, (_key, node: unknown) => {
     if (typeof node !== 'object' || node === null || Array.isArray(node)) {
@@ -53,15 +48,7 @@ function toStableJson(value: unknown): string {
   });
 }
 
-/**
- * Compares two definitions on the parts that change what a run does: node
- * `id`/`type`/`data.config` and edge `source`/`target`/`sourceHandle`.
- * Canvas-only bookkeeping (node `position`, `data.label`, edge `id`, styling)
- * is ignored, so moving a node or renaming its label is not "drift".
- *
- * A `null` published definition means the workflow was never published,
- * which is never equivalent to a draft.
- */
+/** Position, label and edge ids don't count. An unpublished workflow is never equivalent. */
 export function isExecutionEquivalent(
   draft: WorkflowDefinition,
   published: WorkflowDefinition | null,
