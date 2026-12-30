@@ -22,12 +22,14 @@ import {
   setHorizontalRule as setHorizontalRuleCommand,
   setLink as setLinkCommand,
   unsetLink as unsetLinkCommand,
-  type BlockType,
-  type Editor,
-  type SlashCommandHandlers,
-  type SlashCommandId,
-  type SlashCommandSession,
-  type TextFormat,
+} from '@repo/editor';
+import type {
+  BlockType,
+  Editor,
+  SlashCommandHandlers,
+  SlashCommandId,
+  SlashCommandSession,
+  TextFormat,
 } from '@repo/editor';
 import type {
   RichTextEditorController,

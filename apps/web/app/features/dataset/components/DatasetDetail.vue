@@ -2,9 +2,8 @@
 import type { NewColumnInput } from '~/features/dataset/components/DatasetSheetAddColumnPopover.vue';
 import DatasetColumnManager from '~/features/dataset/components/DatasetColumnManager.vue';
 import DatasetRowPanel from '~/features/dataset/components/DatasetRowPanel.vue';
-import DatasetSettingsSheet, {
-  type DatasetSettingsValue,
-} from '~/features/dataset/components/DatasetSettingsSheet.vue';
+import DatasetSettingsSheet from '~/features/dataset/components/DatasetSettingsSheet.vue';
+import type { DatasetSettingsValue } from '~/features/dataset/components/DatasetSettingsSheet.vue';
 import DatasetSheet from '~/features/dataset/components/DatasetSheet.vue';
 import {
   useCreateDatasetRow,

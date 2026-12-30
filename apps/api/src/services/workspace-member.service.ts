@@ -8,10 +8,8 @@ import {
   WORKSPACE_MANAGER_ROLE,
   WORKSPACE_VISIBILITY_ORGANIZATION,
   WORKSPACE_VISIBILITY_PERSONAL,
-  type Workspace,
-  type WorkspaceMemberListItem,
-  type WorkspaceRole,
 } from '@repo/database';
+import type { Workspace, WorkspaceMemberListItem, WorkspaceRole } from '@repo/database';
 import {
   BadRequestException,
   ConflictException,

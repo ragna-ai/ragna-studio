@@ -13,12 +13,11 @@ import {
   PRIORITY_OPTIONS,
   STATUS_COLUMNS,
 } from '~/features/task/lib/task-display';
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  type CreateTaskRequest,
-  type TaskPriority,
-  type TaskStatus,
+import { TASK_PRIORITIES, TASK_STATUSES } from '~/features/task/types';
+import type {
+  CreateTaskRequest,
+  TaskPriority,
+  TaskStatus,
 } from '~/features/task/types';
 
 interface TaskCreateFormProps {

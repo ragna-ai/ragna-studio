@@ -11,8 +11,8 @@ import {
   workspace,
   WORKSPACE_VISIBILITY_ORGANIZATION,
   WORKSPACE_VISIBILITY_PERSONAL,
-  type Workspace,
 } from '@repo/database/schema';
+import type { Workspace } from '@repo/database/schema';
 import type { TestHelpers } from 'better-auth/plugins';
 
 export interface SeededAuthenticatedUser {

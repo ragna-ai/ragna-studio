@@ -12,9 +12,11 @@ import {
   createKeyedAutosave,
   defineAutosaveKeys,
   discardAllAutosaves,
-  type AutosaveKey,
-  type KeyedAutosaveOptions,
-  type RetryMessageActions,
+} from '~/composables/autosave/keyed-autosave';
+import type {
+  AutosaveKey,
+  KeyedAutosaveOptions,
+  RetryMessageActions,
 } from '~/composables/autosave/keyed-autosave';
 
 interface ShownMessage extends RetryMessageActions {

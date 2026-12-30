@@ -21,8 +21,8 @@ import {
   resetProviderMocks,
   truncateAllTables,
   useRealMailProviders,
-  type VendorDraftStore,
 } from '@repo/testing';
+import type { VendorDraftStore } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { processEmailSyncJob } from '../../src/processors/email-sync.processor';
 import { seedMailUser } from './email-fixtures';

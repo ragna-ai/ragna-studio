@@ -24,12 +24,8 @@ import {
   updateSocialPostMediaAltText,
 } from '@repo/database';
 import { ConnectionNeedsReauthError, flagConnectionNeedsReauth } from '@repo/integrations';
-import {
-  LinkedinPublishError,
-  resolveUserLinkedinPublisher,
-  type LinkedinPost,
-  type LinkedinPublisherOptions,
-} from '@repo/integrations/social';
+import { LinkedinPublishError, resolveUserLinkedinPublisher } from '@repo/integrations/social';
+import type { LinkedinPost, LinkedinPublisherOptions } from '@repo/integrations/social';
 import { logger } from '@repo/logger';
 import { deleteMediaIfUnreferenced } from '@repo/media';
 import { uploadObjectBuffer } from '@repo/storage';

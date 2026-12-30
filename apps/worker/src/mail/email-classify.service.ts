@@ -20,11 +20,13 @@ import {
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { emailBodyToText } from '@repo/mail/content';
-import { isMailAuthError, type MailProvider } from '@repo/mail/provider';
+import { isMailAuthError } from '@repo/mail/provider';
+import type { MailProvider } from '@repo/mail/provider';
 import type { EmailClassifyJobData } from '@repo/queue';
 import { EMAIL_DRAFT_JOB, emailDraftJobSchema, queue } from '@repo/queue';
 import { getMailProviderForAccount } from './mail-provider';
-import { ensureMessageBody, type PersistedMessageBody } from './message-body';
+import { ensureMessageBody } from './message-body';
+import type { PersistedMessageBody } from './message-body';
 
 const NO_MATCH = 'NONE';
 const MAX_CLASSIFY_CHARS = 2000;

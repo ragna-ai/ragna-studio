@@ -4,15 +4,16 @@ import {
   listKnowledgeBasesWithOrganizationId,
   listReadyKnowledgeFileRefs,
   listStuckKnowledgeFileRefs,
-  type KnowledgeBaseFileRef,
   queueKnowledgeFilesForReingestion,
 } from '@repo/database';
+import type { KnowledgeBaseFileRef } from '@repo/database';
 import { relayOutbox } from '@repo/queue';
 import type { IndexedFile } from '../engine/knowledge-engine.types';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
 import { toKnowledgeIngestJob } from './knowledge-jobs';
-import { defaultEngineDeps, type EngineDeps } from './ingestion.service';
+import { defaultEngineDeps } from './ingestion.service';
+import type { EngineDeps } from './ingestion.service';
 
 export interface ReconcileResult {
   reingestedFileCount: number;

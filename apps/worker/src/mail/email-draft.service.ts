@@ -42,8 +42,8 @@ import {
   joinDraftContentWithQuote,
   markdownToHtml,
   textToHtml,
-  type ThreadPromptMessageInput,
 } from '@repo/mail/content';
+import type { ThreadPromptMessageInput } from '@repo/mail/content';
 import type { MailAddress, MailProvider } from '@repo/mail/provider';
 import type { EmailDraftJobData } from '@repo/queue';
 import { withAgentConfig } from '../workflow/executors/run-referenced-agent';

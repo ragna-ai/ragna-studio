@@ -1,14 +1,15 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue';
+import { computed, ref } from 'vue';
+import type { ComputedRef, Ref } from 'vue';
 import type {
   AutosaveSaveContext,
   SaveRejection,
 } from '~/composables/autosave/autosave-queue';
-import {
-  createKeyedAutosave,
-  type KeyedAutosave,
-  type KeyedAutosaveOptions,
-  type TextBase,
-  type TextConflict,
+import { createKeyedAutosave } from '~/composables/autosave/keyed-autosave';
+import type {
+  KeyedAutosave,
+  KeyedAutosaveOptions,
+  TextBase,
+  TextConflict,
 } from '~/composables/autosave/keyed-autosave';
 import { getProblemType, parseProblem } from '~/lib/api-error';
 

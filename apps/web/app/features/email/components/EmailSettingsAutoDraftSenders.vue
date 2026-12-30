@@ -7,10 +7,8 @@ import {
   useGetAutoDraftSenders,
   useRemoveAutoDraftSender,
 } from '~/features/email/composables/useEmailAutoDraftSenderApi';
-import {
-  findAutoDraftSenderProblem,
-  type AutoDraftSenderProblem,
-} from '~/features/email/lib/recipients/auto-draft-sender-address';
+import { findAutoDraftSenderProblem } from '~/features/email/lib/recipients/auto-draft-sender-address';
+import type { AutoDraftSenderProblem } from '~/features/email/lib/recipients/auto-draft-sender-address';
 
 // Refs
 const newSenderEmail = ref('');

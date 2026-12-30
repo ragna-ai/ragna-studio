@@ -1,8 +1,6 @@
 import { expect, test as base } from '@playwright/test';
-import {
-  seedWorkerAccounts,
-  type WorkerStorageStatePaths,
-} from './worker-accounts';
+import { seedWorkerAccounts } from './worker-accounts';
+import type { WorkerStorageStatePaths } from './worker-accounts';
 
 interface WorkerFixtures {
   workerAccounts: WorkerStorageStatePaths;

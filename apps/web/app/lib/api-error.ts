@@ -3,9 +3,11 @@ import {
   problemDetailsSchema,
   problemTypeFromUri,
   workflowRuleSchema,
-  type ProblemDetails,
-  type ProblemType,
-  type WorkflowRule,
+} from '@repo/api-errors';
+import type {
+  ProblemDetails,
+  ProblemType,
+  WorkflowRule,
 } from '@repo/api-errors';
 import type enUK from '../../i18n/locales/en-UK.json';
 

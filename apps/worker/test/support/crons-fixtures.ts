@@ -7,10 +7,8 @@ import {
   session,
   verification,
   workflowRun,
-  type EmailAccount,
-  type Task,
-  type WorkflowRun,
 } from '@repo/database/schema';
+import type { EmailAccount, Task, WorkflowRun } from '@repo/database/schema';
 
 export async function listSessionIds(): Promise<Set<string>> {
   const rows = await db.query.session.findMany();

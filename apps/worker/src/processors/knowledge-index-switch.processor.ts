@@ -1,7 +1,5 @@
-import {
-  runKnowledgeIndexSwitch,
-  type KnowledgeIndexSwitchOptions,
-} from '@repo/knowledge/engine/ragna';
+import { runKnowledgeIndexSwitch } from '@repo/knowledge/engine/ragna';
+import type { KnowledgeIndexSwitchOptions } from '@repo/knowledge/engine/ragna';
 import { logger } from '@repo/logger';
 import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { parseDate, type DateValue } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import TaskPropertyButton from '~/features/task/components/TaskPropertyButton.vue';
 
 // Models

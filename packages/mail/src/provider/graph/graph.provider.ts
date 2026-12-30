@@ -50,7 +50,8 @@ import {
   toMailMessage,
   toMailMessageMetadata,
 } from './graph.parse';
-import { aggregateDeltaPage, type GraphAggregatedChange } from './graph.sync';
+import { aggregateDeltaPage } from './graph.sync';
+import type { GraphAggregatedChange } from './graph.sync';
 import type {
   GraphAttachmentMetadata,
   GraphCreateUploadSessionRequest,

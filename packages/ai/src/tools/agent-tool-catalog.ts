@@ -1,9 +1,5 @@
-import {
-  INTEGRATION_CATALOG,
-  findIntegration,
-  type IntegrationCategory,
-  type IntegrationIdIn,
-} from '@repo/integrations/catalog';
+import { INTEGRATION_CATALOG, findIntegration } from '@repo/integrations/catalog';
+import type { IntegrationCategory, IntegrationIdIn } from '@repo/integrations/catalog';
 import * as z from 'zod';
 
 export const toolAccessSchema = z.enum(['read', 'write']);

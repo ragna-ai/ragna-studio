@@ -2,10 +2,8 @@
 import { storeToRefs } from 'pinia';
 import ChatSearchResultsTable from '~/features/chat/components/ChatSearchResultsTable.vue';
 import { useChatSearchApi } from '~/features/chat/composables/useChatSearchApi';
-import {
-  parseChatSearchQuery,
-  type ChatSearchQuery,
-} from '~/features/chat/lib/chat-search-query';
+import { parseChatSearchQuery } from '~/features/chat/lib/chat-search-query';
+import type { ChatSearchQuery } from '~/features/chat/lib/chat-search-query';
 import { useChatSearchSettingsStore } from '~/features/chat/stores/chatsearchsettings.store';
 import { cn } from '~/lib/utils';
 

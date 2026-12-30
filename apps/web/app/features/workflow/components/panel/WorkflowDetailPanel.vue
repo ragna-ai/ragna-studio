@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { NuxtLinkLocale } from '#components';
-import {
-  getNextCronOccurrences,
-  isExecutionEquivalent,
-  type WorkflowNode,
-} from '@repo/workflow';
+import { getNextCronOccurrences, isExecutionEquivalent } from '@repo/workflow';
+import type { WorkflowNode } from '@repo/workflow';
 import SidePanelLayout from '~/components/side-panel/SidePanelLayout.vue';
 import Status from '~/components/status/Status.vue';
 import { useGetAllAgents } from '~/features/agent/composables/useAgentApi';
@@ -20,10 +17,8 @@ import {
 import { formatRunDuration } from '~/features/workflow/lib/format-run-duration';
 import { describeRunError } from '~/features/workflow/lib/run-error-words';
 import { describeConditionRule } from '~/features/workflow/lib/condition-words';
-import {
-  buildQuickViewPath,
-  type QuickViewBranch,
-} from '~/features/workflow/lib/quick-view-path';
+import { buildQuickViewPath } from '~/features/workflow/lib/quick-view-path';
+import type { QuickViewBranch } from '~/features/workflow/lib/quick-view-path';
 import { describeTrigger } from '~/features/workflow/lib/trigger-words';
 import type {
   WorkflowListItem,

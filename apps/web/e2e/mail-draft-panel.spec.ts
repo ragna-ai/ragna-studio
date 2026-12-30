@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { EmailDraft } from '../app/features/email/types';
 import { ALPHA, stubMailbox, toDetail, toDraft } from './autosave/email-stub';
 import { AUTOSAVE_DELAY_MS, typeInEditor } from './autosave/helpers';

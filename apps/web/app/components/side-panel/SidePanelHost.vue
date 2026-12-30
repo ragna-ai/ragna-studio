@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
-import {
-  useSidePanelStore,
-  type SidePanelView,
-} from '~/stores/sidepanel.store';
+import { useSidePanelStore } from '~/stores/sidepanel.store';
+import type { SidePanelView } from '~/stores/sidepanel.store';
 
 // A view only needs to know which component to render and which route area
 // it belongs to, so the panel can close itself when navigation leaves that

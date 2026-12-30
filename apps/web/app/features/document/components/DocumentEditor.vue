@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import StatusSaveButton, {
-  type SaveStatus,
-} from '~/components/status/StatusSaveButton.vue';
+import StatusSaveButton from '~/components/status/StatusSaveButton.vue';
+import type { SaveStatus } from '~/components/status/StatusSaveButton.vue';
 import EditConflictAlert from '~/components/EditConflictAlert.vue';
 import RichTextEditor from '~/components/editor/RichTextEditor.vue';
 import { useRichTextEditor } from '~/components/editor/useRichTextEditor';

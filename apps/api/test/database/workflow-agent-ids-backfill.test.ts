@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { db, sql } from '@repo/database';
 import { workflow } from '@repo/database/schema';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
-import { getWorkflowAgentIds, type WorkflowDefinition } from '@repo/workflow';
+import { getWorkflowAgentIds } from '@repo/workflow';
+import type { WorkflowDefinition } from '@repo/workflow';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 const BACKFILL_SQL = readFileSync(

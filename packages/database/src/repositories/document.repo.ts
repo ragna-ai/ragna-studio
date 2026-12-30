@@ -2,7 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db';
 import type { Document, Folder, NewDocument } from '../schema';
 import { document } from '../schema';
-import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-version';
+import { isOutdatedSave, nextTextVersion } from './text-version';
+import type { TextConflict } from './text-version';
 
 export type { Document, NewDocument } from '../schema';
 

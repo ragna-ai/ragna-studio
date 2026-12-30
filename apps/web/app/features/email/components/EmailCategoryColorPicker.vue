@@ -11,8 +11,8 @@ import {
   CATEGORY_TONE_HEX,
   CATEGORY_TONES,
   findCategoryTone,
-  type CategoryTone,
 } from '~/features/email/lib/categories/category-color';
+import type { CategoryTone } from '~/features/email/lib/categories/category-color';
 
 // Props
 const props = defineProps<{ color: string; label: string }>();

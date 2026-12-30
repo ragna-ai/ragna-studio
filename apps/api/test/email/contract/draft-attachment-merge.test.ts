@@ -2,9 +2,8 @@ import {
   findDraftAttachment,
   mergeDraftAttachments,
   toMailAttachmentMeta,
-  type MailAttachmentMeta,
-  type StoredDraftAttachment,
 } from '@repo/mail/provider';
+import type { MailAttachmentMeta, StoredDraftAttachment } from '@repo/mail/provider';
 import { describe, expect, test } from 'bun:test';
 
 function onMailboxDraft(overrides: Partial<MailAttachmentMeta> = {}): MailAttachmentMeta {

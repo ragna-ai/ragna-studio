@@ -2,10 +2,8 @@
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { useDateTimeFormat } from '~/composables/useDateTimeFormat';
-import {
-  NO_QUICK_FILTERS,
-  type EmailQuickFilters,
-} from '~/features/email/lib/threads/email-quick-filters';
+import { NO_QUICK_FILTERS } from '~/features/email/lib/threads/email-quick-filters';
+import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 
 interface FilterChip {
   label: string;

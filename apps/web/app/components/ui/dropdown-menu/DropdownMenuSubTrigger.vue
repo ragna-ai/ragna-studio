@@ -4,11 +4,8 @@ import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuSubTrigger, useForwardProps } from 'reka-ui';
 import { cn } from '@/lib/utils';
-import {
-  DROPDOWN_MENU_SIZE_KEY,
-  dropdownMenuItemSizeClasses,
-  type DropdownMenuSize,
-} from '.';
+import { DROPDOWN_MENU_SIZE_KEY, dropdownMenuItemSizeClasses } from '.';
+import type { DropdownMenuSize } from '.';
 
 const props = defineProps<
   DropdownMenuSubTriggerProps & {

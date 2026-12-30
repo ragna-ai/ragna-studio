@@ -7,8 +7,8 @@ import {
   insertWorkspace,
   insertWorkspaceMember,
   seedOrganizationWithRoles,
-  type OrganizationWithRoles,
 } from './workspace-access-fixtures';
+import type { OrganizationWithRoles } from './workspace-access-fixtures';
 import { jsonRequest, softDeleteUser } from './workspace-request-fixtures';
 
 const memberSchema = z.strictObject({

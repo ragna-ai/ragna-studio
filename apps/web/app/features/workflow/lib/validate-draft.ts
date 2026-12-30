@@ -3,8 +3,8 @@ import {
   getNodeAgentReferences,
   validateWorkflowDefinition,
   workflowDefinitionSchema,
-  type WorkflowDefinition,
 } from '@repo/workflow';
+import type { WorkflowDefinition } from '@repo/workflow';
 import type {
   WorkflowBlockingMessage,
   WorkflowDraftValidation,

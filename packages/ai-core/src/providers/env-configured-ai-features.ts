@@ -1,10 +1,7 @@
 import { config } from '@repo/config';
 import { logger } from '@repo/logger';
-import {
-  embeddingProviderIdSchema,
-  languageProviderIdSchema,
-  type ProviderId,
-} from './provider-ids';
+import { embeddingProviderIdSchema, languageProviderIdSchema } from './provider-ids';
+import type { ProviderId } from './provider-ids';
 import { listMissingProviderEnvVars } from './provider-env-vars';
 
 /** An AI feature whose provider is set through env vars, not per agent. */

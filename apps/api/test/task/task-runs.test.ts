@@ -11,8 +11,8 @@ import {
   sql,
   startTaskRun,
   succeedTaskRun,
-  type TaskRun,
 } from '@repo/database';
+import type { TaskRun } from '@repo/database';
 import { agent, task, taskComment, taskRun as taskRunTable } from '@repo/database/schema';
 import { config } from '@repo/config';
 import {
@@ -32,8 +32,8 @@ import { agentRoutes, expectProblem } from '../agent/agent-lock-fixtures';
 import {
   insertWorkspaceMember,
   seedOrganizationWithRoles,
-  type OrganizationWithRoles,
 } from '../workspace/workspace-access-fixtures';
+import type { OrganizationWithRoles } from '../workspace/workspace-access-fixtures';
 
 const ENOUGH_MICRO_CREDITS = 1_000_000_000n;
 

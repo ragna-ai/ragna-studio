@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { EmailThreadSummary } from '../app/features/email/types';
 import {
   ALPHA,

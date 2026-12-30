@@ -13,8 +13,10 @@
 // its own), never by the client-supplied mime type or filename alone. A
 // malicious upload can name and label itself however it wants.
 
-import { formatFromExtension, type Format } from '@firecrawl/anydoc';
-import { MIME_TYPE_BY_MEDIA_KIND, type MediaKind, type SniffedMedia } from '../types';
+import { formatFromExtension } from '@firecrawl/anydoc';
+import type { Format } from '@firecrawl/anydoc';
+import { MIME_TYPE_BY_MEDIA_KIND } from '../types';
+import type { MediaKind, SniffedMedia } from '../types';
 
 // `Format` is a const enum, which TypeScript's `verbatimModuleSyntax`
 // forbids accessing by member (`Format.pdf`) across a module boundary.

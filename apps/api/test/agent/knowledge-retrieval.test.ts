@@ -13,8 +13,8 @@ import {
   seedKnowledgeAgent,
   setKnowledgeFileStatus,
   threeSectionMarkdown,
-  type SeededKnowledgeAgent,
 } from './knowledge-fixtures';
+import type { SeededKnowledgeAgent } from './knowledge-fixtures';
 
 const resultSchema = z.strictObject({
   passages: z.array(

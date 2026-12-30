@@ -8,8 +8,8 @@ import {
   AGENT_MARK_TONES,
   agentMarkToneSchema,
   agentToolGrantsSchema,
-  type AgentToolGrant,
 } from '@repo/ai/client';
+import type { AgentToolGrant } from '@repo/ai/client';
 import { z } from 'zod';
 import {
   fieldMessageId,

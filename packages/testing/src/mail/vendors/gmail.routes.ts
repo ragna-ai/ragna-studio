@@ -2,28 +2,18 @@
 //
 // Gmail REST v1 answers for the shared test mailbox. Payload shapes are trimmed copies of
 // real users.threads.get / messages.get / history.list responses, ids and people replaced.
-import {
-  vendorEmpty,
-  vendorJson,
-  vendorRoute,
-  type VendorEndpoint,
-  type VendorRequest,
-  type VendorRoute,
-} from '../../vendor-http/vendor-route';
+import { vendorEmpty, vendorJson, vendorRoute } from '../../vendor-http/vendor-route';
+import type { VendorEndpoint, VendorRequest, VendorRoute } from '../../vendor-http/vendor-route';
 import {
   MAILBOX_ATTACHMENT,
   MAILBOX_FIRST_MESSAGE,
   MAILBOX_NEW_MESSAGE,
   MAILBOX_REPLY,
-  type MailboxMessage,
-  type MailboxPerson,
 } from './mailbox.fixture';
+import type { MailboxMessage, MailboxPerson } from './mailbox.fixture';
 import { parseMimeDraft } from './mime.fixture';
-import {
-  createVendorDraftStore,
-  type SavedVendorDraftAttachment,
-  type VendorDraft,
-} from './vendor-drafts.fixture';
+import { createVendorDraftStore } from './vendor-drafts.fixture';
+import type { SavedVendorDraftAttachment, VendorDraft } from './vendor-drafts.fixture';
 
 const HOST = 'gmail.googleapis.com';
 const BASE = '/gmail/v1/users/me';

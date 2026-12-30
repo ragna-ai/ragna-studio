@@ -1,5 +1,6 @@
 import type { Agent } from '@repo/database';
-import { buildAgentToolset, type AgentToolGrant, type ToolSet } from '@repo/ai';
+import { buildAgentToolset } from '@repo/ai';
+import type { AgentToolGrant, ToolSet } from '@repo/ai';
 import {
   DRIVE_CREATED_FILE_ID,
   DRIVE_DOC,

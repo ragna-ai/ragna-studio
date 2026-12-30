@@ -8,10 +8,8 @@ import WorkflowRunStatusBadge from '~/features/workflow/components/WorkflowRunSt
 import { getAgentSlotLabel } from '~/features/workflow/lib/agent-slot';
 import { describeConditionRule } from '~/features/workflow/lib/condition-words';
 import { describeTrigger } from '~/features/workflow/lib/trigger-words';
-import {
-  NODE_TYPE_LABEL_KEYS,
-  type WorkflowNodeData,
-} from '~/features/workflow/types/node-data';
+import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
+import type { WorkflowNodeData } from '~/features/workflow/types/node-data';
 import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';
 import { cn } from '~/lib/utils';
 

@@ -1,4 +1,5 @@
-import { AGENT_MARK_TONES, type AgentMarkTone } from '@repo/ai/client';
+import { AGENT_MARK_TONES } from '@repo/ai/client';
+import type { AgentMarkTone } from '@repo/ai/client';
 
 // Agents without a stored tone keep the colour they always had: one of the original four.
 const FALLBACK_TONES: readonly AgentMarkTone[] = [

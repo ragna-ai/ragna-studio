@@ -3,8 +3,8 @@ import {
   useMutationState,
   useQuery,
   useQueryClient,
-  type UseQueryOptions,
 } from '@tanstack/vue-query';
+import type { UseQueryOptions } from '@tanstack/vue-query';
 import { toast } from '~/lib/toast';
 import { toErrorMessage } from '~/lib/api-error';
 import type { ApiFetch } from '~/lib/api-fetch';

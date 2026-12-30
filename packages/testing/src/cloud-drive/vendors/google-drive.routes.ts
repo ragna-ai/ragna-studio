@@ -3,21 +3,16 @@
 // Google Drive v3 answers for the shared test drive. Payloads follow files.list / files.get /
 // files.export, ids and people replaced. Every route matches under /drive/v3 so other
 // googleapis.com paths still fall through to "no route" and throw.
-import {
-  vendorJson,
-  vendorRoute,
-  type VendorEndpoint,
-  type VendorRequest,
-  type VendorRoute,
-} from '../../vendor-http/vendor-route';
+import { vendorJson, vendorRoute } from '../../vendor-http/vendor-route';
+import type { VendorEndpoint, VendorRequest, VendorRoute } from '../../vendor-http/vendor-route';
 import {
   DRIVE_CREATED_FILE_ID,
   DRIVE_FILES,
   DRIVE_PAGE_SIZE,
   DRIVE_ROOT_CHILDREN,
   DRIVE_SEARCH_RESULTS,
-  type DriveFixtureFile,
 } from './drive.fixture';
+import type { DriveFixtureFile } from './drive.fixture';
 
 const HOST = 'www.googleapis.com';
 const BASE = '/drive/v3';

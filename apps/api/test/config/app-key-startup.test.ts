@@ -2,7 +2,8 @@ import { config } from '@repo/config';
 import { generateAppKey, InvalidAppKeyError } from '@repo/crypto';
 import { checkAppKeysAtStartup } from '@repo/integrations';
 import { logger } from '@repo/logger';
-import { afterEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 const MALFORMED_KEY = 'base64:dG9vLXNob3J0';
 

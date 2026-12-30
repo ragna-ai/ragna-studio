@@ -11,8 +11,8 @@ import {
   not,
   or,
   sql,
-  type SQL,
 } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { db } from '../db';
 import type {
   ChatAttachment,

@@ -1,4 +1,5 @@
-import { documentToolDefinitions, type ToolContext } from '@repo/ai';
+import { documentToolDefinitions } from '@repo/ai';
+import type { ToolContext } from '@repo/ai';
 import { createDocument, getDocumentById, sql } from '@repo/database';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { DOCUMENT_CONTENT_MAX_LENGTH } from '@repo/utils/field-schemas';

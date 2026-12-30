@@ -1,6 +1,7 @@
 import { MarkdownManager } from '@tiptap/markdown';
 import { createRichTextEditorExtensions } from '../src/kit';
-import { EDITOR_PROFILES, type EditorProfileId } from '../src/profiles';
+import { EDITOR_PROFILES } from '../src/profiles';
+import type { EditorProfileId } from '../src/profiles';
 import { disableTextEscaping } from '../src/verbatim-markdown';
 import type { TemplateInputOptions } from '../src/template-input';
 

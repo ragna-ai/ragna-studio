@@ -3,29 +3,21 @@
 // Microsoft Graph v1.0 answers for the shared test mailbox. Payload shapes are trimmed copies
 // of real /me/messages, /me/mailFolders and delta responses, ids and people replaced.
 // GET /v1.0/me is answered by the OAuth profile fake in provider-http.mock.ts.
-import {
-  vendorEmpty,
-  vendorJson,
-  vendorRoute,
-  type VendorEndpoint,
-  type VendorRequest,
-  type VendorRoute,
-} from '../../vendor-http/vendor-route';
+import { vendorEmpty, vendorJson, vendorRoute } from '../../vendor-http/vendor-route';
+import type { VendorEndpoint, VendorRequest, VendorRoute } from '../../vendor-http/vendor-route';
 import {
   MAILBOX_ATTACHMENT,
   MAILBOX_BOB,
   MAILBOX_FIRST_MESSAGE,
   MAILBOX_NEW_MESSAGE,
   MAILBOX_REPLY,
-  type MailboxMessage,
-  type MailboxPerson,
 } from './mailbox.fixture';
-import {
-  createVendorDraftStore,
-  saveVendorAttachment,
-  type SavedVendorDraftAttachment,
-  type VendorDraft,
-  type VendorDraftAttachment,
+import type { MailboxMessage, MailboxPerson } from './mailbox.fixture';
+import { createVendorDraftStore, saveVendorAttachment } from './vendor-drafts.fixture';
+import type {
+  SavedVendorDraftAttachment,
+  VendorDraft,
+  VendorDraftAttachment,
 } from './vendor-drafts.fixture';
 
 const HOST = 'graph.microsoft.com';

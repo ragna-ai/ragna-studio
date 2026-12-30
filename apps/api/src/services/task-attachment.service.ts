@@ -14,9 +14,8 @@ import {
   isExtractableKind,
   sniffMediaKind,
   storeMedia,
-  type MediaKind,
-  type SniffedMedia,
 } from '@repo/media';
+import type { MediaKind, SniffedMedia } from '@repo/media';
 import { buildExtractMediaTextJob, queue } from '@repo/queue';
 import { tryCatch } from '@repo/utils';
 import {

@@ -6,9 +6,8 @@ import { useQueryClient } from '@tanstack/vue-query';
 import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
   lastAssistantMessageIsCompleteWithToolCalls,
-  type FileUIPart,
-  type UIMessage,
 } from 'ai';
+import type { FileUIPart, UIMessage } from 'ai';
 import { Button } from '~/components/ui/button';
 import { toast } from '~/lib/toast';
 import ChatAgentSelect from '~/features/chat/components/ChatAgentSelect.vue';
@@ -22,9 +21,11 @@ import { useChatAgentSelection } from '~/features/chat/composables/useChatAgentS
 import {
   chatKeys,
   useCreateChat,
-  type ChatAttachment,
-  type ChatHistoryResponse,
-  type ChatResponse,
+} from '~/features/chat/composables/useChatApi';
+import type {
+  ChatAttachment,
+  ChatHistoryResponse,
+  ChatResponse,
 } from '~/features/chat/composables/useChatApi';
 import {
   hasVisibleContent,

@@ -1,4 +1,5 @@
-import { buildAgentToolset, type UIMessageStreamWriter } from '@repo/ai';
+import { buildAgentToolset } from '@repo/ai';
+import type { UIMessageStreamWriter } from '@repo/ai';
 import { createAiModel } from '@repo/database';
 import {
   resetProviderMocks,

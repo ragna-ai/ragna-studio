@@ -16,18 +16,18 @@ import WorkflowEndSlotNode from '~/features/workflow/components/canvas/WorkflowE
 import {
   CANVAS_EDGE_TYPE,
   END_SLOT_NODE_TYPE,
-  type AddStepPayload,
-  type CanvasEdgeData,
-  type CanvasEndSlotData,
+} from '~/features/workflow/components/canvas/canvas-types';
+import type {
+  AddStepPayload,
+  CanvasEdgeData,
+  CanvasEndSlotData,
 } from '~/features/workflow/components/canvas/canvas-types';
 import {
   END_SLOT_SIZE,
   sizeOfNode,
 } from '~/features/workflow/components/canvas/canvas-size';
-import {
-  useCanvasViewport,
-  type CanvasBox,
-} from '~/features/workflow/components/canvas/useCanvasViewport';
+import { useCanvasViewport } from '~/features/workflow/components/canvas/useCanvasViewport';
+import type { CanvasBox } from '~/features/workflow/components/canvas/useCanvasViewport';
 import WorkflowFlowNode from '~/features/workflow/components/WorkflowFlowNode.vue';
 import type { WorkflowNodeData } from '~/features/workflow/types/node-data';
 import type { WorkflowFieldIssue } from '~/features/workflow/types/validation';

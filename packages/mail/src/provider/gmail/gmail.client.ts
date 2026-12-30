@@ -3,12 +3,8 @@
 // Gmail REST API v1 on the shared vendor client, which owns auth, retries and error mapping.
 // Callers interpret a 404 where it's meaningful (e.g. `users.history.list` on an expired cursor).
 
-import {
-  createVendorClient,
-  googleApi,
-  VendorApiError,
-  type VendorClient,
-} from '@repo/integrations/http';
+import { createVendorClient, googleApi, VendorApiError } from '@repo/integrations/http';
+import type { VendorClient } from '@repo/integrations/http';
 import type { MailProviderOptions } from '../mail-provider';
 
 const GMAIL_API = googleApi({ name: 'Gmail', baseUrl: 'https://gmail.googleapis.com/gmail/v1' });

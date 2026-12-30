@@ -2,7 +2,8 @@
 
 import type { EmailAccount } from '@repo/database';
 import { createIntegrationTokenGetter } from '@repo/integrations';
-import { createMailProvider, type MailProvider } from '@repo/mail/provider';
+import { createMailProvider } from '@repo/mail/provider';
+import type { MailProvider } from '@repo/mail/provider';
 
 export function getMailProviderForAccount(account: EmailAccount): MailProvider {
   return createMailProvider({

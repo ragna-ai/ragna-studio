@@ -25,9 +25,11 @@ import {
 } from '../schema';
 import { ORGANIZATION_OWNER_ROLE, organizationRoleMatches } from './organization.repo';
 import { byteOrderAsc } from '../utils/sort-order';
-import { sortOrderAtBottomOfColumn, type TaskTransaction } from './task-column';
+import { sortOrderAtBottomOfColumn } from './task-column';
+import type { TaskTransaction } from './task-column';
 import { cancelActiveTaskRunOfTask, findActiveTaskRunId } from './task-run.repo';
-import { isOutdatedSave, nextTextVersion, type TextConflict, type TextSave } from './text-version';
+import { isOutdatedSave, nextTextVersion } from './text-version';
+import type { TextConflict, TextSave } from './text-version';
 
 export type {
   NewTask,

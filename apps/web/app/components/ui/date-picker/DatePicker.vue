@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button';
-import { Calendar, type CalendarRootProps } from '@/components/ui/calendar';
+import { Calendar } from '@/components/ui/calendar';
+import type { CalendarRootProps } from '@/components/ui/calendar';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { parseDate, type DateValue } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref } from 'vue';
 

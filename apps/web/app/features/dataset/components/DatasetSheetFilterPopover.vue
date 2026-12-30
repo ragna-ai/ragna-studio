@@ -4,14 +4,14 @@ import type { DatasetColumnType } from '~/features/dataset/types';
 import type { DatasetSheetTable } from '~/features/dataset/composables/useDatasetSheet';
 import {
   filterOpsFor,
-  type DatasetFilterOp,
   datasetSheetFilterSchema,
-  type DatasetSheetFilter,
 } from '~/features/dataset/utils/datasetSheetColumns';
-import {
-  getSheetDataColumns,
-  type SheetDataColumn,
-} from '~/features/dataset/utils/datasetSheetDataColumns';
+import type {
+  DatasetFilterOp,
+  DatasetSheetFilter,
+} from '~/features/dataset/utils/datasetSheetColumns';
+import { getSheetDataColumns } from '~/features/dataset/utils/datasetSheetDataColumns';
+import type { SheetDataColumn } from '~/features/dataset/utils/datasetSheetDataColumns';
 
 /** A filter being edited. Only complete rows reach the table. */
 interface FilterDraft {

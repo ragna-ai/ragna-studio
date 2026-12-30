@@ -1,8 +1,11 @@
 import type { UserLocale } from '@repo/utils';
-import { invitationContent, type InvitationVariables } from './invitation';
-import { passkeyAddedContent, type PasskeyAddedVariables } from './passkey-added';
+import { invitationContent } from './invitation';
+import type { InvitationVariables } from './invitation';
+import { passkeyAddedContent } from './passkey-added';
+import type { PasskeyAddedVariables } from './passkey-added';
 import type { LocalizedContent, TransactionalContent } from './types';
-import { welcomeContent, type WelcomeVariables } from './welcome';
+import { welcomeContent } from './welcome';
+import type { WelcomeVariables } from './welcome';
 
 export type { InvitationVariables, PasskeyAddedVariables, WelcomeVariables, TransactionalContent };
 

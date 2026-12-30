@@ -1,7 +1,8 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createBlackForestLabs } from '@ai-sdk/black-forest-labs';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { createVertex, type GoogleVertexProvider } from '@ai-sdk/google-vertex';
+import { createVertex } from '@ai-sdk/google-vertex';
+import type { GoogleVertexProvider } from '@ai-sdk/google-vertex';
 import { createMistral } from '@ai-sdk/mistral';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';

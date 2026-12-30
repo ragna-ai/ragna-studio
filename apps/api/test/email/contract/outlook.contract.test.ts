@@ -10,8 +10,8 @@ import {
   truncateAllTables,
   useRealMailProviders,
   vendorRequestsTo,
-  type VendorRequest,
 } from '@repo/testing';
+import type { VendorRequest } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import * as z from 'zod';
@@ -35,9 +35,10 @@ import {
   listedFiles,
   resetDraftRouteState,
   runDraftAttachmentRouteContract,
-  type DraftRouteVendor,
 } from '../support/draft-attachment-route-contract';
-import { runMailContract, type SentMessageSummary } from '../support/mail-contract';
+import type { DraftRouteVendor } from '../support/draft-attachment-route-contract';
+import { runMailContract } from '../support/mail-contract';
+import type { SentMessageSummary } from '../support/mail-contract';
 
 const recipientsSchema = z.array(z.object({ emailAddress: z.object({ address: z.string() }) }));
 

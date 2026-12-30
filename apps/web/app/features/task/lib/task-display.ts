@@ -1,10 +1,5 @@
-import {
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-  type Task,
-  type TaskPriority,
-  type TaskStatus,
-} from '~/features/task/types';
+import { TASK_PRIORITIES, TASK_STATUSES } from '~/features/task/types';
+import type { Task, TaskPriority, TaskStatus } from '~/features/task/types';
 
 /** `TSK-<number>` display id. */
 export function formatTaskDisplayId(taskNumber: number): string {

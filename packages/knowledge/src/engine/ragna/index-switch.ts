@@ -11,11 +11,8 @@ import { logger } from '@repo/logger';
 import { signalWithTimeout, tryCatch } from '@repo/utils';
 import { KNOWLEDGE_INGEST_TIMEOUT_MS } from '../../deadline';
 import type { Embedder } from './embedder';
-import {
-  createProfileEmbedder,
-  getConfiguredEmbeddingProfile,
-  type EmbeddingProfile,
-} from './embedding-profiles';
+import { createProfileEmbedder, getConfiguredEmbeddingProfile } from './embedding-profiles';
+import type { EmbeddingProfile } from './embedding-profiles';
 import { createFileIndexer } from './file-indexer';
 import { buildIndexVersionId, ensureIndexVersion } from './index-version';
 

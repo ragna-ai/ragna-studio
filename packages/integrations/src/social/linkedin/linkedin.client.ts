@@ -1,10 +1,5 @@
-import {
-  createVendorClient,
-  LINKEDIN_API,
-  LINKEDIN_API_VERSION,
-  VendorApiError,
-  type VendorClient,
-} from '../../http';
+import { createVendorClient, LINKEDIN_API, LINKEDIN_API_VERSION, VendorApiError } from '../../http';
+import type { VendorClient } from '../../http';
 import { LinkedinPublishError } from '../errors';
 import type { LinkedinPublisherOptions } from './linkedin.publisher';
 

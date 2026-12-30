@@ -7,14 +7,12 @@ import {
 } from '@repo/database';
 import { knowledgeBase, knowledgeChunk, knowledgeFile } from '@repo/database/schema';
 import type { KnowledgeEngine } from '@repo/knowledge';
-import {
-  buildIndexVersionId,
-  createRagnaKnowledgeEngine,
-  type EmbeddingProfile,
-} from '@repo/knowledge/engine/ragna';
+import { buildIndexVersionId, createRagnaKnowledgeEngine } from '@repo/knowledge/engine/ragna';
+import type { EmbeddingProfile } from '@repo/knowledge/engine/ragna';
 import { seedAuthenticatedUser, truncateAllTables } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { describeKnowledgeEngineContract, type ContractScope } from './knowledge-engine-contract';
+import { describeKnowledgeEngineContract } from './knowledge-engine-contract';
+import type { ContractScope } from './knowledge-engine-contract';
 import { FAKE_EMBEDDING_PROFILE, fakeEmbedder } from './fake-embedder';
 
 async function createKnowledgeBase(existingWorkspaceId?: string): Promise<ContractScope> {

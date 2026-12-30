@@ -7,24 +7,17 @@ import {
   listUserConnections,
   removeEnabledIntegration,
   upsertUserConnection,
-  type IntegrationConnection,
 } from '@repo/database';
+import type { IntegrationConnection } from '@repo/database';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';
-import {
-  integrationConnectionDtoSchema,
-  type IntegrationConnectionDto,
-  type IntegrationId,
-  type IntegrationDefinition,
-} from '../catalog';
+import { integrationConnectionDtoSchema } from '../catalog';
+import type { IntegrationConnectionDto, IntegrationId, IntegrationDefinition } from '../catalog';
 import { listServedIntegrationIds, mergeScopes } from '../oauth/scopes';
 import { getOAuthProvider } from '../providers';
 import type { ExternalAccountProfile, TokenSet } from '../providers/provider.types';
-import {
-  decryptConnectionToken,
-  encryptConnectionToken,
-  type ConnectionTokenOwner,
-} from './token-encryption';
+import { decryptConnectionToken, encryptConnectionToken } from './token-encryption';
+import type { ConnectionTokenOwner } from './token-encryption';
 
 export function toIntegrationConnectionDto(
   connection: IntegrationConnection,

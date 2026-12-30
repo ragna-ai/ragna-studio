@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useStore, type AnyFieldApi } from '@tanstack/vue-form';
+import { useStore } from '@tanstack/vue-form';
+import type { AnyFieldApi } from '@tanstack/vue-form';
 import { fieldMessageId, isFieldErrorVisible } from './field-error';
 
 type FormFieldInfoProps = {

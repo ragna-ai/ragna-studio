@@ -1,9 +1,5 @@
-import {
-  getConnectionById,
-  markConnectionNeedsReauth,
-  withLockedConnection,
-  type IntegrationConnection,
-} from '@repo/database';
+import { getConnectionById, markConnectionNeedsReauth, withLockedConnection } from '@repo/database';
+import type { IntegrationConnection } from '@repo/database';
 import { logger } from '@repo/logger';
 import { enqueueNotification } from '@repo/queue';
 import { tryCatch } from '@repo/utils';

@@ -9,7 +9,8 @@ import type {
   SocialPostWithMedia,
 } from '../schema';
 import { socialPost, socialPostMedia } from '../schema';
-import { isOutdatedSave, nextTextVersion, type TextConflict } from './text-version';
+import { isOutdatedSave, nextTextVersion } from './text-version';
+import type { TextConflict } from './text-version';
 
 export type {
   SocialPost,

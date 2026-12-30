@@ -10,8 +10,8 @@ import { DEFAULT_CATEGORY_COLOR } from '~/features/email/lib/categories/category
 import {
   CATEGORY_NAME_MAX_LENGTH,
   findCategoryNameProblem,
-  type CategoryNameProblem,
 } from '~/features/email/lib/categories/category-name';
+import type { CategoryNameProblem } from '~/features/email/lib/categories/category-name';
 
 // Props
 const props = defineProps<{ usedNames: readonly string[] }>();

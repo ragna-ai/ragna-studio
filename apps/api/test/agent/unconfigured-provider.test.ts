@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import * as z from 'zod';
-import { startFakeOpenAiServer, type FakeOpenAiServer } from './support/fake-openai-server';
+import { startFakeOpenAiServer } from './support/fake-openai-server';
+import type { FakeOpenAiServer } from './support/fake-openai-server';
 import { runInOwnProcess } from './support/run-in-own-process';
 
 const TEXT = 'Meet me at the station';

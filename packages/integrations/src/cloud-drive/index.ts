@@ -1,5 +1,6 @@
 import { getUserConnectionByProvider } from '@repo/database';
-import { getIntegration, type CloudDriveIntegrationId } from '../catalog';
+import { getIntegration } from '../catalog';
+import type { CloudDriveIntegrationId } from '../catalog';
 import { connectionServesIntegration } from '../oauth/scopes';
 import { createIntegrationTokenGetter } from '../services/integration-connection.service';
 import type {

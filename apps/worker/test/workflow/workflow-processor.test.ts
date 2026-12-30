@@ -7,8 +7,8 @@ import {
   resetProviderMocks,
   seedAuthenticatedUser,
   truncateAllTables,
-  type SeededAuthenticatedUser,
 } from '@repo/testing';
+import type { SeededAuthenticatedUser } from '@repo/testing';
 import type { WorkflowDefinition } from '@repo/workflow';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { processWorkflowJob } from '../../src/processors/workflow.processor';

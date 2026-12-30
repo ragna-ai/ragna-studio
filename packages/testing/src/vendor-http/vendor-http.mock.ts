@@ -8,14 +8,13 @@ import { GOOGLE_DRIVE_ROUTES } from '../cloud-drive/vendors/google-drive.routes'
 import { GMAIL_MAILBOX_ROUTES, gmailDrafts } from '../mail/vendors/gmail.routes';
 import { GRAPH_MAILBOX_ROUTES, graphDrafts } from '../mail/vendors/graph.routes';
 import { LINKEDIN_ROUTES } from '../social/vendors/linkedin.routes';
-import {
-  VENDOR_HOSTS,
-  vendorJson,
-  type VendorEndpoint,
-  type VendorHost,
-  type VendorHttpMethod,
-  type VendorRequest,
-  type VendorRoute,
+import { VENDOR_HOSTS, vendorJson } from './vendor-route';
+import type {
+  VendorEndpoint,
+  VendorHost,
+  VendorHttpMethod,
+  VendorRequest,
+  VendorRoute,
 } from './vendor-route';
 
 const BASE_ROUTES: readonly VendorRoute[] = GMAIL_MAILBOX_ROUTES.concat(

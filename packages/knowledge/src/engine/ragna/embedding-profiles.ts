@@ -2,7 +2,8 @@ import { getEmbeddingModel } from '@repo/ai-core';
 import { config, EMBEDDING_PROFILE_IDS } from '@repo/config';
 import { embed, embedMany } from 'ai';
 import * as z from 'zod';
-import { embedInBatches, type Embedder } from './embedder';
+import { embedInBatches } from './embedder';
+import type { Embedder } from './embedder';
 
 export const embeddingProfileIdSchema = z.enum(EMBEDDING_PROFILE_IDS);
 export type EmbeddingProfileId = z.infer<typeof embeddingProfileIdSchema>;

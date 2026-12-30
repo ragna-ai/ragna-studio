@@ -1,4 +1,5 @@
-import { isMailIntegrationId, type MailIntegrationId } from '@repo/mail/provider';
+import { isMailIntegrationId } from '@repo/mail/provider';
+import type { MailIntegrationId } from '@repo/mail/provider';
 import * as z from 'zod';
 import { primaryIdSchema } from '@repo/utils';
 import { EMAIL_SUBJECT_MAX_LENGTH } from '@repo/utils/field-schemas';

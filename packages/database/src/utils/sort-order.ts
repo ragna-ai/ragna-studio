@@ -1,4 +1,5 @@
-import { sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
+import type { AnyColumn, SQL } from 'drizzle-orm';
 
 // Fractional-indexing sort keys (dataset rows, tasks) are compared
 // byte-for-byte by the `fractional-indexing` library, and every "insert

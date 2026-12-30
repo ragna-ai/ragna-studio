@@ -1,10 +1,8 @@
 import type { QueryOptionOverrides } from '~/lib/query-options';
 import { DEFAULT_LIST_PAGE_SIZE } from '~/lib/pagination-pages';
 import { useQuery } from '@tanstack/vue-query';
-import {
-  socialPostKeys,
-  type SocialPostManyResponse,
-} from '~/features/social/composables/useSocialPostApi';
+import { socialPostKeys } from '~/features/social/composables/useSocialPostApi';
+import type { SocialPostManyResponse } from '~/features/social/composables/useSocialPostApi';
 
 export default function useSocialPostList() {
   const { $api } = useNuxtApp();

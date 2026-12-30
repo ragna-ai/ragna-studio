@@ -1,9 +1,9 @@
-import {
-  findMainPath,
-  type MainPathBranch,
-  type MainPathStep,
-  type WorkflowDefinition,
-  type WorkflowNode,
+import { findMainPath } from '@repo/workflow';
+import type {
+  MainPathBranch,
+  MainPathStep,
+  WorkflowDefinition,
+  WorkflowNode,
 } from '@repo/workflow';
 
 /** Rows the quick view may fill: a step is 1, a decision with its two branch lines is 3. */

@@ -12,16 +12,19 @@ import {
   findUnreferencedMediaByIds,
   findUnreferencedMediaOlderThan,
   getMediaByWorkspaceId,
-  type Media,
-  type MediaOrigin,
-  type MediaTextExtractionStatus,
-  type UnreferencedMedia,
+} from '@repo/database';
+import type {
+  Media,
+  MediaOrigin,
+  MediaTextExtractionStatus,
+  UnreferencedMedia,
 } from '@repo/database';
 import { logger } from '@repo/logger';
 import { deleteObjects, getObjectStat, uploadObjectBuffer } from '@repo/storage';
 import { createPrimaryId, tryCatch } from '@repo/utils';
 import { resolveMediaStoragePlacement } from '../lib/media-keys';
-import { MIME_TYPE_BY_MEDIA_KIND, type MediaKind } from '../types';
+import { MIME_TYPE_BY_MEDIA_KIND } from '../types';
+import type { MediaKind } from '../types';
 
 /**
  * One owner FK is set at a time (the DB check constraint enforces it); v1

@@ -1,5 +1,6 @@
 import { createAgent, db, sql } from '@repo/database';
-import { knowledgeFile, type KnowledgeFileStatus } from '@repo/database/schema';
+import { knowledgeFile } from '@repo/database/schema';
+import type { KnowledgeFileStatus } from '@repo/database/schema';
 import type { KnowledgeEngine } from '@repo/knowledge';
 import { seedAuthenticatedUser, seedTokenPricedAiModel } from '@repo/testing';
 

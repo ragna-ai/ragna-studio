@@ -15,21 +15,19 @@ import {
   seedEmailThreadWithMessage,
   truncateAllTables,
   useRealMailProviders,
-  type VendorDraftStore,
-  type VendorEndpoint,
-  type VendorRequest,
 } from '@repo/testing';
+import type { VendorDraftStore, VendorEndpoint, VendorRequest } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { StatusCodes } from 'http-status-codes';
 import { app } from '../../../src/app';
 import {
   expected,
-  type DraftFile,
   namesAndContents,
   NOTE,
   PHOTO,
   REPORT,
 } from '../contract/draft-attachment.scenarios';
+import type { DraftFile } from '../contract/draft-attachment.scenarios';
 import { draftResponseSchema } from '../email-schemas';
 import type { ConnectedGmailAccount, EmailAccount } from './email-fixtures';
 import { resetEmailQueueMock } from './email-queue.mock';

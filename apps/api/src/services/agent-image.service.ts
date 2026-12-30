@@ -1,5 +1,6 @@
 import { logger } from '@repo/logger';
-import { sniffMediaKind, storeMedia, type MediaKind } from '@repo/media';
+import { sniffMediaKind, storeMedia } from '@repo/media';
+import type { MediaKind } from '@repo/media';
 import { PROCESS_AGENT_IMAGE_JOB, processAgentImageJobSchema, queue } from '@repo/queue';
 import { tryCatch } from '@repo/utils';
 import {

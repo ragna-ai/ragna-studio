@@ -1,4 +1,5 @@
-import { getWorkflowAgentIds, type WorkflowDefinition } from '@repo/workflow';
+import { getWorkflowAgentIds } from '@repo/workflow';
+import type { WorkflowDefinition } from '@repo/workflow';
 import { describe, expect, test } from 'bun:test';
 
 const position = { x: 0, y: 0 };

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { WORKFLOW_TOOLS, type WorkflowNode } from '@repo/workflow';
+import { WORKFLOW_TOOLS } from '@repo/workflow';
+import type { WorkflowNode } from '@repo/workflow';
 import WorkflowTemplateHint from '~/features/workflow/components/WorkflowTemplateHint.vue';
 import { NODE_TYPE_LABEL_KEYS } from '~/features/workflow/types/node-data';
 

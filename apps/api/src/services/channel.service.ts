@@ -4,7 +4,8 @@ import { auth } from '@repo/auth/server';
 import { getChatByIdForUser, getWorkspaceAccess } from '@repo/database';
 import { StatusCodes } from 'http-status-codes';
 import type { ChatServerWebSocket } from '../ws/socket';
-import { aboutBlankErrorPayload, type OutgoingWsFrame } from '../ws/protocol';
+import { aboutBlankErrorPayload } from '../ws/protocol';
+import type { OutgoingWsFrame } from '../ws/protocol';
 
 type ChannelResourceType = 'chat';
 

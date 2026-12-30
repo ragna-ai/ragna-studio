@@ -19,10 +19,12 @@ import {
   saveUserConnectionGrant,
   unbindConnectionIntegration,
   toIntegrationConnectionDto,
-  type CatalogEntry,
-  type IntegrationConnectionDto,
-  type IntegrationDefinition,
-  type IntegrationId,
+} from '@repo/integrations';
+import type {
+  CatalogEntry,
+  IntegrationConnectionDto,
+  IntegrationDefinition,
+  IntegrationId,
 } from '@repo/integrations';
 import { logger } from '@repo/logger';
 import { tryCatch } from '@repo/utils';

@@ -17,9 +17,8 @@ import {
   MIME_TYPE_BY_MEDIA_KIND,
   sniffMediaKind,
   storeMedia,
-  type MediaKind,
-  type SniffedMedia,
 } from '@repo/media';
+import type { MediaKind, SniffedMedia } from '@repo/media';
 import { downloadObjectBuffer } from '@repo/storage';
 import { tryCatch } from '@repo/utils';
 import {

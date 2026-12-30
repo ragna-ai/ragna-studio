@@ -44,7 +44,8 @@ import {
   toMailMessage,
   toMailMessageMetadata,
 } from './gmail.parse';
-import { aggregateHistoryPage, type GmailAggregatedChange } from './gmail.sync';
+import { aggregateHistoryPage } from './gmail.sync';
+import type { GmailAggregatedChange } from './gmail.sync';
 import type {
   GmailAttachmentResource,
   GmailDraftResource,

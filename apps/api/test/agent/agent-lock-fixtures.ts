@@ -1,4 +1,5 @@
-import { problemDetailsSchema, problemTypeUri, type ProblemType } from '@repo/api-errors';
+import { problemDetailsSchema, problemTypeUri } from '@repo/api-errors';
+import type { ProblemType } from '@repo/api-errors';
 import {
   seedAuthenticatedUser,
   seedOrganizationMember,
@@ -10,8 +11,8 @@ import { app } from '../../src/app';
 import {
   insertWorkspaceMember,
   seedOrganizationWithRoles,
-  type SeededUser,
 } from '../workspace/workspace-access-fixtures';
+import type { SeededUser } from '../workspace/workspace-access-fixtures';
 import { agentDetailResponseSchema, agentResponseSchema, lockSchema } from './agent-schemas';
 
 export const lockResponseSchema = z.strictObject({ lock: lockSchema.nullable() });

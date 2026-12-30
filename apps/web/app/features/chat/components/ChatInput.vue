@@ -8,10 +8,10 @@ import ChatAddMenu from '~/features/chat/components/ChatAddMenu.vue';
 import ChatPendingAttachment from '~/features/chat/components/ChatPendingAttachment.vue';
 import type { PendingAttachment } from '~/features/chat/composables/useChatAttachments';
 import { CHAT_ATTACHMENT_ACCEPT } from '~/features/chat/lib/attachment-mime';
-import {
-  chatInputActionFor,
-  type ChatInputAction,
-  type ChatInputTrigger,
+import { chatInputActionFor } from '~/features/chat/lib/chat-input-action';
+import type {
+  ChatInputAction,
+  ChatInputTrigger,
 } from '~/features/chat/lib/chat-input-action';
 import { filesToAttachFromPaste } from '~/features/chat/lib/pasted-files';
 

@@ -1,4 +1,5 @@
-import { useQueryClient, type QueryClient } from '@tanstack/vue-query';
+import { useQueryClient } from '@tanstack/vue-query';
+import type { QueryClient } from '@tanstack/vue-query';
 import { computed, ref, toValue } from 'vue';
 import type { ComputedRef, MaybeRef, MaybeRefOrGetter } from 'vue';
 

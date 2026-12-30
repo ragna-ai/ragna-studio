@@ -1,4 +1,5 @@
-import { flattenExtensions, type AnyExtension, type EnableRules } from '@tiptap/core';
+import { flattenExtensions } from '@tiptap/core';
+import type { AnyExtension, EnableRules } from '@tiptap/core';
 
 /**
  * Names of the extensions whose typed and pasted markdown shortcuts stay on.

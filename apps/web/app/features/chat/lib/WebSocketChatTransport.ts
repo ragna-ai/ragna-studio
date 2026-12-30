@@ -1,9 +1,7 @@
 import type { ChatTransport, UIMessage, UIMessageChunk } from 'ai';
 import { z } from 'zod';
-import {
-  useWebSocketChannel,
-  type WebSocketFrame,
-} from '~/composables/useWebSocketChannel';
+import { useWebSocketChannel } from '~/composables/useWebSocketChannel';
+import type { WebSocketFrame } from '~/composables/useWebSocketChannel';
 import { createPrimaryId } from '~/lib/utils';
 
 interface ChatMessageFramePayload {

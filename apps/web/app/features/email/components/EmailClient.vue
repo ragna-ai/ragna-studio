@@ -36,14 +36,14 @@ import { isManualAccountSyncActive } from '~/features/email/lib/email-account-sy
 import {
   hasQuickFilters,
   NO_QUICK_FILTERS,
-  type EmailQuickFilters,
 } from '~/features/email/lib/threads/email-quick-filters';
+import type { EmailQuickFilters } from '~/features/email/lib/threads/email-quick-filters';
 import { firstQueryValue } from '~/lib/route-query';
-import {
-  type EmailDraft,
-  type EmailFolder,
-  type EmailThreadListFilters,
-  type EmailThreadSummary,
+import type {
+  EmailDraft,
+  EmailFolder,
+  EmailThreadListFilters,
+  EmailThreadSummary,
 } from '~/features/email/types';
 
 // Feature container for /mail (Vue best-practices: route view stays thin,

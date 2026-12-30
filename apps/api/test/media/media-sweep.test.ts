@@ -1,4 +1,5 @@
-import { createAgent, createMedia, getMediaById, type Media } from '@repo/database';
+import { createAgent, createMedia, getMediaById } from '@repo/database';
+import type { Media } from '@repo/database';
 import { deleteMediaIfUnreferenced, sweepUnreferencedMedia } from '@repo/media';
 import {
   deleteObjectsMock,

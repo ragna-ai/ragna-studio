@@ -1,9 +1,6 @@
 import type { IntegrationConnection } from '@repo/database';
-import {
-  listIntegrationsForProvider,
-  type IntegrationDefinition,
-  type IntegrationId,
-} from '../catalog';
+import { listIntegrationsForProvider } from '../catalog';
+import type { IntegrationDefinition, IntegrationId } from '../catalog';
 
 // Providers report scopes as full URIs or short names, in any case.
 function normalizeScope(scope: string): string {

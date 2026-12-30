@@ -1,10 +1,5 @@
-import {
-  readKnowledgePassages,
-  retrieveKnowledge,
-  type KnowledgeEngine,
-  type KnowledgeScope,
-  type KnowledgeSearchPassage,
-} from '@repo/knowledge';
+import { readKnowledgePassages, retrieveKnowledge } from '@repo/knowledge';
+import type { KnowledgeEngine, KnowledgeScope, KnowledgeSearchPassage } from '@repo/knowledge';
 import * as z from 'zod';
 import type { AnyToolDefinition, ToolDefinition } from './tool-definition';
 

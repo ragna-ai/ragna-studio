@@ -1,7 +1,6 @@
 import type { WorkflowAgentTraceStep } from '@repo/workflow';
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   check,
   foreignKey,
   index,
@@ -15,9 +14,11 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { agent, agentVersion } from './agent.schema';
 import { primaryIdColumn, timestamps } from './common.schema';
-import { media, type Media } from './media.schema';
+import { media } from './media.schema';
+import type { Media } from './media.schema';
 import { user } from './user.schema';
 import { workspace } from './workspace.schema';
 

@@ -1,4 +1,5 @@
-import { IMAGE_KINDS, toChatUploadImageUrl, type MediaKind } from '@repo/media';
+import { IMAGE_KINDS, toChatUploadImageUrl } from '@repo/media';
+import type { MediaKind } from '@repo/media';
 import type { UploadedChatAttachment } from '../services/media.service';
 
 export interface ChatAttachmentDto {

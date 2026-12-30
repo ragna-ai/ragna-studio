@@ -8,11 +8,8 @@ import {
   WORKSPACE_EDITOR_ROLE,
   WORKSPACE_MANAGER_ROLE,
   WORKSPACE_VISIBILITY_RESTRICTED,
-  type NewWorkspaceMember,
-  type Workspace,
-  type WorkspaceRole,
-  type WorkspaceVisibility,
 } from '../schema';
+import type { NewWorkspaceMember, Workspace, WorkspaceRole, WorkspaceVisibility } from '../schema';
 
 export interface CreateWorkspaceWithMembersInput {
   organizationId: string;

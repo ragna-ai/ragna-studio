@@ -4,9 +4,8 @@ import {
   buildScheduleCron,
   DEFAULT_SCHEDULE_FIELDS,
   parseScheduleCron,
-  type ScheduleFields,
-  type ScheduleRepeats,
 } from '../src/schedule-choices';
+import type { ScheduleFields, ScheduleRepeats } from '../src/schedule-choices';
 
 const fields = (overrides: Partial<ScheduleFields> = {}): ScheduleFields => ({
   ...DEFAULT_SCHEDULE_FIELDS,

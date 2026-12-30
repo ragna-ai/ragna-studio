@@ -1,7 +1,8 @@
 import type { EmailMessage } from '@repo/database';
 import type { MailAttachmentMeta } from '@repo/mail/provider';
 import type { SentEmail } from '../services/email.service';
-import { toEmailParticipantDto, type EmailParticipantDto } from './email-participant.response';
+import { toEmailParticipantDto } from './email-participant.response';
+import type { EmailParticipantDto } from './email-participant.response';
 
 export interface EmailMessageDto {
   id: string;

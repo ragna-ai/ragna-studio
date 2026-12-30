@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { ALPHA, stubMailbox } from './autosave/email-stub';
 import { seedTask, typeInEditor, uniqueText } from './autosave/helpers';
 import { test } from './fixtures';

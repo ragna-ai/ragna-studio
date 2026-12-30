@@ -1,4 +1,5 @@
-import { buildAgentToolset, type AgentToolGrant } from '@repo/ai';
+import { buildAgentToolset } from '@repo/ai';
+import type { AgentToolGrant } from '@repo/ai';
 import type { KnowledgeScope } from '@repo/knowledge';
 import { describe, expect, test } from 'bun:test';
 import * as z from 'zod';

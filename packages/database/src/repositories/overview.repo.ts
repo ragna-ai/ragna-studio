@@ -8,7 +8,8 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../db';
 import type { TaskPriority, TaskStatus } from '../schema';
 import { task } from '../schema';
-import { agentImageMediaWith, type AgentMarkMedia } from './agent.repo';
+import { agentImageMediaWith } from './agent.repo';
+import type { AgentMarkMedia } from './agent.repo';
 
 // The only statuses the tasks card shows:
 // the overview is about work needing attention, so done,

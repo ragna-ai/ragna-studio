@@ -1,9 +1,5 @@
-import {
-  expect,
-  type APIRequestContext,
-  type Page,
-  type Response,
-} from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { APIRequestContext, Page, Response } from '@playwright/test';
 import { test } from './fixtures';
 import { readWorkspaceId } from './worker-accounts';
 import { z } from 'zod';

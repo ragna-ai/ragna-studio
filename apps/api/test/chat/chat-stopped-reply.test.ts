@@ -14,10 +14,8 @@ import {
   startSocketServer,
   subscribe,
   textStart,
-  type Frame,
-  type SeededChat,
-  type StreamPart,
 } from './chat-socket-fixtures';
+import type { Frame, SeededChat, StreamPart } from './chat-socket-fixtures';
 
 const partSchema = z.looseObject({ type: z.string(), state: z.string().optional() });
 const messageSchema = z.strictObject({

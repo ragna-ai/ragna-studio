@@ -2,15 +2,15 @@
 //
 // Shared scenarios for what `updateDraft` does to the attachments of a mailbox draft. Each
 // vendor's contract test file runs them against the real adapter and the vendor HTTP fake.
-import { createMailProvider, type MailDraft, type MailIntegrationId } from '@repo/mail/provider';
+import { createMailProvider } from '@repo/mail/provider';
+import type { MailDraft, MailIntegrationId } from '@repo/mail/provider';
 import {
   MAILBOX_ALICE,
   recordVendorSleep,
   resetProviderMocks,
   useRealMailProviders,
-  type VendorDraft,
-  type VendorDraftStore,
 } from '@repo/testing';
+import type { VendorDraft, VendorDraftStore } from '@repo/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 export interface DraftContractVendor {

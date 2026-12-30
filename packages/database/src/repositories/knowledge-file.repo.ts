@@ -3,8 +3,10 @@ import { db } from '../db';
 import { AgentLockedError } from '../errors';
 import type { KnowledgeFile, NewKnowledgeFile } from '../schema';
 import { agent, agentKnowledgeBase, knowledgeChunk, knowledgeFile, workspace } from '../schema';
-import { insertOutboxJobs, type OutboxJob } from './job-outbox.repo';
-import { knowledgeBaseIdsOfAgent, type KnowledgeFileRemoval } from './knowledge-base.repo';
+import { insertOutboxJobs } from './job-outbox.repo';
+import type { OutboxJob } from './job-outbox.repo';
+import { knowledgeBaseIdsOfAgent } from './knowledge-base.repo';
+import type { KnowledgeFileRemoval } from './knowledge-base.repo';
 
 export type { KnowledgeFile, KnowledgeFileStatus, NewKnowledgeFile } from '../schema';
 

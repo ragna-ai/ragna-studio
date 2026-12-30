@@ -1,9 +1,5 @@
-import {
-  createVendorClient,
-  MICROSOFT_GRAPH_API,
-  VendorApiError,
-  type VendorClient,
-} from '@repo/integrations/http';
+import { createVendorClient, MICROSOFT_GRAPH_API, VendorApiError } from '@repo/integrations/http';
+import type { VendorClient } from '@repo/integrations/http';
 import type { UploadSession } from '@microsoft/microsoft-graph-types';
 import type { MailProviderOptions } from '../mail-provider';
 import type { GraphUploadChunkOutcome } from './graph.types';

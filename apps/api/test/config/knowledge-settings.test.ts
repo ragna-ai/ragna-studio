@@ -1,5 +1,6 @@
 import { ConfigService } from '@repo/config';
-import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 const KNOWLEDGE_ENV_KEYS = [
   'KNOWLEDGE_ENGINE',

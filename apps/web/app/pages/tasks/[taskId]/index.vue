@@ -2,9 +2,8 @@
 import { CornerUpLeftIcon } from '@lucide/vue';
 import { useQueryClient } from '@tanstack/vue-query';
 import EditConflictAlert from '~/components/EditConflictAlert.vue';
-import StatusSaveButton, {
-  type SaveStatus,
-} from '~/components/status/StatusSaveButton.vue';
+import StatusSaveButton from '~/components/status/StatusSaveButton.vue';
+import type { SaveStatus } from '~/components/status/StatusSaveButton.vue';
 import type { AutosaveStatus } from '~/composables/autosave/autosave-queue';
 import TaskAttachments from '~/features/task/components/TaskAttachments.vue';
 import TaskComments from '~/features/task/components/TaskComments.vue';

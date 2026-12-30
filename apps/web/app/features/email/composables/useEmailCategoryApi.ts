@@ -7,10 +7,8 @@ import type {
   EmailCategoryListResponse,
   EmailCategoryResponse,
 } from '~/features/email/types';
-import {
-  revertCategoryChanges,
-  type EmailCategoryChanges,
-} from '~/features/email/lib/categories/category-changes';
+import { revertCategoryChanges } from '~/features/email/lib/categories/category-changes';
+import type { EmailCategoryChanges } from '~/features/email/lib/categories/category-changes';
 import { toErrorMessage } from '~/lib/api-error';
 import { autosaveMutationOptions } from '~/composables/autosave/autosave-queue';
 

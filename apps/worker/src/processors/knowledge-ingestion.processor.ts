@@ -2,8 +2,8 @@ import {
   checkKnowledgeIngestProgress,
   ingestKnowledgeFile,
   removeKnowledgeFileFromEngine,
-  type EngineDeps,
 } from '@repo/knowledge';
+import type { EngineDeps } from '@repo/knowledge';
 import { logger } from '@repo/logger';
 import type { ProcessorJob, ProcessorSuccess, QueueWorker } from '@repo/queue';
 import {

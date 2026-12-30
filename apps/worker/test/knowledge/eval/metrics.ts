@@ -1,10 +1,5 @@
-import {
-  RETRIEVE_LIMIT,
-  type EvalQuestion,
-  type EvalReport,
-  type MetricSummary,
-  type QuestionResult,
-} from './eval.types';
+import { RETRIEVE_LIMIT } from './eval.types';
+import type { EvalQuestion, EvalReport, MetricSummary, QuestionResult } from './eval.types';
 import { containsSpan } from './spans';
 
 const MISS_PASSAGES_KEPT = 3;

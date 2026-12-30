@@ -1,17 +1,13 @@
-import {
-  expect,
-  type BrowserContext,
-  type Page,
-  type Route,
-} from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { test } from './fixtures';
 import {
   PROBLEM_TITLES,
   problemDetailsSchema,
   problemTypeUri,
   ABOUT_BLANK,
-  type ProblemType,
 } from '@repo/api-errors';
+import type { ProblemType } from '@repo/api-errors';
 import { z } from 'zod';
 
 const API_URL = 'http://localhost:3110';

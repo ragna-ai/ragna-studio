@@ -3,7 +3,8 @@ import type { AiModel } from '@repo/database/schema';
 import type { AgentLockActions } from '../services/agent-lock.service';
 import type { UploadedAgentImage } from '../services/agent-image.service';
 import type { AgentDetail, AgentList, ListedAgent, SavedAgent } from '../services/agent.service';
-import { toAgentLockDto, type AgentLockDto } from './agent-lock.response';
+import { toAgentLockDto } from './agent-lock.response';
+import type { AgentLockDto } from './agent-lock.response';
 import { toAgentMarkDto } from './agent-mark.response';
 
 export interface AgentDto {

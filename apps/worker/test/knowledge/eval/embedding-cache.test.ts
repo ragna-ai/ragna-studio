@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createCachedEmbedder, embeddingCacheKey, type Embedder } from './embedding-cache';
+import { createCachedEmbedder, embeddingCacheKey } from './embedding-cache';
+import type { Embedder } from './embedding-cache';
 
 function countingEmbedder(): Embedder & { textCalls: string[][]; queryCalls: string[] } {
   const textCalls: string[][] = [];

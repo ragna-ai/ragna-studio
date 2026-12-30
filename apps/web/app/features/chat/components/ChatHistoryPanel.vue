@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { Button } from '~/components/ui/button';
 import ChatHistoryItemRow from '~/features/chat/components/ChatHistoryItem.vue';
-import {
-  useGetChatHistory,
-  type ChatHistoryItem,
-} from '~/features/chat/composables/useChatApi';
-import {
-  groupChatsByRecency,
-  type ChatHistoryGroup,
-} from '~/features/chat/lib/chat-history-groups';
+import { useGetChatHistory } from '~/features/chat/composables/useChatApi';
+import type { ChatHistoryItem } from '~/features/chat/composables/useChatApi';
+import { groupChatsByRecency } from '~/features/chat/lib/chat-history-groups';
+import type { ChatHistoryGroup } from '~/features/chat/lib/chat-history-groups';
 import { useSidePanelStore } from '~/stores/sidepanel.store';
 
 // Composables

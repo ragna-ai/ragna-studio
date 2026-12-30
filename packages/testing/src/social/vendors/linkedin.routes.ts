@@ -3,13 +3,8 @@
 // LinkedIn versioned REST API answers for the publish flow: register an image upload, PUT its
 // bytes, read its status, create the post. Paths match under /rest and /dms-uploads only, so any
 // other LinkedIn path falls through to "no route" and throws.
-import {
-  vendorEmpty,
-  vendorJson,
-  vendorRoute,
-  type VendorEndpoint,
-  type VendorRoute,
-} from '../../vendor-http/vendor-route';
+import { vendorEmpty, vendorJson, vendorRoute } from '../../vendor-http/vendor-route';
+import type { VendorEndpoint, VendorRoute } from '../../vendor-http/vendor-route';
 import {
   LINKEDIN_POST_ID,
   LINKEDIN_UPLOAD_HOST,
