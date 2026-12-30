@@ -251,6 +251,10 @@ re-enables them (Sven, 2026-09-24).
   sync imported the entire mailbox as `added` and classified ~150 old inbox
   messages. Now `getProfile()` (and any folder missing from the cursor)
   drains the initial delta to a `deltaLink` without emitting changes.
+- **Partial delta items (fixed 2026-12-30):** for an updated message, Graph
+  only guarantees the `id` and the changed fields. An item that lacks a
+  selected field is read in full with `GET /me/messages/{id}`. If that
+  returns 404, it counts as deleted.
 - **Classification age cutoff (Sven, 2026-09-24):** the worker only
   classifies mail received after `max(account connected, now -
   EMAIL_AUTO_CLASSIFY_MAX_MESSAGE_AGE)`, a duration like `1d` or `1w` (default `1d`). Both providers use a
