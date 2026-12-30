@@ -1,8 +1,8 @@
 import type { GraphDeltaMessage } from './graph.types';
 
-/** Non-removed entries already carry full metadata; `removed` ones need a live GET, done in graph.provider.ts instead. */
+/** `removed` and partial `upserted` entries need a live GET. */
 export type GraphAggregatedChange =
-  | { type: 'upserted'; message: GraphDeltaMessage }
+  | { type: 'upserted'; messageId: string; message: GraphDeltaMessage }
   | { type: 'removed'; messageId: string };
 
 export function aggregateDeltaPage(
@@ -15,7 +15,7 @@ export function aggregateDeltaPage(
       item.id,
       item['@removed']
         ? { type: 'removed', messageId: item.id }
-        : { type: 'upserted', message: item },
+        : { type: 'upserted', messageId: item.id, message: item },
     );
   }
 }

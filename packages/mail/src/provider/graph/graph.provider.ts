@@ -676,7 +676,7 @@ export class GraphProvider implements MailProvider {
     const changes: MailSyncChange[] = [];
 
     for (const change of aggregated.values()) {
-      if (change.type === 'upserted') {
+      if (change.type === 'upserted' && isCompleteDeltaMessage(change.message)) {
         changes.push({
           type: 'added',
           message: toMailMessageMetadata(change.message, wellKnownFolderIds),
@@ -684,32 +684,49 @@ export class GraphProvider implements MailProvider {
         continue;
       }
 
-      try {
-        const raw = await this.request<Message>(
-          `me/messages/${change.messageId}?$select=${METADATA_SELECT_FIELDS.join(',')}`,
-        );
-        const metadata = toMailMessageMetadata(raw, wellKnownFolderIds);
-        changes.push({
-          type: 'flagsChanged',
-          messageId: metadata.id,
-          threadId: metadata.threadId,
-          labelIds: metadata.labelIds,
-          folder: metadata.folder,
-          unread: metadata.unread,
-          starred: metadata.starred,
-        });
-      } catch (error) {
-        if (isMailNotFoundError(error)) {
-          // @removed only carries an id; conversationId is unrecoverable once the message is gone.
-          changes.push({ type: 'deleted', messageId: change.messageId, threadId: '' });
-          continue;
-        }
-        throw error;
+      const metadata = await this.findMessageMetadata(change.messageId);
+      if (!metadata) {
+        // @removed only carries an id.
+        changes.push({ type: 'deleted', messageId: change.messageId, threadId: '' });
+        continue;
       }
+
+      if (change.type === 'upserted') {
+        changes.push({ type: 'added', message: metadata });
+        continue;
+      }
+
+      changes.push({
+        type: 'flagsChanged',
+        messageId: metadata.id,
+        threadId: metadata.threadId,
+        labelIds: metadata.labelIds,
+        folder: metadata.folder,
+        unread: metadata.unread,
+        starred: metadata.starred,
+      });
     }
 
     return changes;
   }
+
+  /** Null when the message is gone. */
+  private async findMessageMetadata(
+    messageId: MailProviderId,
+  ): Promise<MailMessageMetadata | null> {
+    try {
+      const metadata = await this.fetchMessage(messageId, 'metadata');
+      return metadata;
+    } catch (error) {
+      if (isMailNotFoundError(error)) return null;
+      throw error;
+    }
+  }
+}
+
+/** Graph only guarantees the id and the changed fields of an updated message. */
+function isCompleteDeltaMessage(message: GraphDeltaMessage): boolean {
+  return METADATA_SELECT_FIELDS.every((field) => field in message);
 }
 
 function changeMessageId(change: MailSyncChange): string {
