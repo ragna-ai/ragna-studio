@@ -38,6 +38,11 @@ The dev database, Redis, the turbo cache and the e2e ports are shared with other
 - Run the checks the brief lists, then `pnpm check-types`. Never report done on a check you didn't run.
 - If something fails and you can't fix it within your scope, stop and report it with the output.
 
+## Comments in code
+
+Your reasoning, doubts, scope limits and alternatives go into the report, never into a code comment. The lead moves
+what should last to the PR, a spec or an issue. See Comments in the clean-code skill.
+
 ## Report
 
 Reply with:

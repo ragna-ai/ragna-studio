@@ -1,11 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "node", "vue", "import"],
-  "jsPlugins": [
-    "./scripts/oxlint/api-responses.mjs",
-    "./scripts/oxlint/comments.mjs",
-    "eslint-plugin-slop"
-  ],
+  "jsPlugins": ["./scripts/oxlint/api-responses.mjs", "eslint-plugin-slop"],
   "categories": {
     "correctness": "error"
   },
@@ -32,7 +28,6 @@
     "import/no-mutable-exports": "error",
     "node/no-process-env": "error",
     "slop/no-chained-type-assertions": "error",
-    "comments/attached-jsdoc": "error",
     "typescript/consistent-type-imports": ["error", { "disallowTypeAnnotations": false }],
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
@@ -90,7 +85,6 @@
     {
       "files": ["**/components/ui/**"],
       "rules": {
-        "comments/attached-jsdoc": "off",
         "prefer-template": "off",
         "typescript/no-explicit-any": "off"
       }

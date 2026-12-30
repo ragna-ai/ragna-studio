@@ -55,7 +55,7 @@ Oxlint loads it as a JS plugin.
 | `no-chained-type-assertions` | 3        | no casts to get past a type error                | use                                        |
 | `no-em-dash`                 | 27       | none in this repo                                | optional; doesn't reach Markdown in oxlint |
 | `max-comment-length`         | 130      | clean-code 9: one-line comments                  | use after a cleanup, limit is 50 words     |
-| `prefer-jsdoc`               | 486      | clean-code 9: docstrings for functions and types | use after its autofix, in a PR of its own  |
+| `prefer-jsdoc`               | 486      | none: position doesn't show who a comment is for | tried in #744, removed on 2026-12-30       |
 | `no-trivial-functions`       | 12       | clean-code 5                                     | skip: it misses calls from Vue templates   |
 | `no-trivial-type-aliases`    | 2        | none                                             | skip: it flags aliases that name a concept |
 
@@ -67,8 +67,8 @@ shallow CI checkout.
 
 Counts are from 2026-12-29, without tests.
 
-- #740: `max-comment-length` with 50 words. `no-chained-type-assertions` is on, and so is `prefer-jsdoc`, wrapped in
-  `scripts/oxlint/comments.mjs` so that section headers may stay `//`.
+- #740: `max-comment-length` with 50 words. `no-chained-type-assertions` is on. `prefer-jsdoc` was on for a day: it turned
+  notes for editors into hover text for callers. Who a comment is for is judgement, so it stays prose (clean-code).
 - #166 and #736: custom rules for nested `await` (about 34) and inline object return types (about 20).
 - #737: ESLint with `eslint-plugin-vue`, for templates only.
 - #738: `PreToolUse` hooks for the agent behaviour above.

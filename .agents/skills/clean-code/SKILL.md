@@ -15,10 +15,40 @@ Write code the next person can read and change without asking you. Assume that p
 6. **Don't build for "later" (YAGNI).** Solve the current requirement. Speculative variants get no abstraction. A known next variant (named in an issue, PRD or by the user) does get a seam now, with only the first implementation built. Load the system-design skill for that.
 7. **Validate at the boundary.** Parse and check external input (request, env, third-party response) before using it.
 8. **Handle the unhappy path.** Loading, empty, and error states. Don't swallow errors silently.
-9. **Comment only when the code can't say it.** Default to no comment. If one is needed, one line that explains _why_ (a non-obvious reason or trade-off), never _what_. Document exports and members with a docstring, not `//` (oxlint enforces this; a section header is a `//` comment with a blank line after it). Delete comments that restate the line or no longer hold.
+9. **Comment only when the code can't say it.** Default to no comment. Every comment has a reader who would make a mistake without it. See [Comments](#comments).
 10. **Leave it cleaner.** Remove dead code, unused imports, and stray console logs you touch.
 11. **Prefer early returns.** Guard invalid cases up front and return. Avoid deep `if/else` nesting or `state ? :` chains; keep the happy path at the left margin.
 12. **No spec references in code.** Never cite `specs/...` files, PRD section names or decision numbers in comments, test names or strings. Write the reason itself; specs are snapshots that drift, and the commit or PR is where code links to its spec. CI fails on `specs/` in code files (see the allowlist in `.github/workflows/ci.yml`).
+
+## Comments
+
+Before writing one, ask: **who would make a mistake without it, and would they be looking here?** Nobody: leave it out. Somewhere else: put it there.
+
+| Reader                                 | What they need                                          | Where it goes       |
+| -------------------------------------- | ------------------------------------------------------- | ------------------- |
+| Everyone                               | What this is                                            | The name, the type  |
+| The caller, who doesn't open this file | What the signature doesn't show                         | `/** */`            |
+| The editor of this line                | What breaks if they "fix" it                            | `//`                |
+| The editor, about behaviour            | What must keep working                                  | A test              |
+| The reviewer                           | Why this change, what else you tried, what you left out | PR, commit, report  |
+| Whoever redesigns it                   | Research, comparisons, trade-offs                       | `specs/<area>/`     |
+| Whoever plans the work                 | What is missing or wrong                                | An issue            |
+
+1. **`/** */` is for callers.** Units, limits, what `null` or a missing value means, errors thrown, side effects, what the caller must do first. Most exports need none. Never how it works inside.
+2. **`//` is for editors.** Vendor quirks, ordering and races, security and tenancy, code that looks wrong but is deliberate. Put it at the line it protects, also when that line is an export.
+3. **Write for a stranger next year.** Nothing about this task, your scope, the old code, who calls it, or how you verified it.
+4. **Say the consequence.** "Saved before the fetch, so an outage never loses the quote", not "save the quote first".
+5. **As short as the reason allows.** Usually one line, never over 50 words. If it needs more, the reasoning belongs in one of the other places, and the comment keeps only the conclusion.
+6. **Move reasoning, don't lose it.** Before you delete or shorten a comment, check whether its reason exists elsewhere. If it still matters and doesn't, move it first. An exploitable gap never goes into a public comment, spec or issue.
+7. **Update or delete it with the code.** A wrong comment is worse than none.
+
+Bad, a report to the reviewer: `// No retry here, out of scope for this slice. Same reasoning as email-sync.`
+
+Good, the caller has to handle it: `/** Null when the workspace has no billing account. */`
+
+Good, the editor would be tempted to merge them: `// Two writes on purpose: a provider outage must not lose the quote.`
+
+Section headers in Vue files (see [Vue / Nuxt](#vue--nuxt)) are structure, not comments.
 
 ## Naming
 
@@ -93,6 +123,7 @@ Check the installed version first: `pnpm why <pkg>`, or the `version` in the pac
 
 - Would a junior understand this without you in the room?
 - Can each function be described in one sentence?
+- Does every comment you added have a reader from the [Comments](#comments) table?
 - Any duplication that is the _same knowledge_? Any abstraction with one user?
 - Does any `Promise.all` or loop send more requests as the data grows?
 - Tests/types/lint still green (`pnpm check-types`, `pnpm lint`).
