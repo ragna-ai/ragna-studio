@@ -411,3 +411,12 @@ Debian for Chromium. The worker ships its own minimal ffmpeg build. CI builds
 and smoke-tests each affected image on every pull request.
 → [specs/docker-deploy/392-bun-runtime/prd.md](./docker-deploy/392-bun-runtime/prd.md),
 [design.md](./docker-deploy/392-bun-runtime/design.md)
+
+### Cloud server example
+
+`deploy/` is an example to copy and adapt, not a supported platform. OpenTofu
+creates one server with a firewall on Hetzner, AWS or Azure. One Ansible
+playbook installs and upgrades RAGNA Studio with `scripts/install.sh` and
+dumps the database before each run. Everything runs on that one server.
+→ [prd.md](./self-hosting/679-deploy-tofu-ansible/prd.md),
+[deploy/README.md](../deploy/README.md)
