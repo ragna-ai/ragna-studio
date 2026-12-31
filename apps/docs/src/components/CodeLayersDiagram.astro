@@ -24,30 +24,54 @@ const layers: Layer[] = [
   {
     name: 'Apps',
     purpose: 'What runs. No package depends on an app.',
-    packages: [['web', 52], ['api', 52], ['worker', 77], ['webbrowser', 110]],
+    packages: [
+      ['web', 52],
+      ['api', 52],
+      ['worker', 77],
+      ['webbrowser', 110],
+    ],
     hasMore: true,
   },
   {
     name: 'Features',
     purpose: 'What users notice directly: agents, sign-in, mail.',
-    packages: [['ai', 43], ['auth', 60], ['mail', 60]],
+    packages: [
+      ['ai', 43],
+      ['auth', 60],
+      ['mail', 60],
+    ],
     hasMore: true,
   },
   {
     name: 'Capabilities',
     purpose: 'What features share: connections to other services, knowledge search, media.',
-    packages: [['integrations', 127], ['knowledge', 102], ['media', 68]],
+    packages: [
+      ['integrations', 127],
+      ['knowledge', 102],
+      ['media', 68],
+    ],
     hasMore: true,
   },
   {
     name: 'Infrastructure',
     purpose: 'Access to data, queues, files and AI models.',
-    packages: [['database', 94], ['queue', 68], ['storage', 85], ['ai-core', 85]],
+    packages: [
+      ['database', 94],
+      ['queue', 68],
+      ['storage', 85],
+      ['ai-core', 85],
+    ],
   },
   {
     name: 'Foundation',
     purpose: 'Config, logging and shared helpers.',
-    packages: [['config', 77], ['logger', 77], ['crypto', 77], ['utils', 68], ['workflow', 94]],
+    packages: [
+      ['config', 77],
+      ['logger', 77],
+      ['crypto', 77],
+      ['utils', 68],
+      ['workflow', 94],
+    ],
     hasMore: true,
   },
 ];
@@ -93,22 +117,29 @@ const bands = layers.map((layer, index) => {
         Dependencies point down.
       </desc>
 
-      {
-        bands.map((band) => (
-          <g>
-            <rect class="zone band" {...outlined({ x: 0.5, y: band.top + 0.5, width: 647, height: BAND_HEIGHT - 1 }, 12)} />
-            <text class="title" x="17.5" y={band.top + 31.3}>{band.name}</text>
-            <text class="detail" x="17.5" y={band.top + 51.6}>{band.purpose}</text>
-            {band.chips.map((chip) => (
-              <g class="centered">
-                <rect class="card" {...outlined(chip, 8)} />
-                <text class="mono-name" x={centerX(chip)} y={chip.y + 21}>{chip.name}</text>
-              </g>
-            ))}
-            {band.more && <rect class="more" {...outlined(band.more, 8)} />}
-          </g>
-        ))
-      }
+      {bands.map((band) => (
+        <g>
+          <rect
+            class="zone band"
+            {...outlined({ x: 0.5, y: band.top + 0.5, width: 647, height: BAND_HEIGHT - 1 }, 12)}
+          />
+          <text class="title" x="17.5" y={band.top + 31.3}>
+            {band.name}
+          </text>
+          <text class="detail" x="17.5" y={band.top + 51.6}>
+            {band.purpose}
+          </text>
+          {band.chips.map((chip) => (
+            <g class="centered">
+              <rect class="card" {...outlined(chip, 8)} />
+              <text class="mono-name" x={centerX(chip)} y={chip.y + 21}>
+                {chip.name}
+              </text>
+            </g>
+          ))}
+          {band.more && <rect class="more" {...outlined(band.more, 8)} />}
+        </g>
+      ))}
 
       <g class="internal">
         <path class="line" d="M688 0V605" />
@@ -116,15 +147,27 @@ const bands = layers.map((layer, index) => {
       </g>
 
       <g class="centered" transform="translate(688 306) rotate(90)">
-        <rect class="card" {...outlined({ x: -ARROW_LABEL_LENGTH / 2, y: -12, width: ARROW_LABEL_LENGTH, height: 24 }, 6)} />
-        <text class="edge-name" y="4.6">{ARROW_LABEL}</text>
+        <rect
+          class="card"
+          {...outlined(
+            { x: -ARROW_LABEL_LENGTH / 2, y: -12, width: ARROW_LABEL_LENGTH, height: 24 },
+            6,
+          )}
+        />
+        <text class="edge-name" y="4.6">
+          {ARROW_LABEL}
+        </text>
       </g>
 
       <rect class="more" {...outlined({ x: 17.5, y: 625, width: 24, height: 16 }, 4)} />
-      <text class="detail" x="49.5" y="637.6">More in this layer, not shown here</text>
+      <text class="detail" x="49.5" y="637.6">
+        More in this layer, not shown here
+      </text>
     </svg>
   </div>
-  <figcaption class="sr-only"><slot /></figcaption>
+  <figcaption class="sr-only">
+    <slot />
+  </figcaption>
 </figure>
 
 <style>

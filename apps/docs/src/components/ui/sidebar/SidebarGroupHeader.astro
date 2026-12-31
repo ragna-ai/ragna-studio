@@ -14,12 +14,12 @@
  * `deprecated` strikes the label through. Caret rotation is driven by the
  * trigger's `data-nb-state` via the global rule below.
  */
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import { cn } from "@/lib/cn";
-import { CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Badge } from "@/components/ui/badge";
-import type { SidebarBadge } from "@cloudflare/nimbus-docs/types";
-import { withBase } from "@cloudflare/nimbus-docs/runtime";
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { cn } from '@/lib/cn';
+import { CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Badge } from '@/components/ui/badge';
+import type { SidebarBadge } from '@cloudflare/nimbus-docs/types';
+import { withBase } from '@cloudflare/nimbus-docs/runtime';
 
 interface Props {
   label: string;
@@ -35,72 +35,86 @@ interface Props {
   deprecated?: boolean;
 }
 
-const { label, isOpen, hasActive, badge, indexHref, indexIsCurrent, indexIsExternal, icon, deprecated } = Astro.props;
-const resolvedIndexHref = indexHref
-  ? withBase(indexHref, import.meta.env.BASE_URL)
-  : undefined;
+const {
+  label,
+  isOpen,
+  hasActive,
+  badge,
+  indexHref,
+  indexIsCurrent,
+  indexIsExternal,
+  icon,
+  deprecated,
+} = Astro.props;
+const resolvedIndexHref = indexHref ? withBase(indexHref, import.meta.env.BASE_URL) : undefined;
 
 const rowClass = cn(
-  "group/expander flex min-h-[2rem] items-center rounded-lg px-3 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline-offset-[-2px]",
-  "hover:bg-accent hover:text-foreground",
-  hasActive ? "text-foreground" : "text-muted-foreground",
+  'group/expander flex min-h-[2rem] items-center rounded-lg px-3 py-1 text-[0.8125rem] font-medium no-underline focus-visible:outline-offset-[-2px]',
+  'hover:bg-accent hover:text-foreground',
+  hasActive ? 'text-foreground' : 'text-muted-foreground',
 );
 const caretClass =
-  "ml-auto -mr-px shrink-0 size-4 opacity-40 transition-[rotate,opacity] duration-[250ms] ease-[cubic-bezier(0.87,0,0.13,1)] group-hover/expander:opacity-100";
-const labelClass = cn("break-words", deprecated && "line-through");
+  'ml-auto -mr-px shrink-0 size-4 opacity-40 transition-[rotate,opacity] duration-[250ms] ease-[cubic-bezier(0.87,0,0.13,1)] group-hover/expander:opacity-100';
+const labelClass = cn('break-words', deprecated && 'line-through');
 ---
 
-{
-  indexHref ? (
-    <div
-      class={cn(rowClass, "p-0", indexIsCurrent ? "bg-accent text-foreground" : "")}
-      data-nb-state={isOpen ? "open" : "closed"}
-      data-nb-sidebar-group-label
-    >
-      <a
-        href={resolvedIndexHref}
-        aria-current={indexIsCurrent ? "page" : undefined}
-        target={indexIsExternal ? "_blank" : undefined}
-        rel={indexIsExternal ? "noopener" : undefined}
-        class="flex flex-1 min-w-0 items-center min-h-[2rem] px-3 py-1 rounded-l-lg focus-visible:outline-offset-[-2px]"
-      >
-        <span class="flex items-center gap-2 flex-1 min-w-0">
-          {icon && <Icon name={icon} class="shrink-0 h-4 w-4 text-muted-foreground" />}
-          <span class={labelClass}>{label}</span>
-          {badge &&
-            (typeof badge === "string" ? <Badge text={badge} /> : <Badge text={badge.text} variant={badge.variant} />)}
-        </span>
-      </a>
-      <CollapsibleTrigger
-        class={cn(
-          "w-auto flex items-center shrink-0 min-h-[2rem] px-3 py-1 rounded-r-lg",
-          "hover:bg-accent hover:text-foreground focus-visible:outline-offset-[-2px]",
-          "group/expander",
-        )}
-        data-nb-state={isOpen ? "open" : "closed"}
-        aria-expanded={isOpen ? "true" : "false"}
-        aria-label={`Toggle ${label} section`}
-      >
-        <Icon name="ph:caret-right" class={caretClass} data-nb-caret />
-      </CollapsibleTrigger>
-    </div>
-  ) : (
-    <CollapsibleTrigger
-      class={cn(rowClass, "justify-between w-full")}
-      data-nb-sidebar-group-label
-      data-nb-state={isOpen ? "open" : "closed"}
-      aria-expanded={isOpen ? "true" : "false"}
+{indexHref ? (
+  <div
+    class={cn(rowClass, 'p-0', indexIsCurrent ? 'bg-accent text-foreground' : '')}
+    data-nb-state={isOpen ? 'open' : 'closed'}
+    data-nb-sidebar-group-label
+  >
+    <a
+      href={resolvedIndexHref}
+      aria-current={indexIsCurrent ? 'page' : undefined}
+      target={indexIsExternal ? '_blank' : undefined}
+      rel={indexIsExternal ? 'noopener' : undefined}
+      class="flex flex-1 min-w-0 items-center min-h-[2rem] px-3 py-1 rounded-l-lg focus-visible:outline-offset-[-2px]"
     >
       <span class="flex items-center gap-2 flex-1 min-w-0">
         {icon && <Icon name={icon} class="shrink-0 h-4 w-4 text-muted-foreground" />}
         <span class={labelClass}>{label}</span>
         {badge &&
-          (typeof badge === "string" ? <Badge text={badge} /> : <Badge text={badge.text} variant={badge.variant} />)}
+          (typeof badge === 'string' ? (
+            <Badge text={badge} />
+          ) : (
+            <Badge text={badge.text} variant={badge.variant} />
+          ))}
       </span>
+    </a>
+    <CollapsibleTrigger
+      class={cn(
+        'w-auto flex items-center shrink-0 min-h-[2rem] px-3 py-1 rounded-r-lg',
+        'hover:bg-accent hover:text-foreground focus-visible:outline-offset-[-2px]',
+        'group/expander',
+      )}
+      data-nb-state={isOpen ? 'open' : 'closed'}
+      aria-expanded={isOpen ? 'true' : 'false'}
+      aria-label={`Toggle ${label} section`}
+    >
       <Icon name="ph:caret-right" class={caretClass} data-nb-caret />
     </CollapsibleTrigger>
-  )
-}
+  </div>
+) : (
+  <CollapsibleTrigger
+    class={cn(rowClass, 'justify-between w-full')}
+    data-nb-sidebar-group-label
+    data-nb-state={isOpen ? 'open' : 'closed'}
+    aria-expanded={isOpen ? 'true' : 'false'}
+  >
+    <span class="flex items-center gap-2 flex-1 min-w-0">
+      {icon && <Icon name={icon} class="shrink-0 h-4 w-4 text-muted-foreground" />}
+      <span class={labelClass}>{label}</span>
+      {badge &&
+        (typeof badge === 'string' ? (
+          <Badge text={badge} />
+        ) : (
+          <Badge text={badge.text} variant={badge.variant} />
+        ))}
+    </span>
+    <Icon name="ph:caret-right" class={caretClass} data-nb-caret />
+  </CollapsibleTrigger>
+)}
 
 <style is:global>
   /*
@@ -108,7 +122,7 @@ const labelClass = cn("break-words", deprecated && "line-through");
    * runtime (`@/components/ui/collapsible/collapsible.client`) keeps this
    * attribute in sync on toggle; this rule turns it into the visual rotation.
    */
-  [data-nb-collapsible-trigger][data-nb-state="open"] [data-nb-caret] {
+  [data-nb-collapsible-trigger][data-nb-state='open'] [data-nb-caret] {
     rotate: 90deg;
   }
 </style>

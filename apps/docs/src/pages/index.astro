@@ -1,9 +1,9 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Header from "../components/Header.astro";
-import { config } from "virtual:nimbus/config";
-import { contributingUrl } from "../lib/nav";
-import { getIndexedEntries, withBase } from "@cloudflare/nimbus-docs/runtime";
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import { config } from 'virtual:nimbus/config';
+import { contributingUrl } from '../lib/nav';
+import { getIndexedEntries, withBase } from '@cloudflare/nimbus-docs/runtime';
 
 /**
  * Prerender explicitly so the homepage stays a static route under
@@ -20,15 +20,31 @@ interface EntryPoint {
   href?: string;
 }
 const entryPoints: EntryPoint[] = [
-  { id: "self-hosting", label: "Run it on your server", blurb: "Install, configure and operate RAGNA Studio" },
-  { id: "getting-started/introduction", label: "Use RAGNA Studio", blurb: "Agents, datasets, workflows and more" },
-  { id: "reference/environment-variables", label: "Build on the API", blurb: "Environment variables and API errors" },
-  { href: contributingUrl, label: "Contribute", blurb: "Set up the repository and open a pull request" },
+  {
+    id: 'self-hosting',
+    label: 'Run it on your server',
+    blurb: 'Install, configure and operate RAGNA Studio',
+  },
+  {
+    id: 'getting-started/introduction',
+    label: 'Use RAGNA Studio',
+    blurb: 'Agents, datasets, workflows and more',
+  },
+  {
+    id: 'reference/environment-variables',
+    label: 'Build on the API',
+    blurb: 'Environment variables and API errors',
+  },
+  {
+    href: contributingUrl,
+    label: 'Contribute',
+    blurb: 'Set up the repository and open a pull request',
+  },
 ];
 const entries = await getIndexedEntries();
 const links = entryPoints.flatMap((point) => {
   if (point.href) return [{ ...point, href: point.href }];
-  const entry = entries.find((e) => e.collection === "docs" && e.entry.id === point.id);
+  const entry = entries.find((e) => e.collection === 'docs' && e.entry.id === point.id);
   return entry ? [{ ...point, href: withBase(entry.url, import.meta.env.BASE_URL) }] : [];
 });
 ---
@@ -39,7 +55,11 @@ const links = entryPoints.flatMap((point) => {
     <main id="main-content" tabindex="-1" class="flex-1 mx-auto max-w-2xl w-full px-6 py-24">
       <h1
         class="text-foreground leading-tight"
-        style="font-size: var(--nb-h1-size); font-weight: var(--nb-h1-weight); letter-spacing: var(--nb-h1-tracking);"
+        style="
+          font-size: var(--nb-h1-size);
+          font-weight: var(--nb-h1-weight);
+          letter-spacing: var(--nb-h1-tracking);
+        "
       >
         {config.title}
       </h1>
@@ -62,7 +82,10 @@ const links = entryPoints.flatMap((point) => {
       )}
 
       <p class="mt-6 text-sm text-muted-foreground">
-        For AI agents: <a href="/llms.txt" class="underline">llms.txt</a>
+        For AI agents:{' '}
+        <a href="/llms.txt" class="underline">
+          llms.txt
+        </a>
       </p>
     </main>
   </div>

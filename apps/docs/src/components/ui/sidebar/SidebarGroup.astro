@@ -5,14 +5,14 @@
  * listed in the content. The header shape depends on whether the group has a
  * landing page (`indexHref`); see `SidebarGroupHeader`.
  */
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import SidebarGroupHeader from "./SidebarGroupHeader.astro";
-import SidebarLink from "./SidebarLink.astro";
-import type { SidebarItem, SidebarBadge } from "@cloudflare/nimbus-docs/types";
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import SidebarGroupHeader from './SidebarGroupHeader.astro';
+import SidebarLink from './SidebarLink.astro';
+import type { SidebarItem, SidebarBadge } from '@cloudflare/nimbus-docs/types';
 
-interface Props extends HTMLAttributes<"div"> {
+interface Props extends HTMLAttributes<'div'> {
   label: string;
   items: SidebarItem[];
   collapsed?: boolean;
@@ -42,9 +42,9 @@ const {
 
 function hasActiveDescendant(items: SidebarItem[]): boolean {
   return items.some((item) =>
-    item.type === "link"
+    item.type === 'link'
       ? Boolean(item.isCurrent)
-      : item.type === "group"
+      : item.type === 'group'
         ? Boolean(item.indexIsCurrent) || hasActiveDescendant(item.children)
         : false,
   );
@@ -54,7 +54,12 @@ const hasActive = Boolean(indexIsCurrent) || hasActiveDescendant(items);
 const isOpen = Boolean(hasActive || collapsed === false || collapsed === undefined);
 ---
 
-<Collapsible class={cn("group/accordion", className)} open={isOpen} data-nb-sidebar-group {...attrs}>
+<Collapsible
+  class={cn('group/accordion', className)}
+  open={isOpen}
+  data-nb-sidebar-group
+  {...attrs}
+>
   <SidebarGroupHeader
     label={label}
     isOpen={isOpen}
@@ -66,11 +71,11 @@ const isOpen = Boolean(hasActive || collapsed === false || collapsed === undefin
     icon={icon}
   />
 
-  <CollapsibleContent data-nb-state={isOpen ? "open" : "closed"}>
+  <CollapsibleContent data-nb-state={isOpen ? 'open' : 'closed'}>
     <ul class="mt-0.5 ml-3 list-none border-l border-border p-0 pl-2 flex flex-col gap-px">
       {items.map((item) => (
         <li class="break-words">
-          {item.type === "group" ? (
+          {item.type === 'group' ? (
             <Astro.self
               label={item.label}
               items={item.children}
@@ -81,10 +86,21 @@ const isOpen = Boolean(hasActive || collapsed === false || collapsed === undefin
               indexIsCurrent={item.indexIsCurrent}
               indexIsExternal={item.indexIsExternal}
             />
-          ) : item.type === "external" ? (
-            <SidebarLink label={item.label} href={item.href} badge={item.badge} target="_blank" rel="noopener" />
+          ) : item.type === 'external' ? (
+            <SidebarLink
+              label={item.label}
+              href={item.href}
+              badge={item.badge}
+              target="_blank"
+              rel="noopener"
+            />
           ) : (
-            <SidebarLink label={item.label} href={item.href} isCurrent={item.isCurrent} badge={item.badge} />
+            <SidebarLink
+              label={item.label}
+              href={item.href}
+              isCurrent={item.isCurrent}
+              badge={item.badge}
+            />
           )}
         </li>
       ))}

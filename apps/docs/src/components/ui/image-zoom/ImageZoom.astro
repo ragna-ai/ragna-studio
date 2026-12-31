@@ -6,7 +6,7 @@
  *
  * Opt an image out with `data-nb-zoom="off"` on it or on a wrapper.
  */
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
 ---
 
 <dialog data-slot="image-zoom" data-nb-image-zoom aria-label="Enlarged image" class="nb-zoom">
@@ -17,7 +17,7 @@ import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 </dialog>
 
 <script>
-  import "./image-zoom.client";
+  import './image-zoom.client';
 </script>
 
 <style is:global>
@@ -94,7 +94,9 @@ import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
   }
   @media (prefers-reduced-motion: no-preference) {
     .nb-zoom[open] .nb-zoom-img {
-      transition: opacity 150ms ease-out, transform 150ms ease-out;
+      transition:
+        opacity 150ms ease-out,
+        transform 150ms ease-out;
       @starting-style {
         opacity: 0;
         transform: scale(0.96);

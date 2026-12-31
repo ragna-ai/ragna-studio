@@ -1,9 +1,9 @@
 ---
 /** Collapsible — disclosure. Compose with CollapsibleTrigger + CollapsibleContent. */
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
 
-interface Props extends HTMLAttributes<"div"> {
+interface Props extends HTMLAttributes<'div'> {
   /** Start open. Default false. */
   open?: boolean;
 }
@@ -13,7 +13,7 @@ const { open = false, class: className, ...attrs } = Astro.props;
 
 <div
   data-nb-collapsible
-  data-nb-default-open={open ? "true" : undefined}
+  data-nb-default-open={open ? 'true' : undefined}
   class={cn(className)}
   {...attrs}
 >
@@ -21,5 +21,5 @@ const { open = false, class: className, ...attrs } = Astro.props;
 </div>
 
 <script>
-  import "./collapsible.client";
+  import './collapsible.client';
 </script>

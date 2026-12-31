@@ -1,5 +1,5 @@
 ---
-import DocsLayout from "../layouts/DocsLayout.astro";
+import DocsLayout from '../layouts/DocsLayout.astro';
 import {
   getDocsStaticPaths,
   getDocsPage,
@@ -11,8 +11,8 @@ import {
   getLastUpdated,
   getTOC,
   stripBase,
-} from "@cloudflare/nimbus-docs/runtime";
-import { components } from "../components";
+} from '@cloudflare/nimbus-docs/runtime';
+import { components } from '../components';
 
 export const prerender = true;
 export const getStaticPaths = getDocsStaticPaths;
@@ -21,13 +21,12 @@ const page = await getDocsPage(Astro);
 if (page instanceof Response) return page;
 const { entry, Content, headings, markdownUrl, ogImageUrl } = page;
 
-const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
+const currentSlug =
+  stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, '') || '/';
 
 const { sidebar: sidebarOn, tableOfContents: tocOn } = await getRouteFlags(entry);
 
-const sidebar = sidebarOn
-  ? await getSidebar(currentSlug, { collection: entry.collection })
-  : false;
+const sidebar = sidebarOn ? await getSidebar(currentSlug, { collection: entry.collection }) : false;
 const prevNext = await getPrevNext(currentSlug, {
   sidebarTree: sidebar === false ? [] : sidebar,
   overrides: { prev: entry.data.prev, next: entry.data.next },
@@ -37,8 +36,7 @@ const prevNext = await getPrevNext(currentSlug, {
 const breadcrumbs = await getBreadcrumbs(currentSlug, { collection: entry.collection });
 const editUrl = await getEditUrl(entry);
 // Frontmatter wins; git is the fallback.
-const lastUpdated = entry.data.lastUpdated ??
-  await getLastUpdated(entry);
+const lastUpdated = entry.data.lastUpdated ?? (await getLastUpdated(entry));
 // `tocOn` already implies `tableOfContents !== false`, but TS can't carry
 // that boolean narrowing to the value here — re-check it so `getTOC` only
 // ever sees its options object (or undefined), never `false`.

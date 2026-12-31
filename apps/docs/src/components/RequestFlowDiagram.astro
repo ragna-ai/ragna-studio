@@ -61,19 +61,99 @@ const edgeLabels: Label[] = [
 
 /** Folder on the right. */
 const rowCards: StepCard[] = [
-  { icon: 'ph:app-window', title: 'Web app', detail: 'runs in the browser', folder: 'apps/web', x: 16, y: 1, width: 688, height: 64 },
-  { icon: 'ph:shield-check', title: 'Middleware', detail: 'sign-in, workspace access', folder: 'src/middlewares', x: 16, y: 145, width: 484, height: 64 },
-  { icon: 'ph:signpost', title: 'Controller', detail: 'route, input validation, shape of the response', folder: 'src/controllers', x: 16, y: 241, width: 688, height: 64 },
-  { icon: 'ph:brackets-curly', title: 'Service', detail: 'business logic', folder: 'src/services', x: 16, y: 337, width: 688, height: 64 },
+  {
+    icon: 'ph:app-window',
+    title: 'Web app',
+    detail: 'runs in the browser',
+    folder: 'apps/web',
+    x: 16,
+    y: 1,
+    width: 688,
+    height: 64,
+  },
+  {
+    icon: 'ph:shield-check',
+    title: 'Middleware',
+    detail: 'sign-in, workspace access',
+    folder: 'src/middlewares',
+    x: 16,
+    y: 145,
+    width: 484,
+    height: 64,
+  },
+  {
+    icon: 'ph:signpost',
+    title: 'Controller',
+    detail: 'route, input validation, shape of the response',
+    folder: 'src/controllers',
+    x: 16,
+    y: 241,
+    width: 688,
+    height: 64,
+  },
+  {
+    icon: 'ph:brackets-curly',
+    title: 'Service',
+    detail: 'business logic',
+    folder: 'src/services',
+    x: 16,
+    y: 337,
+    width: 688,
+    height: 64,
+  },
 ];
 
 /** Folder, if any, on a third line. */
 const stackedCards: StepCard[] = [
-  { icon: 'ph:table', title: 'Repositories', detail: 'database queries', folder: '@repo/database', x: 16, y: 497, width: 218, height: 84 },
-  { icon: 'ph:package', title: 'Other packages', detail: 'AI, mail, knowledge, …', folder: '@repo/ai, …', x: 251, y: 497, width: 218, height: 84 },
-  { icon: 'ph:queue', title: 'Job queue', detail: 'jobs wait in Redis', folder: '@repo/queue', x: 486, y: 497, width: 218, height: 84 },
-  { icon: 'postgresql', title: 'Postgres', detail: 'app data', x: 16, y: 677, width: 218, height: 84 },
-  { icon: 'ph:gear-six', title: 'Processor', detail: 'does the work with the shared packages', folder: 'src/processors', x: 360, y: 677, width: 344, height: 84 },
+  {
+    icon: 'ph:table',
+    title: 'Repositories',
+    detail: 'database queries',
+    folder: '@repo/database',
+    x: 16,
+    y: 497,
+    width: 218,
+    height: 84,
+  },
+  {
+    icon: 'ph:package',
+    title: 'Other packages',
+    detail: 'AI, mail, knowledge, …',
+    folder: '@repo/ai, …',
+    x: 251,
+    y: 497,
+    width: 218,
+    height: 84,
+  },
+  {
+    icon: 'ph:queue',
+    title: 'Job queue',
+    detail: 'jobs wait in Redis',
+    folder: '@repo/queue',
+    x: 486,
+    y: 497,
+    width: 218,
+    height: 84,
+  },
+  {
+    icon: 'postgresql',
+    title: 'Postgres',
+    detail: 'app data',
+    x: 16,
+    y: 677,
+    width: 218,
+    height: 84,
+  },
+  {
+    icon: 'ph:gear-six',
+    title: 'Processor',
+    detail: 'does the work with the shared packages',
+    folder: 'src/processors',
+    x: 360,
+    y: 677,
+    width: 344,
+    height: 84,
+  },
 ];
 
 const legend: { tone: Tone; text: string; x: number }[] = [
@@ -96,82 +176,106 @@ const TEXT_X = 53;
       </desc>
       <defs>
         <filter id="rfd-shadow">
-          <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#081523" flood-opacity="0.06" />
+          <feDropShadow
+            dx="0"
+            dy="1"
+            stdDeviation="1.5"
+            flood-color="#081523"
+            flood-opacity="0.06"
+          />
         </filter>
       </defs>
 
-      {areas.map((area) => <rect class="zone area" {...outlined(area, 12)} />)}
+      {areas.map((area) => (
+        <rect class="zone area" {...outlined(area, 12)} />
+      ))}
 
-      {
-        edges.map((edge) => (
-          <g class={edge.tone}>
-            <path class="line" d={edge.line} />
-            <path class="head" d={arrowHead(edge.tip, edge.points)} />
-          </g>
-        ))
-      }
+      {edges.map((edge) => (
+        <g class={edge.tone}>
+          <path class="line" d={edge.line} />
+          <path class="head" d={arrowHead(edge.tip, edge.points)} />
+        </g>
+      ))}
 
-      {
-        rowCards.map((card) => (
+      {rowCards.map((card) => (
+        <g>
+          <rect class="card" filter="url(#rfd-shadow)" {...outlined(card, 10)} />
+          <Icon name={card.icon} class="icon" x={card.x + 17} y={card.y + 20} size={ICON_SIZE} />
+          <text class="title" x={card.x + TEXT_X} y={card.y + 27.3}>
+            {card.title}
+          </text>
+          <text class="detail" x={card.x + TEXT_X} y={card.y + 47.6}>
+            {card.detail}
+          </text>
+          <text class="folder end" x={card.x + card.width - 17} y={card.y + 36.3}>
+            {card.folder}
+          </text>
+        </g>
+      ))}
+
+      {stackedCards.map((card) => {
+        // Three lines start at the top, two lines are centered.
+        const textTop = card.y + (card.folder ? 17 : 22);
+        return (
           <g>
             <rect class="card" filter="url(#rfd-shadow)" {...outlined(card, 10)} />
-            <Icon name={card.icon} class="icon" x={card.x + 17} y={card.y + 20} size={ICON_SIZE} />
-            <text class="title" x={card.x + TEXT_X} y={card.y + 27.3}>{card.title}</text>
-            <text class="detail" x={card.x + TEXT_X} y={card.y + 47.6}>{card.detail}</text>
-            <text class="folder end" x={card.x + card.width - 17} y={card.y + 36.3}>{card.folder}</text>
+            <Icon
+              name={card.icon}
+              class="icon"
+              x={card.x + 17}
+              y={card.y + (card.folder ? 17 : 30)}
+              size={ICON_SIZE}
+            />
+            <text class="title" x={card.x + TEXT_X} y={textTop + 15.3}>
+              {card.title}
+            </text>
+            <text class="detail" x={card.x + TEXT_X} y={textTop + 35.6}>
+              {card.detail}
+            </text>
+            {card.folder && (
+              <text class="folder" x={card.x + TEXT_X} y={textTop + 54.3}>
+                {card.folder}
+              </text>
+            )}
           </g>
-        ))
-      }
+        );
+      })}
 
-      {
-        stackedCards.map((card) => {
-          // Three lines start at the top, two lines are centered.
-          const textTop = card.y + (card.folder ? 17 : 22);
-          return (
-            <g>
-              <rect class="card" filter="url(#rfd-shadow)" {...outlined(card, 10)} />
-              <Icon name={card.icon} class="icon" x={card.x + 17} y={card.y + (card.folder ? 17 : 30)} size={ICON_SIZE} />
-              <text class="title" x={card.x + TEXT_X} y={textTop + 15.3}>{card.title}</text>
-              <text class="detail" x={card.x + TEXT_X} y={textTop + 35.6}>{card.detail}</text>
-              {card.folder && (
-                <text class="folder" x={card.x + TEXT_X} y={textTop + 54.3}>{card.folder}</text>
-              )}
-            </g>
-          );
-        })
-      }
+      {areaLabels.map((label) => (
+        <g class="centered">
+          <rect class="card" {...outlined(label, 6)} />
+          <text class="zone-name" x={centerX(label)} y={label.y + 16.3}>
+            {label.text}
+          </text>
+        </g>
+      ))}
 
-      {
-        areaLabels.map((label) => (
-          <g class="centered">
-            <rect class="card" {...outlined(label, 6)} />
-            <text class="zone-name" x={centerX(label)} y={label.y + 16.3}>{label.text}</text>
-          </g>
-        ))
-      }
+      {edgeLabels.map((label) => (
+        <g class="centered">
+          <rect class="card" {...outlined(label, 6)} />
+          <text class="edge-name" x={centerX(label)} y={label.y + 16.6}>
+            {label.text}
+          </text>
+        </g>
+      ))}
 
-      {
-        edgeLabels.map((label) => (
-          <g class="centered">
-            <rect class="card" {...outlined(label, 6)} />
-            <text class="edge-name" x={centerX(label)} y={label.y + 16.6}>{label.text}</text>
-          </g>
-        ))
-      }
+      {legend.map((entry) => (
+        <g class={entry.tone}>
+          <path class="line" d={`M${entry.x} 811h20`} />
+          <text class="detail" x={entry.x + 28} y="815.6">
+            {entry.text}
+          </text>
+        </g>
+      ))}
 
-      {
-        legend.map((entry) => (
-          <g class={entry.tone}>
-            <path class="line" d={`M${entry.x} 811h20`} />
-            <text class="detail" x={entry.x + 28} y="815.6">{entry.text}</text>
-          </g>
-        ))
-      }
-
-      <text class="detail centered" x="360" y="841.6">Simplified: chat, MCP, crons and more are not shown.</text>
+      <text class="detail centered" x="360" y="841.6">
+        Simplified: chat, MCP, crons and more are not shown.
+      </text>
     </svg>
   </div>
-  <figcaption class="sr-only"><slot /></figcaption>
+  <figcaption class="sr-only">
+    <slot />
+  </figcaption>
 </figure>
 
 <style>
