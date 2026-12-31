@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-11, PR #583). Issue #581.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 When the connection drops while an agent replies, the chat can show a reply with missing text, an
 error, or a stop button that never goes away. The server finishes and saves the reply anyway, so
 only the live view is wrong. This PRD makes a reply continue where it stopped after a reconnect,

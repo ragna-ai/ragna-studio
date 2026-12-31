@@ -12,6 +12,8 @@
 > actually isolated anything - this document proposes the isolation that
 > guard was reaching for.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 Two symptoms Sven noticed, one root cause: reply/forward drafts seed their

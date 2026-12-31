@@ -2,6 +2,8 @@
 
 **Status: implemented.**
 
+Spec format: [v1](../README.md#spec-formats)
+
 Client-configurable workflows, stored in the database, edited on a visual canvas, executed by the worker.
 
 ## Decision: no Mastra, own interpreter

@@ -3,6 +3,8 @@
 > **Status: implemented** (2026-11-14, PR #396). Issue #394. Extends [the AI labeling PRD](../prd.md) and
 > replaces its "Processing (revision 1)" and "Failure semantics" sections.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 The api ships and loads sharp, although every image and video task runs in the worker. It comes in
 through `@repo/media` and `@repo/ai`, which both bundle the resize and watermark code. If sharp
 breaks, the api fails at boot.

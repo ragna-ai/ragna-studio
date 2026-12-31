@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-23, PR #475). Issue #471. Prerequisite for #455.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Agents can't read task attachments. `readTask` doesn't list them, and no tool returns a file's
 content, so an agent sees nothing of "contract.pdf" on a task. This PRD has the worker extract
 an attachment's text after upload. `readTask` lists the attachments, and a new tool

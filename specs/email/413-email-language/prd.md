@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-15, PR #416). Issue #413, part of Epic #412.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 RAGNA Studio sends every transactional email in English: welcome, organization invitation and
 passkey added. The app itself defaults to German. This PRD stores the user's language on the
 account and sends each email in it.

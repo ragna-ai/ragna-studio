@@ -2,6 +2,8 @@
 
 Status: deferred (2026-10-07). Not requested by users yet, and it raises security, RBAC and account-linking questions. Login stays OAuth only.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why deferred
 
 The trigger was the quickstart, not a user request. Designing it showed that password login can't stay small:

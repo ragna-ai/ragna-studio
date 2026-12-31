@@ -4,6 +4,8 @@
 > "Implementation notes" at the end for where the build deviated from this
 > spec.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Workspace-scoped documents that both humans and agents can create and edit.
 Humans use a Tiptap editor in the web app. Agents use tools during chat.
 

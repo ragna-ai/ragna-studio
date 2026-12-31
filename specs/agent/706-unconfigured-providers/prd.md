@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-28, PR #707). Issue #706. Extends #700. Builds on #620.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 RAGNA Studio calls a model provider even when it has no API key. The provider rejects the request, but
 the text has already left the server. This PRD stops the request, tells the operator what is off, and
 makes a fully local setup easy to configure.

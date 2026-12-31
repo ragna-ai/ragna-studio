@@ -7,6 +7,8 @@
 > `feat/ws-vueuse`). The room engine (phase 2) is outlined at the end and
 > gets its own PRD.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Teams exist today only as a workflow node: the lead runs a batch
 `generateText` loop in the worker and the user sees a trace afterwards. The
 end goal is a live team room where the user is a participant: they watch the

@@ -3,6 +3,8 @@
 > **Status: implemented** (2026-09-08, commits f3af3d05, 603d63fe, 6f4614bf
 > on main, no PR).
 
+Spec format: [v1](../README.md#spec-formats)
+
 Full-text search across a workspace's chats: matches chat titles and the
 text content of chat messages. Surfaced as a dedicated search page, live
 (debounced, as-you-type) rather than a manual submit.

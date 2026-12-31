@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-10-31, PR #247). Issue #246.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Settings are spread over four pages that the user reaches through five links in the user menu.
 Two of those links open the same page. This PRD moves all account, organization and integration
 settings into one settings area with its own grouped nav, like a settings app inside RAGNA Studio.

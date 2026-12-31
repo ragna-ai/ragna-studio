@@ -6,6 +6,8 @@
 > execution model videogen already ships (`specs/videogen/prd.md` decision 2,
 > `specs/videogen/prd-v2.md`).
 
+Spec format: [v1](../README.md#spec-formats)
+
 Image generation currently executes inside the API process: the provider
 call, response buffering, the sharp watermark composite, and the R2 upload
 all happen while the HTTP request is held open. The principle to enforce:

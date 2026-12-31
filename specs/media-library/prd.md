@@ -5,6 +5,8 @@
 > refcount deletion, v1 scope was the media core plus chat attachments
 > only, as decided with Sven.
 
+Spec format: [v1](../README.md#spec-formats)
+
 A central, owner-scoped `media` table becomes the single record of every
 file in R2. The owner decides the access chain: user-owned media is
 personal (user → media), workspace-owned media is reachable by every

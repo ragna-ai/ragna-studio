@@ -4,6 +4,8 @@
 > catalog models their organization may use. Catalog models can be retired
 > with a soft delete.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Every org sees every row of `ai_models` today. This PRD adds a per-org
 allowlist, managed in `/settings/organization`. The catalog itself stays
 platform data: it ships with the code (seed) and pricing is set by SQL, as

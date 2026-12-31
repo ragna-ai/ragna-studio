@@ -5,6 +5,8 @@
 > `flux-3-image-klein` is not supported. Gemini (`google-vertex`),
 > `gpt-image-1` (`openai`), Veo and `flux-3-video` are unchanged.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Black Forest Labs released the FLUX 3 image family. `@ai-sdk/black-forest-labs`
 already supports it in the installed version (2.0.66). Our `bfl` branch in
 `packages/ai/src/services/imagen.service.ts` only speaks the legacy FLUX 1/2

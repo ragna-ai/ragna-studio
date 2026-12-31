@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-10-19, PR #116). Released in v0.6.4 and verified in prod.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Follow-up to the idle shutdown in [prd.md](./prd.md) (`BROWSER_IDLE_CLOSE_AFTER`).
 
 ## Problem

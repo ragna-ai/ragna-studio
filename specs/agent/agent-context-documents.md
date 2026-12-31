@@ -2,6 +2,8 @@
 
 Status: implemented (2026-07-17)
 
+Spec format: [v1](../README.md#spec-formats)
+
 Phase 1 (see [agent-context.md](./agent-context.md)) gave agents a freeform
 `context` text field, injected as a `<context>` block by
 `buildAgentInstructions()`. Phase 2 lets users upload documents to an agent;

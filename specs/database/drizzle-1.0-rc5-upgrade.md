@@ -2,6 +2,8 @@
 
 Status: implemented (2026-10-28, PR #211). Assessed by a trial upgrade first.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Verdict
 
 **Yes, upgrade.** The trial needed 4 small code fixes and one `drizzle-kit up` run. After that, every check was green. rc.5 also fixes a class of tenant-scope bugs ([#5636](https://github.com/drizzle-team/drizzle-orm/issues/5636)) that matters for us. That alone is worth the move.

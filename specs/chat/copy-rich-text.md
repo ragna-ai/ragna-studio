@@ -4,6 +4,8 @@
 > action added in `specs/chat/branching.md` (`ChatMessage.vue`'s message
 > dropdown menu).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Problem
 
 "Copy text" currently joins the message's `text` parts into a plain

@@ -4,6 +4,8 @@
 > follow-up PR, after the CI/CD workflows ([prd.md](./prd.md)) are green and
 > the first manual tag `v0.3.0` has tested the image pipeline.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Today a release is a manual tag (`git tag v0.3.0 && git push origin v0.3.0`),
 which triggers `release.yml`. It builds the images and creates the GitHub
 Release with auto-generated notes (merged PR titles). There is no

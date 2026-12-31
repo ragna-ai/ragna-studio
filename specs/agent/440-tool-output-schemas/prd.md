@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-19, PR #441). Issue #440. Extends #438.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Every agent tool declares the shape of its successful output as a zod schema. The tool runner
 checks each output against it, and MCP clients see it in `tools/list`. The output type is derived
 from the schema, so the two can't drift.

@@ -3,6 +3,8 @@
 > **Status: proposed** (2026-11-20). Issue #456. Extends #455
 > ([PRD](../455-agent-runs/prd.md)).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Phase 1 lets a user start the assigned agent on a task. The agent reports back with a comment and
 hands the task over for review. This phase closes three gaps. Users can answer the agent and run
 it again. The user who started a run hears when it ends. And the agent can break a task down into

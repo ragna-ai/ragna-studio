@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-22, PR #463). Issue #462. Prerequisite for #455.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Anyone who can edit an agent can change it at any time, also while it is in use. That is fine
 when a person watches the chat. It is not fine when the agent works alone. This PRD lets users
 lock an agent's configuration, and lets a workspace manager approve that locked configuration for

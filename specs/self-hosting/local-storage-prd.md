@@ -2,6 +2,8 @@
 
 Status: deferred (2026-10-07). The current storage helpers need a cleanup before a second driver fits; the quickstart keeps S3 for now.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Problem
 
 Storage is S3 only. Trying RAGNA Studio on a laptop needs a bucket at R2, AWS or a self-run S3 server

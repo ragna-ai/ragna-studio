@@ -4,6 +4,8 @@
 > Scoped to trash only; no other bulk action (archive, read/unread, star)
 > is in scope for this change.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 Every thread action today (`EmailThreadList.vue`,

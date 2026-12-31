@@ -4,6 +4,8 @@
 > and its amendment 1 (every user has a private workspace). Resolves `tbd.md` item 1 and the
 > "workspace interplay" open question in [prd.md](./prd.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 The inbox is per user (`email_accounts.user_id` is unique), but its automation points at an

@@ -6,6 +6,8 @@
 > negative prompt, seed, and reference images. Mirrors
 > `specs/videogen/prd.md` wherever the two features overlap.
 
+Spec format: [v1](../README.md#spec-formats)
+
 > **Update (2026-10-05):** `reference-upload` now stores the file via
 > `@repo/media` as a workspace media row and returns `{ mediaId, imgUrl }`.
 > Generate bodies take `{ origin: 'upload', mediaId }`, resolved

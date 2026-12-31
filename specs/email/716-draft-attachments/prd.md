@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-29, PR #722). Issue #716, includes #417. Extends [email drafts](../drafts-change-request.md).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 A draft written in Gmail or Outlook loses its attachments when the user edits or sends it in
 RAGNA Studio. There is no warning, and the files also disappear from the draft in the mailbox. If the
 draft held the only copy, they are gone.

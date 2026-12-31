@@ -2,6 +2,8 @@
 
 Status: implemented (2026-10-21, PR #127).
 
+Spec format: [v1](../README.md#spec-formats)
+
 One rich text editor for the whole app, used by documents, the task description and the email
 composer. It supports only what markdown (CommonMark + GFM) can store. The fixed toolbar is
 replaced by Linear-style inline controls: a bubble menu on selection, a table menu, and a `/`

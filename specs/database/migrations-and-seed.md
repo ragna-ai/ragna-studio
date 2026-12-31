@@ -2,6 +2,8 @@
 
 Status: implemented (2026-09-19)
 
+Spec format: [v1](../README.md#spec-formats)
+
 Local dev keeps using `drizzle-kit push` for fast, file-less schema
 iteration — that's not changing. This doc covers how a schema (and the
 `ai_models`/default-agent seed data) actually reaches a deployed server,

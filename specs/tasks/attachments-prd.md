@@ -16,6 +16,8 @@
 > (`vscode-icons:file-type-*`, keyed by extension) were added after initial
 > confirmation to replace the generic file icon in both chip components.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Adds file attachments to tasks, reusing the `@repo/media` core already
 built for [chat attachments](../media-library/prd.md) (media table +
 refcount deletion + sweep cron). No new architecture: `task_attachments` is

@@ -2,6 +2,8 @@
 
 Status: implemented (2026-09-23)
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 The production host is a single 4 vCPU / 7.75GB KVM VM with no swap

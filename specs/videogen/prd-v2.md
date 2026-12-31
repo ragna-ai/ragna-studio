@@ -6,6 +6,8 @@
 > only restated here where a decision builds on it. New work: the `bfl`
 > video provider, a per-provider capability map, and draft/enhance.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Users can generate videos with Black Forest Labs `flux-3-video` next to the
 existing Veo models. BFL adds **draft mode**: a fast, cheap, low-quality
 preview that can later be re-rendered at full quality ("enhance") without

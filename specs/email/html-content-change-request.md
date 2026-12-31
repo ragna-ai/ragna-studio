@@ -7,6 +7,8 @@
 > storage, display, and compose; keeps markdown as an internal format for
 > the LLM only.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 The original content pipeline made markdown canonical everywhere: ingest

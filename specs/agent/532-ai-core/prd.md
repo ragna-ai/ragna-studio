@@ -3,6 +3,8 @@
 > **Status: implemented** (2026-12-05, PR #534). Issue #532, part of epic #516. Research and review:
 > [ai-core-review-2026-12-05.md](../reference/ai-core-review-2026-12-05.md).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Domain packages can't build AI models today without a dependency cycle. This PRD moves the AI building
 blocks (provider setup, vendor request options and usage normalization) into a new package,
 `@repo/ai-core`. `@repo/ai` keeps the agent runtime and imports no vendor SDK. Nothing changes for

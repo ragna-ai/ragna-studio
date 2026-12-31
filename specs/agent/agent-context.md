@@ -2,6 +2,8 @@
 
 Status: implemented, verified
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Problem
 
 Agents currently have a single `systemPrompt` field that mixes two concerns:

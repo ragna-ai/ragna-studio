@@ -6,6 +6,8 @@
 > deferrals: draft-run credits (needs CreditUsageFeature extension),
 > Gmail drafts write-back.
 
+Spec format: [v1](../README.md#spec-formats)
+
 A Gmail-backed email client inside `apps/web`, in the spirit of Superhuman
 and the open-source Inbox Zero / Zero (Mail0) projects. Two AI features sit
 on top of a regular client: automatic categorization of incoming mail, and

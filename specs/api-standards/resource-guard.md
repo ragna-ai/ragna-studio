@@ -4,6 +4,8 @@
 leaves its workspace. Follow-up to the API review fixed in PR #61. Prerequisite for
 workspace members and RBAC.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Problem
 
 Path params are safe. Every `/workspace/:workspaceId/...` route goes through

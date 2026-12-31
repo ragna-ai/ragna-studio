@@ -5,6 +5,8 @@
 > user's behalf. Datasets are the first integration. The layer is generic so
 > tasks, documents and others can follow.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Related: [datasets/datasets.md](../datasets/datasets.md) (the first
 integration, especially decision 11 on the workspace hard filter),
 [agent/agent-tool-discovery.md](../agent/agent-tool-discovery.md) (the

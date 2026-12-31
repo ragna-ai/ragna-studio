@@ -7,6 +7,8 @@
 > v1 non-goals ("Writing AI drafts into Gmail's drafts folder", "Drafts are
 > local-only").
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 Three gaps in the shipped client:

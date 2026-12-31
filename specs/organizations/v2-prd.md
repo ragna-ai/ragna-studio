@@ -2,6 +2,8 @@
 
 **Status: implemented** (PR #95, 2026-10-09). Builds on [v1](./prd.md) (PR #94).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Summary
 
 The org owner (and admins) invite people by email. An invitee signs up and lands in the inviting

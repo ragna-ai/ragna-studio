@@ -2,6 +2,8 @@
 
 Status: implemented (2026-10-21, PR #127). Build plan for [prd.md](./prd.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 Three waves, one PR. Wave 1 builds the `@repo/editor` package and the copy (i18n, docs) in
 parallel. Wave 2 builds the shared web editor and its menus in parallel, against real package
 types. Wave 3 moves the three surfaces onto it and deletes the old code.

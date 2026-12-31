@@ -3,6 +3,8 @@
 > **Status: implemented** (`apps/webbrowser`, 2026-07-19). See
 > "Implementation notes" at the end for what changed after the first pass.
 
+Spec format: [v1](../README.md#spec-formats)
+
 A small internal HTTP service that fetches a URL with a real (stealth)
 headless browser and returns cleaned markdown plus a handful of meta tags.
 It exists so the agent's `web_browser` tool

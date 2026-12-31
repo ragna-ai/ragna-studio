@@ -2,6 +2,8 @@
 
 Status: proposed (2026-10-24). Mechanism agreed, details below not yet reviewed.
 
+Spec format: [v1](../../README.md#spec-formats)
+
 How RAGNA Studio deletes data, how long deleted data lives, and how it is erased for good.
 
 ## Problem

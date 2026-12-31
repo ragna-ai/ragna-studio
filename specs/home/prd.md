@@ -6,6 +6,8 @@
 > `foreground/5` inner dividers, documents card added, tasks card
 > narrowed to `todo` + `in_progress` only).
 
+Spec format: [v1](../README.md#spec-formats)
+
 Overview cards on the home page (`pages/index.vue`). One card per section:
 Tasks, Chats, Workflows, Agents. Each card shows the latest items of its
 entity so the user gets a quick read of the workspace at a glance.

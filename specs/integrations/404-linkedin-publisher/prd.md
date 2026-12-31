@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-15, PR #407). Issue #404. Extends #224, depends on #403.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Publishing a social post talks to LinkedIn through its own client, outside the integration
 connection layer. It ignores whether LinkedIn posting is turned on for the connection, has no
 retry or rate-limit handling, and its tests replace the client entirely. This PRD moves LinkedIn

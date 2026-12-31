@@ -5,6 +5,8 @@
 
 Status: implemented, verified
 
+Spec format: [v1](../README.md#spec-formats)
+
 Two related gaps in the agent Settings tab, fixed together:
 
 - **Part A**: the "make this the default agent" switch has no uniqueness

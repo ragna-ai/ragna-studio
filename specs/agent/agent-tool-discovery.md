@@ -2,6 +2,8 @@
 
 **Status: deferred.** Deliberately not built; no activation trigger below has fired yet. Build when one does, not before.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Related: [datasets.md](./datasets.md) (the soft-pin design that keeps hot paths discovery-free), `packages/ai/src/tools/agent.tools.ts` (the toolset seam this slots into).
 
 ## Problem

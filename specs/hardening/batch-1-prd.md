@@ -2,6 +2,8 @@
 
 Status: implemented (PR #105, 2026-10-10). Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Summary
 
 Five small follow-ups from organizations v2/v3 and the worker test suite (PR #103), shipped as

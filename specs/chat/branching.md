@@ -6,6 +6,8 @@
 > was hard to make read well on a message row with no bubble background),
 > settled on a hover-revealed "⋯" button opening a dropdown menu.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Lets the user split an ongoing conversation into a separate, parallel chat
 at any message. All messages up to and including that message are carried
 over into the new chat; the original chat is untouched. Useful for

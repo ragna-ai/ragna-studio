@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-09-25, PR #26). Build plan for [prd.md](./prd.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 Two waves. Wave 1 lands the database, auth and tool-definition foundations
 in parallel. Wave 2 builds the API and the web UI against real types.
 

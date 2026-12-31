@@ -2,6 +2,8 @@
 
 Status: superseded by [517-knowledge-bases/prd.md](./517-knowledge-bases/prd.md) (2026-12-04, PR #521). Implemented via PR #14, 2026-08-02.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Terms and a comparison with current methods (2026-12-03):
 [reference/rag-chunking-research-2026-12-03.md](./reference/rag-chunking-research-2026-12-03.md).
 

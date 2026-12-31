@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-05, PR #541). Issue #540. Follow-up: #542.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Typing in a document sends a save request about every second. On a weak connection, requests
 overlap, an older save can overwrite newer content, and every failed attempt shows its own error
 toast. Seven places in the web app autosave, each built differently, and they share these flaws.

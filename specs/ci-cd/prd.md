@@ -6,6 +6,8 @@
 > Registry layer cache added 2026-10-08 (PR #78); verify on the first two
 > tags after merge.
 
+Spec format: [v1](../README.md#spec-formats)
+
 The repo has no `.github/` folder. Nothing checks a PR before merge, and
 Docker images are built and pushed by hand via `scripts/build-*.sh`
 (`ghcr.io/ragna-ai/ragna-studio-*:latest`). At the time, deploy was

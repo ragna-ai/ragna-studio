@@ -7,6 +7,8 @@
 > (`packages/ai/src/services/imagen.service.ts`, `apps/web/app/features/image/`)
 > wherever possible; deviates only where video latency forces it.
 
+Spec format: [v1](../README.md#spec-formats)
+
 > **Update (2026-10-05):** `frame-upload` now stores the file via
 > `@repo/media` as a workspace media row and returns `{ mediaId, imgUrl }`.
 > Generate bodies take `{ origin: 'upload', mediaId }`, resolved

@@ -6,6 +6,8 @@
 > were backfilled by a one-off script (since removed). Agent context
 > documents stay out permanently.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Every R2-backed object in imagegen, videogen, and social posts becomes a
 `media` row, and every feature reference to one becomes an SQL-visible link
 point. The payoff: the three hand-rolled "don't delete what you don't own"

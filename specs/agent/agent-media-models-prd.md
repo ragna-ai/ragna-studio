@@ -3,6 +3,8 @@
 > **Status: decided** (2026-10-23). Each agent picks its own image and video
 > model. Replaces the platform-wide "default model per modality".
 
+Spec format: [v1](../README.md#spec-formats)
+
 Today the agent's `imageGen` and `videoGen` tools have no model of their own.
 They resolve one through `getDefaultAiModelByModality`, which runs `findFirst`
 without `orderBy`. Which model runs is effectively random (see Risks in

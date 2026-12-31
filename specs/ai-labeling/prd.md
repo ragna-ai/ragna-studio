@@ -16,6 +16,8 @@
 > `ffmpeg-static` npm package; (3) watermark becomes a best-effort addon,
 > never failing a paid render.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Two obligations, two answers:
 
 1. **Machine-readable marking (Art. 50(2))** is treated as handled by the

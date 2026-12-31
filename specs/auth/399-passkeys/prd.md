@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-15, PR #402). Issue #399.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Users can only sign in through Google, Microsoft or LinkedIn today. This PRD adds passkeys as a
 second way in for users who already have an account. A user adds a passkey once, then signs in with
 their device's fingerprint, face or PIN. OAuth stays as it is, and it is also the way back in when a

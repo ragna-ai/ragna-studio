@@ -7,6 +7,8 @@
 > self-healing and no signal to the user that anything needed their
 > attention.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Why
 
 Sven reported: sync fails with a 403 once the Gmail access token expires.

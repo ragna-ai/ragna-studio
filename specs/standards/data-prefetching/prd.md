@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-11, PR #575). Issue #578.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 When a user shows intent to open a record (hover or focus on its link), the web starts loading
 the data the record's page needs. By the time they click, the request is often done, and the
 page opens with content instead of a loading state.

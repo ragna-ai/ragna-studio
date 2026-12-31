@@ -2,6 +2,8 @@
 
 > **Status: in-progress** (decided 2026-12-25). Issue #679. Extends [self-hosting](../prd.md).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 An operator who wants RAGNA Studio on a cloud server creates the server by hand and answers the
 installer's questions over SSH. This PRD adds a small example in `deploy/`: OpenTofu creates the
 server, Ansible sets it up and upgrades it.

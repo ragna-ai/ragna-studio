@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-15, PR #423). Issue #414, part of Epic #412. Extends #413.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 RAGNA Studio's transactional emails (welcome, invitation, passkey added) use plain Tailwind greys.
 They don't look like RAGNA. #413 moved all three onto one shared template. This PRD restyles that
 template in brand v2 and adds a footer line that names the recipient and the reason for the email.

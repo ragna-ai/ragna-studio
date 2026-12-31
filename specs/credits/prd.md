@@ -6,6 +6,8 @@
 > CREDIT_MARKUP_BPS validation`). Inert in practice until pricing is seeded
 > and `CREDITS_ENABLED` is turned on.
 
+Spec format: [v1](../README.md#spec-formats)
+
 A token-exact credit system. Every LLM call is priced from the provider's
 real per-token rates, multiplied by a configurable markup, and debited from
 an append-only ledger. No floating-point arithmetic anywhere in the money

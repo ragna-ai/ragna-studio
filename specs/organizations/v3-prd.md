@@ -2,6 +2,8 @@
 
 **Status: implemented** (PR #97, 2026-10-10). Builds on [v1](./prd.md) (PR #94) and [v2](./v2-prd.md) (PR #95).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Summary
 
 Every workspace gets a visibility, chosen at creation: `personal`, `organization` or

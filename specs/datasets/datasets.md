@@ -2,6 +2,8 @@
 
 **Status: implemented (2026-07-17). See "As built" at the end for deviations and post-PRD additions.**
 
+Spec format: [v1](../README.md#spec-formats)
+
 Related: [workflow/README.md](./workflow/README.md) (workflows use datasets via agent nodes), [workflow/workflows-human-in-the-loop.md](./workflow/workflows-human-in-the-loop.md) (approval gates compose with dataset-driven flows), [agent-memory.md](./agent-memory.md) (the unstructured counterpart).
 
 ## Problem

@@ -6,6 +6,8 @@
 > [prd.md](./prd.md) "Future directions" (provider enum, opaque
 > `syncCursor`, everything behind `MailProvider`).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Goal
 
 A user can connect a Microsoft 365 / Outlook mailbox instead of Gmail. Every

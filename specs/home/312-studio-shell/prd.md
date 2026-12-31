@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-08, PR #313). Issue #312. Extends the home overview PRD (`specs/home/prd.md`).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 RAGNA Studio gets a new visual design. This PRD covers the first part: the app shell (window, main
 panel, top bar), the main and settings sidebars, and the dashboard. Other screens follow later and
 reuse what is built here. Frontend only: the API and database stay as they are.

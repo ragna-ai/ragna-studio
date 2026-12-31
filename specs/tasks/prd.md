@@ -8,6 +8,8 @@
 > joined labels/assignee), so the web merges responses into the query
 > cache and refetches only for label/assignee changes.
 
+Spec format: [v1](../README.md#spec-formats)
+
 A Linear-style kanban board for planning tasks. Workspace-scoped per the
 container model ([specs/api-standards/prd.md](../api-standards/prd.md)).
 Humans manage the board in the web app. Agents manage tasks via chat tools

@@ -51,6 +51,23 @@ notes that aren't PRDs, reviews, checklists) doesn't need a Status line;
 Run `pnpm specs:index` after adding or changing a Status line to regenerate
 [INDEX.md](./INDEX.md).
 
+## Spec formats
+
+Each spec names the format it was written in, under its Status line: `Spec format: v1` or `v2`,
+linked to this section. This is about how the spec is written, not whether it still holds: that is
+the Status line.
+
+| Format | Used             | How to recognise it                                                                                                         |
+| ------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| v1     | until 2026-10-28 | Free-form. No user stories or testable acceptance criteria.                                                                 |
+| v2     | since 2026-10-29 | User stories (`US-1`) with Given/When/Then criteria. See the [spec-writing skill](../.agents/skills/spec-writing/SKILL.md). |
+
+- Don't copy the structure of a v1 spec. Start from the v2 template.
+- Don't convert a v1 spec that is already built. It stays as a record.
+- Rewrite a v1 spec in v2 before building it.
+- Only `prd.md` carries the line in an issue folder. `design.md` and `slices.md` belong to their PRD.
+  Reference docs don't carry it.
+
 ## Product overview
 
 [overview.md](./overview.md) is a hand-curated map of the product surface,

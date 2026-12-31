@@ -2,6 +2,8 @@
 
 Status: in-progress. Agreed 2026-07-29. Phase 1 (API integration tests) is actively being built. Phase 2 (Playwright e2e) has its first journey, an agent chat round-trip.
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Phases
 
 1. **Phase 1 (now):** API integration tests for `apps/api`.

@@ -4,6 +4,8 @@
 > polling") in `notifications.md`. Builds on the WS foundation from
 > `specs/team-chat/prd.md` (phase 1, merged via PR #5).
 
+Spec format: [v1](../README.md#spec-formats)
+
 The web app polls `GET /notification/unread-count` every 30 seconds
 (`useNotificationApi.ts`, `refetchInterval: 30_000`). Since then the app
 gained an authenticated, channel-multiplexed WebSocket (`/ws`) for chat

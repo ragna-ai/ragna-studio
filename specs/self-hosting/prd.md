@@ -2,6 +2,8 @@
 
 **Status: implemented** (2026-10-06, PR #64). Replaces the localhost-only [self-hosting.md](../self-hosting.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Problem
 
 The repo is public and the README calls the product "self-hosted". In

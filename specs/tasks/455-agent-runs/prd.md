@@ -5,6 +5,8 @@
 > #471 (reading task attachments, merged in PR #475) and #473 (the task comment tool, merged in
 > PR #474).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Today a user can assign a task to an agent, but nothing happens. The assignment is a label on the
 card. This PRD lets a user start the assigned agent on the task. The agent works in the background
 with its agent tools, then reports back on the task and hands it to a human for review.

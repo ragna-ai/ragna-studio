@@ -2,6 +2,8 @@
 
 **Status: implemented (delegate mode plus the agent-trace increment), July 2026.** `roundRobin` mode remains future work.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Companion to [README.md](./README.md) (architecture overview) and [workflows-implementation.md](./workflows-implementation.md) (v1 contracts). Adds a multi-agent node: a lead agent that delegates to a small team of member agents and synthesizes their reports.
 
 ## Problem

@@ -2,6 +2,8 @@
 
 > **Status: proposed.** Not yet built or scheduled.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Lets the user re-run the model for the chat's most recent assistant reply
 without retyping their last message. The old reply is discarded and replaced
 by the new one in place; nothing else in the conversation changes.

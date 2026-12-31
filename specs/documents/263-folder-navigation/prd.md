@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-04, PR #266). Issue #263. Extends the [documents PRD](../prd.md).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Folders exist, but the documents page doesn't let you go into them. Today every document sits in
 one table, with a grey header row per folder. Folders are managed in a separate dialog. This PRD
 turns the page into a Drive-style list: folders first, then documents, and a folder opens like a

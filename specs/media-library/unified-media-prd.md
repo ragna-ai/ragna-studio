@@ -7,6 +7,8 @@
 > `@firecrawl/anydoc`, pptx added, and one shared type registry lets agent
 > context documents accept every extractable type chat accepts.
 
+Spec format: [v1](../README.md#spec-formats)
+
 Media domain logic currently lives in three places: `media.service.ts` in
 apps/api, a deliberate duplicate of the refcount-delete helper in
 packages/ai (a package cannot import an app), and direct repo calls in

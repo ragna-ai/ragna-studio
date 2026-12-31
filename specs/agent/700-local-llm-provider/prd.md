@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-28, PR #702). Issue #700. Builds on #620.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 An operator can't tell today how to use their own model server in chat. This PRD adds one
 provider, `local-llm`, for any server that speaks the OpenAI API, and documents how to add a model to
 the catalog. It replaces the `lm-studio` provider.

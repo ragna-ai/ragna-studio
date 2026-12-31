@@ -2,6 +2,8 @@
 
 Status: implemented (2026-07-14). Replaces the custom arctic OAuth flow from ragna-v2 (`packages/oauth`) with better-auth account linking.
 
+Spec format: [v1](./README.md#spec-formats)
+
 ## Decision
 
 Use **better-auth** for the LinkedIn connection instead of a custom OAuth flow.

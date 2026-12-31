@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-08, PR #316). Issue #315. Builds on the studio shell (#312, PR #313).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 The chat page moves to the new RAGNA Studio design. The shell from #312 gives the frame; this PRD
 covers what happens inside it: the start page, the conversation, the composer with its popovers,
 and the chat history. Frontend only: the API and database stay as they are.

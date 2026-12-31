@@ -2,6 +2,8 @@
 
 > **Status: proposed** (YYYY-MM-DD). Issue #N. <Extends or Supersedes #M, if a follow-up.>
 
+Spec format: [v2](../../README.md#spec-formats)
+
 <Two or three short paragraphs. What is wrong today, for whom, and what this PRD changes. The
 first sentence is the point.>
 

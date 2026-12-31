@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-11, PR #584). Issue #582. Builds on #581 (PR #583).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 When a user stops a reply, the text they already read disappears after a reload, and the tokens it
 used are never charged. This PRD keeps a stopped reply in the chat, marks it as stopped, and
 charges what it used: measured where the provider reported usage, estimated and flagged where it

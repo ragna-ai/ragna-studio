@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-11-12, PR #367). Issue #361. Part of #356 (design handoff 12 Nov 2026, §5).
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Every agent looks the same today: the robotic icon on a colour picked from its id. In a list of nine
 agents, users find theirs by reading names. This PRD lets the people who edit an agent give it its
 own mark: one of 28 icons on one of 8 tones, or a small uploaded image.

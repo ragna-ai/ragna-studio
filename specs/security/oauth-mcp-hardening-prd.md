@@ -3,6 +3,8 @@
 Status: implemented (2026-10-16, PR #110, released in v0.6.2). Docs in PR #111.
 Source: OAuth/MCP audit against the investigation checklist, see [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Summary
 
 An audit of RAGNA Studio's OAuth grants (Google, Microsoft, LinkedIn) and its MCP server against

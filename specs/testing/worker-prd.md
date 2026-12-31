@@ -2,6 +2,8 @@
 
 Status: implemented (PR #103, merged 2026-10-10). Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
+Spec format: [v1](../README.md#spec-formats)
+
 ## Summary
 
 `apps/worker` has no tests. This PRD adds a `bun test` suite to it that reuses the `apps/api`

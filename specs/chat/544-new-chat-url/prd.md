@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-12-06, PR #545). Issue #544.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 A new chat starts on the chat start page. The first message creates the chat, but the page stays
 where it was: the address never becomes the chat's own address and the top bar keeps "New chat".
 This PRD moves a new chat to its own address without interrupting the reply, and shows the

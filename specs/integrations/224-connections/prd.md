@@ -2,6 +2,8 @@
 
 > **Status: implemented** (2026-10-29, PR #226). Issue #224, closes #152, supersedes #153.
 
+Spec format: [v2](../../README.md#spec-formats)
+
 Features use the sign-in account's tokens today. A user who links one provider twice can sync the
 wrong mailbox or post as the wrong profile, and sign-in asks for feature permissions up front. This
 PRD gives features their own connections. Sign-in only signs in. Design: [design.md](./design.md).
