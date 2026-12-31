@@ -1,6 +1,10 @@
-# 0001 · UI components: reuse first, own deliberately
+---
+type: decision
+status: decided
+status_date: 2026-11-10
+---
 
-Status: decided (2026-11-10)
+# 0001 · UI components: reuse first, own deliberately
 
 Applies to `apps/web`: every UI piece the design or the code adds or changes. Found while designing the side panel
 ([0002](./0002-one-side-panel-sheet.md)), which took four rounds before it became the Sheet the code already had.

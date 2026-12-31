@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Chat message persistence
 
 How chat messages are stored, streamed, and rehydrated across the API and the web app.

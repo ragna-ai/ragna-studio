@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Runtime images: Bun everywhere, distroless where possible (design)
 
 > Design for [prd.md](./prd.md), issue #392 (with #259 and #160).

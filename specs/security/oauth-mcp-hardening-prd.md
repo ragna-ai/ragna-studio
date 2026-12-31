@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-16
+spec_format: v1
+---
+
 # OAuth and MCP hardening
 
-Status: implemented (2026-10-16, PR #110, released in v0.6.2). Docs in PR #111.
+PR #110, released in v0.6.2. Docs in PR #111.
 Source: OAuth/MCP audit against the investigation checklist, see [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
 ## Summary

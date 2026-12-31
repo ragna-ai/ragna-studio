@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-18
+spec_format: v1
+---
+
 # Documents Feature (PRD)
 
-> **Status: implemented** (branch `feat/documents`, 2026-07-18). See
+> Branch `feat/documents`. See
 > "Implementation notes" at the end for where the build deviated from this
 > spec.
 

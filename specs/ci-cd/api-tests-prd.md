@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-29
+spec_format: v1
+---
+
 # API tests in CI (PRD)
 
-> **Status: implemented** (2026-09-29, PR #47). Implements phase 3 of [prd.md](./prd.md).
+> PR #47. Implements phase 3 of [prd.md](./prd.md).
 > `api-tests` is a required check in the `Protect main` ruleset. PR #203 ran it green.
 
 `pnpm test:api` (513 tests, about 20 seconds) only runs on a developer machine.

@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Settings area and expandable sidebar (design)
 
 > Design for [prd.md](./prd.md), issue #246.

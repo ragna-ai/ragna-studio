@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Chat branching (PRD)
 
-> **Status: implemented** (2026-08-08). Backend (schema/API/tests)
+> Backend (schema/API/tests)
 > unchanged and still green. UI went through two revisions: hover buttons,
 > then a right-click context menu (dropped — the `data-state` open styling
 > was hard to make read well on a message row with no bubble background),

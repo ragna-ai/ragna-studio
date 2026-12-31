@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Autosave: design
 
 > Belongs to [prd.md](./prd.md), issue #540. Web only: no API, schema or package changes.

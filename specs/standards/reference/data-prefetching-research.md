@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Data prefetching: research
 
 Reference doc, not a PRD. Research behind [the data prefetching standard](../data-prefetching/prd.md).

@@ -1,6 +1,12 @@
+---
+type: decision
+status: decided
+status_date: 2026-11-10
+---
+
 # 0002 · One side panel: the Sheet with options
 
-Status: decided (2026-11-10, widths renamed 2026-11-11, workflow panels revised 2026-12-02)
+Widths renamed 2026-11-11, workflow panels revised 2026-12-02.
 
 Applies to every panel that opens at the right side of a page in `apps/web`. Code: #327 (supersedes the docked mode
 of #326). Follows [0001](./0001-ui-components-reuse-first.md).

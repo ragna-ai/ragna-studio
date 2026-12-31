@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Notifications
 
-**Status: implemented (delivery by polling).** Decision 4 (delivery by
+**Delivery by polling.** Decision 4 (delivery by
 polling) is superseded by `ws-push-prd.md` (WebSocket push, proposed
 2026-07-23).
 

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Better Auth 1.8 gap analysis
 
 Reference, not a PRD. Written 2026-10-16 against `v1.8.0-beta.0` (commit `be781d5`). npm `latest`

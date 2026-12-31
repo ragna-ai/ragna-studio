@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-21
+spec_format: v1
+---
+
 # Tasks / Kanban Board (PRD)
 
-> **Status: implemented** (2026-07-21, verified and approved by the user).
+> Verified and approved by the user.
 > Notable deviations from spec during the build: the detail-page labels
 > field is a dropdown checkbox picker (a shadcn tags-input variant was
 > tried and reverted); board cards show subtask progress via a dedicated

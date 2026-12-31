@@ -98,8 +98,8 @@ The lead's real work, not a formality.
 
 ## 9. Bookkeeping in the same PR
 
-PRD `Status: implemented (<date>, PR #<N>)`, `pnpm specs:index`, the `specs/overview.md` entry and the
-`apps/docs` page. Details in AGENTS.md under "Design docs".
+`status: implemented` and `status_date` in the PRD's frontmatter, `pnpm specs:index`, the `specs/overview.md`
+entry and the `apps/docs` page. Details in AGENTS.md under "Design docs".
 
 ## 10. Close out
 

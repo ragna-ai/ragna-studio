@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-16
+spec_format: v1
+---
+
 # Agent Context — Phase 1: Free-text context
 
-Status: implemented, verified
+Verified.
 
 ## Problem
 

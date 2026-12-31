@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-04
+spec_format: v1
+---
+
 # Media library migration: imagegen, videogen, social posts (PRD)
 
-> **Status: implemented** (`feat: migrate to media library`, 2026-08-04).
+> `feat: migrate to media library`.
 > Phase 2 of specs/media-library/prd.md. All three producers migrated in one
 > effort, gen-image input references became a link table, existing rows
 > were backfilled by a one-off script (since removed). Agent context

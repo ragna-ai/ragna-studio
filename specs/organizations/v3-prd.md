@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-10
+spec_format: v1
+---
+
 # Organizations v3: personal and restricted workspaces
 
-**Status: implemented** (PR #97, 2026-10-10). Builds on [v1](./prd.md) (PR #94) and [v2](./v2-prd.md) (PR #95).
+PR #97. Builds on [v1](./prd.md) (PR #94) and [v2](./v2-prd.md) (PR #95).
 
 ## Summary
 

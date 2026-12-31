@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-08
+spec_format: v1
+---
+
 # Resource guard: workspace-scoped references
 
-**Status: implemented** (PR #90, 2026-10-08). Composite foreign keys enforce that a reference never
+PR #90. Composite foreign keys enforce that a reference never
 leaves its workspace. Follow-up to the API review fixed in PR #61. Prerequisite for
 workspace members and RBAC.
 

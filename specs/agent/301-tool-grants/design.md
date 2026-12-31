@@ -1,6 +1,12 @@
+---
+type: design
+status: implemented
+status_date: 2026-11-07
+---
+
 # Agents: agent tool grants (design)
 
-> **Status: implemented** (2026-11-07, PR #304). Issue #301. Build plan: [slices.md](./slices.md).
+> PR #304. Issue #301. Build plan: [slices.md](./slices.md).
 
 A refactor with no PRD: the only user-visible change is AC-1. The problem statement lives in
 #301. This doc holds the decisions, the contract and every file that changes.

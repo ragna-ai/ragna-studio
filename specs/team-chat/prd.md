@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-19
+spec_format: v1
+---
+
 # Live Team Chat over WebSocket (PRD)
 
-> **Status: implemented** (phase 1 only, merged via PR #5, 2026-07-19).
+> Phase 1 only, merged via PR #5.
 > The spec below was updated during the build, so it reflects what shipped,
 > including a follow-up that moved the socket composable onto VueUse
 > `useWebSocket` with an app-level ping/pong heartbeat (branch

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Drizzle zod schemas: known issues
 
 _Last checked: 2026-07-18, `drizzle-orm@1.0.0-rc.4`._

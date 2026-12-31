@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Retrieval eval: best practices (2026-12-04)
 
 Research note for #522, input to the "Retrieval eval" section of

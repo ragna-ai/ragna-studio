@@ -1,7 +1,5 @@
 # Standards
 
-Reference doc, not a PRD: no `Status:` line (see [../README.md](../README.md)).
-
 Repo-wide rules that every feature follows, one folder per standard. A feature PRD doesn't
 re-decide them. It answers the checklist below and links the standard.
 

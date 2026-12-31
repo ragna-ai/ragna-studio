@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-19
+spec_format: v1
+---
+
 # Web Browser: Reap Orphaned Chromium Processes (PRD)
 
-> **Status: implemented** (2026-10-19, PR #116). Released in v0.6.4 and verified in prod.
+> PR #116. Released in v0.6.4 and verified in prod.
 
 Follow-up to the idle shutdown in [prd.md](./prd.md) (`BROWSER_IDLE_CLOSE_AFTER`).
 

@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-25
+spec_format: v1
+---
+
 # Image generation: advanced inputs (PRD)
 
-> **Status: implemented** (2026-07-25). Extends the existing image generation
+> Extends the existing image generation
 > feature (`packages/ai/src/services/imagen.service.ts`,
 > `apps/web/app/features/image/`) with the inputs videogen already has:
 > negative prompt, seed, and reference images. Mirrors
@@ -42,7 +49,7 @@ a capability model.
 - Masks / inpainting. Reference images condition the whole generation; no
   region selection.
 - `prompt_upsampling` / `disable_pup`, still blocked by the SDK
-  (`specs/imagegen-known-issues.md`).
+  (`specs/imagegen/reference/known-issues.md`).
 - Backfilling `capabilities` for text and video models. The column is fixed
   repo-wide, but seeding values beyond image models is out of scope here.
 - Cost tracking and quotas (repo-wide: design for, ship later).
@@ -68,7 +75,7 @@ a capability model.
    subject or style conditioning, and it needs a capability model
    (`imagen-3.0-capability-001`). Vertex ships with
    `supportsReferenceImages` unset; the gap is recorded in
-   `specs/imagegen-known-issues.md`.
+   `specs/imagegen/reference/known-issues.md`.
 4. **References mirror `gen_videos.frameOrigin`, as a list.** A single jsonb
    column on `gen_images` rather than a child table: references are always
    read with the row and never queried on their own. Same ownership split as

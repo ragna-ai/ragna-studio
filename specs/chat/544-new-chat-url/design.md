@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Chat: a new chat gets its own address and title (design)
 
 > Design for [prd.md](./prd.md). Issue #544. Research:

@@ -1,13 +1,16 @@
+---
+type: reference
+---
+
 # Product overview
 
-Reference doc, not a PRD: no `Status:` line (see [README.md](./README.md)).
 What ragna-studio actually does, grouped by product area, for fast
 context-loading at the start of a session. Each entry is what the feature
 does, not how it was built, with a link to its PRD for the how/why/schema.
 For build status across all docs (proposed/in-progress/implemented/etc),
 see [INDEX.md](./INDEX.md) instead, that's the generated, exhaustive list.
 
-Keep this doc in sync by hand: when a PRD's Status flips to `implemented`,
+Keep this doc in sync by hand: when a PRD's `status` flips to `implemented`,
 add or update its entry here.
 
 ## Core platform
@@ -382,7 +385,7 @@ connection, retries rate limits without posting twice, and flags the connection 
 LinkedIn rejects the access. Drafting needs no connection.
 → [prd.md](./integrations/404-linkedin-publisher/prd.md),
 [design.md](./integrations/404-linkedin-publisher/design.md),
-[linkedin-strategy.md](./linkedin-strategy.md)
+[linkedin-strategy.md](./integrations/linkedin-strategy.md)
 
 ### MCP server
 
@@ -408,3 +411,12 @@ Debian for Chromium. The worker ships its own minimal ffmpeg build. CI builds
 and smoke-tests each affected image on every pull request.
 → [specs/docker-deploy/392-bun-runtime/prd.md](./docker-deploy/392-bun-runtime/prd.md),
 [design.md](./docker-deploy/392-bun-runtime/design.md)
+
+### Cloud server example
+
+`deploy/` is an example to copy and adapt, not a supported platform. OpenTofu
+creates one server with a firewall on Hetzner, AWS or Azure. One Ansible
+playbook installs and upgrades RAGNA Studio with `scripts/install.sh` and
+dumps the database before each run. Everything runs on that one server.
+→ [prd.md](./self-hosting/679-deploy-tofu-ansible/prd.md),
+[deploy/README.md](../deploy/README.md)

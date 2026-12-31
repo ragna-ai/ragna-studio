@@ -1,6 +1,13 @@
+---
+type: slices
+status: implemented
+status_date: 2026-09-25
+spec_format: v1
+---
+
 # MCP server: implementation slices
 
-> **Status: implemented** (2026-09-25, PR #26). Build plan for [prd.md](./prd.md).
+> PR #26. Build plan for [prd.md](./prd.md).
 
 Two waves. Wave 1 lands the database, auth and tool-definition foundations
 in parallel. Wave 2 builds the API and the web UI against real types.

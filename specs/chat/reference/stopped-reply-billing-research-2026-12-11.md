@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Stopped chat replies: saving and billing research (2026-12-11)
 
 Reference note for issue #582 ([PRD](../582-stopped-reply/prd.md)). What happens to a stopped reply

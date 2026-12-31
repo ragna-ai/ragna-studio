@@ -1,6 +1,12 @@
+---
+type: design
+status: implemented
+status_date: 2026-12-04
+---
+
 # Knowledge bases phase 1: design
 
-> **Status: implemented** (2026-12-04, PR #521). Issue #517. Requirements in [prd.md](./prd.md). Research in
+> PR #521. Issue #517. Requirements in [prd.md](./prd.md). Research in
 > [rag-chunking-research](../reference/rag-chunking-research-2026-12-03.md) and
 > [knowledge-providers-research](../reference/knowledge-providers-research-2026-12-03.md).
 

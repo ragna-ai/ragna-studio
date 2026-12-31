@@ -39,6 +39,10 @@ jobs:
             exit 1
           fi
 
+      # Here, because a PR that only touches specs/ skips build-and-check. Needs no install.
+      - name: Specs have valid frontmatter
+        run: node scripts/specs-index.mjs --check
+
       # Turbo maps changed files to packages and their dependents. It ignores root
       # files outside any package, so those that affect CI force a full run.
       - id: detect

@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Integrations: design
 
 > Design for [prd.md](./prd.md). Story IDs (`US-n`) refer to the PRD. Phase 1 in full, later

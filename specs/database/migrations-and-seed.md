@@ -1,6 +1,11 @@
-# Database migrations and seeding in production
+---
+type: prd
+status: implemented
+status_date: 2026-09-19
+spec_format: v1
+---
 
-Status: implemented (2026-09-19)
+# Database migrations and seeding in production
 
 Local dev keeps using `drizzle-kit push` for fast, file-less schema
 iteration — that's not changing. This doc covers how a schema (and the

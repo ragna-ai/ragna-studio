@@ -1,6 +1,13 @@
+---
+type: prd
+status: proposed
+status_date: 2026-09-27
+spec_format: v1
+---
+
 # Release tooling
 
-> **Status: proposed** (2026-09-27). Recommendation: adopt release-it in a
+> Recommendation: adopt release-it in a
 > follow-up PR, after the CI/CD workflows ([prd.md](./prd.md)) are green and
 > the first manual tag `v0.3.0` has tested the image pipeline.
 

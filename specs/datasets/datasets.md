@@ -1,8 +1,15 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-17
+spec_format: v1
+---
+
 # Datasets: shared structured state for humans and agents
 
-**Status: implemented (2026-07-17). See "As built" at the end for deviations and post-PRD additions.**
+**See "As built" at the end for deviations and post-PRD additions.**
 
-Related: [workflow/README.md](./workflow/README.md) (workflows use datasets via agent nodes), [workflow/workflows-human-in-the-loop.md](./workflow/workflows-human-in-the-loop.md) (approval gates compose with dataset-driven flows), [agent-memory.md](./agent-memory.md) (the unstructured counterpart).
+Related: [workflow/README.md](../workflow/README.md) (workflows use datasets via agent nodes), [workflow/workflows-human-in-the-loop.md](../workflow/workflows-human-in-the-loop.md) (approval gates compose with dataset-driven flows), [agent-memory.md](../agent/agent-memory.md) (the unstructured counterpart).
 
 ## Problem
 
@@ -85,7 +92,7 @@ All four resolved as proposed: flat step cap 15 for workflow agent nodes; row `d
 ## As built: deviations and post-PRD additions
 
 - **Row detail aside (`DatasetRowPanel`), added post-PRD.** Long text was unusable in one-line grid cells, so each row got an expand toggle (leading cell, `Maximize2Icon`, active state) opening a fixed aside: one field per column (text as auto-growing `Textarea` via `field-sizing-content`, others as their grid input types), per-field save on blur, row timestamps, and the delete action. Grid text cells truncate to one line; `created_at`/`updated_at` moved out of the grid and live only in the panel. The row panel and the column manager are mutually exclusive asides.
-- **"One toggle, five tools" became SDK-native toolset composition.** Initially implemented as an `expandActiveTools` helper feeding `activeTools`; replaced by `buildAgentToolset` (`packages/ai/src/tools/agent.tools.ts`): a `Record<AgentTool, ToolsetFactory>` registry merges only enabled toolsets into the `tools` record, `activeTools` dropped everywhere. Disabled tools are never constructed. See [agent-tool-discovery.md](./agent-tool-discovery.md) for the deferred evolution of this seam.
+- **"One toggle, five tools" became SDK-native toolset composition.** Initially implemented as an `expandActiveTools` helper feeding `activeTools`; replaced by `buildAgentToolset` (`packages/ai/src/tools/agent.tools.ts`): a `Record<AgentTool, ToolsetFactory>` registry merges only enabled toolsets into the `tools` record, `activeTools` dropped everywhere. Disabled tools are never constructed. See [agent-tool-discovery.md](../agent/agent-tool-discovery.md) for the deferred evolution of this seam.
 - **Dataset rename lives in the breadcrumb.** The detail page's title is a breadcrumb trail whose current item is an inline-editable name (`InlineNameField`, shared with the workflow editor). An interim pencil-popover rename was replaced by this pattern.
 - **Default-dataset picker is clearable** ("None" sentinel option, explicit `null` persisted).
 - **Small pragmatics:** native `<input type="date">` (no date-picker component in the repo), column reorder via up/down buttons (no DnD dependency), list-page row counts via one `$count` per listed dataset, detail grid loads all rows in one call (bounded by the 1,000-row cap).

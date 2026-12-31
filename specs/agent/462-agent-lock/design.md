@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Agent lock: design
 
 Issue #462. Stories in [prd.md](./prd.md).

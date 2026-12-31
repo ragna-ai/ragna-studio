@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Image builds in CI: recommendation (2026-11-14)
 
 Reference doc for #259 and #392. Decided by Sven on 2026-11-14 and built in PR #393. It builds on

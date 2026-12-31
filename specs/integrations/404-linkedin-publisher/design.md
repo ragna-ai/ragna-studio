@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Integrations: LinkedIn publishing on the shared connection layer (design)
 
 Design for [prd.md](./prd.md). Issue #404.
@@ -208,8 +212,8 @@ Publishing to LinkedIn happens only in `apps/api` (`publishSocialPost`). Nothing
 ## Spec and docs bookkeeping
 
 - `specs/glossary.md`: add **social post**.
-- `specs/architecture.md`: drop `linkedin/` from the package tree.
-- `specs/linkedin-strategy.md`: point to `@repo/integrations/social` instead of `@repo/linkedin`, and
+- `specs/engineering/architecture.md`: drop `linkedin/` from the package tree.
+- `specs/integrations/linkedin-strategy.md`: point to `@repo/integrations/social` instead of `@repo/linkedin`, and
   drop the stale claim that `linkedinDraft` is a workflow tool node.
 - `apps/docs/src/content/docs/errors/linkedin-not-connected.mdx`: add the new causes.
 - `apps/docs/src/content/docs/integrations/social-posts.mdx`: **Failed** row.

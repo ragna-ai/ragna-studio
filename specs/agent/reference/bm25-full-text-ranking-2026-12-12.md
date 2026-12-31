@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # BM25 for the full-text side of knowledge search (2026-12-12)
 
 Research note: does the full-text side of hybrid search use BM25, and should it? Decided with Sven

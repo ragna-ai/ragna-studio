@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Glossary
 
 One term per concept. Code, specs, docs and UI text use the term in the first column. Words under

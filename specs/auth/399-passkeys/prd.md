@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-15
+spec_format: v2
+---
+
 # Passkeys: sign in without an OAuth round trip (PRD)
 
-> **Status: implemented** (2026-11-15, PR #402). Issue #399.
+> PR #402. Issue #399.
 
 Users can only sign in through Google, Microsoft or LinkedIn today. This PRD adds passkeys as a
 second way in for users who already have an account. A user adds a passkey once, then signs in with

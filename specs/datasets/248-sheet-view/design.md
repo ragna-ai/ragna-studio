@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Dataset sheet view (design)
 
 > Design for [prd.md](./prd.md), issue #248.

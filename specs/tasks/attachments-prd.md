@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-02
+spec_format: v1
+---
+
 # Task Attachments (PRD)
 
-> **Status: implemented** (2026-09-02, verified and confirmed by the user).
+> Verified and confirmed by the user.
 > Built by two parallel Sonnet subagents (backend: schema/relations/refcount/
 > repo/API; web: composable/mutations/chip UI/page wiring). Notable
 > deviations from spec during the build: the GET list endpoint

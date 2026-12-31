@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Knowledge providers: Azure, AWS and own pipeline (2026-12-03)
 
 Research note for a shareable knowledge base that agents attach. It records what the all-in-one RAG

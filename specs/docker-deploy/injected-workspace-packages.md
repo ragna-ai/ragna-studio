@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Injected workspace packages (`pnpm deploy`)
 
 ## The bug

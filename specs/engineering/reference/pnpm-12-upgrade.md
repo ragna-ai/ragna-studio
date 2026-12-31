@@ -1,14 +1,18 @@
-## pnpm 12 upgrade: done
+---
+type: reference
+---
 
-### Decision
+# pnpm 12 upgrade: done
+
+## Decision
 
 Migrated on 2026-09-14. Both blockers from the original investigation (2026-08-28) cleared: Homebrew now ships a pnpm 12 formula (`12.4.1`), and npm's `latest` tag points at pnpm 12.
 
-### What pnpm 12 is
+## What pnpm 12 is
 
 A rewrite of pnpm from TypeScript to Rust, shipped stable on 2026-08-26 as a native per-platform binary. Same commands, flags, settings, and lockfile format as pnpm 11 (not a breaking migration). The point is speed: a warm/cached install drops from ~381ms to ~12ms because the native binary skips the Node.js bootstrap that pnpm 11's `pnpm` script pays on every invocation. Details: https://pnpm.io/blog/whats-different-in-pnpm-12
 
-### What changed
+## What changed
 
 1. **Local dev**: `brew upgrade pnpm` → `12.4.1`.
 2. **`package.json`**: `packageManager` bumped from `pnpm@11.23.0+sha512...` to `pnpm@12.4.1+sha512...` (hash is the npm tarball's sha512, hex-encoded via `shasum -a 512`).
@@ -22,7 +26,7 @@ A rewrite of pnpm from TypeScript to Rust, shipped stable on 2026-08-26 as a nat
    - `PNPM_HOME=/pnpm` itself was already set as an `ENV` in all four Dockerfiles before this change and needed no update.
    - `--resolution-only` (removed in v12) was grepped for beforehand; no usage in this repo.
 
-### Verified locally
+## Verified locally
 
 - `pnpm --version` → `12.4.1` inside the repo (previously errored trying to auto-provision the old `11.23.0` pin until `package.json` was bumped).
 - `pnpm install` → clean, `Done in 68ms`.
@@ -33,10 +37,10 @@ A rewrite of pnpm from TypeScript to Rust, shipped stable on 2026-08-26 as a nat
 - After switching to reading `PNPM_VERSION` from `package.json`: re-ran `docker build --no-cache --target base` for both `apps/api` and `apps/web` and confirmed `pnpm --version` inside each image reports `12.4.1` (i.e. the extracted value, not a hardcoded one).
 - `apps/worker` and `apps/webbrowser` use the same two base-image patterns (Debian-slim and Alpine respectively) already validated above and weren't rebuilt individually.
 
-### Update 2026-10-08: hash dropped
+## Update 2026-10-08: hash dropped
 
 `packageManager` is now a bare `pnpm@<version>` (bumped to `12.10.1`). Corepack, the only tool that checked the sha512 suffix, is gone, and neither `vp env pin` nor `pnpm self-update` writes it. Bumping is now `vp env pin pnpm@latest`. The Dockerfile sed pattern no longer requires the `+`: `s/.*"packageManager": *"pnpm@\([0-9][0-9.]*\).*/\1/p`.
 
-### Not yet verified
+## Not yet verified
 
 - `pnpm test:api` was not re-run under pnpm 12.

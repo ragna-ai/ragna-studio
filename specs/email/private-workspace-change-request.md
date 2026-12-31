@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-10
+spec_format: v1
+---
+
 # Email automation in the private workspace (change request)
 
-> **Status: implemented** (PR #98, 2026-10-10). Builds on [Organizations v3](../organizations/v3-prd.md)
+> PR #98. Builds on [Organizations v3](../organizations/v3-prd.md)
 > and its amendment 1 (every user has a private workspace). Resolves `tbd.md` item 1 and the
 > "workspace interplay" open question in [prd.md](./prd.md).
 

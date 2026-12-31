@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # How to prioritise issues (research, 2026-12-29)
 
 Reference doc, not a PRD. Question: which aspects decide the priority of a GitHub issue?

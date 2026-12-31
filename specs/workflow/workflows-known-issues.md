@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Workflows: known issues
 
 See [workflows.md](./workflows.md) and [workflows-implementation.md](./workflows-implementation.md) for the design this refers to.

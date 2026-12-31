@@ -1,6 +1,13 @@
+---
+type: prd
+status: superseded
+status_date: 2026-07-19
+spec_format: v1
+---
+
 # Workspaces
 
-**Status: superseded** by [specs/api-standards/prd.md](../api-standards/prd.md) (2026-07-19).
+Superseded by [specs/api-standards/prd.md](../api-standards/prd.md).
 
 > **Superseded (2026-07-19):** the optional-filter model below ("All items",
 > "Unassigned", nullable `workspaceId`) is replaced by the required-container

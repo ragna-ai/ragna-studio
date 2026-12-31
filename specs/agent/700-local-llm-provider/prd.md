@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-28
+spec_format: v2
+---
+
 # Local LLM: chat with models on your own server (PRD)
 
-> **Status: implemented** (2026-12-28, PR #702). Issue #700. Builds on #620.
+> PR #702. Issue #700. Builds on #620.
 
 An operator can't tell today how to use their own model server in chat. This PRD adds one
 provider, `local-llm`, for any server that speaks the OpenAI API, and documents how to add a model to

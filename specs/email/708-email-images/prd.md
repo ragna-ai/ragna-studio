@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-29
+spec_format: v2
+---
+
 # Remote images in emails: a notice, and loading on request (PRD)
 
-> **Status: implemented** (2026-12-29, PR #731). Issue #708. Supersedes the image and font rule in
+> PR #731. Issue #708. Supersedes the image and font rule in
 > [HTML content](../html-content-change-request.md).
 
 A received email is shown without its remote images. RAGNA Studio doesn't say so, and the user can't

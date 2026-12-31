@@ -2,11 +2,12 @@
 
 Integration tests for `apps/api`, per `specs/testing/strategy.md`. Tests call
 `app.request()` in-process (no port, no server boot) against a real,
-dedicated Postgres database (`studio_test`) and the real docker Redis.
+dedicated Postgres database (`studio_test`). The queue is mocked, so no Redis is needed.
 
 ## Layout
 
-Tests are grouped by domain folder, one folder per feature area:
+Tests are grouped by domain folder, one folder per feature area. These need a word of
+explanation, the other folders don't:
 
 - `test/auth/` — `authMiddleware` (session verification: missing/forged/
   expired/revoked cookies), tested against a minimal vehicle route rather
@@ -24,8 +25,6 @@ Tests are grouped by domain folder, one folder per feature area:
 - `test/task/` — task CRUD (filters, subtask/reminder business rules, move)
   and task-label CRUD. `task-workspace-references.test.ts` covers the
   workspace-scoped `assignedAgentId`/`labelIds` references.
-- `test/document/` — documents. Today only the workspace-scoped `folderId`
-  reference (API and `createDocument` tool).
 - `test/database/` — `@repo/database` helpers that need a real database error.
 - `test/dataset/` — dataset CRUD, export, and row CRUD/reorder (soft delete,
   pagination, `afterRowId` ordering).
@@ -39,16 +38,14 @@ Tests are grouped by domain folder, one folder per feature area:
   read (five capped-at-5 sections plus totals).
 - `test/aimodel/` — the single `GET /aimodel` route (models + deduped
   provider list), not workspace-scoped.
-- `test/chat/` — chat metadata CRUD only (list/create/rename/delete).
-  Sending a message is WebSocket-only and explicitly deferred; every test
-  here creates and passes an explicit `agentId` rather than relying on the
-  no-`agentId` default-agent fallback, which depends on an `agent_templates`
-  seed row the test database doesn't have.
+- `test/chat/` — chat CRUD, search and branching over HTTP. Sending a message,
+  streaming, tool approval and resuming a run go over the WebSocket
+  (`chat-socket-fixtures.ts`). Tests create and pass an explicit `agentId`.
 - `test/workflow/` — workflow CRUD, publish, and run listing/cancel, plus
   `creditGuard` (distinct from `workspaceGuard`, mounted only on
   `POST /:workflowId/run`): 402 with no credit account, passes through once
   `seedCreditAccount()` funds one. Actually executing an enqueued run is a
-  worker concern, out of scope for `apps/api`'s Phase 1.
+  worker concern, tested in `apps/worker`.
 - `test/workspace/` — `workspaceGuard` authorization (`workspace-
   authorization.test.ts`) and workspace CRUD (`workspaces.test.ts`). Unlike
   the other CRUD domains, ownership on the CRUD routes is checked by the
@@ -61,7 +58,7 @@ Tests are grouped by domain folder, one folder per feature area:
 - `test/imagegen/` — image generation CRUD. Like videogen below, the AI
   provider call happens only in `apps/worker`'s gen-images processor, never
   synchronously in an `apps/api` request (`POST /` inserts a batch of
-  pending rows and enqueues a real BullMQ job, specs/imagegen/
+  pending rows and enqueues a job, specs/imagegen/
   worker-execution-prd.md), so completed/failed rows are seeded directly via
   the repo for the tests that need one. This domain needs the storage mock
   (for `reference-upload`) but not the AI one; `imageModelGenerateMock` is
@@ -69,10 +66,9 @@ Tests are grouped by domain folder, one folder per feature area:
   deferred to the worker.
 - `test/videogen/` — video generation CRUD. The AI provider call happens
   only in `apps/worker`'s processor, never synchronously in an `apps/api`
-  request (`POST /` just inserts a pending row and enqueues a real BullMQ
-  job), so this domain needs the storage mock (for `frame-upload`) but not
-  the AI one.
-- `test/social-post/` — social post CRUD needs no mock; `/publish` fakes
+  request (`POST /` just inserts a pending row and enqueues a job), so this
+  domain needs the storage mock (for `frame-upload`) but not the AI one.
+- `test/social-post/` — social post CRUD needs no mock; `/publish`
   runs the real LinkedIn publisher against the vendor HTTP fake (assert on
   `vendorRequestsTo(LINKEDIN_ENDPOINTS...)`); a server error on the create
   request proves the failure path marks the post `failed`.
@@ -116,8 +112,7 @@ pnpm --filter @repo/api test:setup
 Re-run this after schema changes (safe to run repeatedly; it wipes the test
 database each time, so no other test run may be in progress). This delegates to `pnpm --filter @repo/testing
 test:setup` (`packages/testing/scripts/setup-test-db.ts`), which is
-db-agnostic (no apps/api-specific paths), so `apps/worker`'s future test
-suite can run the exact same command instead of duplicating it.
+db-agnostic (no apps/api-specific paths), so `apps/worker` runs the exact same command.
 
 ## Running the tests
 
@@ -140,13 +135,12 @@ bun test
   `@repo/database` connection: two files running at once means one file's
   truncate can wipe rows a different file's in-flight request still needs,
   surfacing as flaky foreign-key violations rather than a clean assertion
-  failure. `specs/testing/strategy.md`'s "truncate between tests" isolation
-  model assumes serial execution; `maxConcurrency = 1` is what actually
-  makes that true, not just a performance knob.
+  failure. `specs/testing/strategy.md`'s isolation model assumes serial
+  execution; `maxConcurrency = 1` is what actually makes that true, not just a performance knob.
 - The db truncate/guard and auth-seed helpers all live in `@repo/testing`
   (`packages/testing`), a private, build-free package: its `exports` point
-  straight at `src/`, so both `bun test` here and Playwright later (Phase 2
-  of `specs/testing/strategy.md`) can import it without a build step.
+  straight at `src/`, so both `bun test` here and Playwright can import it
+  without a build step.
   - `getConnectedDatabaseName()` / `assertConnectedToTestDatabase()`
     (`packages/testing/src/db/db-guard.ts`): every mutating helper calls the
     assertion first. `test/smoke/db-safety.test.ts` asserts the same thing
@@ -174,7 +168,7 @@ bun test
 
 ## External-provider mocks
 
-`specs/testing/strategy.md`'s "External boundaries" (AI providers, R2
+The external services in `specs/testing/strategy.md` (AI providers, R2
 storage, Redis/BullMQ) are faked with Bun's `mock.module()`,
 registered by `packages/testing/src/mocks/` (`ai-sdk-provider.mock.ts`,
 `storage-provider.mock.ts`,
@@ -241,8 +235,8 @@ mock's behavior with `mockImplementationOnce` (e.g. `test/social-post/`'s
 "LinkedIn answers a server error" case) would otherwise leak that override
 into the next test in the file.
 
-Lives in `@repo/testing` rather than app-local so `apps/worker`'s future
-test suite can register the same fakes: its gen-video processor calls
+Lives in `@repo/testing` rather than app-local so `apps/worker`'s
+tests register the same fakes: its gen-video processor calls
 `runGenVideo` (`@repo/ai`, hits the provider-level video model mock), and its
 knowledge-file processor calls `extractDocumentText`
 (`@repo/storage`).

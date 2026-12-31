@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Chat: replies survive a connection drop (design)
 
 Design for the [PRD](./prd.md). Research and sources in

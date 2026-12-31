@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-23
+spec_format: v1
+---
+
 # Image generation: FLUX 3 image model (PRD)
 
-> **Status: implemented** (2026-10-23, PR #135). Replaces the BFL FLUX 1/2 image models with
+> PR #135. Replaces the BFL FLUX 1/2 image models with
 > `flux-3-image`. No backward compatibility for the dropped models.
 > `flux-3-image-klein` is not supported. Gemini (`google-vertex`),
 > `gpt-image-1` (`openai`), Veo and `flux-3-video` are unchanged.
@@ -166,7 +173,7 @@ Run `pnpm test:worker`, `pnpm test:api` and `pnpm check-types`.
 
 ### Docs and specs (same PR)
 
-- `specs/imagegen-known-issues.md`: remove the 1920 section. Keep the
+- `specs/imagegen/reference/known-issues.md`: remove the 1920 section. Keep the
   `disable_pup` section, noting it still applies (no `disable_pup` in 2.0.66).
   Update "Last checked".
 - `specs/imagegen/prd.md`: one-line update note pointing here (its capability
@@ -200,7 +207,7 @@ Two slices with no shared files. They run in parallel.
 1. **Code** (`packages/ai`, `packages/database` seed, worker + api tests):
    everything under "Changes" except "Docs and specs" and "Manual prod step".
    Test-first. Rebuild touched packages with `pnpm --filter @repo/<pkg> build`.
-2. **Docs** (`specs/imagegen-known-issues.md`, `specs/imagegen/prd.md`,
+2. **Docs** (`specs/imagegen/reference/known-issues.md`, `specs/imagegen/prd.md`,
    `apps/docs/src/content/docs/media/images.mdx`): the "Docs and specs" list,
    except the on-ship bookkeeping (Status, `overview.md`, `specs:index`), which
    the team lead does after the user confirms.

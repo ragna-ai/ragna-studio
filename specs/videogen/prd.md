@@ -1,6 +1,13 @@
+---
+type: prd
+status: superseded
+status_date: 2026-08-05
+spec_format: v1
+---
+
 # Video generation (PRD)
 
-> **Status: superseded** by `prd-v2.md` (2026-08-05), which adds the BFL
+> Superseded by `prd-v2.md`, which adds the BFL
 > `flux-3-video` provider and draft/enhance on top of the architecture
 > described here. Originally proposed 2026-07-23 and implemented as written.
 > Mirrors the image generation feature

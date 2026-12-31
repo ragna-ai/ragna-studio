@@ -1,9 +1,14 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-21
+spec_format: v1
+---
+
 # Security response headers
 
-> **Status: implemented** (2026-09-21).
-
 This is how our own deployment is set up. It is not a requirement for
-self-hosters, see [self-hosting.md](../self-hosting.md).
+self-hosters, see [the self-hosting docs](https://docs.ragna.io/self-hosting/).
 
 `app.ragna.io` and `api.ragna.io` both sit behind Traefik, configured
 by the operator outside this repo (including `dynamic_conf.yml`). Response headers are split across two owners:

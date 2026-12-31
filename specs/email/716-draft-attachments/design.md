@@ -1,6 +1,10 @@
+---
+type: design
+---
+
 # Email drafts: keep the attachments of the mailbox draft (design)
 
-Design for [prd.md](./prd.md). Reference doc, not a PRD: no `Status:` line.
+Design for [prd.md](./prd.md).
 
 ## Mail contract (`packages/mail/src/provider/mail-provider.ts`)
 

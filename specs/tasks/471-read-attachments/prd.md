@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-23
+spec_format: v2
+---
+
 # Agent tools: read task attachments (PRD)
 
-> **Status: implemented** (2026-11-23, PR #475). Issue #471. Prerequisite for #455.
+> PR #475. Issue #471. Prerequisite for #455.
 
 Agents can't read task attachments. `readTask` doesn't list them, and no tool returns a file's
 content, so an agent sees nothing of "contract.pdf" on a task. This PRD has the worker extract

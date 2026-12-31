@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-15
+spec_format: v2
+---
+
 # Transactional emails: send them in the user's language (PRD)
 
-> **Status: implemented** (2026-11-15, PR #416). Issue #413, part of Epic #412.
+> PR #416. Issue #413, part of Epic #412.
 
 RAGNA Studio sends every transactional email in English: welcome, organization invitation and
 passkey added. The app itself defaults to German. This PRD stores the user's language on the

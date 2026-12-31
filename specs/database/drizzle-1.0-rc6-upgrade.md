@@ -1,6 +1,12 @@
+---
+type: design
+status: decided
+status_date: 2026-11-21
+---
+
 # Drizzle 1.0.0-rc.5 → rc.6 upgrade assessment
 
-Status: decided (2026-11-21). Trial green, install after 2026-11-23 19:32 UTC.
+Trial green, install after 2026-11-23 19:32 UTC.
 
 ## Verdict
 

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Autosave: review and research (2026-12-05)
 
 Context: issue #540. Typing in a document sent a PATCH about every 1 to 2 s.

@@ -1,6 +1,13 @@
+---
+type: prd
+status: decided
+status_date: 2026-10-23
+spec_format: v1
+---
+
 # Organizations: AI model selection (PRD)
 
-> **Status: decided** (2026-10-23). Org owners and org admins choose which
+> Org owners and org admins choose which
 > catalog models their organization may use. Catalog models can be retired
 > with a soft delete.
 

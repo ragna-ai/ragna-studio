@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-14
+spec_format: v1
+---
+
 # Email Client (PRD)
 
-> **Status: implemented** (2026-08-14, branch feat/email-client). Built by
+> Branch feat/email-client. Built by
 > subagent team, live-tested (connect, seed sync, manual sync, compose),
 > covered by the apps/api email test suite (test/email/, 73 tests). Known
 > deferrals: draft-run credits (needs CreditUsageFeature extension),

@@ -1,6 +1,8 @@
-# API errors: research and conclusions
+---
+type: reference
+---
 
-Reference doc, not a PRD: no `Status:` line (see [../../README.md](../../README.md)).
+# API errors: research and conclusions
 
 Research done on 2026-11-06 for the [API errors standard](../api-errors/prd.md) (#172, #293). It
 records which practices the standard follows, which it leaves out, and why.

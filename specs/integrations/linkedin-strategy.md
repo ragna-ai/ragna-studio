@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-14
+spec_format: v1
+---
+
 # LinkedIn Integration Strategy
 
-Status: implemented (2026-07-14). Replaces the custom arctic OAuth flow from ragna-v2 (`packages/oauth`) with better-auth account linking.
+Replaces the custom arctic OAuth flow from ragna-v2 (`packages/oauth`) with better-auth account linking.
 
 ## Decision
 

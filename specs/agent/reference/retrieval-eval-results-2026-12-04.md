@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Retrieval eval: results (2026-12-04)
 
 Results of the retrieval eval for #517: the `legacy` engine (the agent-context pipeline before #517)

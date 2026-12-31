@@ -1,6 +1,11 @@
-# Agent Context — Phase 2: Documents
+---
+type: prd
+status: implemented
+status_date: 2026-07-17
+spec_format: v1
+---
 
-Status: implemented (2026-07-17)
+# Agent Context — Phase 2: Documents
 
 Phase 1 (see [agent-context.md](./agent-context.md)) gave agents a freeform
 `context` text field, injected as a `<context>` block by

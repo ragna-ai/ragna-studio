@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # Integrations: cloud drive slices
 
 > Build plan for [prd.md](./prd.md) and [design.md](./design.md). Every slice follows AGENTS.md

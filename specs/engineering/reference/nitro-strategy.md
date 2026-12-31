@@ -1,6 +1,10 @@
-## Backend extraction: from Nitro to a standalone Hono API
+---
+type: reference
+---
 
-### Decision
+# Backend extraction: from Nitro to a standalone Hono API
+
+## Decision
 
 We are extracting the backend into a standalone **`apps/api`** service (Hono on Bun). Nitro stops being our API host.
 
@@ -12,7 +16,7 @@ The driver is no longer just desktop. We have three consumers for one backend:
 
 Consumer 3 is the reason this is now a "do it" and not a "maybe later". A public, embeddable endpoint cannot be served from inside the Nuxt Nitro layer without turning Nuxt into a load-bearing backend for untrusted third-party origins. We want one API that all three talk to, with auth transport chosen per consumer.
 
-### What Nitro does today
+## What Nitro does today
 
 Only two server routes exist, and both are thin wrappers over `@repo/*` packages:
 
@@ -21,7 +25,7 @@ Only two server routes exist, and both are thin wrappers over `@repo/*` packages
 
 Nitro is effectively acting as our API host already. Neither route is Nuxt-specific, so this is close to a lift-and-shift.
 
-### The coupling that has to change
+## The coupling that has to change
 
 `app/composables/useAuth.ts` hardcodes the auth client `baseURL` to the current origin:
 

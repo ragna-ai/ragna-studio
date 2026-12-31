@@ -1,6 +1,8 @@
-# Architecture
+---
+type: reference
+---
 
-Reference doc, not a PRD: no `Status:` line.
+# Architecture
 
 ```mermaid
 flowchart TB
@@ -48,4 +50,4 @@ packages/
 - **Stack:** TypeScript end to end, pnpm workspaces + Turborepo, tsdown builds, oxlint + oxfmt
 - **Agents:** Vercel AI SDK. Each tool is defined once and adapted for chat, workflows, and MCP.
 - **Workflows:** a hand-written interpreter over a JSON graph. No user code runs. Users compose a closed catalog of nodes.
-- **Tests:** API integration tests against a real Postgres and Redis ([apps/api/test](../apps/api/test/README.md))
+- **Tests:** API integration tests against a real Postgres and Redis ([apps/api/test](../../apps/api/test/README.md))

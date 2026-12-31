@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Google APIs: hand-rolled client, not the official SDK
 
 Decision record, 2026-11-04. Reference material, no build lifecycle. Extends

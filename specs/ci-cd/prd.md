@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-27
+spec_format: v1
+---
+
 # CI/CD with GitHub Actions (PRD)
 
-> **Status: implemented** (2026-09-27, phase 1 and 2). Phase 3 deferred.
+> Phase 1 and 2. Phase 3 deferred.
 > First release `v0.3.0` built and deployed; the cleanup dry run kept the
 > attestation children as expected, so `dry-run` was removed.
 > Registry layer cache added 2026-10-08 (PR #78); verify on the first two

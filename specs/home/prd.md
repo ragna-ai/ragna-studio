@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-21
+spec_format: v1
+---
+
 # Home Overview (PRD)
 
-> **Status: implemented** (2026-07-21, verified and approved by the user).
+> Verified and approved by the user.
 > Built as specced; spec-level changes made during the build are already
 > folded into this document (flex-column layout instead of grid,
 > `foreground/5` inner dividers, documents card added, tasks card

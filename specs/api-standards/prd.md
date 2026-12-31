@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-19
+spec_format: v1
+---
+
 # API Standards: workspace-contained resources
 
-**Status: implemented** (`feat: migrate api to workspace container model`, merged 2026-07-19). Live on every workspace-scoped controller.
+`feat: migrate api to workspace container model`, merged. Live on every workspace-scoped controller.
 
 The API grew two competing models. Most controllers treat the workspace as an
 optional filter (flat routes like `/agent`, with `workspaceId` as a query param

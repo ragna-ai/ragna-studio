@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # How knowledge search works
 
 An introduction for engineers new to retrieval-augmented generation (RAG). It explains what the

@@ -1,6 +1,13 @@
+---
+type: prd
+status: proposed
+status_date: 2026-11-20
+spec_format: v2
+---
+
 # Tasks: agent runs phase 2, feedback, notifications, proposed subtasks (PRD)
 
-> **Status: proposed** (2026-11-20). Issue #456. Extends #455
+> Issue #456. Extends #455
 > ([PRD](../455-agent-runs/prd.md)).
 
 Phase 1 lets a user start the assigned agent on a task. The agent reports back with a comment and

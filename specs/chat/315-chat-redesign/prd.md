@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-08
+spec_format: v2
+---
+
 # Chat redesign: start page, conversation, composer and history (PRD)
 
-> **Status: implemented** (2026-11-08, PR #316). Issue #315. Builds on the studio shell (#312, PR #313).
+> PR #316. Issue #315. Builds on the studio shell (#312, PR #313).
 
 The chat page moves to the new RAGNA Studio design. The shell from #312 gives the frame; this PRD
 covers what happens inside it: the start page, the conversation, the composer with its popovers,

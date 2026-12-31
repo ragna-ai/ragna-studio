@@ -1,6 +1,12 @@
+---
+type: design
+status: implemented
+status_date: 2026-11-07
+---
+
 # Agents: one tool definition per tool, one runner (design)
 
-> **Status: implemented** (2026-11-07, PR #306). Issue #305. Builds on #301 (PR #304). Build plan:
+> PR #306. Issue #305. Builds on #301 (PR #304). Build plan:
 > [slices.md](./slices.md).
 
 A refactor with no PRD: users see no change. The problem statement lives in #305. This doc holds

@@ -1,6 +1,10 @@
-# 0003 · Workflow canvas: auto-layout, steps added through "+"
+---
+type: decision
+status: decided
+status_date: 2026-12-02
+---
 
-Status: decided (2026-12-02)
+# 0003 · Workflow canvas: auto-layout, steps added through "+"
 
 Applies to the workflow editor and run view in `apps/web`. Code: #495 (epic #494). Follows
 [0002](./0002-one-side-panel-sheet.md).

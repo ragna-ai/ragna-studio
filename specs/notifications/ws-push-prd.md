@@ -1,6 +1,13 @@
+---
+type: prd
+status: proposed
+status_date: 2026-07-23
+spec_format: v1
+---
+
 # Notifications over WebSocket (PRD)
 
-> **Status: proposed** (2026-07-23). Supersedes decision 4 ("Delivery by
+> Supersedes decision 4 ("Delivery by
 > polling") in `notifications.md`. Builds on the WS foundation from
 > `specs/team-chat/prd.md` (phase 1, merged via PR #5).
 

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Email Client Bugs
 
 ## First build (2026-08-14)

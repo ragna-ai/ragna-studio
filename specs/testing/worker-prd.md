@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-10
+spec_format: v1
+---
+
 # Worker test suite
 
-Status: implemented (PR #103, merged 2026-10-10). Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
+PR #103, merged. Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
 ## Summary
 

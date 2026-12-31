@@ -5,7 +5,7 @@ description: Apply when writing or editing a PRD, design doc or slices doc in sp
 
 A spec answers what to build and how we know it is done. Write it for two readers: the person who decides and the agent that builds it. Start every new PRD from [prd-template.md](./prd-template.md).
 
-`specs/README.md` owns the Status vocabulary and `pnpm specs:index`. `specs/standards/README.md` owns the checklist every PRD answers. AGENTS.md owns the bookkeeping that ships with the code (Status, `Closes #N`, `overview.md`, `apps/docs`). This skill covers the writing.
+`specs/README.md` owns the frontmatter fields, the status values, `pnpm specs:index` and `pnpm specs:check`. `specs/standards/README.md` owns the checklist every PRD answers. AGENTS.md owns the bookkeeping that ships with the code (`status`, `Closes #N`, `overview.md`, `apps/docs`). This skill covers the writing.
 
 ## Folders and file names
 
@@ -35,7 +35,8 @@ specs/
 6. **Follow-ups get their own folder.** A version 2, a change request or a later phase is a new issue and a new folder. Its PRD links the older one in its header ("Extends #224" or "Supersedes #224"). Mark the old PRD `superseded` when it no longer holds.
 7. **Reference docs** without a build lifecycle (known issues, reviews, strategy notes) go in `specs/<area>/reference/`. Reviews carry their date: `review-2026-07-29.md`.
 8. **Cross-cutting decisions** go in `specs/decisions/NNNN-<slug>.md`, numbered in order, once that log exists.
-9. **Existing specs stay where they are.** The convention applies to new specs. Don't move old files: issues, PRs and `overview.md` link to their paths.
+9. **Existing specs stay where they are.** The convention applies to new specs. Don't move old files: issues, PRs and `overview.md` link to their paths. The one exception was the cleanup of loose files in the root of `specs/` (2026-12-31). Don't add new files there.
+10. **Keep the frontmatter.** A new PRD keeps the template's frontmatter and fills in `status_date`. [`specs/README.md`](../../../specs/README.md#metadata) explains the fields.
 
 ## One feature, up to three files
 
@@ -139,7 +140,7 @@ Short sentences, one idea each. No em-dashes. `RAGNA` and `RAGNA Studio` in pros
 - Is every criterion Given/When/Then (or a one-line rule), observable and free of implementation names?
 - Does every criterion appear in the testing table?
 - Is `prd.md` under about 150 lines, with schema and API in `design.md` or a `## Design` section?
-- Are the standards checklist and the Status line filled in?
+- Are the standards checklist and the frontmatter filled in, and does `pnpm specs:check` pass?
 
 ## Sources
 

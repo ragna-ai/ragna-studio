@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-06
+spec_format: v1
+---
+
 # Imagegen worker execution (PRD)
 
-> **Status: implemented** (2026-08-06, approved). Supersedes the
+> Approved. Supersedes the
 > rejected v1 of this document (sync facade over an awaited queue). Builds
 > on `specs/imagegen/prd.md` (the feature itself, unchanged) and copies the
 > execution model videogen already ships (`specs/videogen/prd.md` decision 2,

@@ -1,6 +1,13 @@
+---
+type: prd
+status: proposed
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Copy message text as rich text (proposal)
 
-> **Status: proposed, not implemented.** Follow-up to the "Copy text"
+> **Not implemented.** Follow-up to the "Copy text"
 > action added in `specs/chat/branching.md` (`ChatMessage.vue`'s message
 > dropdown menu).
 

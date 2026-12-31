@@ -1,6 +1,11 @@
-# Workflows: scheduled triggers
+---
+type: prd
+status: implemented
+status_date: 2026-07-17
+spec_format: v1
+---
 
-**Status: implemented.**
+# Workflows: scheduled triggers
 
 Companion to [workflows.md](./workflows.md) (design) and [workflows-implementation.md](./workflows-implementation.md) (v1 contracts). This document specifies scheduled (cron) workflow triggers and resolves the "trigger scope" open point from workflows.md.
 

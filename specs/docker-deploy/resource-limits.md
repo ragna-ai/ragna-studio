@@ -1,6 +1,11 @@
-# Per-service memory and CPU limits
+---
+type: prd
+status: implemented
+status_date: 2026-09-23
+spec_format: v1
+---
 
-Status: implemented (2026-09-23)
+# Per-service memory and CPU limits
 
 ## Why
 

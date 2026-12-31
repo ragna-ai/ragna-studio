@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-21
+spec_format: v1
+---
+
 # Rich text editor: one shared editor with inline controls (PRD)
 
-Status: implemented (2026-10-21, PR #127).
+PR #127.
 
 One rich text editor for the whole app, used by documents, the task description and the email
 composer. It supports only what markdown (CommonMark + GFM) can store. The fixed toolbar is

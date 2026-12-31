@@ -1,6 +1,13 @@
+---
+type: prd
+status: superseded
+status_date: 2026-12-04
+spec_format: v1
+---
+
 # Agent Context — Phase 3: Retrieval
 
-Status: superseded by [517-knowledge-bases/prd.md](./517-knowledge-bases/prd.md) (2026-12-04, PR #521). Implemented via PR #14, 2026-08-02.
+Superseded by [517-knowledge-bases/prd.md](./517-knowledge-bases/prd.md) (PR #521). Implemented via PR #14, 2026-08-02.
 
 Terms and a comparison with current methods (2026-12-03):
 [reference/rag-chunking-research-2026-12-03.md](./reference/rag-chunking-research-2026-12-03.md).
