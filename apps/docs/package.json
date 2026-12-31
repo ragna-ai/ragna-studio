@@ -17,11 +17,11 @@
     "deploy": "wrangler deploy"
   },
   "dependencies": {
-    "@cloudflare/nimbus-docs": "^0.20.2",
+    "@cloudflare/nimbus-docs": "^0.21.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@iconify-json/ph": "^1.2.2",
-    "astro": "7.5.0",
+    "astro": "7.5.3",
     "astro-og-canvas": "^0.13.3",
     "canvaskit-wasm": "^0.42.0",
     "clsx": "^2.1.1",
@@ -30,11 +30,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/language-server": "2.17.4",
+    "@astrojs/language-server": "2.17.5",
     "@tailwindcss/vite": "^4.3.5",
     "pagefind": "^1.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.8.3",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.177.0"
   }
 }
