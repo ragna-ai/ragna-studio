@@ -8,12 +8,6 @@ Metadata section of [README.md](./README.md). Reference material
 left out. Sections are ordered by how actionable the status is: active
 work first, shipped reference and dead/historical docs last.
 
-## In progress
-
-| Doc | Status date | Format |
-| --- | --- | --- |
-| [Testing Strategy](./testing/strategy.md) | 2026-08-08 | v1 |
-
 ## Decided
 
 | Doc | Status date | Format |
