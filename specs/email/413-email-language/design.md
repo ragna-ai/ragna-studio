@@ -1,6 +1,12 @@
+---
+type: design
+status: implemented
+status_date: 2026-11-15
+---
+
 # Transactional emails in the user's language (design)
 
-> **Status: implemented** (2026-11-15, PR #416). Issue #413. Requirements in [prd.md](./prd.md).
+> PR #416. Issue #413. Requirements in [prd.md](./prd.md).
 
 ## Locale list (US-1, US-3.5)
 

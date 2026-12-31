@@ -1,8 +1,13 @@
+---
+type: slices
+status: implemented
+status_date: 2026-10-21
+spec_format: v1
+---
+
 # Rich text editor: implementation slices
 
-Status: implemented (2026-10-21, PR #127). Build plan for [prd.md](./prd.md).
-
-Spec format: [v1](../README.md#spec-formats)
+PR #127. Build plan for [prd.md](./prd.md).
 
 Three waves, one PR. Wave 1 builds the `@repo/editor` package and the copy (i18n, docs) in
 parallel. Wave 2 builds the shared web editor and its menus in parallel, against real package

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Postgres → pgvector image swap
 
 One-time infra step for [agent-context-retrieval.md](./agent-context-retrieval.md).

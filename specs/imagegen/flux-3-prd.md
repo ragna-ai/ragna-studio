@@ -1,11 +1,16 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-23
+spec_format: v1
+---
+
 # Image generation: FLUX 3 image model (PRD)
 
-> **Status: implemented** (2026-10-23, PR #135). Replaces the BFL FLUX 1/2 image models with
+> PR #135. Replaces the BFL FLUX 1/2 image models with
 > `flux-3-image`. No backward compatibility for the dropped models.
 > `flux-3-image-klein` is not supported. Gemini (`google-vertex`),
 > `gpt-image-1` (`openai`), Veo and `flux-3-video` are unchanged.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Black Forest Labs released the FLUX 3 image family. `@ai-sdk/black-forest-labs`
 already supports it in the installed version (2.0.66). Our `bfl` branch in

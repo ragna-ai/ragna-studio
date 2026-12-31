@@ -1,13 +1,18 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-19
+spec_format: v1
+---
+
 # Live Team Chat over WebSocket (PRD)
 
-> **Status: implemented** (phase 1 only, merged via PR #5, 2026-07-19).
+> Phase 1 only, merged via PR #5.
 > The spec below was updated during the build, so it reflects what shipped,
 > including a follow-up that moved the socket composable onto VueUse
 > `useWebSocket` with an app-level ping/pong heartbeat (branch
 > `feat/ws-vueuse`). The room engine (phase 2) is outlined at the end and
 > gets its own PRD.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Teams exist today only as a workflow node: the lead runs a batch
 `generateText` loop in the worker and the user sees a trace afterwards. The

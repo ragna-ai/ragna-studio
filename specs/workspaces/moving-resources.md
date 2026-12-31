@@ -1,8 +1,13 @@
+---
+type: prd
+status: deferred
+status_date: 2026-07-30
+spec_format: v1
+---
+
 # Moving resources between workspaces
 
-**Status: deferred (2026-07-30). Not implemented, no work planned.**
-
-Spec format: [v1](../README.md#spec-formats)
+**Not implemented, no work planned.**
 
 Both [workspaces.md](./workspaces.md) ("Future phases") and
 [specs/api-standards/prd.md](../api-standards/prd.md) ("Out of scope") list a

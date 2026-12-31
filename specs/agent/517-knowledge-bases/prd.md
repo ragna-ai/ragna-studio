@@ -1,9 +1,14 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-04
+spec_format: v2
+---
+
 # Knowledge bases phase 1: core, ragna engine, migration (PRD)
 
-> **Status: implemented** (2026-12-04, PR #521). Issue #517, part of epic #516. Supersedes
+> PR #521. Issue #517, part of epic #516. Supersedes
 > [agent-context-retrieval.md](../agent-context-retrieval.md).
-
-Spec format: [v2](../../README.md#spec-formats)
 
 Users build expert agents: one agent per topic that answers from a set of documents. Today every
 agent owns its files, retrieval is vector-only, and answers don't say where they come from. This

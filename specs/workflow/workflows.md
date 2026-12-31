@@ -1,8 +1,11 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Workflows
-
-**Status: implemented.**
-
-Spec format: [v1](../README.md#spec-formats)
 
 Client-configurable workflows, stored in the database, edited on a visual canvas, executed by the worker.
 

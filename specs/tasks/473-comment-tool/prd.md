@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-23
+spec_format: v2
+---
+
 # Agent tools: comment on a task (PRD)
 
-> **Status: implemented** (2026-11-23, PR #474). Issue #473. Extends #470. Prerequisite for #455.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #474. Issue #473. Extends #470. Prerequisite for #455.
 
 Agents can create, update and move tasks, but they can't comment on one. Task comments (#470)
 allow agent authors, yet nothing writes them. This PRD adds the agent tool `addTaskComment` and

@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-05
+spec_format: v2
+---
+
 # Prompt editor: edit agent and workflow prompts as markdown (PRD)
 
-> **Status: implemented** (2026-11-05, PR #285). Issue #284. Extends [the shared editor](../prd.md).
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #285. Issue #284. Extends [the shared editor](../prd.md).
 
 Users write agent instructions, agent context and workflow prompts in plain textareas. This PRD
 moves those fields onto the shared rich text editor. The stored value stays markdown, and it

@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Tasks: agents work assigned tasks (design)
 
 > Issue #455. Requirements: [prd.md](./prd.md). Story IDs below refer to it. Phase 2 (#456)

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Image generation: known issues
 
 _Last checked: 2026-10-23._

@@ -1,12 +1,17 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-05
+spec_format: v1
+---
+
 # Video generation v2: BFL FLUX 3 video + draft mode (PRD)
 
-> **Status: implemented** (2026-08-05, three subagents: packages foundation,
-> api, web; verification and commit left to the user). Supersedes `prd.md`
+> Three subagents: packages foundation,
+> api, web; verification and commit left to the user. Supersedes `prd.md`
 > (v1, Veo on Vertex, implemented). v1's architecture is unchanged and is
 > only restated here where a decision builds on it. New work: the `bfl`
 > video provider, a per-provider capability map, and draft/enhance.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Users can generate videos with Black Forest Labs `flux-3-video` next to the
 existing Veo models. BFL adds **draft mode**: a fast, cheap, low-quality

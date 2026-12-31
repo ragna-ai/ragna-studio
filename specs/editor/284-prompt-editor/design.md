@@ -1,6 +1,12 @@
+---
+type: design
+status: implemented
+status_date: 2026-11-05
+---
+
 # Prompt editor: design
 
-Status: implemented (2026-11-05, PR #285). Design for [prd.md](./prd.md). Build plan in [slices.md](./slices.md).
+PR #285. Design for [prd.md](./prd.md). Build plan in [slices.md](./slices.md).
 
 ## Today
 

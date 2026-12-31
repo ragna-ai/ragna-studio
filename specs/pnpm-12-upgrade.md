@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 ## pnpm 12 upgrade: done
 
 ### Decision

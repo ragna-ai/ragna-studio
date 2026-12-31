@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Workspaces: known issues
 
 See [workspaces.md](./workspaces.md) for the v1 design this refers to. That

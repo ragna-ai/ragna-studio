@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 ## TypeScript 7 upgrade: blocked, revisit later
 
 ### Decision

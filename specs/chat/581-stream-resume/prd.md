@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-11
+spec_format: v2
+---
+
 # Chat: replies survive a connection drop (PRD)
 
-> **Status: implemented** (2026-12-11, PR #583). Issue #581.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #583. Issue #581.
 
 When the connection drops while an agent replies, the chat can show a reply with missing text, an
 error, or a stop button that never goes away. The server finishes and saves the reply anyway, so

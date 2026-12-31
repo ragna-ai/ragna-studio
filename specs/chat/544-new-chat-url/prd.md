@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-06
+spec_format: v2
+---
+
 # Chat: a new chat gets its own address and title (PRD)
 
-> **Status: implemented** (2026-12-06, PR #545). Issue #544.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #545. Issue #544.
 
 A new chat starts on the chat start page. The first message creates the chat, but the page stays
 where it was: the address never becomes the chat's own address and the top bar keeps "New chat".

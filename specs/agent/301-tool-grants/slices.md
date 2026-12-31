@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # Agents: agent tool grants (slices)
 
 > Build plan for [design.md](./design.md). Every slice follows AGENTS.md and loads the clean-code

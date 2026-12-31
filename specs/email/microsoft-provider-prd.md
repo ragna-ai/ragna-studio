@@ -1,12 +1,17 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-24
+spec_format: v1
+---
+
 # Microsoft (Outlook) mailbox provider
 
-> **Status: implemented** (merged to main via PR #22, 2026-09-24; all design questions
-> answered; apps/api 482 pass / 0 fail; connect and first sync live-tested with Outlook, reply/forward/send and large attachments not yet). Adds Microsoft
+> Merged to main via PR #22; all design questions
+> answered; apps/api 482 pass / 0 fail; connect and first sync live-tested with Outlook, reply/forward/send and large attachments not yet. Adds Microsoft
 > Graph as the second `MailProvider` next to Gmail. Builds on
 > [prd.md](./prd.md) "Future directions" (provider enum, opaque
 > `syncCursor`, everything behind `MailProvider`).
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Goal
 

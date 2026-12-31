@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Which rules a linter should enforce (research, 2026-12-29)
 
 Reference doc, not a PRD. Question: which rules from `AGENTS.md` and the skills should a check enforce, and what are

@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # Passkeys: slices
 
 Build plan for [prd.md](./prd.md) and [design.md](./design.md). Every slice follows AGENTS.md and

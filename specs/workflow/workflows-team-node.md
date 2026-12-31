@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-18
+spec_format: v1
+---
+
 # Workflows: team node (multi-agent delegation)
 
-**Status: implemented (delegate mode plus the agent-trace increment), July 2026.** `roundRobin` mode remains future work.
-
-Spec format: [v1](../README.md#spec-formats)
+**Delegate mode plus the agent-trace increment.** `roundRobin` mode remains future work.
 
 Companion to [README.md](./README.md) (architecture overview) and [workflows-implementation.md](./workflows-implementation.md) (v1 contracts). Adds a multi-agent node: a lead agent that delegates to a small team of member agents and synthesizes their reports.
 

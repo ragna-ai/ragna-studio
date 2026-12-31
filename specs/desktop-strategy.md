@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Desktop App Strategy
 
 **Question:** We want an AI agent that can access the user's local files. What's the right way to ship a desktop app, and should we keep Nuxt?

@@ -1,10 +1,15 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Notifications
 
-**Status: implemented (delivery by polling).** Decision 4 (delivery by
+**Delivery by polling.** Decision 4 (delivery by
 polling) is superseded by `ws-push-prd.md` (WebSocket push, proposed
 2026-07-23).
-
-Spec format: [v1](../README.md#spec-formats)
 
 In-app notification system: a workflow run finishing (or any future event)
 produces a persisted notification row that the web app surfaces in a nav bell

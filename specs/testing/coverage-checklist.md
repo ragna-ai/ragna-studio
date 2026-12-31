@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # API test coverage checklist
 
 Status: snapshot 2026-07-30. Feature-level view of `apps/api` test coverage,

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # AI building blocks: design review and research (2026-12-05)
 
 Reference note for #532. It records why `@repo/ai-core` exists, how far it isolates the AI SDK, and

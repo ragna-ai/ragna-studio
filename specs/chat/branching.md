@@ -1,12 +1,17 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Chat branching (PRD)
 
-> **Status: implemented** (2026-08-08). Backend (schema/API/tests)
+> Backend (schema/API/tests)
 > unchanged and still green. UI went through two revisions: hover buttons,
 > then a right-click context menu (dropped — the `data-state` open styling
 > was hard to make read well on a message row with no bubble background),
 > settled on a hover-revealed "⋯" button opening a dropdown menu.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Lets the user split an ongoing conversation into a separate, parallel chat
 at any message. All messages up to and including that message are carried

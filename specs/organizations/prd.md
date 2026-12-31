@@ -1,9 +1,14 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-09
+spec_format: v1
+---
+
 # Organizations v1: the org owns workspaces
 
-**Status: implemented** (PR #94, 2026-10-09). v2 (members, invites, org settings UI) follows
+PR #94. v2 (members, invites, org settings UI) follows
 right after and gets its own PRD.
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Summary
 

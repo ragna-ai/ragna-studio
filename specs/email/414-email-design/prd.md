@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-15
+spec_format: v2
+---
+
 # Transactional emails: brand v2 design (PRD)
 
-> **Status: implemented** (2026-11-15, PR #423). Issue #414, part of Epic #412. Extends #413.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #423. Issue #414, part of Epic #412. Extends #413.
 
 RAGNA Studio's transactional emails (welcome, invitation, passkey added) use plain Tailwind greys.
 They don't look like RAGNA. #413 moved all three onto one shared template. This PRD restyles that

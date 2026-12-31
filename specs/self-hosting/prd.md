@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-06
+spec_format: v1
+---
+
 # Self-hosting: run ragna-studio outside ragna.io
 
-**Status: implemented** (2026-10-06, PR #64). Replaces the localhost-only [self-hosting.md](../self-hosting.md).
-
-Spec format: [v1](../README.md#spec-formats)
+PR #64. Replaces the localhost-only [self-hosting.md](../self-hosting.md).
 
 ## Problem
 

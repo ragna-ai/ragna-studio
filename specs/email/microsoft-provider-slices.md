@@ -1,9 +1,14 @@
+---
+type: slices
+status: implemented
+status_date: 2026-09-24
+spec_format: v1
+---
+
 # Microsoft provider: implementation slices
 
-> **Status: implemented** (approved and built 2026-09-24, merged via PR #22). Build plan for
+> Approved and built, merged via PR #22. Build plan for
 > [microsoft-provider-prd.md](./microsoft-provider-prd.md).
-
-Spec format: [v1](../README.md#spec-formats)
 
 Two phases. Phase 1 lands the shared contract so the four phase-2 slices can
 run in parallel against real types instead of against prose.

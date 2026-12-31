@@ -1,13 +1,16 @@
+---
+type: reference
+---
+
 # Product overview
 
-Reference doc, not a PRD: no `Status:` line (see [README.md](./README.md)).
 What ragna-studio actually does, grouped by product area, for fast
 context-loading at the start of a session. Each entry is what the feature
 does, not how it was built, with a link to its PRD for the how/why/schema.
 For build status across all docs (proposed/in-progress/implemented/etc),
 see [INDEX.md](./INDEX.md) instead, that's the generated, exhaustive list.
 
-Keep this doc in sync by hand: when a PRD's Status flips to `implemented`,
+Keep this doc in sync by hand: when a PRD's `status` flips to `implemented`,
 add or update its entry here.
 
 ## Core platform

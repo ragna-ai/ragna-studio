@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-28
+spec_format: v2
+---
+
 # Unconfigured providers: send nothing to a provider that isn't set up (PRD)
 
-> **Status: implemented** (2026-12-28, PR #707). Issue #706. Extends #700. Builds on #620.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #707. Issue #706. Extends #700. Builds on #620.
 
 RAGNA Studio calls a model provider even when it has no API key. The provider rejects the request, but
 the text has already left the server. This PRD stops the request, tells the operator what is off, and

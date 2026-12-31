@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Transactional outbox: best practices (2026-12-04)
 
 Research note for making the knowledge outbox (#517) a shared mechanism, and input for #530. It

@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # API errors standard: slices
 
 Build plan for [prd.md](./prd.md) and [design.md](./design.md), for parallel agents. Every slice
@@ -107,5 +111,5 @@ paths reports it instead of making it.
   mismatches between S2/S3 and S4 that each slice's own tests can't see.
 - Follow-up issues: remove `code` and `error` in 0.9.0 (US-6.2), per-field display of server
   `validation` errors in forms.
-- Bookkeeping: PRD `Status: implemented`, `specs/standards/README.md` row, `specs/overview.md`,
+- Bookkeeping: PRD `status: implemented`, `specs/standards/README.md` row, `specs/overview.md`,
   `pnpm specs:index`, `Closes #172` and `Closes #293` in the PR body.

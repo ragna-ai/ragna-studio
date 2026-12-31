@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # RAG chunking and embeddings: terms and state of the art (2026-12-03)
 
 Research note for agent context retrieval. It defines the words we use, summarises current methods,

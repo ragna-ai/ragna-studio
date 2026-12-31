@@ -1,13 +1,18 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-15
+spec_format: v1
+---
+
 # Email Content: HTML/Text Instead of Markdown (change request)
 
-> **Status: implemented** (2026-08-15, PR #21). Amends [prd.md](./prd.md)'s
+> PR #21. Amends [prd.md](./prd.md)'s
 > "Content pipeline" section and
 > [drafts-change-request.md](./drafts-change-request.md)'s draft-content
 > assumptions. Reverses the "markdown is canonical for everything" rule for
 > storage, display, and compose; keeps markdown as an internal format for
 > the LLM only.
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

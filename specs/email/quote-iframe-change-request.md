@@ -1,8 +1,15 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-16
+spec_format: v1
+---
+
 # Email Compose: Sandbox the Quoted History in an Iframe (change request)
 
-> **Status: implemented** (raised, decided, and built by parallel Sonnet
-> agents 2026-08-16, committed to `main` same day; manual browser pass
-> through reply/forward compose confirmed by Sven 2026-08-16). Amends
+> Raised, decided, and built by parallel Sonnet
+> agents, committed to `main` same day; manual browser pass
+> through reply/forward compose confirmed by Sven 2026-08-16. Amends
 > [html-content-change-request.md](./html-content-change-request.md)'s
 > quoting section and closes its own open point ("the oversized-content
 > composer guard ... needs re-evaluating once quoting no longer produces a
@@ -11,8 +18,6 @@
 > fallback still parsed the same HTML through the same editor, so it never
 > actually isolated anything - this document proposes the isolation that
 > guard was reaching for.
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

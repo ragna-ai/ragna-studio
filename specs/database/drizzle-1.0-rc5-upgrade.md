@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-28
+spec_format: v1
+---
+
 # Drizzle 1.0.0-rc.4 → rc.5 upgrade assessment
 
-Status: implemented (2026-10-28, PR #211). Assessed by a trial upgrade first.
-
-Spec format: [v1](../README.md#spec-formats)
+PR #211. Assessed by a trial upgrade first.
 
 ## Verdict
 

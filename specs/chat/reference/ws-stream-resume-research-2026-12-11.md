@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Chat stream resume after a WebSocket drop: research (2026-12-11)
 
 Reference note for issue #581 ([PRD](../581-stream-resume/prd.md)). What happens today when the

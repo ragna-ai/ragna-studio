@@ -1,13 +1,18 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-15
+spec_format: v1
+---
+
 # Email Drafts (change request to the Email Client PRD)
 
-> **Status: implemented** (2026-08-15, PR #21).
+> PR #21.
 > Amends [prd.md](./prd.md): drafts become
 > a first-class, Gmail-backed object covering new mail, reply, reply-all and
 > forward, edited inline in the thread area instead of a modal. Reverses two
 > v1 non-goals ("Writing AI drafts into Gmail's drafts folder", "Drafts are
 > local-only").
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Workflows: implementation plan
 
 Companion to [workflows.md](./workflows.md) (the design). This document fixes the concrete contracts and records the work split used to implement v1. All interfaces below are binding: the worker, API, and web implementations were built in parallel against them.

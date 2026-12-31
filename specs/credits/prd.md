@@ -1,12 +1,17 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-29
+spec_format: v1
+---
+
 # Credit System (PRD)
 
-> **Status: implemented** (merged via PR #13, 2026-07-29). Reviewed the same
+> Merged via PR #13. Reviewed the same
 > day (`review-2026-07-29.md`); three flaws found and fixed in follow-up
 > commits (`credit gate fails closed on unpriced models`, `strict
 > CREDIT_MARKUP_BPS validation`). Inert in practice until pricing is seeded
 > and `CREDITS_ENABLED` is turned on.
-
-Spec format: [v1](../README.md#spec-formats)
 
 A token-exact credit system. Every LLM call is priced from the provider's
 real per-token rates, multiplied by a configurable markup, and debited from

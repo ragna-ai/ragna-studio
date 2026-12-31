@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-10
+spec_format: v1
+---
+
 # Hardening batch 1
 
-Status: implemented (PR #105, 2026-10-10). Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
-
-Spec format: [v1](../README.md#spec-formats)
+PR #105. Source: the "Hardening" section of [backlog](https://github.com/ragna-ai/ragna-studio/blob/058e954e/specs/backlog.md).
 
 ## Summary
 

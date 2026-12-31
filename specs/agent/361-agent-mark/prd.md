@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-12
+spec_format: v2
+---
+
 # Agent mark: an icon on a tone, or an uploaded image (PRD)
 
-> **Status: implemented** (2026-11-12, PR #367). Issue #361. Part of #356 (design handoff 12 Nov 2026, §5).
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #367. Issue #361. Part of #356 (design handoff 12 Nov 2026, §5).
 
 Every agent looks the same today: the robotic icon on a colour picked from its id. In a list of nine
 agents, users find theirs by reading names. This PRD lets the people who edit an agent give it its

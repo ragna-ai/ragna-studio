@@ -1,6 +1,8 @@
-# Development
+---
+type: reference
+---
 
-Reference doc, not a PRD: no `Status:` line.
+# Development
 
 ## Run from source
 

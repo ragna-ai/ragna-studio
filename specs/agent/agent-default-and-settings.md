@@ -1,11 +1,16 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-16
+spec_format: v1
+---
+
 # Agent Defaults & Settings
 
 > Part A (default agent) is superseded by
 > [remove-default-agent-prd.md](remove-default-agent-prd.md). Part B stays valid.
 
-Status: implemented, verified
-
-Spec format: [v1](../README.md#spec-formats)
+Verified.
 
 Two related gaps in the agent Settings tab, fixed together:
 

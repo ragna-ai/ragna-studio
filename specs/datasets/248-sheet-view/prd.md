@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-31
+spec_format: v2
+---
+
 # Dataset sheet view: a spreadsheet-style grid with sort, filter and display (PRD)
 
-> **Status: implemented** (2026-10-31, PR #252). Issue #248. Extends [datasets.md](../datasets.md).
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #252. Issue #248. Extends [datasets.md](../datasets.md).
 
 The dataset grid looks and behaves like a form. Every cell is an always-on input or button, so a
 dataset reads as a wall of boxes. This PRD turns the grid into a sheet: plain values, one active

@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-22
+spec_format: v2
+---
+
 # Agent lock: lock an agent and approve it for unattended runs (PRD)
 
-> **Status: implemented** (2026-11-22, PR #463). Issue #462. Prerequisite for #455.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #463. Issue #462. Prerequisite for #455.
 
 Anyone who can edit an agent can change it at any time, also while it is in use. That is fine
 when a person watches the chat. It is not fine when the agent works alone. This PRD lets users

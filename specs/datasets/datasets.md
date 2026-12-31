@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-17
+spec_format: v1
+---
+
 # Datasets: shared structured state for humans and agents
 
-**Status: implemented (2026-07-17). See "As built" at the end for deviations and post-PRD additions.**
-
-Spec format: [v1](../README.md#spec-formats)
+**See "As built" at the end for deviations and post-PRD additions.**
 
 Related: [workflow/README.md](./workflow/README.md) (workflows use datasets via agent nodes), [workflow/workflows-human-in-the-loop.md](./workflow/workflows-human-in-the-loop.md) (approval gates compose with dataset-driven flows), [agent-memory.md](./agent-memory.md) (the unstructured counterpart).
 

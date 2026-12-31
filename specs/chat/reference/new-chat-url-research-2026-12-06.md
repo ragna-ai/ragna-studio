@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # New chat address and title: research (2026-12-06)
 
 Reference note for issue #544 ([PRD](../544-new-chat-url/prd.md)). How other chat apps and the

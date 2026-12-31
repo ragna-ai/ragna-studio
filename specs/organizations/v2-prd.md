@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-09
+spec_format: v1
+---
+
 # Organizations v2: members, invites, org settings
 
-**Status: implemented** (PR #95, 2026-10-09). Builds on [v1](./prd.md) (PR #94).
-
-Spec format: [v1](../README.md#spec-formats)
+PR #95. Builds on [v1](./prd.md) (PR #94).
 
 ## Summary
 

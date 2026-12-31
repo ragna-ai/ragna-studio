@@ -1,9 +1,14 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-08
+spec_format: v1
+---
+
 # Chat search (PRD)
 
-> **Status: implemented** (2026-09-08, commits f3af3d05, 603d63fe, 6f4614bf
-> on main, no PR).
-
-Spec format: [v1](../README.md#spec-formats)
+> Commits f3af3d05, 603d63fe, 6f4614bf
+> on main, no PR.
 
 Full-text search across a workspace's chats: matches chat titles and the
 text content of chat messages. Surfaced as a dedicated search page, live

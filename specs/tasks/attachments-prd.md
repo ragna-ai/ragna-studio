@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-02
+spec_format: v1
+---
+
 # Task Attachments (PRD)
 
-> **Status: implemented** (2026-09-02, verified and confirmed by the user).
+> Verified and confirmed by the user.
 > Built by two parallel Sonnet subagents (backend: schema/relations/refcount/
 > repo/API; web: composable/mutations/chip UI/page wiring). Notable
 > deviations from spec during the build: the GET list endpoint
@@ -15,8 +22,6 @@
 > rather than the `workspace-id` prop sketched below; file-type icons
 > (`vscode-icons:file-type-*`, keyed by extension) were added after initial
 > confirmation to replace the generic file icon in both chip components.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Adds file attachments to tasks, reusing the `@repo/media` core already
 built for [chat attachments](../media-library/prd.md) (media table +

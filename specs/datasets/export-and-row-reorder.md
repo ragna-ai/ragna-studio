@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-22
+spec_format: v1
+---
+
 # Export (datasets and documents) and manual dataset row reorder
 
-**Status: implemented (2026-07-22); user verification and commit pending.**
-
-Spec format: [v1](../README.md#spec-formats)
+**User verification and commit pending.**
 
 Related: [datasets.md](./datasets.md) (the base feature; this builds on its schema, tools, and grid), [../tasks/prd.md](../tasks/prd.md) (the move pattern this mirrors), [../documents](../documents) (future consumer of the export seam).
 

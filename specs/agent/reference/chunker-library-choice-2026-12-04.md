@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Chunker: why we use chunkdown (2026-12-04)
 
 Reference note for #517. It records why the ragna engine splits Markdown with the `chunkdown`

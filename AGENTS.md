@@ -13,6 +13,7 @@ pnpm format                    # oxfmt (single quotes); CI runs pnpm format:chec
 pnpm check-types
 pnpm check:web-type-graph      # after check-types: fails if the web type-check loads a server-only package
 pnpm check:agents-md           # fails if the map below misses an app or package
+pnpm specs:check               # fails if a doc in specs/ has invalid frontmatter
 pnpm gen package --args my-pkg "short description"   # scaffold a new @repo/* package
 
 pnpm --filter @repo/database db:generate   # migration from schema changes
@@ -194,8 +195,9 @@ Business strategy, pricing, product lineup and undecided drafts live outside thi
 
 A PRD is written on its feature branch and opened as the first commit of that branch's draft PR; the code follows in
 the same PR. Never a separate spec-only PR. Review of the spec happens on that draft PR before the build starts.
-Spec bookkeeping ships in the same PR as the code, never as a separate docs-only PR: PRD `Status: implemented (date, PR #N)`,
-`Closes #N` for its issue in the PR body, `pnpm specs:index`, the `specs/overview.md` entry and the `apps/docs` page.
+Spec bookkeeping ships in the same PR as the code, never as a separate docs-only PR: `status: implemented` and
+`status_date` in the PRD's frontmatter, `Closes #N` for its issue in the PR body, `pnpm specs:index`, the
+`specs/overview.md` entry and the `apps/docs` page.
 Any user-visible change (UI, behaviour, config or env vars, self-hosting) updates its `apps/docs` page in the same PR.
 If no page exists, say so in the PR body.
 Exception: docs about a security fix wait until its advisory is published.

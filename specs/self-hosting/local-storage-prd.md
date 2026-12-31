@@ -1,8 +1,13 @@
+---
+type: prd
+status: deferred
+status_date: 2026-10-07
+spec_format: v1
+---
+
 # Local storage driver
 
-Status: deferred (2026-10-07). The current storage helpers need a cleanup before a second driver fits; the quickstart keeps S3 for now.
-
-Spec format: [v1](../README.md#spec-formats)
+The current storage helpers need a cleanup before a second driver fits; the quickstart keeps S3 for now.
 
 ## Problem
 

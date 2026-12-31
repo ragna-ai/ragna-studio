@@ -1,12 +1,17 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-25
+spec_format: v1
+---
+
 # Image generation: advanced inputs (PRD)
 
-> **Status: implemented** (2026-07-25). Extends the existing image generation
+> Extends the existing image generation
 > feature (`packages/ai/src/services/imagen.service.ts`,
 > `apps/web/app/features/image/`) with the inputs videogen already has:
 > negative prompt, seed, and reference images. Mirrors
 > `specs/videogen/prd.md` wherever the two features overlap.
-
-Spec format: [v1](../README.md#spec-formats)
 
 > **Update (2026-10-05):** `reference-upload` now stores the file via
 > `@repo/media` as a workspace media row and returns `{ mediaId, imgUrl }`.

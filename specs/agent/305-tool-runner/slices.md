@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # Agents: one tool definition per tool, one runner (slices)
 
 > Build plan for [design.md](./design.md). Every slice follows AGENTS.md and loads the clean-code

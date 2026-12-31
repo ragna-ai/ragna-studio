@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Integrations: LinkedIn publishing on the shared connection layer (design)
 
 Design for [prd.md](./prd.md). Issue #404.

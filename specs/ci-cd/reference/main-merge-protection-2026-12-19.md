@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Merge protection on `main`: research and decisions (2026-12-19)
 
 Reference doc for the `Protect main` ruleset (GitHub settings, ruleset 24191855). The ruleset lives

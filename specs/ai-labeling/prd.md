@@ -1,6 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-05
+spec_format: v1
+---
+
 # AI-generated content labeling (PRD)
 
-> **Status: implemented** (2026-08-05, PR #18), **revision 1 implemented**
+> PR #18, **revision 1 implemented**
 > (2026-08-06). Covers generated images and videos. Motivated by EU AI Act
 > Art. 50, applicable since 2026-08-02.
 >
@@ -15,8 +22,6 @@
 > second package); (2) system ffmpeg via `FFMPEG_PATH` instead of the
 > `ffmpeg-static` npm package; (3) watermark becomes a best-effort addon,
 > never failing a paid render.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Two obligations, two answers:
 

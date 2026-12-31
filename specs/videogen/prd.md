@@ -1,13 +1,18 @@
+---
+type: prd
+status: superseded
+status_date: 2026-08-05
+spec_format: v1
+---
+
 # Video generation (PRD)
 
-> **Status: superseded** by `prd-v2.md` (2026-08-05), which adds the BFL
+> Superseded by `prd-v2.md`, which adds the BFL
 > `flux-3-video` provider and draft/enhance on top of the architecture
 > described here. Originally proposed 2026-07-23 and implemented as written.
 > Mirrors the image generation feature
 > (`packages/ai/src/services/imagen.service.ts`, `apps/web/app/features/image/`)
 > wherever possible; deviates only where video latency forces it.
-
-Spec format: [v1](../README.md#spec-formats)
 
 > **Update (2026-10-05):** `frame-upload` now stores the file via
 > `@repo/media` as a workspace media row and returns `{ mediaId, imgUrl }`.

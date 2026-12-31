@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # API errors standard: design
 
 Design for [prd.md](./prd.md). Story IDs refer to that PRD.

@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Passkeys: design
 
 Design for [prd.md](./prd.md), issue #399. Build plan in [slices.md](./slices.md).

@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-08
+spec_format: v2
+---
+
 # Studio shell: new app shell, sidebar and dashboard (PRD)
 
-> **Status: implemented** (2026-11-08, PR #313). Issue #312. Extends the home overview PRD (`specs/home/prd.md`).
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #313. Issue #312. Extends the home overview PRD (`specs/home/prd.md`).
 
 RAGNA Studio gets a new visual design. This PRD covers the first part: the app shell (window, main
 panel, top bar), the main and settings sidebars, and the dashboard. Other screens follow later and

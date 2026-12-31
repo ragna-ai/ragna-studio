@@ -1,13 +1,18 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-30
+spec_format: v1
+---
+
 # Gmail Sync: Detect and Surface Dead Credentials (change request)
 
-> **Status: implemented** (raised, decided, and built 2026-08-30; commit left
-> to Sven per repo convention). Fixes a production bug: the Gmail sync job
+> Raised, decided, and built; commit left
+> to Sven per repo convention. Fixes a production bug: the Gmail sync job
 > (`apps/worker/src/mail/email-sync.service.ts`) failing with a Gmail API 403
 > whenever an account's Google OAuth access token had expired, with no
 > self-healing and no signal to the user that anything needed their
 > attention.
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

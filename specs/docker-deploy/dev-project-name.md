@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Dev compose project name
 
 Since 2026-10-08 the dev stack (`make up-dev`, `docker-compose.dev.yml`) runs

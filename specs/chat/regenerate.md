@@ -1,8 +1,13 @@
+---
+type: prd
+status: proposed
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Chat regenerate (PRD)
 
-> **Status: proposed.** Not yet built or scheduled.
-
-Spec format: [v1](../README.md#spec-formats)
+> Not yet built or scheduled.
 
 Lets the user re-run the model for the chat's most recent assistant reply
 without retyping their last message. The old reply is discarded and replaced

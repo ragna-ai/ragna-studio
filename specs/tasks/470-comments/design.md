@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Tasks: comments (design)
 
 > Design for [prd.md](./prd.md). Issue #470.

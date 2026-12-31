@@ -1,10 +1,15 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-08
+spec_format: v1
+---
+
 # Batch per-item queries (N+1)
 
-**Status: implemented** (PR #92, 2026-10-08). Leftovers (email search hydration, sync flag updates and deletes,
+PR #92. Leftovers (email search hydration, sync flag updates and deletes,
 media deletion and sweep) batched for #167 (2026-11-19, PR #442). Follows the "Database queries" rule in
 `AGENTS.md` (PR #91).
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Problem
 

@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Tasks: agent runs phase 2 (design)
 
 > Issue #456. Requirements: [prd.md](./prd.md). Story IDs below refer to it. Builds on the

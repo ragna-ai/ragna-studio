@@ -1,13 +1,18 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-04
+spec_format: v1
+---
+
 # Unified media service + anydoc extraction (PRD)
 
-> **Status: implemented** (merged via PR #16, `feat: unified media service
-> (@repo/media) + anydoc extraction`, 2026-08-04). Phase 3 of the media
+> Merged via PR #16, `feat: unified media service
+> (@repo/media) + anydoc extraction`. Phase 3 of the media
 > library (prd.md, migration-prd.md). One `@repo/media` package is the
 > single source of truth for media domain logic, extraction swapped to
 > `@firecrawl/anydoc`, pptx added, and one shared type registry lets agent
 > context documents accept every extractable type chat accepts.
-
-Spec format: [v1](../README.md#spec-formats)
 
 Media domain logic currently lives in three places: `media.service.ts` in
 apps/api, a deliberate duplicate of the refcount-delete helper in

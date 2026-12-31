@@ -1,6 +1,10 @@
+---
+type: reference
+---
+
 # Spec writing: best practices 2026 and gap assessment
 
-Reference doc, not a PRD: no `Status:` line (see [../../README.md](../../README.md)). Research and
+Research and
 assessment from 2026-10-29.
 
 ## Outcome

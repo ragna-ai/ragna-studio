@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Gmail client: hand-rolled fetch wrapper, not `@googleapis/gmail`
 
 Decision record, 2026-08-14. Reference material, no build lifecycle. Extended to every Google

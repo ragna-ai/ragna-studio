@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Fractional-indexing `sortOrder` columns need byte-order comparison
 
 _Fixed: 2026-08-07._

@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-11-04
+spec_format: v2
+---
+
 # Integrations: cloud drive as a live source for agents (PRD)
 
-> **Status: implemented** (2026-11-04, PR #276). Issue #265. Extends #224, follows the run-user rule of #229.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #276. Issue #265. Extends #224, follows the run-user rule of #229.
 
 Agents can't see the files people keep in Google Drive or OneDrive. Users copy text into a chat or
 upload a file, and the copy goes stale. This PRD lets an agent search, read and, if allowed, write

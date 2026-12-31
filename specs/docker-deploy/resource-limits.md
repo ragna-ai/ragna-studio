@@ -1,8 +1,11 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-23
+spec_format: v1
+---
+
 # Per-service memory and CPU limits
-
-Status: implemented (2026-09-23)
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

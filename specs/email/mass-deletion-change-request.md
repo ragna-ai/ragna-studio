@@ -1,10 +1,15 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-17
+spec_format: v1
+---
+
 # Email Thread List: Mass (Bulk) Trash (change request)
 
-> **Status: implemented** (2026-08-17, commit 18e57273 on main, no PR).
+> Commit 18e57273 on main, no PR.
 > Scoped to trash only; no other bulk action (archive, read/unread, star)
 > is in scope for this change.
-
-Spec format: [v1](../README.md#spec-formats)
 
 ## Why
 

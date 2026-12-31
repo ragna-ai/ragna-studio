@@ -1,8 +1,13 @@
+---
+type: prd
+status: in-progress
+status_date: 2026-12-25
+spec_format: v2
+---
+
 # Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)
 
-> **Status: in-progress** (decided 2026-12-25). Issue #679. Extends [self-hosting](../prd.md).
-
-Spec format: [v2](../../README.md#spec-formats)
+> Decided 2026-12-25. Issue #679. Extends [self-hosting](../prd.md).
 
 An operator who wants RAGNA Studio on a cloud server creates the server by hand and answers the
 installer's questions over SSH. This PRD adds a small example in `deploy/`: OpenTofu creates the

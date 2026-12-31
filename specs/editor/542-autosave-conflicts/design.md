@@ -1,3 +1,7 @@
+---
+type: design
+---
+
 # Autosave conflicts: design
 
 > Belongs to [prd.md](./prd.md), issue #542. Builds on the [autosave design](../540-autosave/design.md).

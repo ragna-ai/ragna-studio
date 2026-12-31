@@ -1,14 +1,19 @@
+---
+type: prd
+status: implemented
+status_date: 2026-07-21
+spec_format: v1
+---
+
 # Tasks / Kanban Board (PRD)
 
-> **Status: implemented** (2026-07-21, verified and approved by the user).
+> Verified and approved by the user.
 > Notable deviations from spec during the build: the detail-page labels
 > field is a dropdown checkbox picker (a shadcn tags-input variant was
 > tried and reverted); board cards show subtask progress via a dedicated
 > `subtaskDoneCount` aggregate; the task PATCH returns a bare row (no
 > joined labels/assignee), so the web merges responses into the query
 > cache and refetches only for label/assignee changes.
-
-Spec format: [v1](../README.md#spec-formats)
 
 A Linear-style kanban board for planning tasks. Workspace-scoped per the
 container model ([specs/api-standards/prd.md](../api-standards/prd.md)).

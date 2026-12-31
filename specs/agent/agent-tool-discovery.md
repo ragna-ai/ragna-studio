@@ -1,8 +1,13 @@
+---
+type: prd
+status: deferred
+status_date: 2026-08-08
+spec_format: v1
+---
+
 # Agent tool discovery (`findTool`)
 
-**Status: deferred.** Deliberately not built; no activation trigger below has fired yet. Build when one does, not before.
-
-Spec format: [v1](../README.md#spec-formats)
+Deliberately not built; no activation trigger below has fired yet. Build when one does, not before.
 
 Related: [datasets.md](./datasets.md) (the soft-pin design that keeps hot paths discovery-free), `packages/ai/src/tools/agent.tools.ts` (the toolset seam this slots into).
 

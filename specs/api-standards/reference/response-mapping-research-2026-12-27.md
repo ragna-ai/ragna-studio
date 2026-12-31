@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Where to map API responses (research, 2026-12-27)
 
 Reference doc, not a PRD. Question for #684: does the service or the controller call `to<Name>Response`?

@@ -1,3 +1,7 @@
+---
+type: slices
+---
+
 # Dataset sheet view (slices)
 
 > Build plan for [prd.md](./prd.md) and [design.md](./design.md), issue #248.

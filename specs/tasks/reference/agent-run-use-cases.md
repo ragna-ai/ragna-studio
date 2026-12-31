@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Agents on tasks: use cases
 
 Reference doc for #455 and #456, written 2026-11-20. It lists what task runs are good for with

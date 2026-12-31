@@ -1,8 +1,11 @@
+---
+type: prd
+status: implemented
+status_date: 2026-09-21
+spec_format: v1
+---
+
 # Security response headers
-
-> **Status: implemented** (2026-09-21).
-
-Spec format: [v1](../README.md#spec-formats)
 
 This is how our own deployment is set up. It is not a requirement for
 self-hosters, see [self-hosting.md](../self-hosting.md).

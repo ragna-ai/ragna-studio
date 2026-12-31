@@ -1,11 +1,16 @@
+---
+type: prd
+status: implemented
+status_date: 2026-08-04
+spec_format: v1
+---
+
 # Media library + chat attachments (PRD)
 
-> **Status: implemented** (merged via PR #15, `feat: media library core +
-> chat attachments`, 2026-08-04). FK composition over polymorphism,
+> Merged via PR #15, `feat: media library core +
+> chat attachments`. FK composition over polymorphism,
 > refcount deletion, v1 scope was the media core plus chat attachments
 > only, as decided with Sven.
-
-Spec format: [v1](../README.md#spec-formats)
 
 A central, owner-scoped `media` table becomes the single record of every
 file in R2. The owner decides the access chain: user-owned media is

@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Self-hosting
 
 Moved to the public docs: [docs.ragna.io/self-hosting](https://docs.ragna.io/self-hosting/).

@@ -1,6 +1,10 @@
+---
+type: reference
+---
+
 # Features
 
-Reference doc, not a PRD: no `Status:` line. The full list of what ships in the box.
+The full list of what ships in the box.
 
 ## Agents and chat
 

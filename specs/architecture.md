@@ -1,6 +1,8 @@
-# Architecture
+---
+type: reference
+---
 
-Reference doc, not a PRD: no `Status:` line.
+# Architecture
 
 ```mermaid
 flowchart TB

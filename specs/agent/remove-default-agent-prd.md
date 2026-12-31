@@ -1,9 +1,14 @@
+---
+type: prd
+status: implemented
+status_date: 2026-10-23
+spec_format: v1
+---
+
 # Remove the default agent (PRD)
 
-> **Status: implemented** (2026-10-23, PR #138). Every chat, email draft and workflow node
+> PR #138. Every chat, email draft and workflow node
 > runs on an agent the user picked. No code picks an agent for the user.
-
-Spec format: [v1](../README.md#spec-formats)
 
 The default agent was a comfort feature from an older chat version, where a new
 chat didn't show which agent it used. The chat shows the agent now. Meanwhile

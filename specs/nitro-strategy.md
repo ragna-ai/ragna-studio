@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 ## Backend extraction: from Nitro to a standalone Hono API
 
 ### Decision

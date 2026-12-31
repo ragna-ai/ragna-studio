@@ -1,3 +1,7 @@
+---
+type: reference
+---
+
 # Image builds in CI: research (2026-11-14)
 
 Reference doc for #259 and #392. How comparable open-source projects decide when a pull request

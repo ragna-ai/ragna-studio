@@ -1,8 +1,13 @@
+---
+type: prd
+status: implemented
+status_date: 2026-12-29
+spec_format: v2
+---
+
 # Autosave conflicts: no silent overwrites between users, tabs and agents (PRD)
 
-> **Status: implemented** (2026-12-29, PR #724). Issue #542. Extends #540. Follow-up: #723.
-
-Spec format: [v2](../../README.md#spec-formats)
+> PR #724. Issue #542. Extends #540. Follow-up: #723.
 
 Autosave writes whatever the editor holds. When an agent or a second tab changed the same text in
 the meantime, that change is gone and nobody is told.
