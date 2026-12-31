@@ -4,18 +4,18 @@
  * pnpm, yarn, bun). Selection syncs across instances via sessionStorage;
  * an inline custom element restores the saved tab before paint.
  */
-import { createHash } from "node:crypto";
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import { getTabs } from "@cloudflare/nimbus-docs/lib/pkgm";
-import type { CommandType, CommandOptions } from "@cloudflare/nimbus-docs/lib/pkgm";
-import { LayerCard, LayerCardHeader } from "@/components/ui/layer-card";
+import { createHash } from 'node:crypto';
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { getTabs } from '@cloudflare/nimbus-docs/lib/pkgm';
+import type { CommandType, CommandOptions } from '@cloudflare/nimbus-docs/lib/pkgm';
+import { LayerCard, LayerCardHeader } from '@/components/ui/layer-card';
 
 interface Props extends CommandOptions {
   pkg?: string;
   type?: CommandType;
 }
 
-const { pkg, type = "add", args, dev, comment } = Astro.props;
+const { pkg, type = 'add', args, dev, comment } = Astro.props;
 const tabs = getTabs(type, pkg, { args, dev, comment });
 // Prop hash + a per-page counter (on Astro.locals) so two blocks with
 // identical props still get distinct ids. Counter order is stable within a
@@ -23,47 +23,48 @@ const tabs = getTabs(type, pkg, { args, dev, comment });
 const locals = Astro.locals as typeof Astro.locals & {
   __nbCounters?: Map<string, number>;
 };
-const counters =
-  locals.__nbCounters ?? (locals.__nbCounters = new Map<string, number>());
-const n = (counters.get("package-managers") ?? 0) + 1;
-counters.set("package-managers", n);
+const counters = locals.__nbCounters ?? (locals.__nbCounters = new Map<string, number>());
+const n = (counters.get('package-managers') ?? 0) + 1;
+counters.set('package-managers', n);
 const uid =
-  "pm-" +
-  createHash("sha256")
+  'pm-' +
+  createHash('sha256')
     .update(JSON.stringify({ pkg, type, args, dev, comment }))
-    .digest("hex")
+    .digest('hex')
     .slice(0, 12) +
-  "-" +
-  n.toString(16).padStart(4, "0");
+  '-' +
+  n.toString(16).padStart(4, '0');
 ---
 
 <script>
-  if (!customElements.get("nb-pm-restore")) {
+  if (!customElements.get('nb-pm-restore')) {
     customElements.define(
-      "nb-pm-restore",
+      'nb-pm-restore',
       class extends HTMLElement {
         connectedCallback() {
-          const card = this.closest("[data-nb-pm]");
+          const card = this.closest('[data-nb-pm]');
           if (!card) return;
           let saved;
           try {
-            saved = sessionStorage.getItem("ui-pm-tab");
+            saved = sessionStorage.getItem('ui-pm-tab');
           } catch {
             return;
           }
           if (!saved) return;
-          const tabs = card.querySelectorAll("[data-nb-pm-tab]");
+          const tabs = card.querySelectorAll('[data-nb-pm-tab]');
           let idx = -1;
           tabs.forEach(function (t, i) {
             if (t.textContent?.trim() === saved) idx = i;
           });
           if (idx < 1) return;
           tabs.forEach(function (t, i) {
-            t.setAttribute("aria-selected", String(i === idx));
+            t.setAttribute('aria-selected', String(i === idx));
           });
-          (card.querySelectorAll("[data-nb-pm-panel]") as NodeListOf<HTMLElement>).forEach(function (p, i) {
-            p.hidden = i !== idx;
-          });
+          (card.querySelectorAll('[data-nb-pm-panel]') as NodeListOf<HTMLElement>).forEach(
+            function (p, i) {
+              p.hidden = i !== idx;
+            },
+          );
         }
       },
     );
@@ -77,7 +78,7 @@ const uid =
         <button
           role="tab"
           type="button"
-          aria-selected={i === 0 ? "true" : "false"}
+          aria-selected={i === 0 ? 'true' : 'false'}
           aria-controls={`pm-panel-${uid}-${tab.mgr}`}
           id={`pm-tab-${uid}-${tab.mgr}`}
           data-nb-pm-tab
@@ -89,12 +90,12 @@ const uid =
     </LayerCardHeader>
 
     {tabs.map((tab, i) => {
-      const cmdLines = tab.cmd.split("\n");
-      const commentPrefix = cmdLines.length > 1 ? cmdLines.slice(0, -1).join("\n") + "\n" : "";
+      const cmdLines = tab.cmd.split('\n');
+      const commentPrefix = cmdLines.length > 1 ? cmdLines.slice(0, -1).join('\n') + '\n' : '';
       const codeLine = cmdLines[cmdLines.length - 1];
-      const spaceIdx = codeLine.indexOf(" ");
+      const spaceIdx = codeLine.indexOf(' ');
       const codeFirst = spaceIdx === -1 ? codeLine : codeLine.slice(0, spaceIdx);
-      const codeRest = spaceIdx === -1 ? "" : codeLine.slice(spaceIdx);
+      const codeRest = spaceIdx === -1 ? '' : codeLine.slice(spaceIdx);
       return (
         <div
           role="tabpanel"
@@ -121,10 +122,14 @@ const uid =
     })}
     <nb-pm-restore style="display:contents"></nb-pm-restore>
   </LayerCard>
-  <template data-nb-pm-icon-copy><Icon name="ph:copy" class="w-[18px] h-[18px]" /></template>
-  <template data-nb-pm-icon-check><Icon name="ph:check" class="w-[18px] h-[18px]" /></template>
+  <template data-nb-pm-icon-copy>
+    <Icon name="ph:copy" class="w-[18px] h-[18px]" />
+  </template>
+  <template data-nb-pm-icon-check>
+    <Icon name="ph:check" class="w-[18px] h-[18px]" />
+  </template>
 </div>
 
 <script>
-  import "./package-managers.client";
+  import './package-managers.client';
 </script>

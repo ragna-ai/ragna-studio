@@ -3,10 +3,10 @@
  * Steps — ordered list with numbered circles and connecting lines.
  * Wrap a markdown ordered list. Set `start` to offset the counter.
  */
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
 
-interface Props extends HTMLAttributes<"div"> {
+interface Props extends HTMLAttributes<'div'> {
   start?: number;
 }
 
@@ -15,7 +15,7 @@ const { start, class: className, ...attrs } = Astro.props;
 
 <div
   data-steps
-  class={cn("steps", className)}
+  class={cn('steps', className)}
   style={start !== undefined ? `--steps-start: ${start};` : undefined}
   {...attrs}
 >
@@ -23,7 +23,7 @@ const { start, class: className, ...attrs } = Astro.props;
 </div>
 
 <script>
-  import "./steps.client";
+  import './steps.client';
 </script>
 
 <style>
@@ -95,7 +95,7 @@ const { start, class: className, ...attrs } = Astro.props;
   /* Connecting line — runs from below the circle to the bottom of the step. */
   .steps :global(ol > li:not(:last-child))::after,
   .steps :global([data-step]:not(:last-child))::after {
-    content: "";
+    content: '';
     position: absolute;
     left: calc(1.75rem / 2 - 0.75px);
     top: 1.75rem;

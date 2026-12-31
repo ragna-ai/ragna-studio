@@ -4,11 +4,11 @@
  * applies to `<html data-mode="dark">` via the inline script in BaseLayout
  * (no FOUC).
  */
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
 
-interface Props extends HTMLAttributes<"button"> {}
+interface Props extends HTMLAttributes<'button'> {}
 
 const { class: className, ...attrs } = Astro.props;
 ---
@@ -16,7 +16,7 @@ const { class: className, ...attrs } = Astro.props;
 <button
   data-nb-theme-toggle
   class={cn(
-    "group flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors",
+    'group flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors',
     className,
   )}
   {...attrs}
@@ -28,5 +28,5 @@ const { class: className, ...attrs } = Astro.props;
 </button>
 
 <script>
-  import "./theme-toggle.client";
+  import './theme-toggle.client';
 </script>

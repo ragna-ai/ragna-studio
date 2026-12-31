@@ -30,17 +30,17 @@
     "maizzle:build": "maizzle build --config maizzle.config.ts"
   },
   "dependencies": {
-    "@maizzle/framework": "6.4.2",
+    "@maizzle/framework": "6.4.5",
     "@maizzle/tailwindcss": "1.5.6",
     "@repo/config": "workspace:*",
     "@repo/integrations": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/utils": "workspace:*",
     "email-reply-parser": "^3.0.1",
-    "isomorphic-dompurify": "^4.10.0",
-    "marked": "18.4.1",
+    "isomorphic-dompurify": "^4.11.0",
+    "marked": "18.4.4",
     "mdream": "catalog:",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.11",
     "nodemailer-brevo-transport": "^2.2.1"
   },
   "devDependencies": {
@@ -49,7 +49,7 @@
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

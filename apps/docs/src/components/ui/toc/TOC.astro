@@ -4,11 +4,11 @@
  * (border-l + S-curve SVGs at indent changes); animated active indicator
  * lives in toc.client.ts.
  */
-import { cn } from "@/lib/cn";
-import type { HTMLAttributes } from "astro/types";
-import type { TOCItem } from "@cloudflare/nimbus-docs/types";
+import { cn } from '@/lib/cn';
+import type { HTMLAttributes } from 'astro/types';
+import type { TOCItem } from '@cloudflare/nimbus-docs/types';
 
-interface Props extends HTMLAttributes<"div"> {
+interface Props extends HTMLAttributes<'div'> {
   headings: TOCItem[];
 }
 
@@ -16,7 +16,7 @@ const { headings, class: className, ...attrs } = Astro.props;
 ---
 
 {headings.length > 0 && (
-  <div data-nb-toc class={cn("toc-container", className)} {...attrs}>
+  <div data-nb-toc class={cn('toc-container', className)} {...attrs}>
     <h2 class="mb-2 text-sm font-semibold text-foreground">On this page</h2>
     <nav aria-label="Table of contents" class="relative">
       <svg
@@ -66,7 +66,9 @@ const { headings, class: className, ...attrs } = Astro.props;
                 style={`margin-left: calc(${indent}rem - 0.125rem);`}
               >
                 <span class="col-start-1 row-start-1">{h.text}</span>
-                <span aria-hidden="true" class="col-start-1 row-start-1 invisible font-medium">{h.text}</span>
+                <span aria-hidden="true" class="col-start-1 row-start-1 invisible font-medium">
+                  {h.text}
+                </span>
               </a>
               {goingShallower && (
                 <svg
@@ -92,5 +94,5 @@ const { headings, class: className, ...attrs } = Astro.props;
 )}
 
 <script>
-  import "./toc.client";
+  import './toc.client';
 </script>

@@ -25,17 +25,17 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/cimd": "^1.7.30",
-    "@better-auth/mcp": "^1.7.30",
-    "@better-auth/oauth-provider": "^1.7.30",
-    "@better-auth/passkey": "1.7.30",
+    "@better-auth/cimd": "^1.7.32",
+    "@better-auth/mcp": "^1.7.32",
+    "@better-auth/oauth-provider": "^1.7.32",
+    "@better-auth/passkey": "1.7.32",
     "@repo/config": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/integrations": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/queue": "workspace:*",
     "@repo/utils": "workspace:*",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.32",
     "jose": "^6.3.1",
     "zod": "catalog:"
   },

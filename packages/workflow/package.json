@@ -20,7 +20,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "cron-parser": "5.10.7",
+    "cron-parser": "5.12.1",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -14,18 +14,18 @@
  * MDX): the LinkButton-only aliases map onto the shared vocabulary —
  * `minimal → ghost`, `md → base`.
  */
-import { cn } from "@/lib/cn";
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import type { HTMLAttributes } from "astro/types";
+import { cn } from '@/lib/cn';
+import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import type { HTMLAttributes } from 'astro/types';
 import { buttonVariants, buttonIconSize } from '../button/variants';
 import type { ButtonVariant, ButtonSize, ButtonShape } from '../button/variants';
 
-interface Props extends HTMLAttributes<"a"> {
+interface Props extends HTMLAttributes<'a'> {
   href: string;
   /** Original `primary | secondary | minimal`, plus Button's variants. */
-  variant?: ButtonVariant | "minimal";
+  variant?: ButtonVariant | 'minimal';
   /** Original `sm | md | lg`, plus Button's `xs | base`. */
-  size?: ButtonSize | "md";
+  size?: ButtonSize | 'md';
   /** `base` (default) · `square` · `circle` (icon-only — pass `aria-label`). */
   shape?: ButtonShape;
   /** Append a caret-right that nudges on hover. */
@@ -34,38 +34,29 @@ interface Props extends HTMLAttributes<"a"> {
 
 const {
   href,
-  variant = "primary",
-  size = "md",
-  shape = "base",
+  variant = 'primary',
+  size = 'md',
+  shape = 'base',
   icon = false,
   class: className,
   ...attrs
 } = Astro.props;
 
 // Map the LinkButton-only aliases onto the shared Button vocabulary.
-const resolvedVariant: ButtonVariant = variant === "minimal" ? "ghost" : variant;
-const resolvedSize: ButtonSize = size === "md" ? "base" : size;
+const resolvedVariant: ButtonVariant = variant === 'minimal' ? 'ghost' : variant;
+const resolvedSize: ButtonSize = size === 'md' ? 'base' : size;
 ---
 
 <a
   href={href}
-  class={cn(
-    buttonVariants({ variant: resolvedVariant, size: resolvedSize, shape }),
-    className,
-  )}
+  class={cn(buttonVariants({ variant: resolvedVariant, size: resolvedSize, shape }), className)}
   {...attrs}
 >
   <slot />
-  {
-    icon && (
-      <Icon
-        name="ph:caret-right"
-        class={cn(
-          "transition-transform group-hover:translate-x-0.5",
-          buttonIconSize[resolvedSize],
-        )}
-       
-      />
-    )
-  }
+  {icon && (
+    <Icon
+      name="ph:caret-right"
+      class={cn('transition-transform group-hover:translate-x-0.5', buttonIconSize[resolvedSize])}
+    />
+  )}
 </a>

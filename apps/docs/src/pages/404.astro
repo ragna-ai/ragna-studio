@@ -1,8 +1,8 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import Header from "../components/Header.astro";
-import { config } from "virtual:nimbus/config";
-import { withBase } from "@cloudflare/nimbus-docs/runtime";
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import { config } from 'virtual:nimbus/config';
+import { withBase } from '@cloudflare/nimbus-docs/runtime';
 
 /**
  * Prerender the 404 so it stays a static route under `output: "server"`.
@@ -10,17 +10,28 @@ import { withBase } from "@cloudflare/nimbus-docs/runtime";
  * `not_found_handling: "404-page"`); the adapter adds no on-demand route.
  */
 export const prerender = true;
-const homeHref = withBase("/", import.meta.env.BASE_URL);
+const homeHref = withBase('/', import.meta.env.BASE_URL);
 ---
 
-<BaseLayout title={`Page not found · ${config.title}`} description="The page you're looking for doesn't exist.">
+<BaseLayout
+  title={`Page not found · ${config.title}`}
+  description="The page you're looking for doesn't exist."
+>
   <div class="flex flex-col min-h-screen">
     <Header />
-    <main id="main-content" tabindex="-1" class="flex-1 mx-auto max-w-2xl w-full px-6 py-24 text-center">
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="flex-1 mx-auto max-w-2xl w-full px-6 py-24 text-center"
+    >
       <p class="text-sm font-medium text-muted-foreground">404</p>
       <h1
         class="mt-2 text-foreground leading-tight"
-        style="font-size: var(--nb-h1-size); font-weight: var(--nb-h1-weight); letter-spacing: var(--nb-h1-tracking);"
+        style="
+          font-size: var(--nb-h1-size);
+          font-weight: var(--nb-h1-weight);
+          letter-spacing: var(--nb-h1-tracking);
+        "
       >
         Page not found
       </h1>

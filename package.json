@@ -30,11 +30,11 @@
     "ci": "pnpm clean --lockfile && pnpm install"
   },
   "devDependencies": {
-    "@turbo/gen": "^2.11.14",
+    "@turbo/gen": "^2.11.17",
     "eslint-plugin-slop": "0.1.3",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:"
   },
   "engines": {

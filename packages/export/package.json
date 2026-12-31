@@ -19,10 +19,10 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "docx": "9.16.2",
-    "marked": "18.4.1",
+    "docx": "9.21.0",
+    "marked": "18.4.4",
     "pdfmake": "0.3.16",
-    "write-excel-file": "4.1.12"
+    "write-excel-file": "4.1.23"
   },
   "devDependencies": {
     "@repo/ts-config": "workspace:*",

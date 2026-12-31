@@ -21,13 +21,13 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.9.1",
+    "@hono/zod-validator": "^0.9.3",
     "@repo/config": "workspace:*",
     "@repo/logger": "workspace:*",
-    "hono": "^5.0.1",
+    "hono": "^5.0.6",
     "http-status-codes": "^2.3.0",
     "mdream": "catalog:",
-    "puppeteer": "^26.1.0",
+    "puppeteer": "^26.3.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-adblocker": "^2.13.6",
     "puppeteer-extra-plugin-anonymize-ua": "^2.4.6",
