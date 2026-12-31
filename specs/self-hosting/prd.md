@@ -7,7 +7,7 @@ spec_format: v1
 
 # Self-hosting: run ragna-studio outside ragna.io
 
-PR #64. Replaces the localhost-only [self-hosting.md](../self-hosting.md).
+PR #64. Replaces the localhost-only `specs/self-hosting.md` (now the [self-hosting docs](https://docs.ragna.io/self-hosting/)).
 
 ## Problem
 

@@ -23,7 +23,7 @@ The web app runs on [localhost:3000](http://localhost:3000). The API runs on por
 
 ## Tests
 
-Run the API tests with `pnpm test:setup` once, then `pnpm test:api`. See [apps/api/test](../apps/api/test/README.md).
+Run the API tests with `pnpm test:setup` once, then `pnpm test:api`. See [apps/api/test](../../apps/api/test/README.md).
 
 ## Agent and worktree tooling
 

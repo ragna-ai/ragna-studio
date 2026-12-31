@@ -35,7 +35,7 @@ specs/
 6. **Follow-ups get their own folder.** A version 2, a change request or a later phase is a new issue and a new folder. Its PRD links the older one in its header ("Extends #224" or "Supersedes #224"). Mark the old PRD `superseded` when it no longer holds.
 7. **Reference docs** without a build lifecycle (known issues, reviews, strategy notes) go in `specs/<area>/reference/`. Reviews carry their date: `review-2026-07-29.md`.
 8. **Cross-cutting decisions** go in `specs/decisions/NNNN-<slug>.md`, numbered in order, once that log exists.
-9. **Existing specs stay where they are.** The convention applies to new specs. Don't move old files: issues, PRs and `overview.md` link to their paths.
+9. **Existing specs stay where they are.** The convention applies to new specs. Don't move old files: issues, PRs and `overview.md` link to their paths. The one exception was the cleanup of loose files in the root of `specs/` (2026-12-31). Don't add new files there.
 10. **Keep the frontmatter.** A new PRD keeps the template's frontmatter and fills in `status_date`. [`specs/README.md`](../../../specs/README.md#metadata) explains the fields.
 
 ## One feature, up to three files

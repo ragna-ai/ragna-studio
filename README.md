@@ -132,8 +132,8 @@ It only reaches the services you configure, such as your LLM provider, storage, 
 | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | [Self-hosting](https://docs.ragna.io/self-hosting/) | Requirements, optional providers, and how the stack starts.             |
 | [Features](specs/features.md)                       | The full list of what ships in the box.                                 |
-| [Development](specs/development.md)                 | Running from source, local schema changes, and tests.                   |
-| [Architecture](specs/architecture.md)               | The system diagram, repository layout, and stack.                       |
+| [Development](specs/engineering/development.md)     | Running from source, local schema changes, and tests.                   |
+| [Architecture](specs/engineering/architecture.md)   | The system diagram, repository layout, and stack.                       |
 | [Design docs](specs/README.md)                      | PRDs per feature area, with a generated [status index](specs/INDEX.md). |
 
 ## Contributing

@@ -385,7 +385,7 @@ connection, retries rate limits without posting twice, and flags the connection 
 LinkedIn rejects the access. Drafting needs no connection.
 → [prd.md](./integrations/404-linkedin-publisher/prd.md),
 [design.md](./integrations/404-linkedin-publisher/design.md),
-[linkedin-strategy.md](./linkedin-strategy.md)
+[linkedin-strategy.md](./integrations/linkedin-strategy.md)
 
 ### MCP server
 

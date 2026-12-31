@@ -114,7 +114,7 @@ work first, shipped reference and dead/historical docs last.
 | [Integrations: cloud drive (design)](./integrations/265-cloud-drive/design.md) | 2026-11-04 |  |
 | [Integrations: cloud drive as a live source for agents (PRD)](./integrations/265-cloud-drive/prd.md) | 2026-11-04 | v2 |
 | [Integrations: LinkedIn publishing on the shared connection layer (PRD)](./integrations/404-linkedin-publisher/prd.md) | 2026-11-15 | v2 |
-| [LinkedIn Integration Strategy](./linkedin-strategy.md) | 2026-07-14 | v1 |
+| [LinkedIn Integration Strategy](./integrations/linkedin-strategy.md) | 2026-07-14 | v1 |
 | [MCP server: Ragna as a connector for Claude Desktop](./mcp/prd.md) | 2026-09-25 | v1 |
 | [MCP server: implementation slices](./mcp/slices.md) | 2026-09-25 | v1 |
 | [Media library migration: imagegen, videogen, social posts (PRD)](./media-library/migration-prd.md) | 2026-08-04 | v1 |

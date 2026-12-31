@@ -18,6 +18,10 @@ Example: `integrations/224-connections/prd.md` for issue #224. Follow-ups
 (version 2, change requests, later phases) get a new issue and a new folder. Specs written before
 2026-10-29 keep their old paths.
 
+The root holds only docs about the whole product: `overview.md`, `features.md` and `glossary.md`.
+Everything else goes into an area folder. Architecture, local setup and toolchain notes go into
+`engineering/`.
+
 ## Writing a spec
 
 Start a new PRD from the template in the spec-writing skill
