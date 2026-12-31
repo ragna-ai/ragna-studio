@@ -12,7 +12,6 @@ work first, shipped reference and dead/historical docs last.
 
 | Doc | Status date | Format |
 | --- | --- | --- |
-| [Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)](./self-hosting/679-deploy-tofu-ansible/prd.md) | 2026-12-25 | v2 |
 | [Testing Strategy](./testing/strategy.md) | 2026-08-08 | v1 |
 
 ## Decided
@@ -127,6 +126,7 @@ work first, shipped reference and dead/historical docs last.
 | [Organizations v3: personal and restricted workspaces](./organizations/v3-prd.md) | 2026-10-10 | v1 |
 | [Security response headers](./security/headers.md) | 2026-09-21 | v1 |
 | [OAuth and MCP hardening](./security/oauth-mcp-hardening-prd.md) | 2026-10-16 | v1 |
+| [Deploy with OpenTofu and Ansible: an example for one cloud server (PRD)](./self-hosting/679-deploy-tofu-ansible/prd.md) | 2026-12-25 | v2 |
 | [Self-hosting: run ragna-studio outside ragna.io](./self-hosting/prd.md) | 2026-10-06 | v1 |
 | [Settings area and expandable sidebar: one settings section with its own nav (PRD)](./settings/246-settings-area/prd.md) | 2026-10-31 | v2 |
 | [API errors standard: RFC 9457 problem details (PRD)](./standards/api-errors/prd.md) | 2026-11-06 | v2 |
